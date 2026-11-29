@@ -90,6 +90,13 @@ func TestPlanGuestReapplyStagesNothing(t *testing.T) {
 			t.Fatalf("re-apply staged %v %v", writes, err)
 		}
 	}
+	// A stale mark on the enabled guest AP is the only thing a re-apply deletes.
+	marked := c
+	marked.wireless = withOption(c.wireless, "guest", "travo_displaced", "1")
+	unmark := []uciWrite{{"delete", "wireless", "guest", "travo_displaced", ""}}
+	if writes, _, _, err := planGuest(marked, live, GuestRequest{SSID: "Guests", Enabled: true}); err != nil || !slices.Equal(writes, unmark) {
+		t.Fatalf("re-apply with a stale mark staged %v %v", writes, err)
+	}
 	got, err := s.Guest(ctx)
 	if err != nil || got != (GuestConfig{Configured: true, Enabled: true, SSID: "Guests", Radio: "radio1", Subnet: "192.168.2.0/24"}) {
 		t.Fatalf("%+v %v", got, err)

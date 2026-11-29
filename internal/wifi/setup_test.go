@@ -57,6 +57,9 @@ func TestPlanSetup(t *testing.T) {
 		// Both main APs already carry this name, encryption and key: nothing to stage.
 		{"already set up", setUp, nil,
 			[]apExpectation{{"default_radio0", true, DefaultSSID}, {"default_radio1", true, DefaultSSID}}, nil},
+		{"set-up AP with a stale mark", withOption(setUp, "default_radio1", "travo_displaced", "1"),
+			[]uciWrite{{"delete", "wireless", "default_radio1", "travo_displaced", ""}},
+			[]apExpectation{{"default_radio0", true, DefaultSSID}, {"default_radio1", true, DefaultSSID}}, nil},
 		{"no AP at all", guestOnly, nil, nil, ErrAPNotFound},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

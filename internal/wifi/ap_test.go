@@ -44,6 +44,8 @@ func TestPlanAP(t *testing.T) {
 		// The AP stays off, so it is still the AP the Join displaced.
 		{"edit a displaced AP that stays off", withOption(connected, "default_radio0", "travo_displaced", "1"), APRequest{Section: "default_radio0", SSID: "Renamed", Key: "example-only", Enabled: false},
 			[]uciWrite{{"set", "wireless", "default_radio0", "ssid", "Renamed"}, {"key", "wireless", "default_radio0", "key", ""}}, nil},
+		{"unchanged enabled AP with a stale mark", withOption(connected, "default_radio1", "travo_displaced", "1"), APRequest{Section: "default_radio1", SSID: "TravelAP", Enabled: true},
+			[]uciWrite{{"delete", "wireless", "default_radio1", "travo_displaced", ""}}, nil},
 		{"disable an AP with a stale mark", withOption(connected, "default_radio1", "travo_displaced", "1"), APRequest{Section: "default_radio1", SSID: "TravelAP", Enabled: false},
 			[]uciWrite{{"set", "wireless", "default_radio1", "disabled", "1"}, {"delete", "wireless", "default_radio1", "travo_displaced", ""}}, nil},
 		{"STA section", connected, APRequest{Section: "wifinet3", SSID: "x", Enabled: true}, nil, ErrAPNotFound},
