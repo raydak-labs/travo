@@ -199,3 +199,40 @@ func boolRank(b bool) int {
 	}
 	return 0
 }
+
+// hasDisplacedMark: the AP carries the marker with any value, so an explicit AP edit
+// deletes it even when its value is malformed.
+func hasDisplacedMark(section device.Section) bool {
+	_, ok := section.Options[displacedOption]
+	return ok
+}
+
+// isDisplacedAP: a Join disabled this AP and nothing enabled it since. An AP the operator
+// turned off carries no mark and is never restored.
+func isDisplacedAP(section device.Section) bool {
+	return isAP(section) && section.Options[displacedOption] == "1" && section.Options["disabled"] == "1"
+}
+
+// hasForeignSTA: an enabled STA on radio that is not the managed uplink (`wwan`). Travo
+// never disables it, so an AP restored next to it would put AP and STA on one radio.
+func hasForeignSTA(wireless []device.Section, radio string) bool {
+	return slices.ContainsFunc(wireless, func(s device.Section) bool {
+		return s.Type == "wifi-iface" && s.Options["device"] == radio && s.Options["mode"] == "sta" &&
+			s.Options["network"] != "wwan" && s.Options["disabled"] != "1"
+	})
+}
+
+// canRestoreDisplacedAP: ap is a displaced AP on an enabled radio that no foreign STA
+// holds. The managed uplink STA is the caller's to disable or move in the same transaction.
+func canRestoreDisplacedAP(radios []facts.Radio, wireless []device.Section, ap device.Section) bool {
+	radio := ap.Options["device"]
+	return isDisplacedAP(ap) && radioEnabled(radios, wireless, radio) && !hasForeignSTA(wireless, radio)
+}
+
+// restoreAPWrites enables a displaced AP and deletes its mark.
+func restoreAPWrites(section string) []uciWrite {
+	return []uciWrite{
+		{"set", "wireless", section, "disabled", "0"},
+		{"delete", "wireless", section, displacedOption, ""},
+	}
+}
