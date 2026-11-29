@@ -86,6 +86,13 @@ func planRadioDisplace(radios []facts.Radio, wireless []device.Section, radio st
 		}
 		return displacePlan{}, false
 	}
+	// A displaced twin counts only if it comes back: a later move of its role onto its
+	// radio keeps it off.
+	for _, ap := range aps {
+		if slices.Contains(plan.disabled, ap.Name) && !hasTwinAP(radios, wireless, radio, ap, takenRoles) {
+			return displacePlan{}, false
+		}
+	}
 	return plan, true
 }
 

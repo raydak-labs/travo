@@ -187,6 +187,15 @@ func TestDisplaceRadioSelection(t *testing.T) {
 	// other1 has no twin and only radio0 takes it: default_radio0 stays off, so
 	// default_radio1 has no twin and radio1 is no candidate.
 	onlyVacatedTakesIt := append(bandSwapWireless(t), otherMain("other1", "radio1", "Other"), otherMain("else2", "radio2", "Else"))
+	// Two enabled uplink STAs (radio0, radio2; invariants allow one, UCI may hold two), each
+	// beside a displaced AP: B on radio0, A on radio2. radio1 serves A, B and the unique U.
+	// U moves to radio0, A is displaced against its twin on radio2, then B, whose twin U
+	// kept off, moves to radio2 and keeps A's twin off: radio1 is no candidate.
+	staOnRadio2 := withOption(withUplinkSTA(t, nil), "wwan", "device", "radio2")
+	staOnRadio2[0].Name = "wwan2"
+	lateMoveKeepsTwinOff := append(withOption(withOption(bandSwapWireless(t), "default_radio0", "ssid", "B"), "default_radio1", "ssid", "A"),
+		otherMain("b1", "radio1", "B"), otherMain("u1", "radio1", "U"), staOnRadio2[0],
+		device.Section{Name: "a2", Type: "wifi-iface", Options: map[string]string{"device": "radio2", "mode": "ap", "network": "lan", "ssid": "A", "disabled": "1", displacedOption: "1"}})
 
 	for _, tc := range []struct {
 		name         string
@@ -214,6 +223,7 @@ func TestDisplaceRadioSelection(t *testing.T) {
 		{"AP with a twin is displaced rather than keep a displaced AP off", threeRadios, []string{"2g"}, twinStaysOff, eth, "radio1", []string{"default_radio1", "other1"}, nil},
 		{"AP without twin moves where no displaced AP stays off", threeRadios, []string{"2g"}, freeThirdRadio, eth, "radio1", []string{"default_radio1"}, []apMove{{section: "other1", target: "radio2"}}},
 		{"displaced twin a move keeps off is no twin", threeRadios, []string{"2g"}, onlyVacatedTakesIt, eth, "", nil, nil},
+		{"displaced twin a later move keeps off is no twin", threeRadios, []string{"2g"}, lateMoveKeepsTwinOff, eth, "", nil, nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			got := displaceRadio(tc.radios, tc.bands, tc.wireless, tc.caller)
