@@ -110,7 +110,11 @@ func (s *Service) Set(ctx context.Context, enabled bool) (txn.Status, error) {
 		}
 
 		proof.wasEnabled = wasEnabled
-		if err := s.recordHandshakes(ctx, &proof, profile); err != nil {
+		peerKeys, err := configuredPeerKeys(desired)
+		if err != nil {
+			return err
+		}
+		if err := s.recordHandshakes(ctx, &proof, peerKeys); err != nil {
 			return err
 		}
 		if err := s.stageEnable(ctx, current, desired); err != nil {
