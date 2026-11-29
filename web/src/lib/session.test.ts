@@ -252,8 +252,11 @@ describe('login cookie check', () => {
   });
 
   it('setup does not run the check', async () => {
-    serve({ '/api/v1/setup/password': json(200, body) });
+    const fetchFn = serve({ '/api/v1/setup/password': json(200, body) });
     expect(await session.setup('password-1')).toEqual({ ok: true });
     expect(session.state).toBe('authenticated');
+    expect(fetchFn.mock.calls.map(([r]) => new URL(r.url).pathname)).toEqual([
+      '/api/v1/setup/password',
+    ]);
   });
 });
