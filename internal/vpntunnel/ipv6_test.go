@@ -124,6 +124,32 @@ func TestEnableNeedsReadableDHCP(t *testing.T) {
 	}
 }
 
+// Show includes staged changes: a staged, unapplied IPv6 off must not pass for off.
+func TestEnableRefusesStagedDHCP(t *testing.T) {
+	ctx := context.Background()
+	s, d, txns := stockService(t)
+	if err := d.Set(ctx, "network", "wan6", "disabled", "1"); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.Commit(ctx, "network"); err != nil {
+		t.Fatal(err)
+	}
+	for _, opt := range []string{"ra", "dhcpv6"} {
+		if err := d.Set(ctx, "dhcp", "lan", opt, "disabled"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := s.Set(ctx, true); !errors.Is(err, errUnavailable) || !errors.Is(err, txn.ErrForeignStaged) {
+		t.Fatalf("err = %v", err)
+	}
+	if txns.configs != nil {
+		t.Fatal("started a transaction")
+	}
+	if pending, _ := d.Pending(ctx, "dhcp"); !pending {
+		t.Fatal("the foreign dhcp delta must stay staged")
+	}
+}
+
 type noDHCP struct{ *mock.Device }
 
 func (n noDHCP) Show(ctx context.Context, config string) ([]device.Section, error) {
