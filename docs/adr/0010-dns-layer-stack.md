@@ -11,7 +11,7 @@ Implementation (`internal/dnslayer`):
 - A change or `Resume` is refused while dhcp has foreign staged changes (`uci changes`): the stack never commits or reverts someone else's edits. A daemon crash mid-stage looks the same; `uci revert dhcp` or a reboot (staging lives in /tmp) clears it. Residual: a writer staging between the check and apply; the transaction module's single staging area closes that.
 - `Status` is read-only and reports `pending` (guard held) and `corrupt` (unreadable record).
 - Commit goes through an `Applier` (the transaction module); the stack never commits itself.
-- `PushIf` (#291) also holds the locks of the caller's lock-only configs through a `LockingApplier` (`txn.Manager.ApplyWithLocks`, one sorted acquisition with `dhcp`) and runs the caller's `allow` check under them before the record is saved; a refusal writes nothing and releases the guard. An applier without `ApplyWithLocks` fails closed. Only the `vpn` push uses it, with `network`; `Pop`, `Resume` and the other layers lock `dhcp` only.
+- `PushIf` (#291) also holds the locks of the caller's lock-only configs through a `LockingApplier` (`txn.Manager.ApplyWithLocks`, one sorted acquisition with `dhcp`) and runs the caller's `allow` check under them before the record is saved; a refusal writes nothing and releases the guard. When lock-only configs are requested, an applier without `ApplyWithLocks` fails closed. Only the `vpn` push uses it, with `network`; `Pop`, `Resume` and the other layers lock `dhcp` only.
 - The daemon builds one `dnslayer.Service` (record `/etc/travo/dns-layers.json`, applier `txn.Manager.Apply`, `AfterApply` = the shared connectivity probe's `Invalidate`); every layer user receives that instance.
 
 ## Captive layer (#130)
