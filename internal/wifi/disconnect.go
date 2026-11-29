@@ -78,11 +78,9 @@ func (s *Service) prepareDisconnect(ctx context.Context, req DisconnectRequest) 
 // already enabled on an enabled radio. An enabled AP loses a stale mark and nothing else;
 // an operator-disabled AP and a displaced AP that cannot come back stay as they are.
 func planDisconnect(wireless []device.Section, radios []facts.Radio) (writes []uciWrite, disabledSTAs []string, expect []apExpectation, err error) {
-	for _, s := range uplinkSections(wireless) {
-		if s.Options["disabled"] != "1" {
-			writes = append(writes, uciWrite{"set", "wireless", s.Name, "disabled", "1"})
-			disabledSTAs = append(disabledSTAs, s.Name)
-		}
+	for _, s := range enabledUplinkSTAs(wireless) {
+		writes = append(writes, uciWrite{"set", "wireless", s.Name, "disabled", "1"})
+		disabledSTAs = append(disabledSTAs, s.Name)
 	}
 	if len(disabledSTAs) == 0 {
 		return nil, nil, nil, ErrNoUplink

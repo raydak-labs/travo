@@ -37,9 +37,7 @@ func (p displacePlan) changesAPs() bool {
 // movesUplinkSTA: an enabled uplink STA leaves its radio for radio, so it is disabled
 // first and enabled last.
 func movesUplinkSTA(wireless []device.Section, radio string) bool {
-	return slices.ContainsFunc(uplinkSections(wireless), func(s device.Section) bool {
-		return s.Options["disabled"] != "1" && s.Options["device"] != radio
-	})
+	return slices.ContainsFunc(enabledUplinkSTAs(wireless), func(s device.Section) bool { return s.Options["device"] != radio })
 }
 
 // displaceRadio chooses a band-compatible enabled radio R whose enabled APs can each
@@ -171,9 +169,7 @@ func restoresOnVacate(radios []facts.Radio, wireless []device.Section, staRadio 
 
 // hostsUplinkSTA: an enabled managed uplink STA (`wwan`) is on radio.
 func hostsUplinkSTA(wireless []device.Section, radio string) bool {
-	return slices.ContainsFunc(uplinkSections(wireless), func(s device.Section) bool {
-		return s.Options["device"] == radio && s.Options["disabled"] != "1"
-	})
+	return slices.ContainsFunc(enabledUplinkSTAs(wireless), func(s device.Section) bool { return s.Options["device"] == radio })
 }
 
 func radioEnabled(radios []facts.Radio, wireless []device.Section, name string) bool {
@@ -205,11 +201,8 @@ func callerRadio(radios []facts.Radio, caller lockout.Caller) string {
 // stage the STA writes, and enable the STA last.
 func displaceWrites(wireless []device.Section, staWrites []uciWrite, plan displacePlan) []uciWrite {
 	var out []uciWrite
-	sta := uplinkSections(wireless)
-	for _, s := range sta {
-		if s.Options["disabled"] != "1" {
-			out = append(out, uciWrite{"set", "wireless", s.Name, "disabled", "1"})
-		}
+	for _, s := range enabledUplinkSTAs(wireless) {
+		out = append(out, uciWrite{"set", "wireless", s.Name, "disabled", "1"})
 	}
 	for _, section := range plan.disabled {
 		out = append(out,
@@ -226,7 +219,7 @@ func displaceWrites(wireless []device.Section, staWrites []uciWrite, plan displa
 		out = append(out, uciWrite{"delete", "wireless", section, displacedOption, ""})
 	}
 	enable := uciWrite{"set", "wireless", "wwan", "disabled", "0"}
-	if len(sta) > 0 {
+	if sta := uplinkSections(wireless); len(sta) > 0 {
 		enable.section = sta[0].Name
 	}
 	for _, w := range staWrites {
