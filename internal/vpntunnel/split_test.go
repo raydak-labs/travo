@@ -255,13 +255,13 @@ func TestSetSplitProvesPeerConfiguredOnWg0(t *testing.T) {
 		"handshake from the selected profile's peer": {fromWg0: false, proven: false},
 	} {
 		t.Run(name, func(t *testing.T) {
-			s, d, txns := splitService(t, "connected")
+			s, _, txns := splitService(t, "connected")
 			selectedKey := testKey(2)
 			s.profiles = selected{vpnprofiles.Config{DNS: addrs("198.18.0.1"),
 				Peers: []vpnprofiles.Peer{{PublicKey: selectedKey, AllowedIPs: prefixes4(t, "0.0.0.0/0")}}}}
 			key := selectedKey
 			if tc.fromWg0 {
-				key = peer(t, d).Options["public_key"]
+				key = capturedHandshakeKey(t) // the connected wg0's peer, from the same capture
 			}
 			if tc.fromWg0 && key == selectedKey {
 				t.Fatal("the selected profile must differ from wg0")
@@ -290,6 +290,22 @@ func TestSetSplitProvesPeerConfiguredOnWg0(t *testing.T) {
 func handshakeAfterRestart(s *Service, key string) {
 	p := &proofDevice{delayHandshake: true, routeCalls: 1, handshake: device.PeerHandshake{PublicKey: key, At: s.now()}}
 	s.ubus, s.control, s.handshakes, s.routes = p, p, p, p
+}
+
+// capturedHandshakeKey is the peer in the connected `wg show wg0 latest-handshakes` capture
+// (testdata/device/axt1800-25.12.6/wireguard/PROVENANCE.md), read through the real parser.
+func capturedHandshakeKey(t *testing.T) string {
+	t.Helper()
+	raw, err := os.ReadFile("../../testdata/device/axt1800-25.12.6/wireguard/connected/wg-latest-handshakes.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	wg := &cli.Device{Run: func(context.Context, string, ...string) (string, int, error) { return string(raw), 0, nil }}
+	peers, err := wg.LatestHandshakes(context.Background(), iface)
+	if err != nil || len(peers) != 1 {
+		t.Fatalf("%v %v", peers, err)
+	}
+	return peers[0].PublicKey
 }
 
 // Without an active peer on an enabled wg0 nothing could prove the restart: refuse before staging.
