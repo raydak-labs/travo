@@ -3,6 +3,7 @@ package ipv6settings
 import (
 	"context"
 	"errors"
+	"maps"
 	"os"
 	"slices"
 	"sync"
@@ -53,6 +54,18 @@ func edit(secs []device.Section, name string, opts map[string]string) []device.S
 	return out
 }
 
+// without deletes options from the named section.
+func without(secs []device.Section, name string, opts ...string) []device.Section {
+	out := slices.Clone(secs)
+	i := slices.IndexFunc(out, func(s device.Section) bool { return s.Name == name })
+	o := maps.Clone(out[i].Options)
+	for _, k := range opts {
+		delete(o, k)
+	}
+	out[i].Options = o
+	return out
+}
+
 func TestReadCaptured(t *testing.T) {
 	network, dhcp := fixtures(t)
 	v, err := Read(network, dhcp)
@@ -68,6 +81,43 @@ func TestReadCaptured(t *testing.T) {
 	} {
 		if _, err := Read(c.net, c.dhcp); !errors.Is(err, ErrForeign) {
 			t.Errorf("%s: err = %v", name, err)
+		}
+	}
+}
+
+func TestActive(t *testing.T) {
+	network, dhcp := fixtures(t)
+	off := map[string]string{"ra": "disabled", "dhcpv6": "disabled"}
+	wan6Off := edit(network, WAN6, map[string]string{"disabled": "1"})
+	wwan6On := map[string]string{"proto": "dhcpv6", "device": WWAN6Dev}
+	for name, c := range map[string]struct {
+		net, dhcp []device.Section
+		want      bool
+	}{
+		"captured":                          {network, dhcp, true},
+		"off":                               {wan6Off, edit(dhcp, LAN, off), false},
+		"off, ra and dhcpv6 absent":         {wan6Off, without(dhcp, LAN, "ra", "dhcpv6"), false},
+		"off, wwan6 disabled":               {edit(wan6Off, WWAN6, map[string]string{"proto": "dhcpv6", "device": WWAN6Dev, "disabled": "1"}), edit(dhcp, LAN, off), false},
+		"wan6 on, lan off":                  {network, edit(dhcp, LAN, off), true},
+		"dhcpv6 server, ra disabled":        {wan6Off, edit(dhcp, LAN, map[string]string{"ra": "disabled"}), true},
+		"wwan6 on, wan6 and lan off":        {edit(wan6Off, WWAN6, wwan6On), edit(dhcp, LAN, off), true},
+		"ra hybrid, wan6 off, dhcpv6 off":   {wan6Off, edit(dhcp, LAN, map[string]string{"ra": "hybrid", "dhcpv6": "disabled"}), true},
+		"wan6 disabled 0 counts as enabled": {edit(network, WAN6, map[string]string{"disabled": "0"}), edit(dhcp, LAN, off), true},
+	} {
+		got, err := Active(c.net, c.dhcp)
+		if err != nil || got != c.want {
+			t.Errorf("%s: Active = %v, %v; want %v", name, got, err, c.want)
+		}
+	}
+	for name, c := range map[string]struct{ net, dhcp []device.Section }{
+		"ra relay":     {network, edit(dhcp, LAN, map[string]string{"ra": "relay"})},
+		"dhcpv6 relay": {network, edit(dhcp, LAN, map[string]string{"dhcpv6": "relay"})},
+		"ndp relay":    {network, edit(dhcp, LAN, map[string]string{"ndp": "relay"})},
+		"no dhcp.lan":  {network, nil},
+		"user wwan6":   {edit(network, WWAN6, map[string]string{"proto": "static"}), dhcp},
+	} {
+		if got, err := Active(c.net, c.dhcp); !errors.Is(err, ErrForeign) || got {
+			t.Errorf("%s: Active = %v, %v; want ErrForeign", name, got, err)
 		}
 	}
 }

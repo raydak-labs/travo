@@ -65,6 +65,26 @@ func ownWWAN6(s device.Section) bool {
 	return s.Type == "interface" && s.Options["proto"] == "dhcpv6" && s.Options["device"] == WWAN6Dev
 }
 
+// Active: any part of IPv6 runs, so IPv6 traffic would bypass the IPv4-only tunnel. Unlike
+// View.Enabled it also counts partial states (one uplink client on, or LAN DHCPv6 without RA).
+func Active(network, dhcp []device.Section) (bool, error) {
+	if _, err := Read(network, dhcp); err != nil {
+		return false, err
+	}
+	lan, _ := find(dhcp, LAN)
+	for _, opt := range []string{"ra", "dhcpv6"} {
+		if mode := lan.Options[opt]; mode != "" && mode != "disabled" {
+			return true, nil
+		}
+	}
+	for _, name := range []string{WAN6, WWAN6} {
+		if s, ok := find(network, name); ok && s.Options["disabled"] != "1" {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
 // Plan returns the set-if-different writes for in. Empty means nothing to change.
 func Plan(network, dhcp []device.Section, in Request) ([]Write, error) {
 	if _, err := Read(network, dhcp); err != nil {
