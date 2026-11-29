@@ -118,7 +118,9 @@ describe('WiFi page', () => {
     summary = undefined;
     summaryStatus = { state: 'error', message: 'WiFi status is unavailable.' };
     const body = render(WiFi, { props: { part: 'uplink' } }).body;
-    expect(body).toContain('Retry');
+    const section = body.slice(body.indexOf('Current uplink'), body.indexOf('Saved uplinks'));
+    expect(section).toContain('WiFi status is unavailable.');
+    expect(section).toContain('Retry');
     expect(body).not.toContain('No uplink configured');
     expect(body).not.toContain('>Disconnect<');
   });
@@ -127,6 +129,7 @@ describe('WiFi page', () => {
     summary = uplink;
     const body = render(WiFi).body;
     expect(body).toContain('HomeUplink');
+    expect(body).not.toContain('Current uplink');
     expect(body).not.toContain('>Disconnect<');
   });
 
