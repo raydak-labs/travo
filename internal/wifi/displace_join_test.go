@@ -216,9 +216,11 @@ func TestPrepareJoinRestoresDisplacedAPsOnTheVacatedRadio(t *testing.T) {
 	}
 }
 
-// The STA is fully proven on radio1 in both cases, so the restored AP's expectation alone
-// decides between Pending and rollback. The rollback restores the wireless file byte for
-// byte: STA on radio0, default_radio0 displaced and marked, default_radio1 up.
+// A Join back to 5 GHz swaps the twins again: the STA leaves radio1 for radio0, where
+// default_radio0 is displaced, and default_radio1 comes back. The verbatim connected
+// capture is that layout. The STA is fully proven in both cases, so the restored AP alone
+// decides between Pending and rollback; the rollback restores the wireless file byte for
+// byte: STA on radio1, default_radio1 displaced and marked, default_radio0 up.
 func TestJoinBandSwapProbeGatesOnRestoredAP(t *testing.T) {
 	for _, tc := range []struct {
 		name       string
@@ -231,16 +233,21 @@ func TestJoinBandSwapProbeGatesOnRestoredAP(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			ctx := context.Background()
-			service, _ := connectedScanService(t)
-			req := twoGHzOnlyRequest(t, service)
-			req.Caller = netip.MustParseAddr("192.168.1.2") // Ethernet laptop of the verbatim capture
+			service, scanner := noSTAScanService(t)
+			scanner.replies["phy0-ap0"] = fixture(t, "wifi-scan/no-sta/iwinfo-scan-radio0.json")
 			ubus := service.ubus.(*fakeUbus)
+			ubus.replies[ubusKey{"network.wireless", "status", ""}] = dualAPWirelessStatus(t)
+			req := bandOnlyRequest(t, service, "5g")
+			req.Caller = netip.MustParseAddr("192.168.1.2") // Ethernet laptop of the verbatim capture
 			ubus.replies[ubusKey{"network.interface", "dump", ""}] = fixture(t, "interface-dump.json")
-			ubus.replies[ubusKey{"hostapd.phy1-ap0", "get_clients", ""}] = fixture(t, "hostapd-phy1-ap0-get_clients.json")
-			ubus.replies[ubusKey{"network.device", "status", "phy0-ap0"}] = fixture(t, "wifi-scan/connected/device-status-phy1-ap0.json")
-			ubus.replies[ubusKey{"network.device", "status", "phy1-sta0"}] = fixture(t, "wifi-scan/connected/device-status-phy0-sta0.json")
+			ubus.replies[ubusKey{"hostapd.phy0-ap0", "get_clients", ""}] = fixture(t, "hostapd-phy1-ap0-get_clients.json")
+			// The scan service serves the verbatim STA and AP device status; the restored AP
+			// (phy1-ap0) never comes up unless the case says so.
+			if !tc.restoredUp {
+				delete(ubus.replies, ubusKey{"network.device", "status", "phy1-ap0"})
+			}
 
-			wireless := bandSwapWireless(t)
+			wireless := swapBackWireless(t)
 			original := uciShow("wireless", wireless)
 			base := mock.New()
 			seedWirelessSections(t, base, wireless)
@@ -249,7 +256,7 @@ func TestJoinBandSwapProbeGatesOnRestoredAP(t *testing.T) {
 			var committedWireless string
 			manager, configDir := fileTxnManager(t, base, func() {
 				committed = true
-				ubus.replies[ubusKey{"network.wireless", "status", ""}] = swappedStatus(t, tc.restoredUp)
+				ubus.replies[ubusKey{"network.wireless", "status", ""}] = fixture(t, "wifi-scan/connected/wireless-status.json")
 				staged, err := base.Show(ctx, "wireless")
 				if err != nil {
 					t.Error(err)
@@ -259,27 +266,27 @@ func TestJoinBandSwapProbeGatesOnRestoredAP(t *testing.T) {
 			if err := os.WriteFile(filepath.Join(configDir, "wireless"), []byte(original), 0o600); err != nil {
 				t.Fatal(err)
 			}
-			// The old STA link phy0-sta0 before the commit; a fresh phy1-sta0 after it.
+			// The old STA link phy1-sta0 before the commit; a fresh phy0-sta0 after it.
 			links := joinLinks(func() (map[string]int, error) {
 				if committed {
-					return map[string]int{"lo": 1, "phy1-sta0": 7}, nil
+					return map[string]int{"lo": 1, "phy0-sta0": 7}, nil
 				}
-				return map[string]int{"lo": 1, "phy0-sta0": 2}, nil
+				return map[string]int{"lo": 1, "phy1-sta0": 2}, nil
 			})
 			service.WithJoin(JoinDeps{
-				UCI: manager.Device, Ubus: ubus, Routes: joinRoute{"phy1-sta0"}, Keys: base, Neighbours: base,
+				UCI: manager.Device, Ubus: ubus, Routes: joinRoute{"phy0-sta0"}, Keys: base, Neighbours: base,
 				Links: links, Txns: manager, ProbeBudget: 50 * time.Millisecond, ProbeEvery: time.Millisecond,
 			})
 			st, err := service.Join(ctx, req)
 			if st.State != tc.wantState || !errors.Is(err, tc.wantErr) {
 				t.Fatalf("got state=%s err=%v, want %s/%v", st.State, err, tc.wantState, tc.wantErr)
 			}
-			for _, line := range []string{"wireless.wwan.device='radio1'", "wireless.default_radio0.disabled='0'", "wireless.default_radio1.travo_displaced='1'"} {
+			for _, line := range []string{"wireless.wwan.device='radio0'", "wireless.default_radio1.disabled='0'", "wireless.default_radio0.travo_displaced='1'"} {
 				if !strings.Contains(committedWireless, line) {
 					t.Fatalf("committed wireless lacks %s:\n%s", line, committedWireless)
 				}
 			}
-			if strings.Contains(committedWireless, "wireless.default_radio0.travo_displaced") {
+			if strings.Contains(committedWireless, "wireless.default_radio1.travo_displaced") {
 				t.Fatalf("committed wireless keeps the restored AP's mark:\n%s", committedWireless)
 			}
 			if tc.wantState == txn.Pending {
@@ -324,29 +331,10 @@ func withUplinkSTA(t *testing.T, in []device.Section) []device.Section {
 	return append(cloneSections(in), sta)
 }
 
-// swappedStatus is network.wireless status after a band swap, derived from the verbatim
-// connected capture: its STA entry moves to radio1 as phy1-sta0 in place of the displaced
-// default_radio1, and radio0 lists the restored default_radio0 of dualAPWirelessStatus when up.
-func swappedStatus(t *testing.T, restoredUp bool) json.RawMessage {
+// swapBackWireless is the band-swapped config (bandSwapWireless after a 2.4 GHz Join):
+// the verbatim connected STA moved to radio1, default_radio1 displaced, default_radio0 up.
+func swapBackWireless(t *testing.T) []device.Section {
 	t.Helper()
-	var connected, dual map[string]map[string]any
-	if err := json.Unmarshal(fixture(t, "wifi-scan/connected/wireless-status.json"), &connected); err != nil {
-		t.Fatal(err)
-	}
-	if err := json.Unmarshal(dualAPWirelessStatus(t), &dual); err != nil {
-		t.Fatal(err)
-	}
-	sta := connected["radio0"]["interfaces"].([]any)[0].(map[string]any)
-	sta["ifname"] = "phy1-sta0"
-	sta["config"].(map[string]any)["device"] = []string{"radio1"}
-	connected["radio1"]["interfaces"] = []any{sta}
-	connected["radio0"]["interfaces"] = []any{}
-	if restoredUp {
-		connected["radio0"]["interfaces"] = dual["radio0"]["interfaces"]
-	}
-	out, err := json.Marshal(connected)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return out
+	displaced := withOption(withOption(dualAPWireless(t), "default_radio1", "disabled", "1"), "default_radio1", displacedOption, "1")
+	return withOption(withUplinkSTA(t, displaced), "wwan", "device", "radio1")
 }

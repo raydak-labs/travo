@@ -168,7 +168,7 @@ func TestJoinMoveLockout(t *testing.T) {
 func TestJoinWithMoveRollsBackWhenTheAPStaysDown(t *testing.T) {
 	ctx := context.Background()
 	service, _ := noSTAScanService(t)
-	req := twoGHzOnlyRequest(t, service)
+	req := bandOnlyRequest(t, service, "2g")
 	req.Acknowledge = true
 	base := mock.New()
 	seedJoinDevice(t, base)
@@ -189,15 +189,15 @@ func TestJoinWithMoveRollsBackWhenTheAPStaysDown(t *testing.T) {
 	}
 }
 
-// twoGHzOnlyRequest joins the first 2.4 GHz-only open or WPA2 network in the service's scan.
-func twoGHzOnlyRequest(t *testing.T, service *Service) JoinRequest {
+// bandOnlyRequest joins the first open or WPA2 network the service's scan sees on band only.
+func bandOnlyRequest(t *testing.T, service *Service, band string) JoinRequest {
 	t.Helper()
 	scan, err := service.Scan(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, n := range scan.Networks {
-		if slices.Equal(n.Bands, []string{"2g"}) && (n.Security == string(SecurityOpen) || n.Security == string(SecurityWPA2)) {
+		if slices.Equal(n.Bands, []string{band}) && (n.Security == string(SecurityOpen) || n.Security == string(SecurityWPA2)) {
 			req := JoinRequest{SSID: n.SSID, Security: Security(n.Security)}
 			if req.Security == SecurityWPA2 {
 				req.Key = "example-only"
@@ -205,6 +205,6 @@ func twoGHzOnlyRequest(t *testing.T, service *Service) JoinRequest {
 			return req
 		}
 	}
-	t.Fatal("capture has no 2.4 GHz-only network")
+	t.Fatalf("capture has no %s-only network", band)
 	return JoinRequest{}
 }
