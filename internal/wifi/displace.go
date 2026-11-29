@@ -34,6 +34,14 @@ func (p displacePlan) changesAPs() bool {
 	return len(p.moves)+len(p.disabled)+len(p.restored)+len(p.unmarked) > 0
 }
 
+// movesUplinkSTA: an enabled uplink STA leaves its radio for radio, so it is disabled
+// first and enabled last.
+func movesUplinkSTA(wireless []device.Section, radio string) bool {
+	return slices.ContainsFunc(uplinkSections(wireless), func(s device.Section) bool {
+		return s.Options["disabled"] != "1" && s.Options["device"] != radio
+	})
+}
+
 // displaceRadio chooses a band-compatible enabled radio R whose enabled APs can each
 // move under reconcile rules or be disabled because a twin AP (same SSID, same role)
 // stays enabled on another enabled radio, or comes back on the radio the uplink STA

@@ -217,7 +217,7 @@ func (s *Service) prepareJoin(ctx context.Context, req JoinRequest, radios []fac
 	if err != nil {
 		return joinPlan{}, err
 	}
-	if layout.changesAPs() {
+	if layout.changesAPs() || movesUplinkSTA(wireless, radio) {
 		writes = displaceWrites(wireless, writes, layout)
 	}
 	// A moved AP drops its clients: it does not count as the caller's AP staying up.

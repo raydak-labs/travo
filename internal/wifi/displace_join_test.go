@@ -209,6 +209,11 @@ func TestPrepareJoinRestoresDisplacedAPsOnTheVacatedRadio(t *testing.T) {
 			if state["wwan"]["device"] != tc.wantRadio || state["wwan"]["disabled"] != "0" {
 				t.Fatalf("STA state wrong: %v", state["wwan"])
 			}
+			// The STA leaving radio0 is disabled first and enabled last.
+			first, last := plan.writes[0], plan.writes[len(plan.writes)-1]
+			if tc.wantRadio != "radio0" && (first != uciWrite{"set", "wireless", "wwan", "disabled", "1"} || last != uciWrite{"set", "wireless", "wwan", "disabled", "0"}) {
+				t.Fatalf("STA not disabled first and enabled last: %#v", plan.writes)
+			}
 			if !slices.Equal(plan.expect, tc.wantExpect) {
 				t.Fatalf("expect=%+v, want %+v", plan.expect, tc.wantExpect)
 			}
