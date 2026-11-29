@@ -164,7 +164,12 @@ func isTwin(ap, other device.Section) bool {
 func restoresOnVacate(radios []facts.Radio, wireless []device.Section, staRadio string, ap device.Section, roleMoved bool) bool {
 	radio := ap.Options["device"]
 	return radio != staRadio && hostsUplinkSTA(wireless, radio) && canRestoreDisplacedAP(radios, wireless, ap) && !roleMoved &&
-		!slices.ContainsFunc(enabledAPsOn(wireless, radio), func(s device.Section) bool { return isGuestRole(s) == isGuestRole(ap) })
+		!roleEnabledOn(wireless, radio, ap)
+}
+
+// roleEnabledOn: an enabled AP of ap's role (main or guest) is on radio.
+func roleEnabledOn(wireless []device.Section, radio string, ap device.Section) bool {
+	return slices.ContainsFunc(enabledAPsOn(wireless, radio), func(s device.Section) bool { return isGuestRole(s) == isGuestRole(ap) })
 }
 
 // hostsUplinkSTA: an enabled managed uplink STA (`wwan`) is on radio.
