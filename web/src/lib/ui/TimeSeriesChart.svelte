@@ -5,13 +5,13 @@ import type uPlot from 'uplot';
 import Button from '$lib/components/ui/button/button.svelte';
 import {
   alignTimeSeries,
+  axisTickLabels,
   type ChartSeries,
   type ChartSeriesTone,
   type ChartTimeAxis,
   type ChartUnit,
   type ChartWindow,
   chartXRange,
-  formatAxisTick,
   formatTimeTick,
   isolatedIndices,
   readoutAt,
@@ -148,7 +148,7 @@ function options(palette: ReturnType<typeof resolveChartColors>): Omit<uPlot.Opt
         ...axis,
         side: 3,
         incrs: valueAxisIncrs(unit),
-        values: (_u, splits) => splits.map((s) => formatAxisTick(s, unit)),
+        values: (_u, splits) => axisTickLabels(splits, unit),
         // Wide enough for "12 Mbit/s" or "408.8 MB" without squeezing a phone-width plot.
         size: (_u, values) =>
           Math.max(52, Math.min(96, Math.max(0, ...(values ?? []).map((v) => v.length)) * 7) + 18),

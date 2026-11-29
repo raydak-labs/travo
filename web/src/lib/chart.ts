@@ -137,7 +137,13 @@ const VALUE_AXIS_INCRS: Partial<Record<ChartUnit, number[]>> = {
   // ("512.0 MB", "1.0 GB"), where decimal steps would read "476.8 MB". Up to 1 EiB, so any
   // real total still gets a step large enough for uPlot to draw ticks.
   bytes: Array.from({ length: 61 }, (_, i) => 2 ** i),
+  // Seconds below a minute keep a tick above zero in the first minute after a boot; they all
+  // read "<1m", so axisTickLabels shows that label once.
   uptime: [
+    1,
+    5,
+    15,
+    30,
     MINUTE,
     2 * MINUTE,
     5 * MINUTE,
@@ -171,6 +177,17 @@ const VALUE_AXIS_INCRS: Partial<Record<ChartUnit, number[]>> = {
 /** Value-axis tick steps for a unit; undefined keeps uPlot's decimal steps (SI rates, counts). */
 export function valueAxisIncrs(unit: ChartUnit): number[] | undefined {
   return VALUE_AXIS_INCRS[unit];
+}
+
+/** Value-axis labels for uPlot's splits; a label repeating the one below it is left out. */
+export function axisTickLabels(splits: readonly number[], unit: ChartUnit): string[] {
+  let previous: string | undefined;
+  return splits.map((split) => {
+    const label = formatAxisTick(split, unit);
+    const shown = label === previous ? '' : label;
+    previous = label;
+    return shown;
+  });
 }
 
 // English only (ADR 0004): a fixed locale keeps the axis independent of the browser's.

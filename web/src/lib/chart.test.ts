@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   alignTimeSeries,
+  axisTickLabels,
   type ChartSeries,
   chartXRange,
   formatAxisTick,
@@ -117,25 +118,41 @@ describe('valueAxisIncrs', () => {
     ]);
   });
 
-  it('steps uptime in whole minutes, hours and days', () => {
+  it('steps uptime in seconds below a minute, then whole minutes, hours and days', () => {
+    const incrs = valueAxisIncrs('uptime') ?? [];
+    expect(incrs.slice(0, 4)).toEqual([1, 5, 15, 30]);
     expect(
-      valueAxisIncrs('uptime')
-        ?.map((incr) => formatAxisTick(incr, 'uptime'))
+      incrs
+        .slice(4)
+        .map((incr) => formatAxisTick(incr, 'uptime'))
         .join(' '),
     ).toBe(
       '1m 2m 5m 10m 15m 30m 1h 2h 3h 6h 12h 1d 2d 3d 7d 14d 30d 60d 90d 180d 365d 730d 1825d 3650d 7300d 18250d 36500d',
     );
   });
 
-  // uPlot draws no value ticks or gridlines when no step spans enough of the axis.
+  // uPlot draws no value ticks or gridlines when no step spans enough of the axis, and only the
+  // zero tick when every step exceeds it.
   it('has a step as large as a multi-TiB day or a multi-year uptime', () => {
     expect(Math.max(...(valueAxisIncrs('bytes') ?? []))).toBeGreaterThanOrEqual(5.5 * 1024 ** 4);
     expect(Math.max(...(valueAxisIncrs('uptime') ?? []))).toBeGreaterThanOrEqual(5.5 * 365 * 86400);
   });
 
+  it('has an uptime step below the first samples after a boot', () => {
+    expect(Math.min(...(valueAxisIncrs('uptime') ?? []))).toBeLessThan(30);
+  });
+
   it('leaves bit rates and counts to the decimal steps of uPlot', () => {
     expect(valueAxisIncrs('bit_rate')).toBeUndefined();
     expect(valueAxisIncrs('count')).toBeUndefined();
+  });
+});
+
+describe('axisTickLabels', () => {
+  it('formats each split and leaves out a label that repeats the one below it', () => {
+    expect(axisTickLabels([0, 15, 30, 45], 'uptime')).toEqual(['0m', '<1m', '', '']);
+    expect(axisTickLabels([0, 1800, 3600], 'uptime')).toEqual(['0m', '30m', '1h']);
+    expect(axisTickLabels([0, 1e6, 2e6], 'bit_rate')).toEqual(['0 bit/s', '1 Mbit/s', '2 Mbit/s']);
   });
 });
 
