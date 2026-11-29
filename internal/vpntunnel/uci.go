@@ -76,6 +76,37 @@ func configuredEnabled(sections []device.Section) (bool, error) {
 	return false, nil
 }
 
+// configuredPeerKeys returns the public keys of the wireguard_wg0 peers netifd brings up
+// (disabled='1' peers are skipped), so a restart of wg0 is proven against what wg0 runs.
+// No active peer, or a peer it cannot read, is errUnavailable.
+func configuredPeerKeys(sections []device.Section) ([]string, error) {
+	var keys []string
+	for _, section := range sections {
+		if section.Type != peerType {
+			continue
+		}
+		if len(section.Lists["disabled"]) != 0 {
+			return nil, errUnavailable
+		}
+		switch section.Options["disabled"] {
+		case "", "0":
+		case "1":
+			continue
+		default:
+			return nil, errUnavailable
+		}
+		key := section.Options["public_key"]
+		if len(section.Lists["public_key"]) != 0 || key == "" {
+			return nil, errUnavailable
+		}
+		keys = append(keys, key)
+	}
+	if len(keys) == 0 {
+		return nil, errUnavailable
+	}
+	return keys, nil
+}
+
 func checkPeerNames(current, peers []device.Section) error {
 	names := make(map[string]struct{}, len(peers))
 	for _, peer := range peers {

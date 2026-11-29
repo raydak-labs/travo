@@ -177,10 +177,6 @@ func (s *Service) SetSplit(ctx context.Context, user []netip.Prefix) (txn.Status
 	if err != nil {
 		return txn.Status{}, err
 	}
-	profile, err := s.profiles.SelectedConfig()
-	if err != nil {
-		return txn.Status{}, err
-	}
 	var routes []splitRoute
 	var proof enableProof
 	return s.txns.BeginWireGuard(ctx, "Configure split tunnel", stageBounded(func(ctx context.Context) error {
@@ -210,7 +206,12 @@ func (s *Service) SetSplit(ctx context.Context, user []netip.Prefix) (txn.Status
 		}
 		proof.wasEnabled = enabled
 		if enabled {
-			if err := s.recordHandshakes(ctx, &proof, profile); err != nil {
+			// prove the peers wg0 runs, not a selected profile that may differ or be gone (#290)
+			peerKeys, err := configuredPeerKeys(current)
+			if err != nil {
+				return err
+			}
+			if err := s.recordHandshakes(ctx, &proof, peerKeys); err != nil {
 				return err
 			}
 		}
@@ -293,7 +294,7 @@ func (s *Service) stageSplit(ctx context.Context, current []device.Section, rout
 	return nil
 }
 
-func (s *Service) recordHandshakes(ctx context.Context, proof *enableProof, profile vpnprofiles.Config) error {
+func (s *Service) recordHandshakes(ctx context.Context, proof *enableProof, peerKeys []string) error {
 	proof.started = s.now().Unix()
 	previous, err := s.handshakes.LatestHandshakes(ctx, iface)
 	if err != nil && !errors.Is(err, device.ErrNotFound) {
@@ -303,9 +304,9 @@ func (s *Service) recordHandshakes(ctx context.Context, proof *enableProof, prof
 	for _, peer := range previous {
 		proof.previous[peer.PublicKey] = peer.At
 	}
-	proof.configured = make(map[string]struct{}, len(profile.Peers))
-	for _, peer := range profile.Peers {
-		proof.configured[peer.PublicKey] = struct{}{}
+	proof.configured = make(map[string]struct{}, len(peerKeys))
+	for _, key := range peerKeys {
+		proof.configured[key] = struct{}{}
 	}
 	return nil
 }

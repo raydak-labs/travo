@@ -109,6 +109,54 @@ func TestTunnelResolversFollowTheAppliedProfile(t *testing.T) {
 	}
 }
 
+// #290: deleting the applied profile leaves wg0 and its recorded resolvers, so a split change
+// needs no selection and proves the handshake against wg0's peer.
+func TestSetSplitAfterSelectedProfileDeleted(t *testing.T) {
+	ctx := context.Background()
+	e := newTunnelEnv(t)
+	e.importSelect(t, 1, "198.18.0.1")
+	if _, err := e.s.Set(ctx, true); err != nil {
+		t.Fatal(err)
+	}
+	list, err := e.store.List()
+	if err != nil || list.SelectedID == nil {
+		t.Fatalf("%+v %v", list, err)
+	}
+	if _, err := e.store.Delete(*list.SelectedID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.store.SelectedConfig(); !errors.Is(err, vpnprofiles.ErrNotFound) {
+		t.Fatalf("selection after delete: %v", err)
+	}
+	handshakeAfterRestart(e.s, testKey(2)) // profileText's peer, now on wg0
+	if _, err := e.s.SetSplit(ctx, prefixes4(t, "10.9.0.0/16")); err != nil {
+		t.Fatal(err)
+	}
+	if !hasSplitRoute(t, e.d, "10.9.0.0/16") || !hasSplitRoute(t, e.d, "198.18.0.1/32") {
+		t.Fatal("split routes must carry the recorded resolvers")
+	}
+	pctx, cancel := context.WithTimeout(ctx, 3*time.Second)
+	defer cancel()
+	if err := e.s.txns.(*stageOnly).probe(pctx); err != nil {
+		t.Fatalf("probe: %v", err)
+	}
+}
+
+// Without wg0 there is nothing to split, whatever the selection.
+func TestSetSplitWithoutWg0NeedsAProfile(t *testing.T) {
+	ctx := context.Background()
+	e := newTunnelEnv(t)
+	if err := e.d.DeleteSection(ctx, "network", "wg0"); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.d.Commit(ctx, "network"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.s.SetSplit(ctx, prefixes4(t, "10.9.0.0/16")); !errors.Is(err, vpnprofiles.ErrNotFound) {
+		t.Fatalf("%v", err)
+	}
+}
+
 func TestTunnelResolversWithoutDNSLine(t *testing.T) {
 	e := newTunnelEnv(t)
 	e.importSelect(t, 1, "")

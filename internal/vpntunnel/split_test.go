@@ -209,6 +209,121 @@ func TestSetSplitRefusesForeignOwnedName(t *testing.T) {
 	}
 }
 
+func TestConfiguredPeerKeys(t *testing.T) {
+	captured, err := capturedNetwork(t, "connected").Show(context.Background(), "network")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, err := configuredPeerKeys(captured); err != nil || !slices.Equal(got, []string{"KgTUh3KLijVluDvNpzDCJJfrJ7EyLzYLmdHCksG4sRg="}) {
+		t.Fatalf("captured wg0: %v %v", got, err)
+	}
+	wg0 := device.Section{Name: "wg0", Type: "interface", Options: map[string]string{"proto": "wireguard"}}
+	peerSec := func(name string, options map[string]string, lists map[string][]string) device.Section {
+		return device.Section{Name: name, Type: peerType, Options: options, Lists: lists}
+	}
+	several := []device.Section{wg0,
+		peerSec("wg0_peer0", map[string]string{"public_key": "a"}, nil),
+		peerSec("wg0_peer1", map[string]string{"public_key": "b", "disabled": "0"}, nil),
+		peerSec("wg0_peer2", map[string]string{"public_key": "", "disabled": "1"}, nil),
+	}
+	if got, err := configuredPeerKeys(several); err != nil || !slices.Equal(got, []string{"a", "b"}) {
+		t.Fatalf("several peers: %v %v", got, err)
+	}
+	for name, sections := range map[string][]device.Section{
+		"no peer":               {wg0},
+		"all peers disabled":    {wg0, peerSec("wg0_peer0", map[string]string{"public_key": "a", "disabled": "1"}, nil)},
+		"empty public_key":      {wg0, peerSec("wg0_peer0", map[string]string{"public_key": ""}, nil)},
+		"missing public_key":    {wg0, peerSec("wg0_peer0", map[string]string{}, nil)},
+		"list public_key":       {wg0, peerSec("wg0_peer0", map[string]string{}, map[string][]string{"public_key": {"a"}})},
+		"list disabled":         {wg0, peerSec("wg0_peer0", map[string]string{"public_key": "a"}, map[string][]string{"disabled": {"0"}})},
+		"foreign disabled":      {wg0, peerSec("wg0_peer0", map[string]string{"public_key": "a", "disabled": "yes"}, nil)},
+		"bad peer after a good": {wg0, peerSec("wg0_peer0", map[string]string{"public_key": "a"}, nil), peerSec("wg0_peer1", map[string]string{}, nil)},
+	} {
+		if got, err := configuredPeerKeys(sections); !errors.Is(err, errUnavailable) || got != nil {
+			t.Errorf("%s: %v %v", name, got, err)
+		}
+	}
+}
+
+// #290: the proof follows the peer wg0 runs, not a selected profile that was never applied.
+func TestSetSplitProvesPeerConfiguredOnWg0(t *testing.T) {
+	for name, tc := range map[string]struct {
+		fromWg0 bool
+		proven  bool
+	}{
+		"handshake from wg0's peer":                  {fromWg0: true, proven: true},
+		"handshake from the selected profile's peer": {fromWg0: false, proven: false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			s, d, txns := splitService(t, "connected")
+			selectedKey := testKey(2)
+			s.profiles = selected{vpnprofiles.Config{DNS: addrs("198.18.0.1"),
+				Peers: []vpnprofiles.Peer{{PublicKey: selectedKey, AllowedIPs: prefixes4(t, "0.0.0.0/0")}}}}
+			key := selectedKey
+			if tc.fromWg0 {
+				key = peer(t, d).Options["public_key"]
+			}
+			if tc.fromWg0 && key == selectedKey {
+				t.Fatal("the selected profile must differ from wg0")
+			}
+			handshakeAfterRestart(s, key)
+			ctx := context.Background()
+			if _, err := s.SetSplit(ctx, prefixes4(t, "10.9.0.0/16")); err != nil {
+				t.Fatal(err)
+			}
+			timeout := 3 * time.Second
+			if !tc.proven {
+				timeout = 20 * time.Millisecond
+			}
+			pctx, cancel := context.WithTimeout(ctx, timeout)
+			defer cancel()
+			err := txns.probe(pctx)
+			if tc.proven && err != nil || !tc.proven && !errors.Is(err, errProof) {
+				t.Fatalf("probe: %v, want proven %t", err, tc.proven)
+			}
+		})
+	}
+}
+
+// handshakeAfterRestart swaps in a proof fake whose first handshake read (the baseline the
+// stage records) is empty and whose later reads show key at the service's clock.
+func handshakeAfterRestart(s *Service, key string) {
+	p := &proofDevice{delayHandshake: true, routeCalls: 1, handshake: device.PeerHandshake{PublicKey: key, At: s.now()}}
+	s.ubus, s.control, s.handshakes, s.routes = p, p, p, p
+}
+
+// Without an active peer on an enabled wg0 nothing could prove the restart: refuse before staging.
+func TestSetSplitRefusesEnabledTunnelWithoutActivePeer(t *testing.T) {
+	for name, drop := range map[string]func(context.Context, *mock.Device) error{
+		"peer deleted": func(ctx context.Context, d *mock.Device) error {
+			return d.DeleteSection(ctx, "network", "wg0_peer0")
+		},
+		"peer disabled": func(ctx context.Context, d *mock.Device) error {
+			return d.Set(ctx, "network", "wg0_peer0", "disabled", "1")
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			s, d, _ := splitService(t, "connected")
+			ctx := context.Background()
+			if err := drop(ctx, d); err != nil {
+				t.Fatal(err)
+			}
+			if err := d.Commit(ctx, "network"); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := s.SetSplit(ctx, prefixes4(t, "10.9.0.0/16")); !errors.Is(err, errUnavailable) {
+				t.Fatalf("%v", err)
+			}
+			if pending, err := d.Pending(ctx, "network"); err != nil || pending {
+				t.Fatalf("staged changes left: %v %v", pending, err)
+			}
+			if hasSplitRoute(t, d, "10.9.0.0/16") {
+				t.Fatal("split route written")
+			}
+		})
+	}
+}
+
 func TestEnableKeepsSplitSelection(t *testing.T) {
 	s, d, _ := splitService(t, "disabled")
 	ctx := context.Background()
