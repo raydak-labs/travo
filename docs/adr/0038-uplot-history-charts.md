@@ -66,7 +66,8 @@ against `main` before it (`49a19f98`):
 | shared chunk with `TimeSeriesChart` and `chart.ts` (Dashboard and Internet) | 1.27 KB | 3.88 KB |
 | total | 304.72 KB | 329.63 KB |
 
-- A route without charts loads nothing more. The first Dashboard or Internet visit loads about
-  24 KB more, once; the browser caches the chunk.
+- A route without charts never requests the uPlot JavaScript chunk; the shell grows by
+  0.57 KB, mostly uPlot's CSS merged into the one stylesheet. The first Dashboard or Internet visit
+  loads the uPlot chunk (21.35 KB), once; the browser caches it.
 - Browser checks: `pnpm -C web build && scripts/with-daemon-ui.sh -- node web/scripts/e2e-charts.mjs`
   (`docs/testing.md`).
