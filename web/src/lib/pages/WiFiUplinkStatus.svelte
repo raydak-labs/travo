@@ -16,7 +16,7 @@ let { stas, busy, disconnect }: { stas: Sta[]; busy: boolean; disconnect: (sta: 
 {:else}
   <div>
     {#each stas as sta (sta.section)}
-      <SettingsRow label={sta.ssid}>
+      <SettingsRow label={sta.ssid} description={busy ? m.wifi_disconnect_busy() : undefined}>
         {#snippet control()}
           <WiFiStaStatus associated={sta.associated} />
           <Button variant="destructive" size="sm" type="button" disabled={busy} onclick={() => disconnect(sta)}>
