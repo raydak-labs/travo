@@ -72,40 +72,48 @@ func planRadioDisplace(radios []facts.Radio, wireless []device.Section, radio st
 		return cmp.Compare(boolRank(hasTwinAP(radios, wireless, radio, a, takenRoles)), boolRank(hasTwinAP(radios, wireless, radio, b, takenRoles)))
 	})
 	for _, ap := range aps {
-		if target := findMoveTarget(radios, wireless, radio, ap, takenRoles); target != "" {
+		twin := hasTwinAP(radios, wireless, radio, ap, takenRoles)
+		if target := findMoveTarget(radios, wireless, radio, ap, takenRoles, twin); target != "" {
 			plan.moves = append(plan.moves, apMove{section: ap.Name, target: target})
 			roles := takenRoles[target]
 			roles[roleIndex(ap)] = true
 			takenRoles[target] = roles
 			continue
 		}
-		if hasTwinAP(radios, wireless, radio, ap, takenRoles) {
+		if twin {
 			plan.disabled = append(plan.disabled, ap.Name)
 			continue
 		}
 		return displacePlan{}, false
 	}
-	// A displaced twin counts only if it comes back: a later move of its role onto its
-	// radio keeps it off.
-	for _, ap := range aps {
-		if slices.Contains(plan.disabled, ap.Name) && !hasTwinAP(radios, wireless, radio, ap, takenRoles) {
-			return displacePlan{}, false
-		}
-	}
 	return plan, true
 }
 
-func findMoveTarget(radios []facts.Radio, wireless []device.Section, radio string, ap device.Section, takenRoles map[string][2]bool) string {
+// findMoveTarget prefers a radio where the move keeps no displaced AP off. An AP with a
+// twin never takes such a radio: displacing it lets the displaced AP come back instead.
+func findMoveTarget(radios []facts.Radio, wireless []device.Section, radio string, ap device.Section, takenRoles map[string][2]bool, twin bool) string {
 	idx := roleIndex(ap)
+	fallback := ""
 	for _, other := range radios {
-		if other.Name == radio || takenRoles[other.Name][idx] {
+		if other.Name == radio || takenRoles[other.Name][idx] || !canTakeAPs(wireless, other, []device.Section{ap}) {
 			continue
 		}
-		if canTakeAPs(wireless, other, []device.Section{ap}) {
+		if !keepsDisplacedOff(radios, wireless, radio, other.Name, idx) {
 			return other.Name
 		}
+		if fallback == "" && !twin {
+			fallback = other.Name
+		}
 	}
-	return ""
+	return fallback
+}
+
+// keepsDisplacedOff: moving an AP of role idx onto target keeps off a displaced AP there
+// that the Join putting the STA on staRadio would otherwise restore.
+func keepsDisplacedOff(radios []facts.Radio, wireless []device.Section, staRadio, target string, idx int) bool {
+	return slices.ContainsFunc(wireless, func(s device.Section) bool {
+		return s.Options["device"] == target && isAP(s) && roleIndex(s) == idx && restoresOnVacate(radios, wireless, staRadio, s, false)
+	})
 }
 
 func roleIndex(ap device.Section) int {
