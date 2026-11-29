@@ -21,6 +21,16 @@ type Applier interface {
 	Apply(ctx context.Context, configs []string, stage func(ctx context.Context) error) error
 }
 
+// LockingApplier also holds lockOnly configs' locks during the apply without writing them
+// (txn.Manager.ApplyWithLocks).
+type LockingApplier interface {
+	Applier
+	ApplyWithLocks(ctx context.Context, configs, lockOnly []string, stage func(ctx context.Context) error) error
+}
+
+// errAborted: PushIf's allow refused under the locks; nothing was written.
+var errAborted = errors.New("push not allowed")
+
 // Service is the only writer of the DNS options the stack owns.
 type Service struct {
 	Device     device.Device
@@ -59,6 +69,80 @@ func (s *Service) Push(ctx context.Context, l Layer) error {
 		out, err := Push(rec, cur, l)
 		return &out, err
 	})
+}
+
+// PushIf is Push that also holds the locks of lockOnly and pushes only if allow, called
+// under all of them, still agrees. The `vpn` layer locks network, so a WireGuard transaction
+// either is seen by allow or stages only after this push reloaded (ADR 0010). pushed is
+// false with a nil error when allow refused; nothing was written then.
+func (s *Service) PushIf(ctx context.Context, l Layer, lockOnly []string, allow func() (bool, error)) (pushed bool, err error) {
+	if s.Apply == nil {
+		return false, errors.New("dns layers: no applier")
+	}
+	apply := s.Apply.Apply
+	if len(lockOnly) > 0 {
+		la, ok := s.Apply.(LockingApplier)
+		if !ok {
+			return false, errors.New("dns layers: applier cannot hold extra locks")
+		}
+		apply = func(ctx context.Context, configs []string, stage func(context.Context) error) error {
+			return la.ApplyWithLocks(ctx, configs, lockOnly, stage)
+		}
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if err := s.Guards.Acquire(guardName); err != nil {
+		return false, fmt.Errorf("dns layers: %w", err)
+	}
+	rec, err := s.Load()
+	if err != nil {
+		return false, fmt.Errorf("dns layers: %w (guard kept)", err)
+	}
+	recordWritten := false
+	err = apply(ctx, []string{"dhcp"}, func(lctx context.Context) error {
+		if allow != nil {
+			if ok, err := allow(); err != nil {
+				return err
+			} else if !ok {
+				return errAborted
+			}
+		}
+		if pending, err := s.Device.Pending(lctx, "dhcp"); err != nil {
+			return err
+		} else if pending {
+			return ErrForeignStaged
+		}
+		sec, cur, err := ReadState(lctx, s.Device)
+		if err != nil {
+			return err
+		}
+		next, err := Push(rec, cur, l)
+		if err != nil {
+			return err
+		}
+		if err := atomicfile.WriteJSON(s.RecordPath, &next, 0o600); err != nil {
+			return fmt.Errorf("save record: %w", err)
+		}
+		recordWritten = true
+		return Stage(lctx, s.Device, sec, cur, Effective(next))
+	})
+	if !recordWritten {
+		rerr := s.Guards.Release(guardName)
+		switch {
+		case errors.Is(err, errAborted):
+			return false, rerr
+		case err == nil:
+			return false, errors.Join(errors.New("dns layers: applier did not run stage"), rerr)
+		}
+		return false, errors.Join(fmt.Errorf("dns layers: %w", err), rerr)
+	}
+	if s.AfterApply != nil {
+		s.AfterApply()
+	}
+	if err != nil {
+		return false, fmt.Errorf("dns layers: apply: %w (guard kept)", err)
+	}
+	return true, s.Guards.Release(guardName)
 }
 
 // Pop deactivates a layer. The last pop restores base, and only after that
