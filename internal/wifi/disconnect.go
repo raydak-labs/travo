@@ -128,8 +128,9 @@ func (s *Service) checkDisconnectLockout(ctx context.Context, wireless []device.
 	return lockout.Check(caller, lockout.Plan{Before: before, After: after}, acknowledge)
 }
 
-// probeDisconnect proves every disabled STA gone and every expected AP up individually.
-// No default route is required: the router may have no other uplink.
+// probeDisconnect proves every disabled STA gone and every expected AP up individually, both
+// from one network.wireless status reply per poll. No default route is required: the router
+// may have no other uplink.
 func (s *Service) probeDisconnect(disabledSTAs []string, expect []apExpectation) txn.Probe {
 	return func(ctx context.Context) error {
 		ctx, cancel := context.WithTimeout(ctx, s.join.ProbeBudget)
@@ -137,7 +138,7 @@ func (s *Service) probeDisconnect(disabledSTAs []string, expect []apExpectation)
 		ticker := time.NewTicker(s.join.ProbeEvery)
 		defer ticker.Stop()
 		for {
-			if ctx.Err() == nil && s.stasAbsent(ctx, disabledSTAs) && s.apsProven(ctx, expect) {
+			if ctx.Err() == nil && s.disconnectProven(ctx, disabledSTAs, expect) {
 				return nil
 			}
 			select {
@@ -149,16 +150,18 @@ func (s *Service) probeDisconnect(disabledSTAs []string, expect []apExpectation)
 	}
 }
 
-// stasAbsent: netifd lists only enabled interfaces, so a disabled STA still listed is not
-// applied yet. An unreadable status proves nothing (fail closed).
-func (s *Service) stasAbsent(ctx context.Context, sections []string) bool {
+// disconnectProven: an unreadable status proves nothing (fail closed).
+func (s *Service) disconnectProven(ctx context.Context, disabledSTAs []string, expect []apExpectation) bool {
 	radios, err := s.joinRadios(ctx)
-	if err != nil {
-		return false
-	}
+	return err == nil && stasAbsent(radios, disabledSTAs) && s.apsProvenIn(ctx, radios, expect)
+}
+
+// stasAbsent: netifd lists only enabled interfaces, so a disabled STA still listed is not
+// applied yet. An entry without section or mode could be that STA, so it proves nothing.
+func stasAbsent(radios []facts.Radio, sections []string) bool {
 	for _, r := range radios {
 		for _, iface := range r.Ifaces {
-			if iface.Mode == "sta" && slices.Contains(sections, iface.Section) {
+			if iface.Section == "" || iface.Mode == "" || (iface.Mode == "sta" && slices.Contains(sections, iface.Section)) {
 				return false
 			}
 		}

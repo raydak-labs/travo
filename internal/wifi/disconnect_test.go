@@ -158,40 +158,52 @@ func TestDisconnectLockout(t *testing.T) {
 func TestDisconnectProbe(t *testing.T) {
 	for _, tc := range []struct {
 		name      string
-		after     func(*testing.T, *fakeUbus)
+		after     func(*testing.T, *sequencedUbus)
 		wantState txn.State
 		wantErr   error
 	}{
 		// No kernel default route: the route reader reports none.
-		{"STA gone and both APs up", func(t *testing.T, u *fakeUbus) {
+		{"STA gone and both APs up", func(t *testing.T, u *sequencedUbus) {
 			u.replies[ubusKey{"network.wireless", "status", ""}] = dualAPWirelessStatus(t)
 		}, txn.Pending, nil},
-		{"STA still listed", func(t *testing.T, u *fakeUbus) {
+		{"STA still listed", func(t *testing.T, u *sequencedUbus) {
 			u.replies[ubusKey{"network.wireless", "status", ""}] = connectedWithDisplacedAP(t)
 		}, txn.RolledBack, txn.ErrProbeFailed},
-		{"wireless status unreadable", func(t *testing.T, u *fakeUbus) {
+		{"wireless status unreadable", func(t *testing.T, u *sequencedUbus) {
 			delete(u.replies, ubusKey{"network.wireless", "status", ""})
 		}, txn.RolledBack, txn.ErrProbeFailed},
-		{"restored AP not up", func(t *testing.T, u *fakeUbus) {
+		{"restored AP not up", func(t *testing.T, u *sequencedUbus) {
 			u.replies[ubusKey{"network.wireless", "status", ""}] = dualAPWirelessStatus(t)
 			delete(u.replies, ubusKey{"network.device", "status", "phy0-ap0"})
 		}, txn.RolledBack, txn.ErrProbeFailed},
-		{"existing AP not up", func(t *testing.T, u *fakeUbus) {
+		{"existing AP not up", func(t *testing.T, u *sequencedUbus) {
 			u.replies[ubusKey{"network.wireless", "status", ""}] = dualAPWirelessStatus(t)
 			delete(u.replies, ubusKey{"network.device", "status", "phy1-ap0"})
+		}, txn.RolledBack, txn.ErrProbeFailed},
+		// An entry that cannot be told apart from the STA proves nothing.
+		{"STA listed without its mode", func(t *testing.T, u *sequencedUbus) {
+			u.replies[ubusKey{"network.wireless", "status", ""}] = withoutSTAField(t, connectedWithDisplacedAP(t), "mode")
+		}, txn.RolledBack, txn.ErrProbeFailed},
+		{"STA listed without its section", func(t *testing.T, u *sequencedUbus) {
+			u.replies[ubusKey{"network.wireless", "status", ""}] = withoutSTAField(t, connectedWithDisplacedAP(t), "section")
+		}, txn.RolledBack, txn.ErrProbeFailed},
+		// Each reply fails one condition: one without the STA but without the restored AP,
+		// one with both APs but the STA still listed. No single reply proves both.
+		{"observations split across replies", func(t *testing.T, u *sequencedUbus) {
+			u.status = []json.RawMessage{fixture(t, "wifi-scan/no-sta/wireless-status.json"), connectedWithDisplacedAP(t)}
 		}, txn.RolledBack, txn.ErrProbeFailed},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			ctx := context.Background()
 			connected, _ := disconnectFixture(t)
 			displaced := withOption(connected, "default_radio0", "travo_displaced", "1")
-			ubus := &fakeUbus{replies: map[ubusKey]json.RawMessage{
+			ubus := &sequencedUbus{fakeUbus: &fakeUbus{replies: map[ubusKey]json.RawMessage{
 				{"network.wireless", "status", ""}:       fixture(t, "wifi-scan/connected/wireless-status.json"),
 				{"network.interface", "dump", ""}:        fixture(t, "interface-dump.json"),
 				{"hostapd.phy1-ap0", "get_clients", ""}:  fixture(t, "hostapd-phy1-ap0-get_clients.json"),
 				{"network.device", "status", "phy0-ap0"}: fixture(t, "wifi-scan/connected/device-status-phy1-ap0.json"),
 				{"network.device", "status", "phy1-ap0"}: fixture(t, "wifi-scan/connected/device-status-phy1-ap0.json"),
-			}}
+			}}}
 			base := mock.New()
 			seedWirelessSections(t, base, displaced)
 			base.SetNeighbours(fixture(t, "with-ap-client/ip-neigh.json"))
@@ -262,4 +274,51 @@ func withUplinkSTA(in []device.Section, name, radio string) []device.Section {
 		Name: name, Type: "wifi-iface",
 		Options: map[string]string{"device": radio, "mode": "sta", "network": "wwan", "ssid": "Other", "disabled": "0"},
 	})
+}
+
+// sequencedUbus answers `network.wireless status` from status in turn once status is set,
+// so one probe poll can see a different reply than the next read.
+type sequencedUbus struct {
+	*fakeUbus
+	status []json.RawMessage
+	reads  int
+}
+
+func (u *sequencedUbus) Call(ctx context.Context, object, method string, args any) (json.RawMessage, error) {
+	if object == "network.wireless" && method == "status" && len(u.status) > 0 {
+		reply := u.status[u.reads%len(u.status)]
+		u.reads++
+		return reply, nil
+	}
+	return u.fakeUbus.Call(ctx, object, method, args)
+}
+
+// withoutSTAField drops the STA entry's `section`, or its `config.mode` for "mode", from a
+// network.wireless status payload.
+func withoutSTAField(t *testing.T, raw json.RawMessage, field string) json.RawMessage {
+	t.Helper()
+	var doc map[string]map[string]any
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		t.Fatal(err)
+	}
+	for _, radio := range doc {
+		ifaces, _ := radio["interfaces"].([]any)
+		for _, entry := range ifaces {
+			iface := entry.(map[string]any)
+			config := iface["config"].(map[string]any)
+			if config["mode"] != "sta" {
+				continue
+			}
+			if field == "mode" {
+				delete(config, "mode")
+			} else {
+				delete(iface, field)
+			}
+		}
+	}
+	out, err := json.Marshal(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return out
 }
