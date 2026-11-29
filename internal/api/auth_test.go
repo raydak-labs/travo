@@ -57,11 +57,11 @@ func TestLoginCookieFlagsAndBody(t *testing.T) {
 		}
 		var c *http.Cookie
 		for _, x := range rec.Result().Cookies() {
-			if x.Name == plainCookieName {
+			if x.Name == sessionCookieName(tlsOn) {
 				c = x
 			}
 		}
-		if c == nil || !c.HttpOnly || c.SameSite != http.SameSiteStrictMode || c.Path != "/" || c.Secure != tlsOn {
+		if c == nil || !c.HttpOnly || c.SameSite != http.SameSiteStrictMode || c.Path != "/" || c.Domain != "" || c.Secure != tlsOn {
 			t.Fatalf("tls=%v cookie %+v", tlsOn, c)
 		}
 		if bodyField(t, rec, "csrf_token") == "" || !strings.Contains(rec.Body.String(), `"expires_in":86400`) {
@@ -69,6 +69,44 @@ func TestLoginCookieFlagsAndBody(t *testing.T) {
 		}
 		if strings.Contains(rec.Body.String(), rootPW) {
 			t.Fatal("password echoed")
+		}
+	}
+}
+
+// A Secure cookie cannot be overwritten from plain HTTP, so the two schemes must never
+// share a cookie name (#295): each scheme sets and reads only its own.
+func TestSessionCookieNameFollowsScheme(t *testing.T) {
+	e := newEnv(t)
+	tokens := map[bool]string{}
+	for tlsOn, want := range map[bool]string{true: secureCookieName, false: plainCookieName} {
+		rec := e.do(req{method: "POST", path: "/api/v1/auth/login", body: `{"password":"` + rootPW + `"}`, tls: tlsOn})
+		cookies := rec.Result().Cookies()
+		if rec.Code != http.StatusOK || len(cookies) != 1 {
+			t.Fatalf("tls=%v: %d %v", tlsOn, rec.Code, rec.Header())
+		}
+		c := cookies[0]
+		if c.Name != want || !c.HttpOnly || c.SameSite != http.SameSiteStrictMode || c.Path != "/" || c.Domain != "" || c.Secure != tlsOn {
+			t.Fatalf("tls=%v cookie %+v, want name %s", tlsOn, c, want)
+		}
+		tokens[tlsOn] = c.Value
+	}
+	for name, tc := range map[string]struct {
+		tls      bool
+		cookieAs string
+		code     int
+	}{
+		"https with its own cookie":   {tls: true, cookieAs: secureCookieName, code: http.StatusOK},
+		"https with the plain cookie": {tls: true, cookieAs: plainCookieName, code: http.StatusUnauthorized},
+		"http with its own cookie":    {tls: false, cookieAs: plainCookieName, code: http.StatusOK},
+		"http with the secure cookie": {tls: false, cookieAs: secureCookieName, code: http.StatusUnauthorized},
+	} {
+		rec := e.do(req{method: "GET", path: "/api/v1/auth/session", cookie: tokens[tc.tls], cookieAs: tc.cookieAs, tls: tc.tls})
+		if rec.Code != tc.code {
+			t.Errorf("%s: %d %s", name, rec.Code, rec.Body)
+			continue
+		}
+		if tc.code == http.StatusUnauthorized && errCode(t, rec) != "unauthenticated" {
+			t.Errorf("%s: %s", name, rec.Body)
 		}
 	}
 }
@@ -167,6 +205,31 @@ func TestLogoutRevokesAndClearsCookie(t *testing.T) {
 	}
 }
 
+// Logout clears the cookie of its own scheme only: the other scheme's cookie is another
+// name and another session.
+func TestLogoutClearsTheCookieOfTheRequestScheme(t *testing.T) {
+	e := newEnv(t)
+	for tlsOn, names := range map[bool][2]string{true: {secureCookieName, plainCookieName}, false: {plainCookieName, secureCookieName}} {
+		own, other := names[0], names[1]
+		login := e.do(req{method: "POST", path: "/api/v1/auth/login", body: `{"password":"` + rootPW + `"}`, tls: tlsOn})
+		cookie, csrf := cookieOf(t, login, own), bodyField(t, login, "csrf_token")
+		rec := e.do(req{method: "POST", path: "/api/v1/auth/logout", cookie: cookie, csrf: csrf, tls: tlsOn})
+		if rec.Code != http.StatusOK {
+			t.Fatalf("tls=%v: %d %s", tlsOn, rec.Code, rec.Body)
+		}
+		cleared := false
+		for _, c := range rec.Result().Cookies() {
+			if c.Name == other {
+				t.Errorf("tls=%v: logout touched %s: %+v", tlsOn, other, c)
+			}
+			cleared = cleared || (c.Name == own && c.MaxAge < 0 && c.Secure == tlsOn)
+		}
+		if !cleared {
+			t.Errorf("tls=%v: %s not cleared: %v", tlsOn, own, rec.Header())
+		}
+	}
+}
+
 func TestPasswordChangeRevokesOldAndIssuesWorkingSession(t *testing.T) {
 	e := newEnv(t)
 	oldCookie, oldCSRF := e.login()
@@ -184,7 +247,7 @@ func TestPasswordChangeRevokesOldAndIssuesWorkingSession(t *testing.T) {
 			t.Errorf("%s survived the password change: %d", name, r.Code)
 		}
 	}
-	newCookie, newCSRF := cookieOf(t, rec), bodyField(t, rec, "csrf_token")
+	newCookie, newCSRF := cookieOf(t, rec, plainCookieName), bodyField(t, rec, "csrf_token")
 	if r := e.do(req{method: "GET", path: "/api/v1/auth/session", cookie: newCookie}); r.Code != http.StatusOK || bodyField(t, r, "csrf_token") != newCSRF {
 		t.Fatalf("replacement session unusable: %d %s", r.Code, r.Body)
 	}
@@ -252,11 +315,31 @@ func TestSetupOnlyWhenUnsetAndOnlyOnce(t *testing.T) {
 		t.Fatalf("short: %d", rec.Code)
 	}
 	rec = e.do(req{method: "POST", path: "/api/v1/setup/password", body: `{"password":"first-password"}`})
-	if rec.Code != http.StatusOK || cookieOf(t, rec) == "" {
+	if rec.Code != http.StatusOK || cookieOf(t, rec, plainCookieName) == "" {
 		t.Fatalf("%d %s", rec.Code, rec.Body)
 	}
 	if rec := e.do(req{method: "POST", path: "/api/v1/setup/password", body: `{"password":"second-password"}`}); rec.Code != http.StatusConflict {
 		t.Fatalf("second setup: %d", rec.Code)
+	}
+}
+
+func TestSetupAndPasswordChangeIssueTheSchemeCookie(t *testing.T) {
+	e := newEnv(t)
+	e.dev.SetPassword("")
+	rec := e.do(req{method: "POST", path: "/api/v1/setup/password", body: `{"password":"first-password"}`, tls: true})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("setup: %d %s", rec.Code, rec.Body)
+	}
+	cookie, csrf := cookieOf(t, rec, secureCookieName), bodyField(t, rec, "csrf_token")
+	rec = e.do(req{method: "POST", path: "/api/v1/auth/password", body: `{"current":"first-password","new":"second-password"}`, cookie: cookie, csrf: csrf, tls: true})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("password change: %d %s", rec.Code, rec.Body)
+	}
+	cookieOf(t, rec, secureCookieName)
+	for _, c := range rec.Result().Cookies() {
+		if c.Name == secureCookieName && !c.Secure {
+			t.Fatalf("replacement cookie without Secure: %+v", c)
+		}
 	}
 }
 

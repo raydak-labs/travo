@@ -1,6 +1,6 @@
 # 0016 Self-signed HTTPS beside plain HTTP
 
-Status: accepted (#183; container-tested, browser check in the hardware playbook)
+Status: accepted (#183; container-tested, browser check in the hardware playbook); session cookie name by scheme changed by [0039](0039-session-cookie-name-by-scheme.md)
 
 The daemon serves the same handler over TLS on `--listen-tls` (UCI `travo.main.listen_tls`; empty or `off` = no TLS). Plain HTTP on `--listen` stays and does not redirect. TLS changes nothing in the trust boundary of [0008](0008-auth-and-trust-boundary.md): the source check (`RemoteAddr`), the `Host` check, default-deny, cookie session and CSRF header apply unchanged, because both listeners share one `http.Handler`.
 

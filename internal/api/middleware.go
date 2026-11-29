@@ -16,9 +16,10 @@ import (
 )
 
 const (
-	plainCookieName = "tg_session"
-	csrfHeader      = "X-CSRF-Token"
-	publicKey       = "public"
+	plainCookieName  = "tg_session"
+	secureCookieName = "__Host-tg_session"
+	csrfHeader       = "X-CSRF-Token"
+	publicKey        = "public"
 	// sessionOnlyKey marks routes an API token may never call (token management, password).
 	sessionOnlyKey = "session_only"
 	adminOnlyKey   = "admin_only"
@@ -159,7 +160,8 @@ func isPublic(op *huma.Operation) bool {
 // request carries an Authorization header.
 func (s *server) gate(ctx huma.Context, next func(huma.Context)) {
 	ip, _ := remoteAddr(ctx.RemoteAddr())
-	ctx = huma.WithValue(ctx, infoKey{}, reqInfo{ip: ip.String(), tls: ctx.TLS() != nil})
+	info := reqInfo{ip: ip.String(), tls: ctx.TLS() != nil}
+	ctx = huma.WithValue(ctx, infoKey{}, info)
 	if isPublic(ctx.Operation()) {
 		next(ctx)
 		return
@@ -168,7 +170,7 @@ func (s *server) gate(ctx huma.Context, next func(huma.Context)) {
 		s.gateBearer(ctx, h, next)
 		return
 	}
-	c, err := huma.ReadCookie(ctx, plainCookieName)
+	c, err := huma.ReadCookie(ctx, sessionCookieName(info.tls))
 	if err != nil {
 		writeError(ctx, http.StatusUnauthorized, "unauthenticated", "login required")
 		return
@@ -232,11 +234,21 @@ func isSessionOnly(op *huma.Operation) bool {
 	return only
 }
 
-// sessionCookie builds tg_session; Secure only when the request came over TLS (the
-// daemon serves plain HTTP on the LAN today).
+// sessionCookieName is the only place the scheme picks the session cookie name. The
+// schemes never share a name: a Secure cookie cannot be overwritten from plain HTTP, so a
+// shared name would block an HTTP login after an HTTPS one (ADR 0039).
+func sessionCookieName(tls bool) string {
+	if tls {
+		return secureCookieName
+	}
+	return plainCookieName
+}
+
+// sessionCookie builds the session cookie of the request's scheme. Secure only over TLS;
+// the `__Host-` name of that cookie also requires Path=/ and no Domain.
 func sessionCookie(token string, info reqInfo, maxAge int) http.Cookie {
 	return http.Cookie{
-		Name: plainCookieName, Value: token, Path: "/", MaxAge: maxAge,
+		Name: sessionCookieName(info.tls), Value: token, Path: "/", MaxAge: maxAge,
 		HttpOnly: true, Secure: info.tls, SameSite: http.SameSiteStrictMode,
 	}
 }

@@ -250,7 +250,7 @@ func New(d Deps) (http.Handler, huma.API) {
 	cfg.CreateHooks = nil // no  links: that route does not exist
 	cfg.Components.Schemas = huma.NewMapRegistry("#/components/schemas/", schemaNamer)
 	cfg.Components.SecuritySchemes = map[string]*huma.SecurityScheme{
-		"cookieAuth": {Type: "apiKey", In: "cookie", Name: plainCookieName},
+		"cookieAuth": {Type: "apiKey", In: "cookie", Name: plainCookieName, Description: "Session cookie. Over HTTPS the name is " + secureCookieName + " (Secure); over plain HTTP it is " + plainCookieName + "."},
 		"bearerAuth": {Type: "http", Scheme: "bearer", Description: "API token (tgt_...): read scope = GET only, admin = all but session-only routes"},
 	}
 	a := humago.New(mux, cfg)

@@ -159,6 +159,7 @@ type req struct {
 	auth               string // raw Authorization header
 	contentType        string // replaces application/json
 	contentLength      int64  // replaces the body's length when set
+	cookieAs           string // sends the cookie under this name instead of the scheme's
 	tls                bool
 }
 
@@ -189,7 +190,11 @@ func (e *env) do(r req) *httptest.ResponseRecorder {
 		hr.ContentLength = r.contentLength
 	}
 	if r.cookie != "" {
-		hr.AddCookie(&http.Cookie{Name: plainCookieName, Value: r.cookie})
+		name := sessionCookieName(r.tls)
+		if r.cookieAs != "" {
+			name = r.cookieAs
+		}
+		hr.AddCookie(&http.Cookie{Name: name, Value: r.cookie})
 	}
 	if r.csrf != "" {
 		hr.Header.Set(csrfHeader, r.csrf)
@@ -212,17 +217,17 @@ func (e *env) login() (cookie, csrf string) {
 	if rec.Code != http.StatusOK {
 		e.t.Fatalf("login: %d %s", rec.Code, rec.Body)
 	}
-	return cookieOf(e.t, rec), bodyField(e.t, rec, "csrf_token")
+	return cookieOf(e.t, rec, plainCookieName), bodyField(e.t, rec, "csrf_token")
 }
 
-func cookieOf(t *testing.T, rec *httptest.ResponseRecorder) string {
+func cookieOf(t *testing.T, rec *httptest.ResponseRecorder, name string) string {
 	t.Helper()
 	for _, c := range rec.Result().Cookies() {
-		if c.Name == plainCookieName {
+		if c.Name == name {
 			return c.Value
 		}
 	}
-	t.Fatalf("no %s cookie in %v", plainCookieName, rec.Header())
+	t.Fatalf("no %s cookie in %v", name, rec.Header())
 	return ""
 }
 
