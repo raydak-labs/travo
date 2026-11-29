@@ -36,6 +36,8 @@ export function loginMessage(code: string): AuthMessage {
   switch (code) {
     case 'invalid_credentials':
       return { text: m.login_wrong_password(), field: 'password' };
+    case 'session_not_kept':
+      return { text: m.login_session_not_kept(), field: null };
     case 'setup_required':
       return { text: m.setup_title(), field: null, action: 'setup' };
     case 'rate_limited':

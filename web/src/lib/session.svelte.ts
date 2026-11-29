@@ -10,7 +10,10 @@ import {
 } from './api/gen';
 import type { AuthState, Route } from './router';
 
-/** Result of a mutating auth call; `code` is the daemon's stable error code, or `network`. */
+/**
+ * Result of a mutating auth call; `code` is the daemon's stable error code, `network`, or
+ * `session_not_kept` (client-only: the login worked but the browser refused the cookie).
+ */
 export type AuthResult = { ok: true } | { ok: false; code: string };
 
 // setTimeout stores its delay in 32 bits: longer delays fire immediately.
@@ -61,9 +64,20 @@ function expire() {
 // Codes that mean the client's idea of the setup state is wrong: re-learn it so the guard moves on.
 const STALE_STATE = new Set(['setup_required', 'already_set']);
 
-async function finish(call: Promise<Outcome & { data?: SessionBody }>): Promise<AuthResult> {
+/**
+ * `verifyCookie` asks the daemon whether the browser kept the session cookie before the
+ * session starts: a browser can refuse it silently (ADR 0039). Only a clear 401 means
+ * refused; any other answer must not fail a login that worked.
+ */
+async function finish(
+  call: Promise<Outcome & { data?: SessionBody }>,
+  verifyCookie = false,
+): Promise<AuthResult> {
   const out = await call;
   if (out.data) {
+    if (verifyCookie && (await getSession()).response?.status === 401) {
+      return { ok: false, code: 'session_not_kept' };
+    }
     start(out.data);
     return { ok: true };
   }
@@ -111,7 +125,7 @@ export const session = {
     } else error = describe(current);
   },
 
-  login: (password: string): Promise<AuthResult> => finish(postLogin({ body: { password } })),
+  login: (password: string): Promise<AuthResult> => finish(postLogin({ body: { password } }), true),
   setup: (password: string): Promise<AuthResult> =>
     finish(postSetupPassword({ body: { password } })),
   changePassword: (current: string, next: string): Promise<AuthResult> =>

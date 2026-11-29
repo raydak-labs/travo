@@ -22,6 +22,7 @@ describe('setupMessage', () => {
 describe('loginMessage', () => {
   it.each([
     ['invalid_credentials', { text: m.login_wrong_password(), field: 'password' }],
+    ['session_not_kept', { text: m.login_session_not_kept(), field: null }],
     ['setup_required', { text: m.setup_title(), field: null, action: 'setup' }],
     ['rate_limited', limited],
     ['device_unavailable', unavailable],
