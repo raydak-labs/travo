@@ -129,6 +129,43 @@ export function formatAxisTick(value: number, unit: ChartUnit): string {
   }
 }
 
+const MINUTE = 60;
+const HOUR = 3600;
+const DAY = 86400;
+const VALUE_AXIS_INCRS: Partial<Record<ChartUnit, number[]>> = {
+  // Bytes print in 1024-based units: power-of-two steps keep every tick a whole one, where
+  // decimal steps would read "476.8 MB".
+  bytes: Array.from({ length: 41 }, (_, i) => 2 ** i),
+  uptime: [
+    MINUTE,
+    2 * MINUTE,
+    5 * MINUTE,
+    10 * MINUTE,
+    15 * MINUTE,
+    30 * MINUTE,
+    HOUR,
+    2 * HOUR,
+    3 * HOUR,
+    6 * HOUR,
+    12 * HOUR,
+    DAY,
+    2 * DAY,
+    3 * DAY,
+    7 * DAY,
+    14 * DAY,
+    30 * DAY,
+    60 * DAY,
+    90 * DAY,
+    180 * DAY,
+    365 * DAY,
+  ],
+};
+
+/** Value-axis tick steps for a unit; undefined keeps uPlot's decimal steps (SI rates, counts). */
+export function valueAxisIncrs(unit: ChartUnit): number[] | undefined {
+  return VALUE_AXIS_INCRS[unit];
+}
+
 // English only (ADR 0004): a fixed locale keeps the axis independent of the browser's.
 const LOCALE = 'en-US';
 const clock = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' } as const;

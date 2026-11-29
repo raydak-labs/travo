@@ -17,6 +17,7 @@ import {
   readoutAt,
   resolveChartColors,
   stepIndex,
+  valueAxisIncrs,
 } from '../chart';
 import { m } from '../paraglide/messages.js';
 import { loadUPlot } from './uplot-loader';
@@ -146,6 +147,7 @@ function options(palette: ReturnType<typeof resolveChartColors>): Omit<uPlot.Opt
       {
         ...axis,
         side: 3,
+        incrs: valueAxisIncrs(unit),
         values: (_u, splits) => splits.map((s) => formatAxisTick(s, unit)),
         // Wide enough for "12 Mbit/s" or "408.8 MB" without squeezing a phone-width plot.
         size: (_u, values) =>

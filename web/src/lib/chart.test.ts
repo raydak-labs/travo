@@ -11,6 +11,7 @@ import {
   readoutAt,
   resolveChartColors,
   stepIndex,
+  valueAxisIncrs,
 } from './chart';
 
 const series = (id: string, values: (number | null)[]): ChartSeries => ({
@@ -99,6 +100,27 @@ describe('formatAxisTick', () => {
     expect(formatAxisTick(0, 'uptime')).toBe('0m');
     expect(formatAxisTick(0.5, 'uptime')).toBe('');
     expect(formatAxisTick(7200, 'uptime')).toBe('2h');
+  });
+});
+
+describe('valueAxisIncrs', () => {
+  it('steps bytes in powers of two, so ticks are whole binary units', () => {
+    const incrs = valueAxisIncrs('bytes') ?? [];
+    expect(incrs).toContain(512 * 1024 ** 2);
+    for (const incr of incrs) expect(formatAxisTick(incr, 'bytes')).toMatch(/^\d+(\.0)? [KMG]?B$/);
+  });
+
+  it('steps uptime in whole minutes, hours and days', () => {
+    expect(
+      valueAxisIncrs('uptime')
+        ?.map((incr) => formatAxisTick(incr, 'uptime'))
+        .join(' '),
+    ).toBe('1m 2m 5m 10m 15m 30m 1h 2h 3h 6h 12h 1d 2d 3d 7d 14d 30d 60d 90d 180d 365d');
+  });
+
+  it('leaves bit rates and counts to the decimal steps of uPlot', () => {
+    expect(valueAxisIncrs('bit_rate')).toBeUndefined();
+    expect(valueAxisIncrs('count')).toBeUndefined();
   });
 });
 
