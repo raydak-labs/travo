@@ -8,7 +8,7 @@
 import assert from 'node:assert/strict';
 import { launchChrome } from './cdp.mjs';
 import { chartStubScript, historyBody, usageBody } from './chart-stubs.mjs';
-import { problemOf } from './e2e-csp.mjs';
+import { watch } from './e2e-csp.mjs';
 
 const DEBUG_PORT = Number(process.env.CDP_PORT ?? 9333);
 const BASE_URL = `http://127.0.0.1:${process.env.DAEMON_PORT ?? 18081}`;
@@ -139,12 +139,22 @@ async function hover(n, fraction, expected) {
 
 const exactly = (text) => new RegExp(`^${literal(text)}$`);
 
-/** The crosshair of chart n stands at a real position, not hidden (-10px) or unscaled (Infinity). */
-async function cursorShown(n, what) {
-  const transform = await chrome.evaluate(
-    `document.querySelectorAll('${CHART}')[${n}].querySelector('.u-cursor-x').style.transform`,
+/**
+ * The crosshair of chart n is visible at `fraction` of the plot width (the selected point's
+ * place in the x range), within a pixel of rounding.
+ */
+async function cursorAt(n, fraction, what) {
+  const { x, width, off } = await chrome.evaluate(`(() => {
+    const chart = document.querySelectorAll('${CHART}')[${n}];
+    const cursor = chart.querySelector('.u-cursor-x');
+    const x = Number(/^translate\\(([^p]+)px/.exec(cursor.style.transform)?.[1]);
+    return { x, width: chart.querySelector('.u-over').clientWidth, off: cursor.classList.contains('u-off') };
+  })()`);
+  assert.ok(!off, `${what}: crosshair visible`);
+  assert.ok(
+    Math.abs(x - fraction * width) <= 1,
+    `${what}: crosshair at ${x}, want ${fraction * width}`,
   );
-  assert.match(transform, /^translate\(\d/, `${what}: crosshair at ${transform}`);
 }
 
 /**
@@ -152,17 +162,17 @@ async function cursorShown(n, what) {
  * crosshair; Escape returns to the legend. `home` and `end` are the exact readouts of the
  * first and newest point; `gap` optionally names a missing point (steps from Home, readout).
  */
-async function keyboard(n, labels, { home, end, gap }) {
+async function keyboard(n, labels, place, { home, end, gap }) {
   await chrome.evaluate(`document.querySelectorAll('${CHART}')[${n}].focus()`);
   await expectReadout(n, exactly(end), 'focus');
   await key('ArrowLeft');
   await expectReadout(n, new RegExp(`^${literal(labels.at(-2))} Down: `), 'ArrowLeft');
   await key('Home');
   await expectReadout(n, exactly(home), 'Home');
-  await cursorShown(n, 'Home');
+  await cursorAt(n, place(0), 'Home');
   await key('ArrowRight');
   await expectReadout(n, new RegExp(`^${literal(labels[1])} Down: `), 'ArrowRight');
-  await cursorShown(n, 'ArrowRight');
+  await cursorAt(n, place(1), 'ArrowRight');
   if (gap) {
     await key('Home');
     for (let i = 0; i < gap.steps; i++) await key('ArrowRight');
@@ -170,6 +180,7 @@ async function keyboard(n, labels, { home, end, gap }) {
   }
   await key('End');
   await expectReadout(n, exactly(end), 'End');
+  await cursorAt(n, place(labels.length - 1), 'End');
   await key('Escape');
   await expectReadout(n, /^Down Up$/, 'Escape');
   await chrome.evaluate('document.activeElement.blur()');
@@ -179,7 +190,7 @@ async function keyboard(n, labels, { home, end, gap }) {
  * Switching data-theme (as the theme toggle does) repaints the first chart in the other
  * palette and keeps a keyboard selection, crosshair included, across the rebuild.
  */
-async function themeRepaint(scheme, home) {
+async function themeRepaint(scheme, home, homePlace) {
   const other = scheme === 'light' ? 'dark' : 'light';
   const pixels = `document.querySelector('${CHART} canvas').toDataURL()`;
   await chrome.evaluate(`document.querySelector('${CHART}').focus()`);
@@ -189,7 +200,7 @@ async function themeRepaint(scheme, home) {
   await chrome.evaluate(`document.documentElement.setAttribute('data-theme', '${other}')`);
   await wait(`${pixels} !== ${JSON.stringify(before)}`, `repaint in ${other}`);
   await expectReadout(0, exactly(home), 'selection kept across the theme switch');
-  await cursorShown(0, 'after the theme switch');
+  await cursorAt(0, homePlace, 'after the theme switch');
   await chrome.evaluate(`document.documentElement.setAttribute('data-theme', '${scheme}')`);
   await wait(`${pixels} === ${JSON.stringify(before)}`, `repaint back in ${scheme}`);
   await chrome.evaluate('document.activeElement.blur()');
@@ -217,15 +228,17 @@ async function dashboard(vp, scheme) {
   await chrome.open(`${BASE_URL}/#/`, { ...vp, scheme });
   const points = historyBody(24).points;
   const day = points.map((p) => bucketTime.format(p.at * 1000));
+  // The card draws the 24 h before the newest bucket.
   const end = points.at(-1).at;
+  const place = (i) => (points[i].at - (end - 86400)) / 86400;
   // wwan and usbtether traffic, clients, uptime
   await checkCanvases(4);
-  await hover(0, (points[10].at - (end - 86400)) / 86400, `${day[10]} ${WWAN_TENTH}`);
-  await keyboard(0, day, {
+  await hover(0, place(10), `${day[10]} ${WWAN_TENTH}`);
+  await keyboard(0, day, place, {
     home: `${day[0]} ${WWAN_FIRST}`,
     end: `${day.at(-1)} ${NO_VALUES}`,
   });
-  await themeRepaint(scheme, `${day[0]} ${WWAN_FIRST}`);
+  await themeRepaint(scheme, `${day[0]} ${WWAN_FIRST}`, place(0));
   await noOverflow();
 
   await chrome.evaluate(
@@ -236,9 +249,11 @@ async function dashboard(vp, scheme) {
     '7 days selected',
   );
   await wait(`!document.querySelector('[aria-busy="true"]')`, '7 day history loaded');
-  const week = historyBody(168).points.map((p) => bucketTime.format(p.at * 1000));
+  const weekPoints = historyBody(168).points;
+  const week = weekPoints.map((p) => bucketTime.format(p.at * 1000));
+  const weekPlace = (i) => (weekPoints[i].at - (end - 7 * 86400)) / (7 * 86400);
   await checkCanvases(4);
-  await keyboard(0, week, {
+  await keyboard(0, week, weekPlace, {
     home: `${week[0]} ${WWAN_FIRST}`,
     end: `${week.at(-1)} ${NO_VALUES}`,
   });
@@ -255,13 +270,14 @@ async function internet(vp, scheme) {
   for (let at = start; at <= end; at += 86400_000) labels.push(utcDay.format(at));
   // wwan and usbtether daily traffic
   await checkCanvases(2);
-  await hover(0, (2 * 86400_000) / (end - start), 'Nov 7, 2026 Down: 1018.1 MB Up: 114.4 MB');
-  await keyboard(0, labels, {
+  const place = (i) => (i * 86400_000) / (end - start);
+  await hover(0, place(2), 'Nov 7, 2026 Down: 1018.1 MB Up: 114.4 MB');
+  await keyboard(0, labels, place, {
     home: 'Nov 5, 2026 Down: 25.2 MB Up: 38.1 MB',
     end: 'Nov 18, 2026 Down: 153.0 MB Up: 76.3 MB',
     gap: { steps: 5, readout: `Nov 10, 2026 ${NO_VALUES}` },
   });
-  await themeRepaint(scheme, 'Nov 5, 2026 Down: 25.2 MB Up: 38.1 MB');
+  await themeRepaint(scheme, 'Nov 5, 2026 Down: 25.2 MB Up: 38.1 MB', place(0));
   await noOverflow();
 }
 
@@ -274,32 +290,12 @@ async function lazyChunk() {
   await wait(loaded, 'Dashboard loads uPlot');
 }
 
-async function watch(problems) {
-  const page = (await (await fetch(`http://127.0.0.1:${DEBUG_PORT}/json`)).json()).find(
-    (t) => t.type === 'page',
-  );
-  const ws = new WebSocket(page.webSocketDebuggerUrl);
-  await new Promise((resolve, reject) => {
-    ws.addEventListener('open', resolve, { once: true });
-    ws.addEventListener('error', () => reject(new Error('CDP watcher failed to connect')), {
-      once: true,
-    });
-  });
-  ws.addEventListener('message', (ev) => {
-    const p = problemOf(JSON.parse(ev.data));
-    if (p) problems.push(p);
-  });
-  ws.send(JSON.stringify({ id: 1, method: 'Log.enable' }));
-  ws.send(JSON.stringify({ id: 2, method: 'Runtime.enable' }));
-  return ws;
-}
-
 async function main() {
   const problems = [];
   chrome = await launchChrome();
   let ws;
   try {
-    ws = await watch(problems);
+    ws = await watch(problems, DEBUG_PORT);
     await chrome.send('Page.addScriptToEvaluateOnNewDocument', { source: chartStubScript() });
     await signIn();
     await lazyChunk();
