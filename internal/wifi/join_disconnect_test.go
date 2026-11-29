@@ -3,6 +3,7 @@ package wifi
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"maps"
 	"net/netip"
 	"testing"
@@ -113,6 +114,12 @@ func newSequence(t *testing.T) *sequence {
 		ubus.replies[ubusKey{"network.wireless", "status", ""}] = seq.after
 		seq.links = seq.afterLinks
 	})
+	// Confirm does not wait for a step's watchdog to exit, so no later step reuses its ID.
+	steps := 0
+	seq.manager.NewID = func() string {
+		steps++
+		return fmt.Sprintf("%016d", steps)
+	}
 	service.WithJoin(JoinDeps{
 		UCI: recordingUCI{UCI: seq.manager.Device, writes: seq.writes}, Ubus: ubus,
 		Routes: joinRouteFunc(func() string { return seq.route }), Keys: seq.base, Neighbours: seq.base,
