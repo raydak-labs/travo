@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/raydak-labs/travo/internal/uciwrite"
 )
@@ -14,6 +15,14 @@ import (
 // On a stage or commit error the staged delta is reverted; a reload error leaves the
 // committed change live and is returned so the caller keeps its own guard.
 func (m *Manager) Apply(ctx context.Context, configs []string, stage func(ctx context.Context) error) error {
+	return m.ApplyWithLocks(ctx, configs, nil, stage)
+}
+
+// ApplyWithLocks is Apply that also holds the locks of lockOnly, taken with configs in one
+// sorted acquisition. lockOnly configs are never checked, committed or reverted, so they may
+// include connectivity configs: holding network keeps a WireGuard transaction from staging
+// until this apply has reloaded (the `vpn` DNS layer, ADR 0010).
+func (m *Manager) ApplyWithLocks(ctx context.Context, configs, lockOnly []string, stage func(ctx context.Context) error) error {
 	cs, err := uciwrite.Normalize(configs)
 	if err != nil {
 		return err
@@ -23,13 +32,19 @@ func (m *Manager) Apply(ctx context.Context, configs []string, stage func(ctx co
 			return fmt.Errorf("txn: %s can cut connectivity; use Begin", c)
 		}
 	}
+	lockSet := cs
+	if len(lockOnly) > 0 {
+		if lockSet, err = uciwrite.Normalize(append(slices.Clone(cs), lockOnly...)); err != nil {
+			return err
+		}
+	}
 	if m.stopped() {
 		return ErrStopped
 	}
 	if err := m.Guards.Check(Conflicts(ctx)); err != nil {
 		return err
 	}
-	lctx, unlock, err := m.Locks.Lock(ctx, cs)
+	lctx, unlock, err := m.Locks.Lock(ctx, lockSet)
 	if err != nil {
 		return err
 	}
