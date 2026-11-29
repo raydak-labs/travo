@@ -105,7 +105,6 @@ $effect(() => {
       });
       resize.observe(el);
       loading = false;
-      showCursor(untrack(() => activeIndex));
     },
     (error: unknown) => {
       if (cancelled) return;
@@ -175,8 +174,19 @@ function options(palette: ReturnType<typeof resolveChartColors>): Omit<uPlot.Opt
       }),
     ],
     hooks: {
+      // uPlot sets its scales in a microtask after construction and moves the cursor to "none"
+      // on that first draw; a point selected meanwhile (focus while loading, a theme rebuild)
+      // is restored once the scales exist.
+      ready: [
+        (u) =>
+          moveCursor(
+            u,
+            untrack(() => activeIndex),
+          ),
+      ],
       setCursor: [
         (u) => {
+          if (u.status !== 1) return;
           const idx = u.cursor.idx;
           activeIndex = idx == null ? null : (realIndex[idx] ?? null);
         },
@@ -185,11 +195,14 @@ function options(palette: ReturnType<typeof resolveChartColors>): Omit<uPlot.Opt
   };
 }
 
-/** Moves the crosshair to a point of the caller's data, or hides it. */
+/** Moves the crosshair to a point of the caller's data, or hides it; a no-op until the plot is ready. */
 function showCursor(index: number | null) {
-  if (!plot) return;
+  if (plot?.status === 1) moveCursor(plot, index);
+}
+
+function moveCursor(u: uPlot, index: number | null) {
   const at = index === null ? undefined : timestamps[index];
-  plot.setCursor(at === undefined ? HIDDEN : { left: plot.valToPos(at, 'x'), top: -1 }, false);
+  u.setCursor(at === undefined ? HIDDEN : { left: u.valToPos(at, 'x'), top: -1 }, false);
 }
 
 function onfocus() {
