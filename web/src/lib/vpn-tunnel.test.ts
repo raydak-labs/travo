@@ -59,6 +59,12 @@ describe('tunnel state helpers', () => {
     expect(tunnelRefusal('vpn_tunnel_unavailable').error).toBe(
       'Could not apply the tunnel change.',
     );
+    expect(tunnelRefusal('vpn_ipv6_enabled').error).toBe(
+      'Turn IPv6 off in Network → IPv6 & DDNS first: the WireGuard tunnel carries IPv4 only, so IPv6 traffic would bypass it.',
+    );
+    expect(tunnelRefusal('ipv6_foreign_config').error).toBe(
+      'IPv6 is configured in a way Travo does not edit (relay mode or a custom wwan6); use LuCI.',
+    );
   });
 });
 
@@ -132,6 +138,16 @@ describe('createTunnelControl', () => {
     serve({ [TUNNEL]: () => json(503, { error: 'unavailable', code: 'vpn_tunnel_unavailable' }) });
     await control.set(true);
     expect(control.error).toBe('Could not apply the tunnel change.');
+    expect(control.busy).toBe(false);
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  it('shows an IPv6 refusal and refreshes status', async () => {
+    serve({ [TUNNEL]: () => json(409, { error: 'refused', code: 'vpn_ipv6_enabled' }) });
+    await control.set(true);
+    expect(control.error).toBe(
+      'Turn IPv6 off in Network → IPv6 & DDNS first: the WireGuard tunnel carries IPv4 only, so IPv6 traffic would bypass it.',
+    );
     expect(control.busy).toBe(false);
     expect(refresh).toHaveBeenCalledOnce();
   });

@@ -24,6 +24,10 @@ export function tunnelRefusal(code: string | undefined): { message?: string; err
       return { message: m.vpn_tunnel_no_change() };
     case 'transaction_pending':
       return { error: m.vpn_tunnel_busy() };
+    case 'vpn_ipv6_enabled':
+      return { error: m.vpn_tunnel_ipv6_enabled() };
+    case 'ipv6_foreign_config':
+      return { error: m.ipv6_err_foreign() };
     default:
       return { error: m.vpn_tunnel_failed() };
   }
