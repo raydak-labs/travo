@@ -122,6 +122,13 @@ function installHttpSeams() {
       window.txnState = 'pending';
       return Response.json(transaction());
     }
+    // A confirm whose response is lost: the daemon removed the transaction, so reads 404.
+    if (window.confirmLost && path.endsWith('/confirm')) {
+      window.transactionGone = true;
+      throw new TypeError('Failed to fetch');
+    }
+    if (window.transactionGone && path.startsWith('/api/v1/transactions/'))
+      return Response.json({ code: 'transaction_not_found' }, { status: 404 });
     if (path.startsWith('/api/v1/transactions/')) {
       if (path.endsWith('/confirm')) window.txnState = 'confirmed';
       if (path.endsWith('/rollback')) window.txnState = 'rolled_back';
@@ -321,6 +328,16 @@ async function disconnect(width, scheme) {
     `${writeCount(disconnectPath)} === 3 && document.body.textContent.includes('Rolled back')`,
   );
   await wait(`${summaryReads} > window.readsBefore`);
+  // A lost confirm response ends in a 404 read, which still rereads the uplink status.
+  await chrome.evaluate(
+    `window.disconnectState = undefined; window.confirmLost = true; window.readsBefore = ${summaryReads}`,
+  );
+  await openDisconnectConfirm();
+  await activate('Disconnect');
+  await wait(`document.body.textContent.includes('Keep this change?')`);
+  await activate('Keep change');
+  await wait(`${summaryReads} > window.readsBefore`);
+  await chrome.evaluate('window.confirmLost = false; window.transactionGone = false');
   await noOverflow();
   console.log(`disconnect ${width} ${scheme}: pass`);
 }

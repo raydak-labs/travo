@@ -217,7 +217,9 @@ async function poll() {
       // An expired window rolls back on its own; the uplink and APs may have changed.
       refreshIfSettled();
     } else if (response.response?.status === 404) {
+      // The outcome is unknown (a lost confirm also ends here), so reread what may have changed.
       failure(response.error);
+      refreshAfterChange();
     }
   } catch {
     // A transient read failure does not prove an outcome.
