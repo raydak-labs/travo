@@ -98,6 +98,14 @@ func (s *Service) PushIf(ctx context.Context, l Layer, lockOnly []string, allow 
 	if err != nil {
 		return false, fmt.Errorf("dns layers: %w (guard kept)", err)
 	}
+	// Checked before the applier, which reverts dhcp on any stage error; the check in
+	// stage repeats it under the lock.
+	if pending, err := s.Device.Pending(ctx, "dhcp"); err != nil || pending {
+		if pending {
+			err = ErrForeignStaged
+		}
+		return false, errors.Join(fmt.Errorf("dns layers: %w", err), s.Guards.Release(guardName))
+	}
 	recordWritten := false
 	err = apply(ctx, []string{"dhcp"}, func(lctx context.Context) error {
 		if allow != nil {

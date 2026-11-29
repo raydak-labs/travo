@@ -344,6 +344,8 @@ func (a *lockingApplier) ApplyWithLocks(ctx context.Context, configs, lockOnly [
 func TestPushIfFailsClosedWithoutLockingApplier(t *testing.T) {
 	s, d, a := setup(t, listFixture)
 	before := live(t, d)
+	acquired := 0
+	s.Guards.Now = func() time.Time { acquired++; return time.Now() }
 	allow := func() (bool, error) { return true, nil }
 	if pushed, err := s.PushIf(ctx, layers[VPN], []string{"network"}, allow); err == nil || pushed {
 		t.Fatal("pushed without the extra locks")
@@ -352,11 +354,29 @@ func TestPushIfFailsClosedWithoutLockingApplier(t *testing.T) {
 	if pushed, err := s.PushIf(ctx, layers[VPN], nil, allow); err == nil || pushed {
 		t.Fatal("pushed without an applier")
 	}
-	if a.n != 0 || guarded(t, s) || !reflect.DeepEqual(before, live(t, d)) {
-		t.Fatal("applied, kept the guard or changed dhcp")
+	if a.n != 0 || acquired != 0 || !reflect.DeepEqual(before, live(t, d)) {
+		t.Fatal("applied, took the guard or changed dhcp")
 	}
 	if _, err := os.Stat(s.RecordPath); !errors.Is(err, os.ErrNotExist) {
 		t.Fatal("record written")
+	}
+}
+
+// Like Push, PushIf refuses foreign staged dhcp changes before the applier, which reverts
+// on any stage error, can run.
+func TestPushIfRefusesForeignStagedBeforeApplying(t *testing.T) {
+	s, d, a := setup(t, listFixture)
+	s.Apply = &lockingApplier{commitApplier: a}
+	_ = d.Set(ctx, "dhcp", "lan", "leasetime", "1h") // someone else's staged edit
+	pushed, err := s.PushIf(ctx, layers[VPN], []string{"network"}, func() (bool, error) { return true, nil })
+	if pushed || !errors.Is(err, ErrForeignStaged) {
+		t.Fatal(pushed, err)
+	}
+	if a.n != 0 || guarded(t, s) {
+		t.Fatal("applied or kept guard")
+	}
+	if p, _ := d.Pending(ctx, "dhcp"); !p {
+		t.Fatal("foreign staged change reverted")
 	}
 }
 
