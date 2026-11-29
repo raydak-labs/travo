@@ -110,6 +110,11 @@ function installHttpSeams() {
             .catch(() => ({}))
         ).acknowledge_lockout === true;
       call.ack = ack;
+      if (window.disconnectNoUplink)
+        return Response.json(
+          { error: 'No uplink is configured', code: 'wifi_no_uplink' },
+          { status: 409 },
+        );
       if (!ack && window.disconnectRefuse)
         return Response.json(
           { error: 'Change would disconnect the caller', code: 'wifi_lockout_risk' },
@@ -338,6 +343,13 @@ async function disconnect(width, scheme) {
   await activate('Keep change');
   await wait(`${summaryReads} > window.readsBefore`);
   await chrome.evaluate('window.confirmLost = false; window.transactionGone = false');
+  // A refusal because the uplink is already gone rereads the status that still showed it.
+  await chrome.evaluate(`window.disconnectNoUplink = true; window.readsBefore = ${summaryReads}`);
+  await openDisconnectConfirm();
+  await activate('Disconnect');
+  await wait(`document.body.textContent.includes('Join an uplink first.')`);
+  await wait(`${summaryReads} > window.readsBefore`);
+  await chrome.evaluate('window.disconnectNoUplink = false');
   await noOverflow();
   console.log(`disconnect ${width} ${scheme}: pass`);
 }

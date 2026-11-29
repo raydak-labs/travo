@@ -139,6 +139,8 @@ async function submit(start: Start, send: Send, acknowledge?: () => void) {
         void offerLockoutOverride(acknowledge);
       }
       failure(response.error);
+      // The uplink is already gone (another tab, the reconnect worker): show that.
+      if (response.error?.code === 'wifi_no_uplink') refreshAfterChange();
     }
   } catch {
     if (!request.signal.aborted) failure(undefined);
