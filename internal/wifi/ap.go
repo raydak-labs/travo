@@ -323,6 +323,11 @@ func (s *Service) apsProven(ctx context.Context, expect []apExpectation) bool {
 	if err != nil {
 		return false
 	}
+	return s.apsProvenIn(ctx, radios, expect)
+}
+
+// apsProvenIn checks expect against one network.wireless status reply.
+func (s *Service) apsProvenIn(ctx context.Context, radios []facts.Radio, expect []apExpectation) bool {
 	ifnames := map[string]string{}
 	for _, radio := range radios {
 		for _, iface := range radio.Ifaces {
