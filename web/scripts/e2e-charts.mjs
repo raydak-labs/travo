@@ -303,7 +303,7 @@ async function main() {
       for (const scheme of SCHEMES) {
         await dashboard(vp, scheme);
         await internet(vp, scheme);
-        console.log(`charts ok at ${vp.width} px ${scheme}`);
+        console.log(`checked ${vp.width} px ${scheme}`);
       }
     }
     await sleep(300); // late console entries
@@ -312,10 +312,25 @@ async function main() {
     chrome.close();
   }
   assert.deepEqual(problems, [], 'no CSP violations or script exceptions');
-  console.log('charts ok: no CSP violations or exceptions');
+  console.log(
+    `charts ok: ${VIEWPORTS.length * SCHEMES.length} viewport and theme passes, no CSP violations or exceptions`,
+  );
 }
 
-main().catch((err) => {
-  console.error(err.message);
-  process.exitCode = 1;
+// cdp.mjs never settles a call when Chrome dies, so Node can run out of work mid-check and exit
+// 0 without an error: only a main() that reached its end passes.
+let outcome = 'unfinished';
+main().then(
+  () => {
+    outcome = 'passed';
+  },
+  (err) => {
+    outcome = 'failed';
+    console.error(err.message);
+  },
+);
+process.on('exit', () => {
+  if (outcome === 'unfinished')
+    console.error('charts check stopped before its last check (did Chrome exit?)');
+  process.exitCode = outcome === 'passed' ? 0 : 1;
 });
