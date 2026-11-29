@@ -9,6 +9,7 @@ const sta: Sta = {
   radio: 'radio0',
   ssid: 'HomeUplink',
   ifname: 'phy0-sta0',
+  uplink: true,
   associated: true,
 };
 

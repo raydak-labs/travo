@@ -16,15 +16,15 @@ func TestParseWirelessRadiosFromDevice(t *testing.T) {
 		{
 			name: "connected",
 			want: []Radio{
-				{Name: "radio0", Band: "5g", Up: true, Ifaces: []WirelessIface{{Section: "wwan", Ifname: "phy0-sta0", Mode: "sta", SSID: "HomeUplink"}}},
-				{Name: "radio1", Band: "2g", Up: true, Ifaces: []WirelessIface{{Section: "default_radio1", Ifname: "phy1-ap0", Mode: "ap", SSID: "TravelAP"}}},
+				{Name: "radio0", Band: "5g", Up: true, Ifaces: []WirelessIface{{Section: "wwan", Ifname: "phy0-sta0", Mode: "sta", SSID: "HomeUplink", Network: []string{"wwan"}}}},
+				{Name: "radio1", Band: "2g", Up: true, Ifaces: []WirelessIface{{Section: "default_radio1", Ifname: "phy1-ap0", Mode: "ap", SSID: "TravelAP", Network: []string{"lan"}}}},
 			},
 		},
 		{
 			name: "no-sta",
 			want: []Radio{
 				{Name: "radio0", Band: "5g", Up: true, Ifaces: []WirelessIface{}},
-				{Name: "radio1", Band: "2g", Up: true, Ifaces: []WirelessIface{{Section: "default_radio1", Ifname: "phy1-ap0", Mode: "ap", SSID: "TravelAP"}}},
+				{Name: "radio1", Band: "2g", Up: true, Ifaces: []WirelessIface{{Section: "default_radio1", Ifname: "phy1-ap0", Mode: "ap", SSID: "TravelAP", Network: []string{"lan"}}}},
 			},
 		},
 	} {

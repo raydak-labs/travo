@@ -4,6 +4,7 @@ package wifi
 import (
 	"context"
 	"errors"
+	"slices"
 	"sync"
 	"time"
 
@@ -51,6 +52,7 @@ type STA struct {
 	Radio      string `json:"radio"`
 	SSID       string `json:"ssid" doc:"Configured SSID"`
 	Ifname     string `json:"ifname" doc:"Empty when netifd reports no device"`
+	Uplink     bool   `json:"uplink" doc:"The managed WiFi uplink (bound to wwan only), which Disconnect disables; false for a STA Travo does not manage"`
 	Associated *bool  `json:"associated" nullable:"true" doc:"Device carrier; null = could not read"`
 }
 
@@ -105,7 +107,10 @@ func (s *Service) appendInterface(ctx context.Context, out *Summary, radio strin
 		}
 	}
 	if iface.Mode == "sta" {
-		out.STAs = append(out.STAs, STA{Section: iface.Section, Radio: radio, SSID: iface.SSID, Ifname: iface.Ifname, Associated: up})
+		// netifd's copy of the committed section, read by the uplinkSections rule: bound to
+		// wwan alone is the managed uplink that Disconnect disables.
+		uplink := slices.Equal(iface.Network, []string{"wwan"})
+		out.STAs = append(out.STAs, STA{Section: iface.Section, Radio: radio, SSID: iface.SSID, Ifname: iface.Ifname, Uplink: uplink, Associated: up})
 	} else {
 		out.APs = append(out.APs, AP{Section: iface.Section, Radio: radio, SSID: iface.SSID, Ifname: iface.Ifname, Up: up})
 	}

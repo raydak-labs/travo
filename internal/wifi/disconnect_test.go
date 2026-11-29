@@ -270,6 +270,69 @@ func TestDisconnectProbe(t *testing.T) {
 	}
 }
 
+// A Disconnect is offered only on the STA rows of the WiFi summary that it disables: the
+// summary flags a STA as the uplink exactly when planDisconnect disables its section.
+func TestSummaryUplinkAgreesWithDisconnect(t *testing.T) {
+	connected, radios := disconnectFixture(t)
+	status := fixture(t, "wifi-scan/connected/wireless-status.json")
+	for _, tc := range []struct {
+		name     string
+		wireless []device.Section
+		status   json.RawMessage
+		want     []string
+	}{
+		{"managed uplink", connected, status, []string{"wwan"}},
+		{"managed uplink and a foreign STA", withForeignSTA(connected, "radio0", "0"), withForeignSTAStatus(t, status, true), []string{"wwan"}},
+		{"foreign STA only", withForeignSTA(withOption(connected, "wwan", "disabled", "1"), "radio0", "0"), withForeignSTAStatus(t, status, false), nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			u := summaryUbus(t, "wifi-scan/connected/wireless-status.json")
+			u.replies[ubusKey{object: "network.wireless", method: "status"}] = tc.status
+			summary, err := New(context.Background(), u, nil).Summary(context.Background())
+			if err != nil {
+				t.Fatal(err)
+			}
+			var offered []string
+			for _, sta := range summary.STAs {
+				if sta.Uplink {
+					offered = append(offered, sta.Section)
+				}
+			}
+			_, disabled, _, err := planDisconnect(tc.wireless, radios)
+			if err != nil && !errors.Is(err, ErrNoUplink) {
+				t.Fatal(err)
+			}
+			if len(summary.STAs) == 0 || !slices.Equal(offered, tc.want) || !slices.Equal(disabled, tc.want) {
+				t.Fatalf("summary STAs %+v offer %v, Disconnect disables %v, want %v", summary.STAs, offered, disabled, tc.want)
+			}
+		})
+	}
+}
+
+// withForeignSTAStatus adds the foreign STA of withForeignSTA to a network.wireless status
+// reply by copying the captured STA entry on radio0 (section, ifname, config.ssid and
+// config.network changed only); keepUplink false drops the captured uplink entry.
+func withForeignSTAStatus(t *testing.T, raw json.RawMessage, keepUplink bool) json.RawMessage {
+	t.Helper()
+	var doc map[string]map[string]any
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		t.Fatal(err)
+	}
+	ifaces := doc["radio0"]["interfaces"].([]any)
+	foreign := movedInterface(t, ifaces[0], "radio0", "foreign", "phy0-sta1")
+	foreign["config"].(map[string]any)["ssid"] = "Other"
+	foreign["config"].(map[string]any)["network"] = []string{"trm_wwan"}
+	if !keepUplink {
+		ifaces = nil
+	}
+	doc["radio0"]["interfaces"] = append(ifaces, foreign)
+	out, err := json.Marshal(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return out
+}
+
 // disconnectFixture is the verbatim wifi-scan/connected pair: `uci show wireless` and the
 // live radios of `network.wireless status`, whose STA section names match.
 func disconnectFixture(t *testing.T) ([]device.Section, []facts.Radio) {

@@ -1365,6 +1365,10 @@ export type Sta = {
      * Configured SSID
      */
     ssid: string;
+    /**
+     * The managed WiFi uplink (bound to wwan only), which Disconnect disables; false for a STA Travo does not manage
+     */
+    uplink: boolean;
 };
 
 export type ScanResult = {

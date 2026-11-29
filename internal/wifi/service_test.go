@@ -91,7 +91,7 @@ func TestSummaryConnected(t *testing.T) {
 	}
 	want := Summary{
 		Radios: []RadioInfo{{Name: "radio0", Band: "5g", Up: true}, {Name: "radio1", Band: "2g", Up: true}},
-		STAs:   []STA{{Section: "wwan", Radio: "radio0", SSID: "HomeUplink", Ifname: "phy0-sta0", Associated: boolPtr(true)}},
+		STAs:   []STA{{Section: "wwan", Radio: "radio0", SSID: "HomeUplink", Ifname: "phy0-sta0", Uplink: true, Associated: boolPtr(true)}},
 		APs:    []AP{{Section: "default_radio1", Radio: "radio1", SSID: "TravelAP", Ifname: "phy1-ap0", Up: boolPtr(true)}},
 	}
 	if !reflect.DeepEqual(got, want) {

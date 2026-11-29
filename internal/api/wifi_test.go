@@ -55,14 +55,14 @@ func TestWiFiSummaryJSONContract(t *testing.T) {
 	associated, up := false, true
 	e := wifiEnv(t, fakeWiFi{summary: wifi.Summary{
 		Radios: []wifi.RadioInfo{{Name: "radio0", Band: "5g", Up: true}},
-		STAs:   []wifi.STA{{Section: "wwan", Radio: "radio0", SSID: "HomeUplink", Ifname: "phy0-sta0", Associated: &associated}},
+		STAs:   []wifi.STA{{Section: "wwan", Radio: "radio0", SSID: "HomeUplink", Ifname: "phy0-sta0", Uplink: true, Associated: &associated}},
 		APs:    []wifi.AP{{Section: "default_radio1", Radio: "radio1", SSID: "TravelAP", Ifname: "phy1-ap0", Up: &up}, {Section: "unknown", Up: nil}},
 	}})
 	cookie, _ := e.login()
 	got := e.do(req{method: http.MethodGet, path: "/api/v1/wifi", cookie: cookie})
 	assertWiFiJSON(t, got, `{
 		"radios":[{"name":"radio0","band":"5g","disabled":false,"up":true}],
-		"stas":[{"section":"wwan","radio":"radio0","ssid":"HomeUplink","ifname":"phy0-sta0","associated":false}],
+		"stas":[{"section":"wwan","radio":"radio0","ssid":"HomeUplink","ifname":"phy0-sta0","uplink":true,"associated":false}],
 		"aps":[
 			{"section":"default_radio1","radio":"radio1","ssid":"TravelAP","ifname":"phy1-ap0","up":true},
 			{"section":"unknown","radio":"","ssid":"","ifname":"","up":null}
