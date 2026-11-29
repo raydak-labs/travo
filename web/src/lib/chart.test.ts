@@ -1,0 +1,184 @@
+import { describe, expect, it } from 'vitest';
+import {
+  alignTimeSeries,
+  type ChartSeries,
+  chartXRange,
+  formatAxisTick,
+  formatChartValue,
+  formatReadoutTime,
+  formatTimeTick,
+  isolatedIndices,
+  readoutAt,
+  resolveChartColors,
+  stepIndex,
+} from './chart';
+
+const series = (id: string, values: (number | null)[]): ChartSeries => ({
+  id,
+  label: id === 'rx' ? 'Down' : 'Up',
+  tone: id === 'rx' ? 'accent' : 'ok',
+  values,
+});
+
+/** Unix seconds of a local wall-clock time, so the expectations hold in any runner timezone. */
+const local = (month: number, day: number, hour = 0, minute = 0) =>
+  new Date(2026, month, day, hour, minute).getTime() / 1000;
+
+describe('alignTimeSeries', () => {
+  it('inserts one null sentinel where a step exceeds 1.5 intervals and maps back to the data', () => {
+    const aligned = alignTimeSeries(
+      [0, 600, 1800, 2400, 3600],
+      [series('rx', [1, 2, 3, null, 5]), series('tx', [6, 7, 8, 9, 10])],
+      600,
+    );
+    expect(aligned.timestamps).toEqual([0, 600, 1200, 1800, 2400, 3000, 3600]);
+    expect(aligned.series).toEqual([
+      [1, 2, null, 3, null, null, 5],
+      [6, 7, null, 8, 9, null, 10],
+    ]);
+    expect(aligned.realIndexByAligned).toEqual([0, 1, null, 2, 3, null, 4]);
+  });
+
+  it('keeps adjacent and up to 1.5 interval steps joined', () => {
+    const aligned = alignTimeSeries([0, 600, 1500], [series('rx', [1, 2, 3])], 600);
+    expect(aligned.timestamps).toEqual([0, 600, 1500]);
+    expect(aligned.series).toEqual([[1, 2, 3]]);
+    expect(aligned.realIndexByAligned).toEqual([0, 1, 2]);
+  });
+
+  it('is empty without timestamps', () => {
+    expect(alignTimeSeries([], [series('rx', [])], 600)).toEqual({
+      timestamps: [],
+      series: [[]],
+      realIndexByAligned: [],
+    });
+  });
+});
+
+describe('isolatedIndices', () => {
+  it('lists values with no recorded neighbour on either side', () => {
+    expect(isolatedIndices([5])).toEqual([0]);
+    expect(isolatedIndices([1, null, 2, 3, null, 4])).toEqual([0, 5]);
+    expect(isolatedIndices([null, 1, null])).toEqual([1]);
+    expect(isolatedIndices([1, 2])).toEqual([]);
+    expect(isolatedIndices([])).toEqual([]);
+  });
+});
+
+describe('chartXRange', () => {
+  it('returns the window and pads a zero-length one around its only point', () => {
+    expect(chartXRange({ start: 100, end: 700, intervalSeconds: 600 })).toEqual([100, 700]);
+    expect(chartXRange({ start: 86400, end: 86400, intervalSeconds: 86400 })).toEqual([
+      43200, 129600,
+    ]);
+    expect(chartXRange({ start: 5, end: 5, intervalSeconds: 0 })).toEqual([4, 6]);
+  });
+});
+
+describe('formatChartValue', () => {
+  it('formats each unit and names a missing value', () => {
+    expect(formatChartValue(12_000_000, 'bit_rate', '—')).toBe('12 Mbit/s');
+    expect(formatChartValue(428646400, 'bytes', '—')).toBe('408.8 MB');
+    expect(formatChartValue(4.6, 'count', '—')).toBe('5');
+    expect(formatChartValue(90061, 'uptime', '—')).toBe('1d 1h');
+    expect(formatChartValue(null, 'bytes', '—')).toBe('—');
+    expect(formatChartValue(Number.NaN, 'count', '—')).toBe('—');
+  });
+});
+
+describe('formatAxisTick', () => {
+  it('uses the unit and hides fractional ticks where the unit has no fractions', () => {
+    expect(formatAxisTick(20_000_000, 'bit_rate')).toBe('20 Mbit/s');
+    expect(formatAxisTick(0, 'bit_rate')).toBe('0 bit/s');
+    expect(formatAxisTick(0.2, 'bytes')).toBe('');
+    expect(formatAxisTick(0, 'bytes')).toBe('0 B');
+    expect(formatAxisTick(1536.5, 'bytes')).toBe('1.5 KB');
+    expect(formatAxisTick(2, 'count')).toBe('2');
+    expect(formatAxisTick(2.5, 'count')).toBe('');
+    expect(formatAxisTick(0, 'uptime')).toBe('0m');
+    expect(formatAxisTick(0.5, 'uptime')).toBe('');
+    expect(formatAxisTick(7200, 'uptime')).toBe('2h');
+  });
+});
+
+describe('formatTimeTick', () => {
+  it('prints 24-hour clock ticks for hours and short dates for days, never a zone name', () => {
+    expect(formatTimeTick(local(10, 18, 0), 'hours')).toBe('00:00');
+    expect(formatTimeTick(local(10, 18, 6), 'hours')).toBe('06:00');
+    expect(formatTimeTick(local(10, 18, 14, 20), 'hours')).toBe('14:20');
+    expect(formatTimeTick(local(10, 18), 'days')).toBe('Nov 18');
+    const utcMidnight = Date.UTC(2026, 10, 18) / 1000;
+    expect(formatTimeTick(utcMidnight, 'days', true)).toBe('Nov 18');
+    expect(formatTimeTick(utcMidnight, 'days', true)).not.toContain('UTC');
+  });
+});
+
+describe('formatReadoutTime', () => {
+  it('prints the date for UTC days and date with time for buckets', () => {
+    const utcMidnight = Date.UTC(2026, 10, 18) / 1000;
+    expect(formatReadoutTime(utcMidnight, 'days', true)).toBe('Nov 18, 2026');
+    expect(formatReadoutTime(local(10, 18, 14, 20), 'hours')).toBe('Nov 18, 14:20');
+    expect(formatReadoutTime(local(10, 18, 0), 'days')).toBe('Nov 18, 00:00');
+  });
+});
+
+describe('readoutAt', () => {
+  const timestamps = [local(10, 18, 14), local(10, 18, 14, 10)];
+  const data = [series('rx', [8_000_000, null]), series('tx', [1000, 2000])];
+
+  it('formats the time and every series value at the index', () => {
+    expect(readoutAt(timestamps, data, 1, 'bit_rate', 'hours', '—')).toEqual({
+      index: 1,
+      at: timestamps[1],
+      timeLabel: 'Nov 18, 14:10',
+      entries: [
+        { id: 'rx', label: 'Down', tone: 'accent', value: null, formatted: '—' },
+        { id: 'tx', label: 'Up', tone: 'ok', value: 2000, formatted: '2 kbit/s' },
+      ],
+    });
+  });
+
+  it('is null outside the data', () => {
+    expect(readoutAt(timestamps, data, 2, 'bit_rate', 'hours', '—')).toBeNull();
+    expect(readoutAt(timestamps, data, -1, 'bit_rate', 'hours', '—')).toBeNull();
+  });
+});
+
+describe('stepIndex', () => {
+  it('steps within the data and clamps at both ends', () => {
+    expect(stepIndex(null, 5, 'ArrowLeft')).toBe(3);
+    expect(stepIndex(2, 5, 'ArrowLeft')).toBe(1);
+    expect(stepIndex(0, 5, 'ArrowLeft')).toBe(0);
+    expect(stepIndex(null, 5, 'ArrowRight')).toBe(1);
+    expect(stepIndex(2, 5, 'ArrowRight')).toBe(3);
+    expect(stepIndex(4, 5, 'ArrowRight')).toBe(4);
+    expect(stepIndex(3, 5, 'Home')).toBe(0);
+    expect(stepIndex(0, 5, 'End')).toBe(4);
+    expect(stepIndex(3, 5, 'Escape')).toBeNull();
+    expect(stepIndex(3, 5, 'a')).toBe(3);
+    expect(stepIndex(null, 5, 'Tab')).toBeNull();
+    expect(stepIndex(2, 0, 'ArrowLeft')).toBeNull();
+  });
+});
+
+describe('resolveChartColors', () => {
+  it('reads the semantic tokens', () => {
+    const tokens: Record<string, string> = {
+      '--text': ' #111 ',
+      '--text-muted': '#222',
+      '--border': '#333',
+      '--surface': '#444',
+      '--accent': '#555',
+      '--ok': '#666',
+      '--info': '#777',
+      '--warn': '#888',
+    };
+    expect(resolveChartColors({ getPropertyValue: (name) => tokens[name] ?? '' })).toEqual({
+      text: '#111',
+      textMuted: '#222',
+      border: '#333',
+      surface: '#444',
+      series: { accent: '#555', ok: '#666', info: '#777', warn: '#888' },
+    });
+  });
+});
