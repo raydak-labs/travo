@@ -112,7 +112,7 @@ export function chartStubScript() {
       if (url.pathname === '/api/v1/network/usage' && request.method === 'GET') {
         return Promise.resolve(Response.json(usageBody()));
       }
-      return real(input, init);
+      return real(request);
     };
   })()`;
 }
