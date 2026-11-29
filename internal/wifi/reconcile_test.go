@@ -114,6 +114,31 @@ func TestReconcileRefusesATargetWithItsOwnAP(t *testing.T) {
 	}
 }
 
+func TestCanTakeAPsRefusesAVacatedRadioWithADisplacedTwin(t *testing.T) {
+	radios, err := facts.ParseWirelessRadios(dualAPWirelessStatus(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	swap := bandSwapWireless(t)
+	for _, tc := range []struct {
+		name     string
+		wireless []device.Section
+		ap       string
+		want     bool
+	}{
+		{"displaced twin beside the uplink STA", swap, "default_radio1", false},
+		{"displaced AP with another SSID", withOption(swap, "default_radio0", "ssid", "OtherMain"), "default_radio1", true},
+		{"displaced AP of the other role", withGuestAP(withOption(swap, "default_radio1", "disabled", "1"), "guest", "radio1", DefaultSSID), "guest", true},
+		{"displaced twin on a radio the uplink STA does not hold", withOption(swap, "wwan", "disabled", "1"), "default_radio1", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := canTakeAPs(tc.wireless, radios[0], []device.Section{sectionNamed(t, tc.wireless, tc.ap)}); got != tc.want {
+				t.Fatalf("got %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
 func TestJoinMoveLockout(t *testing.T) {
 	radios, err := facts.ParseWirelessRadios(fixture(t, "with-ap-client/wireless-status.json"))
 	if err != nil {

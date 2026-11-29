@@ -175,6 +175,12 @@ func TestDisplaceRadioSelection(t *testing.T) {
 		Name: "main2", Type: "wifi-iface",
 		Options: map[string]string{"device": "radio2", "mode": "ap", "network": "lan", "ssid": DefaultSSID, "disabled": "0"},
 	}), "shared0", "radio0", "Shared"), "unique0", "radio0", "Unique"), "shared2", "radio2", "Shared")
+	// Three radios, Join on radio1. default_radio1 can go only because its displaced twin on
+	// the vacated radio0 comes back; other1 (twin other2 on radio2) moving onto radio0 would
+	// keep that twin off, so radio1 is no candidate.
+	lateMoveKeepsTwinOff := append(bandSwapWireless(t),
+		device.Section{Name: "other1", Type: "wifi-iface", Options: map[string]string{"device": "radio1", "mode": "ap", "network": "lan", "ssid": "Other", "disabled": "0"}},
+		device.Section{Name: "other2", Type: "wifi-iface", Options: map[string]string{"device": "radio2", "mode": "ap", "network": "lan", "ssid": "Other", "disabled": "0"}})
 
 	for _, tc := range []struct {
 		name         string
@@ -198,6 +204,8 @@ func TestDisplaceRadioSelection(t *testing.T) {
 		{"guest AP on R moves while main twin disabled", radios, []string{"5g"}, guestMovable, eth, "radio0", []string{"default_radio0"}, []apMove{{section: "guest", target: "radio1"}}},
 		{"AP without twin gets the move target first", threeRadios, []string{"5g"}, twinBeforeUnique, eth, "radio0", []string{"default_radio0", "shared0"}, []apMove{{section: "unique0", target: "radio1"}}},
 		{"role mismatch main vs guest is not a twin", radios, []string{"5g"}, roleMismatch, eth, "", nil, nil},
+		{"twin displaced on the vacated radio counts as a twin", radios, []string{"2g"}, bandSwapWireless(t), eth, "radio1", []string{"default_radio1"}, nil},
+		{"displaced twin a later move keeps off is no twin", threeRadios, []string{"2g"}, lateMoveKeepsTwinOff, eth, "", nil, nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			got := displaceRadio(tc.radios, tc.bands, tc.wireless, tc.caller)
