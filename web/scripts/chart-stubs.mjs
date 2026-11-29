@@ -9,8 +9,9 @@ const BUCKET = 600;
 
 /**
  * `GET /api/v1/stats/history?hours=N`: N hours of 10 min buckets ending at HISTORY_END, with a
- * restart, an uplink switch, two buckets without uplink bytes around a lone one (drawn as a dot),
- * a three-bucket clock gap and a degraded history file.
+ * restart (its bucket has no uplink bytes, as the daemon records none across a reboot), a lone
+ * bucket after it (drawn as a dot), an uplink switch, a three-bucket clock gap and a degraded
+ * history file.
  */
 export function historyBody(hours) {
   const n = hours * 6;
@@ -31,7 +32,7 @@ export function historyBody(hours) {
           ];
     points.push({
       at: HISTORY_END - (n - 1 - i) * BUCKET,
-      uptime_seconds: i < 61 ? 86400 + i * BUCKET : (i - 61) * BUCKET + 120,
+      uptime_seconds: i < 60 ? 86400 + i * BUCKET : (i - 60) * BUCKET + 120,
       clients: 2 + Math.round(wave * 3),
       uplinks,
       up: [uplink],
