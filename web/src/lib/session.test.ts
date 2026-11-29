@@ -299,8 +299,8 @@ describe('setup cookie check', () => {
   });
 
   // Nothing moves while the check's answer is still arriving: the guard must not show login
-  // before the notice exists, nor before setup has finished.
-  it('state and notice change together, once the check has fully answered', async () => {
+  // before setup has finished.
+  it('setup stays on the setup page while the cookie check is pending', async () => {
     await setupRequired();
     let sendBody: (() => void) | undefined;
     const fetchFn = vi.fn(async (request: Request) => {
