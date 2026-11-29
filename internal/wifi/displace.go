@@ -200,15 +200,15 @@ func boolRank(b bool) int {
 	return 0
 }
 
-// hasDisplacedMark: the AP carries the marker with any value, so an explicit AP edit
-// deletes it even when its value is malformed.
+// hasDisplacedMark: the section carries the marker, whatever its value, so an explicit AP
+// edit deletes a malformed one too.
 func hasDisplacedMark(section device.Section) bool {
 	_, ok := section.Options[displacedOption]
 	return ok
 }
 
-// isDisplacedAP: a Join disabled this AP and nothing enabled it since. An AP the operator
-// turned off carries no mark and is never restored.
+// isDisplacedAP: an AP section that is disabled and marked `1`, the state a displacing Join
+// leaves until an explicit enable or disable through Travo clears the mark.
 func isDisplacedAP(section device.Section) bool {
 	return isAP(section) && section.Options[displacedOption] == "1" && section.Options["disabled"] == "1"
 }
