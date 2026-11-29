@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"net/netip"
 	"path/filepath"
 	"testing"
 
@@ -58,7 +59,7 @@ func TestWiFiDisconnectRoute(t *testing.T) {
 		if rec.Code != 202 || bodyField(t, rec, "state") != string(txn.Pending) {
 			t.Fatal(body, rec.Code, rec.Body)
 		}
-		if got.Acknowledge != acknowledge || !got.Caller.IsValid() {
+		if got.Acknowledge != acknowledge || got.Caller != netip.MustParseAddr("192.168.1.50") {
 			t.Fatalf("%q delivered %+v", body, got)
 		}
 	}
