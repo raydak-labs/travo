@@ -108,31 +108,9 @@ func (s *Service) PushIf(ctx context.Context, l Layer, lockOnly []string, allow 
 	}
 	recordWritten := false
 	err = apply(ctx, []string{"dhcp"}, func(lctx context.Context) error {
-		if allow != nil {
-			if ok, err := allow(); err != nil {
-				return err
-			} else if !ok {
-				return errAborted
-			}
-		}
-		if pending, err := s.Device.Pending(lctx, "dhcp"); err != nil {
-			return err
-		} else if pending {
-			return ErrForeignStaged
-		}
-		sec, cur, err := ReadState(lctx, s.Device)
-		if err != nil {
-			return err
-		}
-		next, err := Push(rec, cur, l)
-		if err != nil {
-			return err
-		}
-		if err := atomicfile.WriteJSON(s.RecordPath, &next, 0o600); err != nil {
-			return fmt.Errorf("save record: %w", err)
-		}
-		recordWritten = true
-		return Stage(lctx, s.Device, sec, cur, Effective(next))
+		var err error
+		recordWritten, err = s.stagePush(lctx, rec, l, allow)
+		return err
 	})
 	if !recordWritten {
 		rerr := s.Guards.Release(guardName)
@@ -151,6 +129,35 @@ func (s *Service) PushIf(ctx context.Context, l Layer, lockOnly []string, allow 
 		return false, fmt.Errorf("dns layers: apply: %w (guard kept)", err)
 	}
 	return true, s.Guards.Release(guardName)
+}
+
+// stagePush is PushIf's stage, run under the locks: it saves the record, then stages the
+// effective state. recordWritten tells PushIf whether the guard must be kept on failure.
+func (s *Service) stagePush(lctx context.Context, rec *Record, l Layer, allow func() (bool, error)) (recordWritten bool, err error) {
+	if allow != nil {
+		if ok, err := allow(); err != nil {
+			return false, err
+		} else if !ok {
+			return false, errAborted
+		}
+	}
+	if pending, err := s.Device.Pending(lctx, "dhcp"); err != nil {
+		return false, err
+	} else if pending {
+		return false, ErrForeignStaged
+	}
+	sec, cur, err := ReadState(lctx, s.Device)
+	if err != nil {
+		return false, err
+	}
+	next, err := Push(rec, cur, l)
+	if err != nil {
+		return false, err
+	}
+	if err := atomicfile.WriteJSON(s.RecordPath, &next, 0o600); err != nil {
+		return false, fmt.Errorf("save record: %w", err)
+	}
+	return true, Stage(lctx, s.Device, sec, cur, Effective(next))
 }
 
 // Pop deactivates a layer. The last pop restores base, and only after that
