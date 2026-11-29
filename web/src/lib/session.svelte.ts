@@ -8,11 +8,13 @@ import {
   postSetupPassword,
   type SessionBody,
 } from './api/gen';
+import { scopedAPIClient } from './api/scoped-client';
 import type { AuthState, Route } from './router';
 
 /**
  * Result of a mutating auth call; `code` is the daemon's stable error code, `network`, or
- * `session_not_kept` (client-only: the login worked but the browser refused the cookie).
+ * `session_not_kept` (client-only: login or first-run setup worked but the browser refused
+ * the cookie).
  */
 export type AuthResult = { ok: true } | { ok: false; code: string };
 
@@ -69,7 +71,8 @@ const STALE_STATE = new Set(['setup_required', 'already_set']);
 /**
  * `verifyCookie` asks the daemon whether the browser kept the session cookie before the
  * session starts: a browser can refuse it silently (ADR 0039). Only a clear 401 means
- * refused; any other answer must not fail a login or setup that worked.
+ * refused; any other answer must not fail a login or setup that worked. The check bypasses
+ * the global 401 interceptor: the state changes only once the check has fully answered.
  */
 async function finish(
   call: Promise<Outcome & { data?: SessionBody }>,
@@ -77,7 +80,8 @@ async function finish(
 ): Promise<AuthResult> {
   const out = await call;
   if (out.data) {
-    if (verifyCookie && (await getSession()).response?.status === 401) {
+    const check = verifyCookie ? await getSession({ client: scopedAPIClient() }) : undefined;
+    if (check?.response?.status === 401) {
       // The password was accepted, so the user is anonymous now, also after setup.
       expire();
       return { ok: false, code: 'session_not_kept' };
@@ -142,6 +146,7 @@ export const session = {
   },
   async setup(password: string): Promise<AuthResult> {
     const result = await finish(postSetupPassword({ body: { password } }), true);
+    // The guard has moved on to login, which shows the notice.
     if (!result.ok && result.code === 'session_not_kept') setupNotice = result.code;
     return result;
   },

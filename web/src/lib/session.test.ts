@@ -298,6 +298,35 @@ describe('setup cookie check', () => {
     expect(session.setupNotice).toBe('session_not_kept');
   });
 
+  // Nothing moves while the check's answer is still arriving: the guard must not show login
+  // before the notice exists, nor before setup has finished.
+  it('state and notice change together, once the check has fully answered', async () => {
+    await setupRequired();
+    let sendBody: (() => void) | undefined;
+    const fetchFn = vi.fn(async (request: Request) => {
+      if (new URL(request.url).pathname !== SESSION) return json(200, body);
+      const stream = new ReadableStream<Uint8Array>({
+        start(controller) {
+          sendBody = () => {
+            controller.enqueue(new TextEncoder().encode('{"error":"x","code":"unauthenticated"}'));
+            controller.close();
+          };
+        },
+      });
+      return new Response(stream, { status: 401, headers: { 'Content-Type': 'application/json' } });
+    });
+    client.setConfig({ baseUrl: 'http://daemon.test', fetch: fetchFn as unknown as typeof fetch });
+    const settingUp = session.setup('password-1');
+    await vi.waitFor(() => expect(sendBody).toBeDefined());
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(session.state).toBe('setup_required');
+    expect(session.setupNotice).toBeNull();
+    sendBody?.();
+    expect(await settingUp).toEqual({ ok: false, code: 'session_not_kept' });
+    expect(session.state).toBe('anonymous');
+    expect(session.setupNotice).toBe('session_not_kept');
+  });
+
   it('the next login attempt clears the notice', async () => {
     await setupRequired();
     serve({
