@@ -8,7 +8,7 @@ Made for travellers who are not network admins, and for power users who want a c
 
 ## What you get
 
-- **Get online anywhere.** Scan and join WiFi, keep a list of saved networks by priority, reconnect automatically, use Ethernet or a phone over USB, and fail over between them.
+- **Get online anywhere.** Scan and join WiFi, keep a list of saved networks by priority, reconnect automatically, disconnect again (bringing back any access point the join turned off), use Ethernet or a phone over USB, and fail over between them.
 - **Hotel and airport WiFi.** Travo spots a login page, offers it in one click and can accept simple ones by itself.
 - **VPN.** WireGuard profiles (paste or upload), Tailscale with exit nodes, a kill switch and split tunnelling. The WireGuard tunnel carries IPv4 only, so turn IPv6 off (Network → IPv6 & DDNS) before switching it on; OpenWrt ships with IPv6 on.
 - **Ad and tracker blocking** with AdGuard Home, including DNS over HTTPS.

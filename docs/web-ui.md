@@ -152,8 +152,8 @@ A single-section page gives its section a title that does not repeat the page ti
 Sidebar only, every top-level entry with an icon. Everyday pages first:
 
 - Dashboard
-- **Internet**: how the router gets online. WiFi networks it joins (saved, scan, join, uplink
-  MAC), Ethernet WAN, USB tethering, failover, data usage.
+- **Internet**: how the router gets online. WiFi networks it joins (saved, scan, join, disconnect,
+  uplink MAC), Ethernet WAN, USB tethering, failover, data usage.
 - **WiFi**: the networks the router offers. Access points, guest network, schedule.
 - **VPN** ▸ WireGuard · Tailscale
 - Clients
