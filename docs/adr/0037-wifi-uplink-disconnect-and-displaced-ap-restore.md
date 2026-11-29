@@ -12,13 +12,13 @@ Restoring it needs to know which disabled APs Travo turned off, as opposed to AP
 
 ## Options considered
 
-1. **Daemon-side record** (JSON in `/etc/travo/`). Rejected: shadow state beside UCI ([0009](0009-persistence.md), invariants §5); the transaction snapshot does not roll it back with `disabled` ([0005](0005-transactions-and-watchdog.md)); it is lost or stale after `sysupgrade` or a config backup restore.
+1. **Daemon-side record** (JSON in `/etc/travo/`). Rejected: shadow state beside UCI ([0009](0009-persistence.md), invariants §5); the transaction snapshot does not roll it back with `disabled` ([0005](0005-transactions-and-watchdog.md)), so a rolled-back Join would leave a record of an AP it never disabled.
 2. **Infer it** (a disabled AP whose twin is up on another radio). Rejected: indistinguishable from an AP the operator turned off on purpose.
 3. **UCI option on the AP section.** Chosen.
 
 ## Decision
 
-- **Marker.** A Join that displaces an AP stages `wireless.<ap>.travo_displaced='1'` next to `disabled='1'`, in the existing staging order (no staged state has an enabled AP and STA on one radio). It lives in `/etc/config/wireless`, so rollback removes it with `disabled`, and it survives `sysupgrade` and config backups with the rest of the wireless config. Like `network.wg0.travo_dns` ([0033](0033-vpn-resolvers-recorded-on-wg0.md)), netifd is expected to ignore it; the hardware check is part of the Disconnect playbook step.
+- **Marker.** A Join that displaces an AP stages `wireless.<ap>.travo_displaced='1'` next to `disabled='1'`, in the existing staging order (no staged state has an enabled AP and STA on one radio). It lives in `/etc/config/wireless`, so rollback removes it with `disabled`, and `sysupgrade` and config backups keep it together with the AP state it describes. Like `network.wg0.travo_dns` ([0033](0033-vpn-resolvers-recorded-on-wg0.md)), netifd is expected to ignore it; the hardware check is part of the Disconnect playbook step.
 - **Displaced AP.** A `wifi-iface` with `mode=ap`, `travo_displaced='1'` and `disabled='1'`. Only a displaced AP is ever restored automatically.
 - **Explicit AP edits clear it.** An explicit enable (AP edit, WiFi setup, guest AP) or an explicit disable of an enabled AP (AP edit, guest AP) deletes `travo_displaced`, whatever its value: the AP state is now the operator's choice, and no later Disconnect or Join overrides it. Editing the SSID or key of an AP that stays off keeps the mark. WiFi setup leaves an AP on a radio with an enabled STA untouched, mark included. The WiFi schedule turns APs on and off through the AP edit, so it follows the same rules.
 - **Restore eligibility.** A displaced AP may come back when its radio is enabled in UCI and live and carries no enabled foreign STA (`mode=sta` not bound to `wwan`, which Travo never disables). The managed `wwan` STA is left to the restoring transaction, which disables or moves it first. A restore stages `disabled='0'` and deletes `travo_displaced`.
