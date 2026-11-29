@@ -59,15 +59,15 @@ against `main` before it (`49a19f98`):
 
 | | Before | After |
 |---|---|---|
-| shell | 101.49 KB | 102.10 KB |
+| shell | 101.49 KB | 102.09 KB |
 | `uPlot.esm-*.js` (lazy) | n/a | 21.35 KB |
 | `Dashboard-*.js` | 16.64 KB | 16.81 KB |
 | `Internet-*.js` | 11.51 KB | 11.71 KB |
-| shared chunk with `TimeSeriesChart` and `chart.ts` (Dashboard and Internet) | 1.27 KB | 4.05 KB |
-| total | 304.72 KB | 329.85 KB |
+| shared chunk with `TimeSeriesChart` and `chart.ts` (Dashboard and Internet) | 1.27 KB | 4.08 KB |
+| total | 304.72 KB | 329.87 KB |
 
 - A route without charts never requests the uPlot JavaScript chunk; the shell grows by
-  0.61 KB, mostly uPlot's CSS merged into the one stylesheet. The first Dashboard or Internet visit
+  0.60 KB, mostly uPlot's CSS merged into the one stylesheet. The first Dashboard or Internet visit
   loads the uPlot chunk (21.35 KB), once; the browser caches it.
 - Browser checks: `pnpm -C web build && scripts/with-daemon-ui.sh -- node web/scripts/e2e-charts.mjs`
   (`docs/testing.md`).
