@@ -7,8 +7,10 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
+	"github.com/raydak-labs/travo/internal/ipv6settings"
 	"github.com/raydak-labs/travo/internal/txn"
 	"github.com/raydak-labs/travo/internal/vpnprofiles"
+	"github.com/raydak-labs/travo/internal/vpntunnel"
 )
 
 type vpnTunnelInput struct {
@@ -45,6 +47,10 @@ func (s *server) setVPNTunnel(ctx context.Context, in *vpnTunnelInput) (*txnOutp
 		return nil, fail(409, "transaction_pending", "A transaction is already pending")
 	case errors.Is(err, txn.ErrNoChanges):
 		return nil, fail(409, "vpn_no_change", "WireGuard configuration is unchanged")
+	case errors.Is(err, vpntunnel.ErrIPv6Enabled):
+		return nil, fail(409, "vpn_ipv6_enabled", vpntunnel.ErrIPv6Enabled.Error())
+	case errors.Is(err, ipv6settings.ErrForeign):
+		return nil, fail(409, "ipv6_foreign_config", ipv6settings.ErrForeign.Error())
 	default:
 		return nil, vpnTunnelUnavailable()
 	}

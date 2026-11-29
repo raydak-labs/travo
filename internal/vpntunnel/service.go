@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/raydak-labs/travo/internal/device"
+	"github.com/raydak-labs/travo/internal/ipv6settings"
 	"github.com/raydak-labs/travo/internal/txn"
 	"github.com/raydak-labs/travo/internal/vpnkill"
 	"github.com/raydak-labs/travo/internal/vpnprofiles"
@@ -16,6 +17,10 @@ const iface = "wg0"
 
 var errUnavailable = errors.New("WireGuard tunnel changes are unavailable")
 var errProof = errors.New("could not verify WireGuard tunnel change")
+
+// ErrIPv6Enabled: the tunnel is IPv4 only, so IPv6 traffic would bypass it (the reverse of
+// ipv6settings.ErrVPNLeak).
+var ErrIPv6Enabled = errors.New("turn IPv6 off before enabling the VPN tunnel: IPv6 traffic would bypass it")
 
 type ProfileStore interface {
 	SelectedConfig() (vpnprofiles.Config, error)
@@ -59,6 +64,14 @@ func (s *Service) Set(ctx context.Context, enabled bool) (txn.Status, error) {
 	if err != nil {
 		return txn.Status{}, errUnavailable
 	}
+	// Checked before the transaction so a refusal takes no guard and writes no snapshot.
+	network, err := s.uci.Show(ctx, "network")
+	if err != nil {
+		return txn.Status{}, errUnavailable
+	}
+	if err := s.refuseIPv6(ctx, network); err != nil {
+		return txn.Status{}, err
+	}
 	var proof enableProof
 	networkChanged := true
 	// The VPN zone lets LAN clients use wg0 (device-facts §1, #87): it is staged with the
@@ -67,6 +80,10 @@ func (s *Service) Set(ctx context.Context, enabled bool) (txn.Status, error) {
 		current, err := s.uci.Show(ctx, "network")
 		if err != nil {
 			return errUnavailable
+		}
+		// Again under the network lock: an IPv6 change (network + dhcp) may have committed since.
+		if err := s.refuseIPv6(ctx, current); err != nil {
+			return err
 		}
 		firewall, err := s.uci.Show(ctx, "firewall")
 		if err != nil {
@@ -157,6 +174,23 @@ func (s *Service) stageDisable(ctx context.Context) error {
 	}
 	if err := s.uci.Set(ctx, "network", iface, "disabled", "1"); err != nil {
 		return errUnavailable
+	}
+	return nil
+}
+
+// refuseIPv6 answers ErrIPv6Enabled while any part of IPv6 runs, and ipv6settings.ErrForeign
+// for a shape Travo cannot judge. It reads dhcp and never writes it.
+func (s *Service) refuseIPv6(ctx context.Context, network []device.Section) error {
+	dhcp, err := s.uci.Show(ctx, "dhcp")
+	if err != nil {
+		return errUnavailable
+	}
+	active, err := ipv6settings.Active(network, dhcp)
+	if err != nil {
+		return err
+	}
+	if active {
+		return ErrIPv6Enabled
 	}
 	return nil
 }

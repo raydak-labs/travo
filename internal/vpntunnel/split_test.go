@@ -87,7 +87,34 @@ func capturedNetwork(t *testing.T, state string) *mock.Device {
 	if err := d.Load(context.Background(), "firewall", fw); err != nil {
 		t.Fatal(err)
 	}
+	// The captured dhcp with IPv6 turned off on the LAN, as Network → IPv6 leaves it: the
+	// tunnel refuses to start beside active IPv6 (ipv6_test.go).
+	loadCapture(t, d, cli.ParseExport, "dhcp", "dhcp/uci-export-dhcp.txt")
+	for _, opt := range []string{"ra", "dhcpv6"} {
+		if err := d.Set(context.Background(), "dhcp", "lan", opt, "disabled"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := d.Commit(context.Background(), "dhcp"); err != nil {
+		t.Fatal(err)
+	}
 	return d
+}
+
+// loadCapture commits a verbatim capture of testdata/device/axt1800-25.12.6 into d.
+func loadCapture(t *testing.T, d *mock.Device, parse func(config, out string) ([]device.Section, error), config, file string) {
+	t.Helper()
+	raw, err := os.ReadFile("../../testdata/device/axt1800-25.12.6/" + file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	secs, err := parse(config, string(raw))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := d.Load(context.Background(), config, secs); err != nil {
+		t.Fatal(err)
+	}
 }
 
 type stageOnly struct {

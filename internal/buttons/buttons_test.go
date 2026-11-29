@@ -10,8 +10,10 @@ import (
 	"github.com/raydak-labs/travo/internal/device/mock"
 	"github.com/raydak-labs/travo/internal/guard"
 	"github.com/raydak-labs/travo/internal/hook"
+	"github.com/raydak-labs/travo/internal/ipv6settings"
 	"github.com/raydak-labs/travo/internal/lockout"
 	"github.com/raydak-labs/travo/internal/txn"
+	"github.com/raydak-labs/travo/internal/vpntunnel"
 	"github.com/raydak-labs/travo/internal/wifi"
 )
 
@@ -222,5 +224,23 @@ func TestSwitchGuestFollowsLockoutAndGuards(t *testing.T) {
 	s.Guards = fakeGuards{held: []guard.Info{{}}}
 	if err := a["button-btn-0-released"](ctx); hook.Code(err) != "skipped_guard" || len(g.reqs) != 1 {
 		t.Fatalf("guard: %v", err)
+	}
+}
+
+// A tunnel refused for IPv6 fails closed: nothing to confirm (ADR 0029).
+func TestSwitchVPNRefusedForIPv6(t *testing.T) {
+	ctx := context.Background()
+	for name, refusal := range map[string]error{"active": vpntunnel.ErrIPv6Enabled, "foreign": ipv6settings.ErrForeign} {
+		t.Run(name, func(t *testing.T) {
+			s, tun, _, tx := newService(t)
+			if _, err := s.Set(ctx, "switch", VPN); err != nil {
+				t.Fatal(err)
+			}
+			tun.err, tun.st = refusal, txn.Status{}
+			err := actions(t, s)["button-btn-0-pressed"](ctx)
+			if hook.Code(err) != "failed" || len(tun.calls) != 1 || !tun.calls[0] || len(tx.confirmed) != 0 {
+				t.Fatalf("%v calls=%v confirmed=%v", err, tun.calls, tx.confirmed)
+			}
+		})
 	}
 }
