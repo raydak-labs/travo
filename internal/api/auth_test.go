@@ -78,7 +78,8 @@ func TestLoginCookieFlagsAndBody(t *testing.T) {
 func TestSessionCookieNameFollowsScheme(t *testing.T) {
 	e := newEnv(t)
 	tokens := map[bool]string{}
-	for tlsOn, want := range map[bool]string{true: secureCookieName, false: plainCookieName} {
+	// The browser enforces the prefix, so spell it here instead of trusting the const.
+	for tlsOn, want := range map[bool]string{true: "__Host-" + plainCookieName, false: plainCookieName} {
 		rec := e.do(req{method: "POST", path: "/api/v1/auth/login", body: `{"password":"` + rootPW + `"}`, tls: tlsOn})
 		cookies := rec.Result().Cookies()
 		if rec.Code != http.StatusOK || len(cookies) != 1 {
