@@ -73,10 +73,11 @@ func (s *Service) prepareDisconnect(ctx context.Context, req DisconnectRequest) 
 }
 
 // planDisconnect disables every enabled uplink STA, then restores each displaced AP whose
-// radio is free (ADR 0037). STAs go first, so no staged state has an enabled AP and STA on
-// one radio. expect lists every AP the probe must prove up: the restored ones and the ones
-// already enabled on an enabled radio. An enabled AP loses a stale mark and nothing else;
-// an operator-disabled AP and a displaced AP that cannot come back stay as they are.
+// radio is free and carries no enabled AP of its role (ADR 0037). STAs go first, so no
+// staged state has an enabled AP and STA on one radio. expect lists every AP the probe must
+// prove up: the restored ones and the ones already enabled on an enabled radio. An enabled
+// AP loses a stale mark and nothing else; an operator-disabled AP and a displaced AP that
+// cannot come back stay as they are, the latter with its mark for a later Join or Disconnect.
 func planDisconnect(wireless []device.Section, radios []facts.Radio) (writes []uciWrite, disabledSTAs []string, expect []apExpectation, err error) {
 	for _, s := range enabledUplinkSTAs(wireless) {
 		writes = append(writes, uciWrite{"set", "wireless", s.Name, "disabled", "1"})
@@ -91,7 +92,7 @@ func planDisconnect(wireless []device.Section, radios []facts.Radio) (writes []u
 		}
 		switch {
 		case isDisplacedAP(ap):
-			if canRestoreDisplacedAP(radios, wireless, ap) {
+			if canRestoreDisplacedAP(radios, wireless, ap) && !roleEnabledOn(wireless, ap.Options["device"], ap) {
 				writes = append(writes, restoreAPWrites(ap.Name)...)
 				expect = append(expect, apExpectation{section: ap.Name, enabled: true})
 			}

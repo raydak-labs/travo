@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"maps"
 	"net/netip"
+	"strings"
 	"testing"
 	"time"
 
@@ -21,7 +22,7 @@ import (
 func TestJoinBandSwapThenDisconnectRestoresBothTwins(t *testing.T) {
 	seq := newSequence(t)
 
-	seq.join("2g", staOnRadio1Status(t), "phy1-sta0")
+	seq.join("2g", connectedLayoutStatus(t, "radio1", map[string]string{"radio0": "default_radio0"}), "phy1-sta0")
 	seq.assertState(map[string]apState{
 		"default_radio0": {"radio0", "0", ""}, "default_radio1": {"radio1", "1", "1"}, "wwan": {"radio1", "0", ""},
 	})
@@ -29,7 +30,7 @@ func TestJoinBandSwapThenDisconnectRestoresBothTwins(t *testing.T) {
 	seq.assertState(map[string]apState{
 		"default_radio0": {"radio0", "1", "1"}, "default_radio1": {"radio1", "0", ""}, "wwan": {"radio0", "0", ""},
 	})
-	seq.disconnect()
+	seq.disconnect(dualAPWirelessStatus(t))
 	seq.assertState(map[string]apState{
 		"default_radio0": {"radio0", "0", ""}, "default_radio1": {"radio1", "0", ""}, "wwan": {"radio0", "1", ""},
 	})
@@ -44,19 +45,39 @@ func TestDisconnectThenJoinDisplacesAndMarksAgain(t *testing.T) {
 		"default_radio0": {"radio0", "0", ""}, "default_radio1": {"radio1", "1", "1"}, "wwan": {"radio1", "0", ""},
 	}
 
-	seq.join("2g", staOnRadio1Status(t), "phy1-sta0")
+	seq.join("2g", connectedLayoutStatus(t, "radio1", map[string]string{"radio0": "default_radio0"}), "phy1-sta0")
 	seq.assertState(joined)
 	afterFirstJoin := uciShow("wireless", seq.wireless())
-	seq.disconnect()
+	seq.disconnect(dualAPWirelessStatus(t))
 	seq.assertState(map[string]apState{
 		"default_radio0": {"radio0", "0", ""}, "default_radio1": {"radio1", "0", ""}, "wwan": {"radio1", "1", ""},
 	})
 	seq.assertNoDisplacedMark()
-	seq.join("2g", staOnRadio1Status(t), "phy1-sta0")
+	seq.join("2g", connectedLayoutStatus(t, "radio1", map[string]string{"radio0": "default_radio0"}), "phy1-sta0")
 	seq.assertState(joined)
 	if got := uciShow("wireless", seq.wireless()); got != afterFirstJoin {
 		t.Fatalf("wireless after the second Join:\n%s\nwant the config after the first Join:\n%s", got, afterFirstJoin)
 	}
+}
+
+// An AP edit renames the displaced default_radio0 while it stays off, so it keeps its mark
+// but is no longer default_radio1's twin. The 2.4 GHz Join then moves default_radio1 onto
+// radio0, which keeps default_radio0 off. The Disconnect leaves it off and marked too: radio0
+// already carries an enabled main AP (ADR 0037 "Disconnect").
+func TestDisconnectKeepsADisplacedAPOffBesideAnAPOfItsRole(t *testing.T) {
+	seq := newSequence(t)
+
+	seq.join("5g", fixture(t, "wifi-scan/connected/wireless-status.json"), "phy0-sta0")
+	seq.updateAP(APRequest{Section: "default_radio0", SSID: "OtherMain", Key: "example-only", Enabled: false})
+	seq.join("2g", connectedLayoutStatus(t, "radio1", map[string]string{"radio0": "default_radio1"}), "phy1-sta0")
+	seq.assertState(map[string]apState{
+		"default_radio0": {"radio0", "1", "1"}, "default_radio1": {"radio0", "0", ""}, "wwan": {"radio1", "0", ""},
+	})
+	seq.disconnect(connectedLayoutStatus(t, "", map[string]string{"radio0": "default_radio1"}))
+	seq.assertState(map[string]apState{
+		"default_radio0": {"radio0", "1", "1"}, "default_radio1": {"radio0", "0", ""}, "wwan": {"radio1", "1", ""},
+	})
+	seq.assertOneMainAPPerRadio()
 }
 
 // sequence runs Joins and Disconnects one after another through a real file-backed
@@ -141,14 +162,22 @@ func (s *sequence) join(band string, status json.RawMessage, staIfname string) {
 	s.apply("join "+band, func(ctx context.Context) (txn.Status, error) { return s.service.Join(ctx, req) })
 }
 
-// disconnect disconnects the uplink; after its commit the router lists both APs and no STA.
-func (s *sequence) disconnect() {
+// disconnect disconnects the uplink; after its commit the router lists status.
+func (s *sequence) disconnect(status json.RawMessage) {
 	s.t.Helper()
-	s.after, s.route = dualAPWirelessStatus(s.t), ""
+	s.after, s.route = status, ""
 	s.afterLinks = map[string]int{"lo": 1}
 	s.apply("disconnect", func(ctx context.Context) (txn.Status, error) {
 		return s.service.Disconnect(ctx, DisconnectRequest{Caller: netip.MustParseAddr(sequenceCaller)})
 	})
+}
+
+// updateAP edits an AP; the router's status stays as it is.
+func (s *sequence) updateAP(req APRequest) {
+	s.t.Helper()
+	s.after, s.afterLinks = s.ubus.replies[ubusKey{"network.wireless", "status", ""}], s.links
+	req.Caller = netip.MustParseAddr(sequenceCaller)
+	s.apply("AP edit "+req.Section, func(ctx context.Context) (txn.Status, error) { return s.service.UpdateAP(ctx, req) })
 }
 
 func (s *sequence) apply(step string, run func(context.Context) (txn.Status, error)) {
@@ -196,6 +225,21 @@ func (s *sequence) assertNoDisplacedMark() {
 	}
 }
 
+func (s *sequence) assertOneMainAPPerRadio() {
+	s.t.Helper()
+	enabled := map[string][]string{}
+	for _, section := range s.wireless() {
+		if isAP(section) && !isGuestRole(section) && section.Options["disabled"] != "1" {
+			enabled[section.Options["device"]] = append(enabled[section.Options["device"]], section.Name)
+		}
+	}
+	for radio, aps := range enabled {
+		if len(aps) > 1 {
+			s.t.Fatalf("%s carries %d enabled main APs: %v", radio, len(aps), aps)
+		}
+	}
+}
+
 func maxLinkIndex(links map[string]int) int {
 	out := 0
 	for _, index := range links {
@@ -225,26 +269,48 @@ func (r recordingUCI) DeleteOption(ctx context.Context, config, section, option 
 	return r.UCI.DeleteOption(ctx, config, section, option)
 }
 
-// staOnRadio1Status is the verbatim connected capture with its two interfaces swapped
-// between the radios: the STA on radio1 as phy1-sta0, and its AP entry on radio0 as
-// default_radio0 / phy0-ap0. Only section, ifname and config.device change; no payload
-// fields are invented.
-func staOnRadio1Status(t *testing.T) json.RawMessage {
+// connectedLayoutStatus is the verbatim connected capture (STA wwan on radio0, AP
+// default_radio1 on radio1) with its two interface entries placed on other radios: the STA
+// on staRadio ("" drops it) and the AP entry once per radio in aps, under that section
+// name. Only section, ifname and config.device change; no payload fields are invented.
+func connectedLayoutStatus(t *testing.T, staRadio string, aps map[string]string) json.RawMessage {
 	t.Helper()
 	var doc map[string]map[string]any
 	if err := json.Unmarshal(fixture(t, "wifi-scan/connected/wireless-status.json"), &doc); err != nil {
 		t.Fatal(err)
 	}
-	sta := doc["radio0"]["interfaces"].([]any)[0].(map[string]any)
-	ap := doc["radio1"]["interfaces"].([]any)[0].(map[string]any)
-	sta["ifname"] = "phy1-sta0"
-	sta["config"].(map[string]any)["device"] = []string{"radio1"}
-	ap["section"], ap["ifname"] = "default_radio0", "phy0-ap0"
-	ap["config"].(map[string]any)["device"] = []string{"radio0"}
-	doc["radio0"]["interfaces"], doc["radio1"]["interfaces"] = []any{ap}, []any{sta}
+	sta := doc["radio0"]["interfaces"].([]any)[0]
+	ap := doc["radio1"]["interfaces"].([]any)[0]
+	for radio, entry := range doc {
+		phy := "phy" + strings.TrimPrefix(radio, "radio")
+		ifaces := []any{}
+		if section, ok := aps[radio]; ok {
+			ifaces = append(ifaces, movedInterface(t, ap, radio, section, phy+"-ap0"))
+		}
+		if radio == staRadio {
+			ifaces = append(ifaces, movedInterface(t, sta, radio, "wwan", phy+"-sta0"))
+		}
+		entry["interfaces"] = ifaces
+	}
 	out, err := json.Marshal(doc)
 	if err != nil {
 		t.Fatal(err)
 	}
+	return out
+}
+
+// movedInterface copies a captured interface entry onto radio as section / ifname.
+func movedInterface(t *testing.T, entry any, radio, section, ifname string) map[string]any {
+	t.Helper()
+	raw, err := json.Marshal(entry)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out map[string]any
+	if err := json.Unmarshal(raw, &out); err != nil {
+		t.Fatal(err)
+	}
+	out["section"], out["ifname"] = section, ifname
+	out["config"].(map[string]any)["device"] = []string{radio}
 	return out
 }
