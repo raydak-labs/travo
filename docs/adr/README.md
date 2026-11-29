@@ -38,5 +38,6 @@ ADRs record decisions and stay as written. A later decision that changes one is 
 | [0032](0032-self-update-forward-compatibility.md) | Self-update accepts signed additions; CI stages each release with the previous one |
 | [0033](0033-vpn-resolvers-recorded-on-wg0.md) | The tunnel transaction records the applied resolvers on wg0 |
 | [0034](0034-first-install-lan-and-wifi.md) | First install: LAN off 192.168.1.0/24, WiFi set up once |
-| [0035](0035-join-displace-duplicate-ap.md) | Join displaces a duplicate AP when no radio is free |
+| [0035](0035-join-displace-duplicate-ap.md) | Join displaces a duplicate AP when no radio is free (marked and restored by 0037) |
 | [0036](0036-no-ui-size-limits.md) | Drop frontend size limits; keep the build size report and Go binary budget |
+| [0037](0037-wifi-uplink-disconnect-and-displaced-ap-restore.md) | Join marks the APs it displaces in UCI; Disconnect and a later Join restore them |
