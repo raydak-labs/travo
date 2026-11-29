@@ -1,5 +1,5 @@
 import type { DataUsageEvent, StatsHistoryDay, StatsHistoryUplinkBytes } from './api/gen';
-import type { Sample } from './stats-history';
+import type { ChartWindow } from './chart';
 
 const DAY = 86400;
 const GIB = 1024 ** 3;
@@ -26,27 +26,36 @@ export function dayStart(date: string): number {
   return Date.parse(`${date}T00:00:00Z`) / 1000;
 }
 
+export type DailyTraffic = {
+  /** Day starts (UTC midnight of each day key), first to last retained day without holes. */
+  timestamps: number[];
+  rx: (number | null)[];
+  tx: (number | null)[];
+};
+
 /**
- * One sample per day for an uplink, at the day's start. A day the store has but this
- * uplink is absent from is 0; a day the store lacks (nothing recorded) is a gap.
+ * Down and Up bytes per day for an uplink. A day the store has but this uplink is absent
+ * from is 0; a day the store lacks (nothing recorded) is null, so the gap stays visible.
  */
-export function dailySamples(days: readonly StatsHistoryDay[], name: string): Sample[] {
+export function dailyTraffic(days: readonly StatsHistoryDay[], name: string): DailyTraffic {
+  const out: DailyTraffic = { timestamps: [], rx: [], tx: [] };
   const first = days[0];
   const last = days.at(-1);
-  if (!first || !last) return [];
+  if (!first || !last) return out;
   const byDate = new Map(days.map((d) => [d.date, d]));
-  const out: Sample[] = [];
   for (let at = dayStart(first.date); at <= dayStart(last.date); at += DAY) {
     const date = new Date(at * 1000).toISOString().slice(0, 10);
     const day = byDate.get(date);
     const bytes = day?.uplinks.find((u) => u.name === name);
-    out.push({ at, value: day ? (bytes ? bytes.rx_bytes + bytes.tx_bytes : 0) : null });
+    out.timestamps.push(at);
+    out.rx.push(day ? (bytes?.rx_bytes ?? 0) : null);
+    out.tx.push(day ? (bytes?.tx_bytes ?? 0) : null);
   }
   return out;
 }
 
-/** The sparkline window over the retained days; undefined without days. */
-export function dayFrame(days: readonly StatsHistoryDay[]) {
+/** The chart window over the retained days; undefined without days. */
+export function dayFrame(days: readonly StatsHistoryDay[]): ChartWindow | undefined {
   const first = days[0];
   const last = days.at(-1);
   if (!first || !last) return undefined;

@@ -22,7 +22,7 @@ const body = (extra: Partial<StatsHistoryBody>): StatsHistoryBody => ({
 });
 
 describe('stats history card', () => {
-  it('draws traffic per uplink, clients and uptime with min/max/last labels', () => {
+  it('charts Down and Up per uplink, clients and uptime with min/max/last summaries', () => {
     loader.data = body({
       points: [
         {
@@ -45,11 +45,21 @@ describe('stats history card', () => {
     expect(html).toContain('aria-pressed="true"');
     expect(html).toContain('Traffic wwan');
     expect(html).toContain('4.0 KB in range');
+    expect(html.match(/aria-roledescription="chart"/g)).toHaveLength(3);
+    expect(html).toContain('role="group" aria-roledescription="chart"');
+    expect(html).toContain('tabindex="0"');
+    expect(html).toContain('aria-label="Traffic wwan"');
+    expect(html).toContain('aria-label="Clients"');
+    expect(html).toContain('aria-label="Uptime"');
+    expect(html).toContain('aria-live="polite"');
+    expect(html).toContain('>Down</span>');
+    expect(html).toContain('>Up</span>');
+    // 2048 and 1024 bytes down, 1024 and 0 up per 600 s bucket, as average bit rates.
     expect(html).toContain(
-      'aria-label="Traffic wwan per 10 min: min 1.0 KB, max 3.0 KB, last 1.0 KB"',
+      'Down: min 14 bit/s, max 27 bit/s, last 14 bit/s; Up: min 0 bit/s, max 14 bit/s, last 0 bit/s Use left and right arrow keys to inspect values.',
     );
-    expect(html).toContain('aria-label="Clients: min 2, max 5, last 5"');
-    expect(html).toContain('aria-label="Uptime: min 1m, max 2h, last 1m"');
+    expect(html).toContain('Clients: min 2, max 5, last 5');
+    expect(html).toContain('Uptime: min 1m, max 2h, last 1m');
     expect(html).toContain('Restarts seen: 1');
     expect(html).not.toContain('Reset history');
   });
@@ -60,6 +70,6 @@ describe('stats history card', () => {
     expect(html).toContain('No history yet. The first point appears within 10 minutes.');
     expect(html).toContain('Not saved');
     expect(html).toContain('Reset history');
-    expect(html).not.toContain('<svg');
+    expect(html).not.toContain('aria-roledescription="chart"');
   });
 });

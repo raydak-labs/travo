@@ -1,14 +1,25 @@
 import type { StatsHistoryPoint, StatsHistoryUplinkBytes } from './api/gen';
 
-/** One value per bucket end (`at`, unix seconds); null where the daemon recorded none. */
-export type Sample = { at: number; value: number | null };
 export type Uplink = StatsHistoryUplinkBytes['name'];
 
+/** Bucket length the daemon uses (ADR 0026); used when a response carries none. */
+const DEFAULT_INTERVAL_SECONDS = 600;
+
 export type HistoryView = {
-  /** rx+tx bytes per bucket, one series per uplink seen in the range, in API order. */
-  traffic: { name: Uplink; total: number; samples: Sample[] }[];
-  clients: Sample[];
-  uptime: Sample[];
+  /** Bucket ends (`at`, unix seconds), one per point; every series below is aligned to it. */
+  timestamps: number[];
+  /**
+   * Average Down and Up bit rate per bucket, one entry per uplink seen in the range, in API
+   * order; null where the daemon recorded no value. `total` is rx+tx bytes over the range.
+   */
+  traffic: {
+    name: Uplink;
+    total: number;
+    rxBitsPerSec: (number | null)[];
+    txBitsPerSec: (number | null)[];
+  }[];
+  clients: (number | null)[];
+  uptime: (number | null)[];
   /** Uptime went down between two points: the router restarted in between (ADR 0026). */
   reboots: number;
 };
@@ -16,7 +27,11 @@ export type HistoryView = {
 export type Summary = { min: number; max: number; last: number };
 
 /** Splits the points into the series the history card draws. */
-export function historyView(points: readonly StatsHistoryPoint[]): HistoryView {
+export function historyView(
+  points: readonly StatsHistoryPoint[],
+  intervalSeconds = DEFAULT_INTERVAL_SECONDS,
+): HistoryView {
+  const secs = intervalSeconds > 0 ? intervalSeconds : DEFAULT_INTERVAL_SECONDS;
   const names: Uplink[] = [];
   for (const point of points) {
     for (const uplink of point.uplinks) {
@@ -24,11 +39,14 @@ export function historyView(points: readonly StatsHistoryPoint[]): HistoryView {
     }
   }
   const traffic = names.map((name) => {
-    const samples = points.map((point) => {
-      const bytes = point.uplinks.find((uplink) => uplink.name === name);
-      return { at: point.at, value: bytes ? bytes.rx_bytes + bytes.tx_bytes : null };
-    });
-    return { name, total: samples.reduce((sum, s) => sum + (s.value ?? 0), 0), samples };
+    const bytes = points.map((point) => point.uplinks.find((uplink) => uplink.name === name));
+    const rate = (n: number | undefined) => (n === undefined ? null : (n * 8) / secs);
+    return {
+      name,
+      total: bytes.reduce((sum, b) => sum + (b ? b.rx_bytes + b.tx_bytes : 0), 0),
+      rxBitsPerSec: bytes.map((b) => rate(b?.rx_bytes)),
+      txBitsPerSec: bytes.map((b) => rate(b?.tx_bytes)),
+    };
   });
   let reboots = 0;
   points.reduce<StatsHistoryPoint | undefined>((previous, point) => {
@@ -36,58 +54,18 @@ export function historyView(points: readonly StatsHistoryPoint[]): HistoryView {
     return point;
   }, undefined);
   return {
+    timestamps: points.map((point) => point.at),
     traffic,
-    clients: points.map((point) => ({ at: point.at, value: point.clients })),
-    uptime: points.map((point) => ({ at: point.at, value: point.uptime_seconds })),
+    clients: points.map((point) => point.clients),
+    uptime: points.map((point) => point.uptime_seconds),
     reboots,
   };
 }
 
 /** Min, max and last of the recorded values; null when there are none. */
-export function summarize(samples: readonly Sample[]): Summary | null {
-  const values = samples.flatMap((s) => (s.value === null ? [] : [s.value]));
-  const last = values.at(-1);
+export function summarize(values: readonly (number | null)[]): Summary | null {
+  const recorded = values.filter((v): v is number => v !== null);
+  const last = recorded.at(-1);
   if (last === undefined) return null;
-  return { min: Math.min(...values), max: Math.max(...values), last };
-}
-
-export type Frame = {
-  width: number;
-  height: number;
-  /** Time window drawn left to right, unix seconds. */
-  start: number;
-  end: number;
-  /** Bucket length; a step longer than 1.5 buckets is a gap, not a line. */
-  intervalSeconds: number;
-};
-
-/**
- * SVG path data for a line through the samples: time on x, value on y (0 at the bottom).
- * A null value or a missing bucket breaks the line, so gaps stay visible. A lone sample
- * becomes a zero-length segment, which a round line cap draws as a dot.
- */
-export function sparklinePath(samples: readonly Sample[], frame: Frame): string {
-  const summary = summarize(samples);
-  if (!summary) return '';
-  const top = Math.max(summary.max, 1);
-  const span = Math.max(frame.end - frame.start, 1);
-  const x = (at: number) => round(((at - frame.start) / span) * frame.width);
-  const y = (value: number) => round(frame.height - (Math.max(value, 0) / top) * frame.height);
-  const parts: string[] = [];
-  let previous: number | undefined;
-  for (const sample of samples) {
-    if (sample.value === null) {
-      previous = undefined;
-      continue;
-    }
-    const joined = previous !== undefined && sample.at - previous <= frame.intervalSeconds * 1.5;
-    const point = `${x(sample.at)} ${y(sample.value)}`;
-    parts.push(joined ? `L${point}` : `M${point}L${point}`);
-    previous = sample.at;
-  }
-  return parts.join('');
-}
-
-function round(n: number): number {
-  return Math.round(n * 10) / 10;
+  return { min: Math.min(...recorded), max: Math.max(...recorded), last };
 }

@@ -13,7 +13,7 @@ import {
 } from '../api/data-usage';
 import {
   bytesToGib,
-  dailySamples,
+  dailyTraffic,
   dayFrame,
   dayUplinks,
   gibToBytes,
@@ -23,6 +23,7 @@ import {
 } from '../data-usage';
 import { formatBytes } from '../format';
 import { m } from '../paraglide/messages.js';
+import { summarize } from '../stats-history';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
 import EmptyState from '../ui/EmptyState.svelte';
@@ -32,9 +33,9 @@ import { createLoader } from '../ui/loader.svelte';
 import { notify } from '../ui/notify';
 import Section from '../ui/Section.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
-import Sparkline from '../ui/Sparkline.svelte';
 import Status from '../ui/Status.svelte';
 import type { StatusKind } from '../ui/status';
+import TimeSeriesChart from '../ui/TimeSeriesChart.svelte';
 
 const ALL_UPLINKS = ['wan', 'wwan', 'usbtether'] as const;
 const loader = createLoader(fetchDataUsage);
@@ -85,6 +86,17 @@ function stateText(v: DataUsageView): string {
         percent: usedPercent(v.budget_used_bytes, v.budget.limit_bytes),
       });
   }
+}
+
+function describe(title: string, values: readonly (number | null)[]): string {
+  const s = summarize(values);
+  if (!s) return `${title}: ${m.history_no_values()}`;
+  return m.history_summary({
+    title,
+    min: formatBytes(s.min),
+    max: formatBytes(s.max),
+    last: formatBytes(s.last),
+  });
 }
 
 function when(at: number): string {
@@ -170,11 +182,26 @@ const formId = $props.id();
           </dl>
         {/if}
         {#if frame}
-          <dl class="grid gap-3">
+          <dl class="grid gap-4">
             {#each dayUplinks(v.days) as name (name)}
+              {@const daily = dailyTraffic(v.days, name)}
               <div>
                 <dt class="text-sm">{m.usage_daily({ uplink: name })}</dt>
-                <dd><Sparkline samples={dailySamples(v.days, name)} {frame} label={m.usage_daily({ uplink: name })} /></dd>
+                <dd>
+                  <TimeSeriesChart
+                    timestamps={daily.timestamps}
+                    series={[
+                      { id: 'rx', label: m.chart_down(), tone: 'accent', values: daily.rx },
+                      { id: 'tx', label: m.chart_up(), tone: 'ok', values: daily.tx },
+                    ]}
+                    window={frame}
+                    unit="bytes"
+                    timeAxis="days"
+                    utc={true}
+                    label={m.usage_daily({ uplink: name })}
+                    summary={`${describe(m.chart_down(), daily.rx)}; ${describe(m.chart_up(), daily.tx)}`}
+                  />
+                </dd>
               </div>
             {/each}
           </dl>
