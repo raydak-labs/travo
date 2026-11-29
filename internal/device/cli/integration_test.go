@@ -138,8 +138,8 @@ func TestRealUCIRoundTrip(t *testing.T) {
 	if err := d.Commit(ctx, "dhcp"); err != nil {
 		t.Fatal(err)
 	}
-	if p, _ := d.Pending(ctx, "dhcp"); p {
-		t.Fatal("pending after deleting the marker")
+	if p, err := d.Pending(ctx, "dhcp"); err != nil || p {
+		t.Fatalf("pending after deleting the marker: %v %v", p, err)
 	}
 	if v, ok := committedOption(t, d, "dhcp", "travo_test", "travo_displaced"); ok {
 		t.Fatalf("marker still committed: %q", v)
@@ -155,7 +155,7 @@ func TestRealUCIRoundTrip(t *testing.T) {
 	}
 }
 
-// committedOption reads one option through `uci show` while nothing is staged.
+// committedOption reads one option through Show (`uci export`) while nothing is staged.
 func committedOption(t *testing.T, d *Device, config, section, option string) (string, bool) {
 	t.Helper()
 	secs, err := d.Show(context.Background(), config)
