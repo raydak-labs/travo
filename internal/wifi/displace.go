@@ -139,9 +139,9 @@ func callerRadio(radios []facts.Radio, caller lockout.Caller) string {
 	return ""
 }
 
-// displaceWrites orders a displace so no staged state has an enabled AP and STA on one
-// radio: disable enabled uplink STAs, disable and mark displaced APs, move any movable APs,
-// stage the STA writes, and enable the STA last.
+// displaceWrites orders a displace or a reconcile (a plan with moves only) so no staged
+// state has an enabled AP and STA on one radio: disable enabled uplink STAs, disable and
+// mark displaced APs, move any movable APs, stage the STA writes, and enable the STA last.
 func displaceWrites(wireless []device.Section, staWrites []uciWrite, plan displacePlan) []uciWrite {
 	var out []uciWrite
 	sta := uplinkSections(wireless)

@@ -208,30 +208,20 @@ func (s *Service) prepareJoin(ctx context.Context, req JoinRequest, radios []fac
 		return joinPlan{}, ErrUnavailable
 	}
 	caller := classifyCaller(ctx, s.join.Ubus, s.join.Neighbours, apNetworks(wireless), req.Caller)
-	radio, target, moved := pickRadio(radios, bands, wireless), "", []string(nil)
-	var displaced displacePlan
-	if radio == "" {
-		if radio, target, moved = reconcileRadio(radios, bands, wireless); radio == "" {
-			displaced = displaceRadio(radios, bands, wireless, caller)
-			if displaced.radio == "" {
-				return joinPlan{}, ErrNoFreeRadio
-			}
-			radio = displaced.radio
-		}
+	layout := joinLayout(radios, bands, wireless, caller)
+	if layout.radio == "" {
+		return joinPlan{}, ErrNoFreeRadio
 	}
+	radio := layout.radio
 	writes, before, after, err := planJoin(wireless, network, firewall, req, radio)
 	if err != nil {
 		return joinPlan{}, err
 	}
-	switch {
-	case len(moved) > 0:
-		writes = reconcileWrites(wireless, writes, moved, target)
+	if len(layout.moves) > 0 || len(layout.disabled) > 0 {
+		writes = displaceWrites(wireless, writes, layout)
 		// A moved AP drops its clients: it does not count as the caller's AP staying up.
-		markAPsDown(after, moved)
-	case displaced.radio != "":
-		writes = displaceWrites(wireless, writes, displaced)
-		markAPsDown(after, displaced.disabled)
-		for _, m := range displaced.moves {
+		markAPsDown(after, layout.disabled)
+		for _, m := range layout.moves {
 			markAPsDown(after, []string{m.section})
 		}
 	}
@@ -242,7 +232,23 @@ func (s *Service) prepareJoin(ctx context.Context, req JoinRequest, radios []fac
 	if sta := uplinkSections(wireless); len(sta) > 0 {
 		section = sta[0].Name
 	}
-	return joinPlan{radio: radio, section: section, writes: writes, expect: joinAPExpectations(wireless, displaced.disabled)}, nil
+	return joinPlan{radio: radio, section: section, writes: writes, expect: joinAPExpectations(wireless, layout.disabled)}, nil
+}
+
+// joinLayout picks the STA radio: a free radio, else a reconcile (every enabled AP on a
+// radio moves to one target), else a displace. An empty radio means none works.
+func joinLayout(radios []facts.Radio, bands []string, wireless []device.Section, caller lockout.Caller) displacePlan {
+	if radio := pickRadio(radios, bands, wireless); radio != "" {
+		return displacePlan{radio: radio}
+	}
+	if radio, target, moved := reconcileRadio(radios, bands, wireless); radio != "" {
+		plan := displacePlan{radio: radio}
+		for _, section := range moved {
+			plan.moves = append(plan.moves, apMove{section: section, target: target})
+		}
+		return plan
+	}
+	return displaceRadio(radios, bands, wireless, caller)
 }
 
 // checkJoinLockout runs only when the join takes an AP down (a move counts as down).

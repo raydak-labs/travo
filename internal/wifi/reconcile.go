@@ -62,28 +62,3 @@ func canTakeAPs(wireless []device.Section, radio facts.Radio, aps []device.Secti
 }
 
 func isGuestRole(s device.Section) bool { return !slices.Contains(sectionNetworks(s), "lan") }
-
-// reconcileWrites orders a move so no staged state has an enabled AP and STA on one
-// radio: disable the enabled uplink STAs, move the APs, stage the STA, enable it last.
-func reconcileWrites(wireless []device.Section, staWrites []uciWrite, moved []string, target string) []uciWrite {
-	var out []uciWrite
-	sta := uplinkSections(wireless)
-	for _, s := range sta {
-		if s.Options["disabled"] != "1" {
-			out = append(out, uciWrite{"set", "wireless", s.Name, "disabled", "1"})
-		}
-	}
-	for _, section := range moved {
-		out = append(out, planAPMove(section, target))
-	}
-	enable := uciWrite{"set", "wireless", "wwan", "disabled", "0"}
-	if len(sta) > 0 {
-		enable.section = sta[0].Name
-	}
-	for _, w := range staWrites {
-		if w != enable && !slices.Contains(out, w) {
-			out = append(out, w)
-		}
-	}
-	return append(out, enable)
-}

@@ -88,7 +88,7 @@ func TestReconcileMovesTheAPBeforeTheSTA(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			writes := reconcileWrites(wireless, staWrites, moved, target)
+			writes := displaceWrites(wireless, staWrites, displacePlan{radio: sta, moves: []apMove{{section: moved[0], target: target}}})
 			move := slices.Index(writes, uciWrite{"set", "wireless", "default_radio1", "device", "radio0"})
 			staDevice := slices.IndexFunc(writes, func(w uciWrite) bool { return w.option == "device" && w.value == "radio1" })
 			if move < 0 || staDevice < move || writes[len(writes)-1].option != "disabled" || writes[len(writes)-1].value != "0" {
