@@ -5,6 +5,7 @@ import Status from '../ui/Status.svelte';
 import SummaryBand from '../ui/SummaryBand.svelte';
 import SummaryTile from '../ui/SummaryTile.svelte';
 import { bandLabel } from '../wifi';
+import WiFiStaStatus from './WiFiStaStatus.svelte';
 
 let { data }: { data: Summary } = $props();
 </script>
@@ -18,13 +19,7 @@ let { data }: { data: Summary } = $props();
         {#each data.stas as sta (sta.section)}
           <li class="flex flex-wrap items-center gap-2">
             <span class="break-all">{sta.ssid}</span>
-            {#if sta.associated === null}
-              <Status kind="neutral">{m.wifi_unknown()}</Status>
-            {:else if sta.associated}
-              <Status kind="ok">{m.wifi_connected()}</Status>
-            {:else}
-              <Status kind="warn">{m.wifi_not_connected()}</Status>
-            {/if}
+            <WiFiStaStatus associated={sta.associated} />
           </li>
         {/each}
       </ul>
