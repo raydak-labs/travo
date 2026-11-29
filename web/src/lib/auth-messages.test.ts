@@ -8,6 +8,7 @@ const limited = { text: m.rate_limited(), field: null };
 describe('setupMessage', () => {
   it.each([
     ['already_set', { text: m.setup_already_set(), field: null, action: 'login' }],
+    ['session_not_kept', { text: m.setup_session_not_kept(), field: null }],
     ['invalid_password', { text: m.password_rules(), field: 'password' }],
     ['invalid_request', { text: m.password_rules(), field: 'password' }],
     ['rate_limited', limited],

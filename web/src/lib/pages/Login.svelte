@@ -1,7 +1,7 @@
 <script lang="ts">
 import Button from '$lib/components/ui/button/button.svelte';
 import logo from '../assets/logo.webp';
-import { type AuthMessage, loginMessage } from '../auth-messages';
+import { type AuthMessage, loginMessage, setupMessage } from '../auth-messages';
 import { m } from '../paraglide/messages.js';
 import { session } from '../session.svelte';
 import FormMessage from '../ui/FormMessage.svelte';
@@ -11,6 +11,10 @@ import Section from '../ui/Section.svelte';
 let password = $state('');
 let pending = $state(false);
 let failure = $state<AuthMessage | null>(null);
+// A setup whose session the browser refused lands here; the next login attempt clears it.
+const message = $derived(
+  failure ?? (session.setupNotice ? setupMessage(session.setupNotice) : null),
+);
 
 async function submit(event?: SubmitEvent) {
   event?.preventDefault();
@@ -35,10 +39,10 @@ async function submit(event?: SubmitEvent) {
       label={m.login_password()}
       autocomplete="current-password"
       bind:value={password}
-      error={failure?.field === 'password' ? failure.text : null}
+      error={message?.field === 'password' ? message.text : null}
     />
-    {#if failure && failure.field === null}
-      <FormMessage message={failure} retry={() => submit()} />
+    {#if message && message.field === null}
+      <FormMessage message={message} retry={() => submit()} />
     {/if}
     <div>
       <Button variant="default"

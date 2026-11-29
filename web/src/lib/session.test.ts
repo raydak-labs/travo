@@ -251,12 +251,73 @@ describe('login cookie check', () => {
     expect(csrf.get()).toBe('tok');
   });
 
-  it('setup does not run the check', async () => {
-    const fetchFn = serve({ '/api/v1/setup/password': json(200, body) });
+  it('password change does not run the check', async () => {
+    serve(loggedIn);
+    await session.login('pw');
+    const fetchFn = serve({ '/api/v1/auth/password': json(200, body) });
+    expect(await session.changePassword('pw', 'new-password')).toEqual({ ok: true });
+    expect(fetchFn.mock.calls.map(([r]) => new URL(r.url).pathname)).toEqual([
+      '/api/v1/auth/password',
+    ]);
+  });
+});
+
+// Setup sets the password and issues a session like login: the browser can refuse it too.
+describe('setup cookie check', () => {
+  async function setupRequired() {
+    serve({ [SETUP]: json(200, { password_set: false }) });
+    await session.bootstrap();
+    expect(session.state).toBe('setup_required');
+  }
+
+  it('a 200 session check -> authenticated, both requests sent', async () => {
+    await setupRequired();
+    const fetchFn = serve({
+      '/api/v1/setup/password': json(200, body),
+      [SESSION]: json(200, body),
+    });
     expect(await session.setup('password-1')).toEqual({ ok: true });
     expect(session.state).toBe('authenticated');
     expect(fetchFn.mock.calls.map(([r]) => new URL(r.url).pathname)).toEqual([
       '/api/v1/setup/password',
+      SESSION,
     ]);
+    expect(session.setupNotice).toBeNull();
+  });
+
+  // The password is set now: the user belongs on login, and login shows why.
+  it('a 401 session check -> session_not_kept, anonymous, and a notice for login', async () => {
+    await setupRequired();
+    serve({
+      '/api/v1/setup/password': json(200, body),
+      [SESSION]: json(401, { error: 'x', code: 'unauthenticated' }),
+    });
+    expect(await session.setup('password-1')).toEqual({ ok: false, code: 'session_not_kept' });
+    expect(session.state).toBe('anonymous');
+    expect(csrf.get()).toBeNull();
+    expect(session.setupNotice).toBe('session_not_kept');
+  });
+
+  it('the next login attempt clears the notice', async () => {
+    await setupRequired();
+    serve({
+      '/api/v1/setup/password': json(200, body),
+      [SESSION]: json(401, { error: 'x', code: 'unauthenticated' }),
+    });
+    await session.setup('password-1');
+    serve({ '/api/v1/auth/login': json(401, { error: 'x', code: 'invalid_credentials' }) });
+    await session.login('typo');
+    expect(session.setupNotice).toBeNull();
+  });
+
+  it.each([
+    ['503', json(503, { error: 'down', code: 'device_unavailable' })],
+    ['network error', new Error('offline')],
+  ])('a session check %s -> still set up and signed in', async (_name, check) => {
+    await setupRequired();
+    serve({ '/api/v1/setup/password': json(200, body), [SESSION]: check });
+    expect(await session.setup('password-1')).toEqual({ ok: true });
+    expect(session.state).toBe('authenticated');
+    expect(session.setupNotice).toBeNull();
   });
 });

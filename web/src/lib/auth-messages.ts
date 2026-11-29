@@ -22,6 +22,9 @@ export function setupMessage(code: string): AuthMessage {
   switch (code) {
     case 'already_set':
       return { text: m.setup_already_set(), field: null, action: 'login' };
+    // Shown on the login page: the password is set, so the guard has moved on there.
+    case 'session_not_kept':
+      return { text: m.setup_session_not_kept(), field: null };
     case 'invalid_password':
     case 'invalid_request':
       return { text: m.password_rules(), field: 'password' };

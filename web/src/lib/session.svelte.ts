@@ -24,6 +24,8 @@ let generation = $state(0);
 let error = $state<string | null>(null);
 let timer: ReturnType<typeof setTimeout> | undefined;
 let returnTo: Route | null = null;
+// Reactive: the guard can mount login before setup's call returns.
+let setupNotice = $state<string | null>(null);
 
 type Outcome = { response?: Response; error?: unknown };
 
@@ -67,7 +69,7 @@ const STALE_STATE = new Set(['setup_required', 'already_set']);
 /**
  * `verifyCookie` asks the daemon whether the browser kept the session cookie before the
  * session starts: a browser can refuse it silently (ADR 0039). Only a clear 401 means
- * refused; any other answer must not fail a login that worked.
+ * refused; any other answer must not fail a login or setup that worked.
  */
 async function finish(
   call: Promise<Outcome & { data?: SessionBody }>,
@@ -76,6 +78,8 @@ async function finish(
   const out = await call;
   if (out.data) {
     if (verifyCookie && (await getSession()).response?.status === 401) {
+      // The password was accepted, so the user is anonymous now, also after setup.
+      expire();
       return { ok: false, code: 'session_not_kept' };
     }
     start(out.data);
@@ -104,6 +108,13 @@ export const session = {
   set returnTo(route: Route | null) {
     returnTo = route;
   },
+  /**
+   * A setup failure the login page shows: setup set the password, so the guard moved on to
+   * login. Cleared by the next login attempt.
+   */
+  get setupNotice(): string | null {
+    return setupNotice;
+  },
 
   /** Learns the state from the daemon. Anything but a clear answer leaves `unknown` with `error`. */
   async bootstrap(): Promise<void> {
@@ -125,9 +136,15 @@ export const session = {
     } else error = describe(current);
   },
 
-  login: (password: string): Promise<AuthResult> => finish(postLogin({ body: { password } }), true),
-  setup: (password: string): Promise<AuthResult> =>
-    finish(postSetupPassword({ body: { password } })),
+  login: (password: string): Promise<AuthResult> => {
+    setupNotice = null;
+    return finish(postLogin({ body: { password } }), true);
+  },
+  async setup(password: string): Promise<AuthResult> {
+    const result = await finish(postSetupPassword({ body: { password } }), true);
+    if (!result.ok && result.code === 'session_not_kept') setupNotice = result.code;
+    return result;
+  },
   changePassword: (current: string, next: string): Promise<AuthResult> =>
     finish(postPassword({ body: { current, new: next } })),
 
