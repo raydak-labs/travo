@@ -70,21 +70,27 @@ func TestAdGuardProxyGate(t *testing.T) {
 			t.Errorf("%s: %d %s (forwarded=%v)", tc.name, got.Code, got.Body, seen != nil)
 		}
 	}
-	// Each scheme accepts only its own cookie, and AGH receives neither name.
-	for tlsOn, tc := range map[bool]struct{ host, origin, cookie string }{
-		false: {"192.168.1.1:3001", "http://192.168.1.1:3001", "theme=dark; " + plainCookieName + "=" + cookie + "; " + secureCookieName + "=anything"},
-		true:  {"192.168.1.1:3443", "https://192.168.1.1:3443", "theme=dark; " + secureCookieName + "=" + cookie + "; " + plainCookieName + "=anything"},
+	// Each scheme accepts only its own cookie, and AGH receives neither name, also when
+	// the name carries the whitespace the gate's cookie parser trims.
+	for name, tc := range map[string]struct {
+		tls                  bool
+		host, origin, cookie string
+	}{
+		"http":               {false, "192.168.1.1:3001", "http://192.168.1.1:3001", "theme=dark; " + plainCookieName + "=" + cookie + "; " + secureCookieName + "=anything"},
+		"https":              {true, "192.168.1.1:3443", "https://192.168.1.1:3443", "theme=dark; " + secureCookieName + "=" + cookie + "; " + plainCookieName + "=anything"},
+		"http, spaced name":  {false, "192.168.1.1:3001", "http://192.168.1.1:3001", "theme=dark; " + plainCookieName + " =" + cookie + "; " + secureCookieName + " =anything"},
+		"https, spaced name": {true, "192.168.1.1:3443", "https://192.168.1.1:3443", "theme=dark; " + secureCookieName + " =" + cookie + "; " + plainCookieName + " =anything"},
 	} {
 		seen = nil
-		got := do(proxyReq{method: "POST", path: "/control/filtering/refresh", cookie: tc.cookie, origin: tc.origin, tls: tlsOn})
+		got := do(proxyReq{method: "POST", path: "/control/filtering/refresh", cookie: tc.cookie, origin: tc.origin, tls: tc.tls})
 		if got.Code != 200 || got.Body.String() != "agh:POST /control/filtering/refresh" {
-			t.Fatalf("tls=%v: %d %s", tlsOn, got.Code, got.Body)
+			t.Fatalf("%s: %d %s", name, got.Code, got.Body)
 		}
 		if c := seen.Header.Get("Cookie"); c != "theme=dark" {
-			t.Fatalf("tls=%v: Travo session leaked to AGH: %q", tlsOn, c)
+			t.Fatalf("%s: Travo session leaked to AGH: %q", name, c)
 		}
 		if seen.Host != tc.host || seen.Header.Get("X-Forwarded-For") != "192.168.1.50" {
-			t.Fatalf("tls=%v: host=%q xff=%q", tlsOn, seen.Host, seen.Header.Get("X-Forwarded-For"))
+			t.Fatalf("%s: host=%q xff=%q", name, seen.Host, seen.Header.Get("X-Forwarded-For"))
 		}
 	}
 	agh.Close()

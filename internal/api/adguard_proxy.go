@@ -67,12 +67,13 @@ func sameOrigin(r *http.Request) bool {
 	return subtle.ConstantTimeCompare([]byte(r.Header.Get("Origin")), []byte(want)) == 1
 }
 
-// stripCookie removes one cookie so the Travo session never reaches AGH.
+// stripCookie removes one cookie so the Travo session never reaches AGH. The name is
+// trimmed as net/http trims it when the gate reads the cookie, so the two always agree.
 func stripCookie(h http.Header, name string) {
 	var keep []string
 	for _, line := range h.Values("Cookie") {
 		for _, part := range strings.Split(line, ";") {
-			if k, _, _ := strings.Cut(strings.TrimSpace(part), "="); k != name && strings.TrimSpace(part) != "" {
+			if k, _, _ := strings.Cut(strings.TrimSpace(part), "="); strings.TrimSpace(k) != name && strings.TrimSpace(part) != "" {
 				keep = append(keep, strings.TrimSpace(part))
 			}
 		}
