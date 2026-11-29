@@ -1,25 +1,48 @@
 import { render } from 'svelte/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ScanResult, WiFiProfileList, WiFiReconnectStatus } from '../api/gen';
+import type { ScanResult, WiFiProfileList, WiFiReconnectStatus, WiFiSummary } from '../api/gen';
+import type { LoadStatus } from '../ui/loader.svelte';
 import WiFi from './WiFi.svelte';
 
-const { createLoader, fetchWifi, fetchWifiProfiles, fetchWifiReconnect, fetchWifiScan } =
-  vi.hoisted(() => ({
-    createLoader: vi.fn(),
-    fetchWifi: vi.fn(),
-    fetchWifiProfiles: vi.fn(),
-    fetchWifiReconnect: vi.fn(),
-    fetchWifiScan: vi.fn(),
-  }));
+const {
+  createLoader,
+  disconnectWifiUplink,
+  fetchWifi,
+  fetchWifiProfiles,
+  fetchWifiReconnect,
+  fetchWifiScan,
+} = vi.hoisted(() => ({
+  createLoader: vi.fn(),
+  disconnectWifiUplink: vi.fn(),
+  fetchWifi: vi.fn(),
+  fetchWifiProfiles: vi.fn(),
+  fetchWifiReconnect: vi.fn(),
+  fetchWifiScan: vi.fn(),
+}));
 vi.mock('../ui/loader.svelte', () => ({ createLoader }));
-vi.mock('../api/wifi', () => ({ fetchWifi, fetchWifiProfiles, fetchWifiReconnect, fetchWifiScan }));
+vi.mock('../api/wifi', () => ({
+  disconnectWifiUplink,
+  fetchWifi,
+  fetchWifiProfiles,
+  fetchWifiReconnect,
+  fetchWifiScan,
+}));
 // The access point, uplink MAC and schedule cards have their own tests.
 vi.mock('./WiFiAccessPoints.svelte', () => ({ default: () => {} }));
 vi.mock('./WiFiUplinkMAC.svelte', () => ({ default: () => {} }));
 vi.mock('./WiFiScheduleCard.svelte', () => ({ default: () => {} }));
 vi.mock('./WiFiSetupCard.svelte', () => ({ default: () => {} }));
 
-const summary = { radios: [], stas: [], aps: [] };
+const empty: WiFiSummary = { radios: [], stas: [], aps: [] };
+// The mock device's connected uplink STA (wifi-summary.test.ts uses the same shape).
+const uplink: WiFiSummary = {
+  ...empty,
+  stas: [
+    { section: 'wwan', radio: 'radio0', ssid: 'HomeUplink', ifname: 'phy0-sta0', associated: true },
+  ],
+};
+let summary: WiFiSummary | undefined = empty;
+let summaryStatus: LoadStatus = { state: 'ready' };
 // HomeUplink and Neighbor2 are the mock device's scan fixtures.
 let saved: WiFiProfileList = { profiles: [], connected_id: null };
 let reconnect: WiFiReconnectStatus = { state: 'idle', attempts: 0, max_attempts: 5 };
@@ -53,11 +76,13 @@ describe('WiFi page', () => {
     vi.clearAllMocks();
     saved = { profiles: [], connected_id: null };
     reconnect = { state: 'idle', attempts: 0, max_attempts: 5 };
+    summary = empty;
+    summaryStatus = { state: 'ready' };
     // Lazy panels (PageHost) stay loading; summary, saved uplinks and reconnect have data.
     createLoader.mockImplementation((fn) =>
       fn === fetchWifi || fn === fetchWifiProfiles || fn === fetchWifiReconnect
         ? {
-            status: { state: 'ready' },
+            status: fn === fetchWifi ? summaryStatus : { state: 'ready' },
             data:
               fn === fetchWifiProfiles ? saved : fn === fetchWifiReconnect ? reconnect : summary,
             retry: vi.fn(),
@@ -65,6 +90,44 @@ describe('WiFi page', () => {
           }
         : { status: { state: 'loading' }, data: undefined, retry: vi.fn() },
     );
+  });
+
+  it('offers Disconnect beside each active uplink STA, above the saved uplinks', () => {
+    summary = uplink;
+    const body = render(WiFi, { props: { part: 'uplink' } }).body.replace(/<!--[^>]*-->/g, '');
+    const section = body.slice(body.indexOf('Current uplink'), body.indexOf('Saved uplinks'));
+    expect(section).toContain('HomeUplink');
+    expect(section).toContain('Connected');
+    expect(section).toContain('status-ok');
+    const button = section.match(/<button[^>]*>Disconnect<\/button>/)?.[0] ?? '';
+    expect(button).toContain('type="button"');
+    expect(button).toContain('bg-destructive');
+    expect(button).not.toMatch(/\sdisabled[\s=>]/);
+    expect(section.lastIndexOf('status-ok')).toBeLessThan(section.indexOf(button));
+    expect(disconnectWifiUplink).not.toHaveBeenCalled();
+  });
+
+  it('shows no Disconnect when no uplink STA is active', () => {
+    const body = render(WiFi, { props: { part: 'uplink' } }).body;
+    expect(body).toContain('Current uplink');
+    expect(body).toContain('No uplink configured');
+    expect(body).not.toContain('>Disconnect<');
+  });
+
+  it('shows a failed WiFi read as an error with Retry, never as no uplink', () => {
+    summary = undefined;
+    summaryStatus = { state: 'error', message: 'WiFi status is unavailable.' };
+    const body = render(WiFi, { props: { part: 'uplink' } }).body;
+    expect(body).toContain('Retry');
+    expect(body).not.toContain('No uplink configured');
+    expect(body).not.toContain('>Disconnect<');
+  });
+
+  it('keeps Disconnect off the WiFi page', () => {
+    summary = uplink;
+    const body = render(WiFi).body;
+    expect(body).toContain('HomeUplink');
+    expect(body).not.toContain('>Disconnect<');
   });
 
   it('lists saved uplinks in priority order with ends disabled', () => {

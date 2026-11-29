@@ -11,10 +11,12 @@ import {
   type Network,
   rollbackTransaction,
   type ScanResult,
+  type Sta,
   type TxnBody,
   type WiFiProfileSummary,
 } from '../api/gen';
 import {
+  disconnectWifiUplink,
   fetchWifi,
   fetchWifiProfiles,
   fetchWifiReconnect,
@@ -48,6 +50,7 @@ import WiFiScheduleCard from './WiFiScheduleCard.svelte';
 import WiFiSetupCard from './WiFiSetupCard.svelte';
 import WiFiSummary from './WiFiSummary.svelte';
 import WiFiUplinkMAC from './WiFiUplinkMAC.svelte';
+import WiFiUplinkStatus from './WiFiUplinkStatus.svelte';
 
 const idle: LoadStatus = { state: 'ready' };
 // `access` is the WiFi page (networks this router offers); `uplink` is the WiFi part of the
@@ -166,6 +169,23 @@ function submitAP(ssid: string, send: (acknowledge: boolean) => Send) {
   return submit({ ssid, ap: true }, send(false), () => submit({ ssid, ap: true }, send(true)));
 }
 
+// Disconnect turns WiFi internet off, so it asks first; a lockout refusal offers the resend.
+async function disconnectUplink(sta: Sta) {
+  const ok = await dialog.ask({
+    title: m.wifi_disconnect_confirm_title(),
+    description: m.wifi_disconnect_confirm_body(),
+    action: m.wifi_disconnect_action(),
+    tone: 'danger',
+  });
+  if (!ok || request.signal.aborted) return;
+  const start = { ssid: sta.ssid, disconnect: true };
+  void submit(
+    start,
+    () => disconnectWifiUplink(undefined, request.signal),
+    () => submit(start, () => disconnectWifiUplink({ acknowledge_lockout: true }, request.signal)),
+  );
+}
+
 async function poll() {
   if (
     activePoll ||
@@ -192,8 +212,8 @@ async function poll() {
         transaction: response.data,
         now: performance.now(),
       });
-      // An expired window rolls back on its own; the connected uplink may have changed.
-      if (joining.state !== 'pending' && joining.state !== 'restoring') void profiles.retry();
+      // An expired window rolls back on its own; the uplink and APs may have changed.
+      if (joining.state !== 'pending' && joining.state !== 'restoring') refreshAfterChange();
     } else if (response.response?.status === 404) {
       failure(response.error);
     }
@@ -203,6 +223,13 @@ async function poll() {
     clearTimeout(timeout);
     if (activePoll === pollRequest) activePoll = undefined;
   }
+}
+
+// A settled change may have moved the uplink or the APs: reread every card that shows them.
+function refreshAfterChange() {
+  summary.retry();
+  void profiles.retry();
+  apVersion++;
 }
 
 async function settle(confirm: boolean) {
@@ -223,9 +250,7 @@ async function settle(confirm: boolean) {
         transaction: response.data,
         now: performance.now(),
       });
-      summary.retry();
-      void profiles.retry();
-      apVersion++;
+      refreshAfterChange();
     } else if (response.error?.code === 'restoring' || response.error?.code === 'rollback_failed') {
       joining = { ...joining, state: response.error.code };
     }
@@ -339,6 +364,13 @@ async function scan() {
 </div>
 {:else}
 <div class="flex flex-col gap-6">
+  <Section title={m.wifi_uplink_title()}>
+    <LoadState status={summary.status} retry={summary.retry} stale={summary.data !== undefined}>
+      {#if summary.data}
+        <WiFiUplinkStatus stas={summary.data.stas} {busy} disconnect={disconnectUplink} />
+      {/if}
+    </LoadState>
+  </Section>
   <Section title={m.wifi_saved_title()} description={m.wifi_saved_description()}>
     <WiFiReconnect status={reconnect.status} data={reconnect.data} profiles={profiles.data?.profiles ?? []}
       scan={scanData} joinBusy={busy} select={selectProfile} />

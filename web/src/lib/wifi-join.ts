@@ -4,21 +4,24 @@ import type { TxnPhase } from './ui/transaction-toast.svelte';
 
 export type JoinState =
   | { state: 'idle' }
-  | { state: 'joining'; ssid: string; ap?: boolean }
+  | { state: 'joining'; ssid: string; ap?: boolean; disconnect?: boolean }
   | { state: 'failed'; code: string }
   | { state: TxnBody['state']; transaction: TxnBody; deadline: number };
 
 export type JoinEvent =
-  | { type: 'start'; ssid: string; ap?: boolean }
+  | { type: 'start'; ssid: string; ap?: boolean; disconnect?: boolean }
   | { type: 'transaction'; transaction: TxnBody; now: number }
   | { type: 'failure'; code: string };
 
 export function reduceJoin(state: JoinState, event: JoinEvent): JoinState {
   switch (event.type) {
     case 'start':
-      return event.ap
-        ? { state: 'joining', ssid: event.ssid, ap: true }
-        : { state: 'joining', ssid: event.ssid };
+      return {
+        state: 'joining',
+        ssid: event.ssid,
+        ...(event.ap && { ap: true }),
+        ...(event.disconnect && { disconnect: true }),
+      };
     case 'failure':
       return { state: 'failed', code: event.code };
     case 'transaction': {
@@ -70,12 +73,13 @@ export function joinError(code: string) {
   }
 }
 
-/** What the transaction toast shows for a join or AP change; `settling` while confirm/rollback runs. */
+/** What the transaction toast shows for a join, AP change or disconnect; `settling` while confirm/rollback runs. */
 export function joinPhase(state: JoinState, settling: boolean): TxnPhase {
   switch (state.state) {
     case 'idle':
       return { phase: 'idle' };
     case 'joining':
+      if (state.disconnect) return { phase: 'applying', text: m.wifi_disconnect_applying() };
       return {
         phase: 'applying',
         text: state.ap

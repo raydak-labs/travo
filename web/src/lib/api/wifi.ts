@@ -3,7 +3,9 @@ import './client';
 import {
   type CreateWiFiProfileData,
   createWiFiProfile,
+  type DisconnectWiFiUplinkData,
   deleteWiFiProfile,
+  disconnectWiFiUplink,
   getWiFi,
   getWiFiAccessPoints,
   getWiFiGuest,
@@ -45,6 +47,14 @@ export async function fetchWifiScan(signal?: AbortSignal) {
 
 export function joinWifi(body: JoinWiFiData['body'], signal?: AbortSignal) {
   return joinWiFi({ body, signal });
+}
+
+// Disables the uplink STA and restores the APs a Join displaced, as one guarded transaction.
+export function disconnectWifiUplink(
+  body?: DisconnectWiFiUplinkData['body'],
+  signal?: AbortSignal,
+) {
+  return disconnectWiFiUplink({ body, signal });
 }
 
 export async function fetchWifiProfiles(signal?: AbortSignal) {
