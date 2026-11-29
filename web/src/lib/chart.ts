@@ -87,11 +87,11 @@ export function isolatedIndices(values: readonly (number | null | undefined)[]):
   return out;
 }
 
-/** The x span to draw; a window of one point is padded around it so the span stays positive. */
+/** The x span to draw; an empty or reversed window is padded around its start so the span stays positive. */
 export function chartXRange(window: ChartWindow): [number, number] {
   if (window.end > window.start) return [window.start, window.end];
   const pad = Math.max(window.intervalSeconds / 2, 1);
-  return [window.start - pad, window.end + pad];
+  return [window.start - pad, window.start + pad];
 }
 
 /** A value as the readout shows it; `missingLabel` where nothing was recorded. */

@@ -66,12 +66,13 @@ describe('isolatedIndices', () => {
 });
 
 describe('chartXRange', () => {
-  it('returns the window and pads a zero-length one around its only point', () => {
+  it('returns the window and pads an empty or reversed one around its start', () => {
     expect(chartXRange({ start: 100, end: 700, intervalSeconds: 600 })).toEqual([100, 700]);
     expect(chartXRange({ start: 86400, end: 86400, intervalSeconds: 86400 })).toEqual([
       43200, 129600,
     ]);
     expect(chartXRange({ start: 5, end: 5, intervalSeconds: 0 })).toEqual([4, 6]);
+    expect(chartXRange({ start: 100, end: 0, intervalSeconds: 10 })).toEqual([95, 105]);
   });
 });
 
