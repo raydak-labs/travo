@@ -9,8 +9,8 @@ const BUCKET = 600;
 
 /**
  * `GET /api/v1/stats/history?hours=N`: N hours of 10 min buckets ending at HISTORY_END, with a
- * restart, an uplink switch, a bucket without uplink bytes, a three-bucket clock gap and a
- * degraded history file.
+ * restart, an uplink switch, two buckets without uplink bytes around a lone one (drawn as a dot),
+ * a three-bucket clock gap and a degraded history file.
  */
 export function historyBody(hours) {
   const n = hours * 6;
@@ -20,7 +20,7 @@ export function historyBody(hours) {
     const wave = Math.sin(i / 9) + 1;
     const uplink = i < 100 ? 'wwan' : 'usbtether';
     const uplinks =
-      i === 60
+      i === 60 || i === 62
         ? []
         : [
             {
