@@ -37,7 +37,7 @@ import PageHeader from '../ui/PageHeader.svelte';
 import Section from '../ui/Section.svelte';
 import { transactionToast } from '../ui/transaction-toast.svelte';
 import { wifiScanErrorMessage } from '../wifi';
-import { type JoinState, joinPhase, reduceJoin } from '../wifi-join';
+import { type JoinEvent, type JoinState, joinPhase, reduceJoin } from '../wifi-join';
 import { savedChangeError, saveError } from '../wifi-profiles';
 import WiFiAccessPoints from './WiFiAccessPoints.svelte';
 import WiFiJoinDialog from './WiFiJoinDialog.svelte';
@@ -118,9 +118,11 @@ function failure(error: { code?: string } | undefined) {
 }
 
 type Send = () => Promise<{ data?: TxnBody; error?: { code?: string } }>;
+// What the toast names while the request runs: the network, and which kind of change it is.
+type Start = Omit<Extract<JoinEvent, { type: 'start' }>, 'type'>;
 
-async function submit(ssid: string, send: Send, ap = false, acknowledge?: () => void) {
-  joining = reduceJoin(joining, { type: 'start', ssid, ap });
+async function submit(start: Start, send: Send, acknowledge?: () => void) {
+  joining = reduceJoin(joining, { type: 'start', ...start });
   try {
     const response = await send();
     if (request.signal.aborted) return;
@@ -141,25 +143,27 @@ async function submit(ssid: string, send: Send, ap = false, acknowledge?: () => 
 function submitJoin(body: JoinWiFiData['body']) {
   // A join that moves the AP can be refused for lockout; "Apply anyway" resends acknowledged.
   return submit(
-    body.ssid,
+    { ssid: body.ssid },
     () => joinWifi(body, request.signal),
-    false,
-    () => submit(body.ssid, () => joinWifi({ ...body, acknowledge_lockout: true }, request.signal)),
+    () =>
+      submit({ ssid: body.ssid }, () =>
+        joinWifi({ ...body, acknowledge_lockout: true }, request.signal),
+      ),
   );
 }
 
 function selectProfile(profile: WiFiProfileSummary) {
-  return submit(profile.ssid, () => selectWifiProfile(profile.id, request.signal));
+  return submit({ ssid: profile.ssid }, () => selectWifiProfile(profile.id, request.signal));
 }
 
 // A guarded change without lockout risk, e.g. the uplink MAC policy.
 function submitChange(label: string, send: Send) {
-  return submit(label, send, true);
+  return submit({ ssid: label, ap: true }, send);
 }
 
 // AP and guest edits: send(acknowledge) builds the request; a lockout refusal offers a resend.
 function submitAP(ssid: string, send: (acknowledge: boolean) => Send) {
-  return submit(ssid, send(false), true, () => submit(ssid, send(true), true));
+  return submit({ ssid, ap: true }, send(false), () => submit({ ssid, ap: true }, send(true)));
 }
 
 async function poll() {
