@@ -63,8 +63,8 @@ against `main` before it (`49a19f98`):
 | `uPlot.esm-*.js` (lazy) | n/a | 21.35 KB |
 | `Dashboard-*.js` | 16.64 KB | 16.81 KB |
 | `Internet-*.js` | 11.51 KB | 11.71 KB |
-| shared chunk with `TimeSeriesChart` and `chart.ts` (Dashboard and Internet) | 1.27 KB | 3.92 KB |
-| total | 304.72 KB | 329.72 KB |
+| shared chunk with `TimeSeriesChart` and `chart.ts` (Dashboard and Internet) | 1.27 KB | 4.04 KB |
+| total | 304.72 KB | 329.87 KB |
 
 - A route without charts never requests the uPlot JavaScript chunk; the shell grows by
   0.60 KB, mostly uPlot's CSS merged into the one stylesheet. The first Dashboard or Internet visit
