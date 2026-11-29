@@ -132,6 +132,8 @@ async function submit(start: Start, send: Send, acknowledge?: () => void) {
     if (response.data) {
       const now = performance.now();
       joining = reduceJoin(joining, { type: 'transaction', transaction: response.data, now });
+      // The daemon may answer with a settled transaction (a failed probe already rolled back).
+      refreshIfSettled();
     } else {
       if (response.error?.code === 'wifi_lockout_risk' && acknowledge) {
         void offerLockoutOverride(acknowledge);
@@ -213,7 +215,7 @@ async function poll() {
         now: performance.now(),
       });
       // An expired window rolls back on its own; the uplink and APs may have changed.
-      if (joining.state !== 'pending' && joining.state !== 'restoring') refreshAfterChange();
+      refreshIfSettled();
     } else if (response.response?.status === 404) {
       failure(response.error);
     }
@@ -230,6 +232,10 @@ function refreshAfterChange() {
   summary.retry();
   void profiles.retry();
   apVersion++;
+}
+
+function refreshIfSettled() {
+  if (joining.state !== 'pending' && joining.state !== 'restoring') refreshAfterChange();
 }
 
 async function settle(confirm: boolean) {
@@ -253,6 +259,7 @@ async function settle(confirm: boolean) {
       refreshAfterChange();
     } else if (response.error?.code === 'restoring' || response.error?.code === 'rollback_failed') {
       joining = { ...joining, state: response.error.code };
+      refreshIfSettled();
     }
   } catch {
     // Keep reading the transaction until the daemon reports the result.
