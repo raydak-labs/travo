@@ -104,10 +104,17 @@ describe('formatAxisTick', () => {
 });
 
 describe('valueAxisIncrs', () => {
-  it('steps bytes in powers of two, so ticks are whole binary units', () => {
+  it('steps bytes in powers of two, so ticks print as round binary values', () => {
     const incrs = valueAxisIncrs('bytes') ?? [];
-    expect(incrs).toContain(512 * 1024 ** 2);
     for (const incr of incrs) expect(formatAxisTick(incr, 'bytes')).toMatch(/^\d+(\.0)? [KMG]?B$/);
+    const step = 512 * 1024 ** 2;
+    expect(incrs).toContain(step);
+    expect([0, 1, 2, 3].map((i) => formatAxisTick(i * step, 'bytes'))).toEqual([
+      '0 B',
+      '512.0 MB',
+      '1.0 GB',
+      '1.5 GB',
+    ]);
   });
 
   it('steps uptime in whole minutes, hours and days', () => {
@@ -115,7 +122,15 @@ describe('valueAxisIncrs', () => {
       valueAxisIncrs('uptime')
         ?.map((incr) => formatAxisTick(incr, 'uptime'))
         .join(' '),
-    ).toBe('1m 2m 5m 10m 15m 30m 1h 2h 3h 6h 12h 1d 2d 3d 7d 14d 30d 60d 90d 180d 365d');
+    ).toBe(
+      '1m 2m 5m 10m 15m 30m 1h 2h 3h 6h 12h 1d 2d 3d 7d 14d 30d 60d 90d 180d 365d 730d 1825d 3650d 7300d 18250d 36500d',
+    );
+  });
+
+  // uPlot draws no value ticks or gridlines when no step spans enough of the axis.
+  it('has a step as large as a multi-TiB day or a multi-year uptime', () => {
+    expect(Math.max(...(valueAxisIncrs('bytes') ?? []))).toBeGreaterThanOrEqual(5.5 * 1024 ** 4);
+    expect(Math.max(...(valueAxisIncrs('uptime') ?? []))).toBeGreaterThanOrEqual(5.5 * 365 * 86400);
   });
 
   it('leaves bit rates and counts to the decimal steps of uPlot', () => {

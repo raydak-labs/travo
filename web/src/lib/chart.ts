@@ -133,9 +133,10 @@ const MINUTE = 60;
 const HOUR = 3600;
 const DAY = 86400;
 const VALUE_AXIS_INCRS: Partial<Record<ChartUnit, number[]>> = {
-  // Bytes print in 1024-based units: power-of-two steps keep every tick a whole one, where
-  // decimal steps would read "476.8 MB".
-  bytes: Array.from({ length: 41 }, (_, i) => 2 ** i),
+  // Bytes print in 1024-based units: power-of-two steps land ticks on round binary values
+  // ("512.0 MB", "1.0 GB"), where decimal steps would read "476.8 MB". Up to 1 EiB, so any
+  // real total still gets a step large enough for uPlot to draw ticks.
+  bytes: Array.from({ length: 61 }, (_, i) => 2 ** i),
   uptime: [
     MINUTE,
     2 * MINUTE,
@@ -158,6 +159,12 @@ const VALUE_AXIS_INCRS: Partial<Record<ChartUnit, number[]>> = {
     90 * DAY,
     180 * DAY,
     365 * DAY,
+    2 * 365 * DAY,
+    5 * 365 * DAY,
+    10 * 365 * DAY,
+    20 * 365 * DAY,
+    50 * 365 * DAY,
+    100 * 365 * DAY,
   ],
 };
 
