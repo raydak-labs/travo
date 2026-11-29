@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"slices"
+	"sync"
 	"testing"
 	"time"
 
@@ -16,6 +17,8 @@ import (
 	"github.com/raydak-labs/travo/internal/device/mock"
 	"github.com/raydak-labs/travo/internal/dnslayer"
 	"github.com/raydak-labs/travo/internal/guard"
+	"github.com/raydak-labs/travo/internal/txn"
+	"github.com/raydak-labs/travo/internal/uciwrite"
 	"github.com/raydak-labs/travo/internal/vpnprofiles"
 	"github.com/raydak-labs/travo/internal/vpnstatus"
 )
@@ -44,6 +47,10 @@ func (a *commitApplier) Apply(ctx context.Context, configs []string, stage func(
 		}
 	}
 	return nil
+}
+
+func (a *commitApplier) ApplyWithLocks(ctx context.Context, configs, _ []string, stage func(context.Context) error) error {
+	return a.Apply(ctx, configs, stage)
 }
 
 type tunnel struct {
@@ -351,3 +358,180 @@ func TestReconcileRechecksTransactionsBeforePush(t *testing.T) {
 	e.profile.transactionSinceRead = false
 	e.reconcile(t, Push)
 }
+
+// #291: a WireGuard transaction that begins after Reconcile's unlocked check takes network
+// before the push does. The push waits for it, sees it under the locks and writes nothing.
+func TestReconcileSkipsPushWhenATransactionBeginsFirst(t *testing.T) {
+	e, m := setupTxn(t, nil)
+	base := e.live(t)
+	pushWaits := contended(m, "network")
+	staged, begun := make(chan struct{}), make(chan error, 1)
+	checks := 0
+	e.svc.Resolvers = settledResolvers(e, m, func(since func() (bool, error)) (bool, error) {
+		checks++
+		unchanged, err := since()
+		if checks == 1 { // the unlocked check passed; the transaction begins right after it
+			go func() {
+				_, err := m.Begin(ctx, "wg", []string{"firewall", "network"}, func(lctx context.Context) error {
+					close(staged)
+					await(t, pushWaits, "the push to wait for network")
+					return e.dev.Set(lctx, "network", "wg0", "travo_dns", "10.8.0.1")
+				}, nil)
+				begun <- err
+			}()
+			await(t, staged, "the transaction to stage")
+		}
+		return unchanged, err
+	})
+	action, err := e.svc.Reconcile(ctx)
+	if berr := awaitErr(t, begun); berr != nil {
+		t.Fatal(berr)
+	}
+	if action != Keep || err != nil {
+		t.Fatalf("reconcile: %v %v, want Keep", action, err)
+	}
+	if checks != 2 {
+		t.Fatalf("NoTransactionSince checked %d times, want the unlocked and the locked check", checks)
+	}
+	if _, err := os.Stat(e.layers.RecordPath); !os.IsNotExist(err) {
+		t.Fatal("pushed resolvers a transaction may be replacing")
+	}
+	if p, _ := e.dev.Pending(ctx, "dhcp"); p || !reflect.DeepEqual(e.live(t), base) {
+		t.Fatal("dhcp changed")
+	}
+	if st, err := e.layers.Status(); err != nil || st.Pending {
+		t.Fatalf("layer guard left: %+v %v", st, err)
+	}
+}
+
+// #291: a WireGuard transaction that begins while the push holds its locks stages network
+// only after the push committed and reloaded dhcp.
+func TestReconcilePushFinishesBeforeATransactionStages(t *testing.T) {
+	hook := &commitHook{}
+	e, m := setupTxn(t, func(d device.Device) device.Device { hook.Device = d; return hook })
+	begun := make(chan error, 1)
+	hook.onCommit = func(cfg string) {
+		if cfg != "dhcp" {
+			return
+		}
+		hook.onCommit = nil
+		beginWaits := contended(m, "network")
+		go func() {
+			_, err := m.Begin(ctx, "wg", []string{"firewall", "network"}, func(lctx context.Context) error {
+				if p, _ := e.dev.Pending(lctx, "dhcp"); p || e.dev.Reloads != 1 {
+					t.Error("transaction staged before the push committed and reloaded dhcp")
+				}
+				return e.dev.Set(lctx, "network", "wg0", "travo_dns", "10.8.0.1")
+			}, nil)
+			begun <- err
+		}()
+		await(t, beginWaits, "the transaction to wait for network")
+	}
+	action, err := e.svc.Reconcile(ctx)
+	if berr := awaitErr(t, begun); berr != nil {
+		t.Fatal(berr)
+	}
+	if action != Push || err != nil {
+		t.Fatalf("reconcile: %v %v, want Push", action, err)
+	}
+	if got := e.live(t).Server.Values; !slices.Equal(got, []string{"10.64.0.1"}) {
+		t.Fatalf("vpn layer not live: %v", got)
+	}
+	if st, err := e.layers.Status(); err != nil || st.Pending {
+		t.Fatalf("layer guard left: %+v %v", st, err)
+	}
+}
+
+// setupTxn puts a real transaction manager under the layer stack and the reconciler's
+// settled read, sharing one guard dir as the daemon does. wrap, when set, wraps the
+// manager's device.
+func setupTxn(t *testing.T, wrap func(device.Device) device.Device) (*env, *txn.Manager) {
+	t.Helper()
+	e := setup(t)
+	if err := e.dev.SetType(ctx, "network", "wg0", "interface"); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.dev.Commit(ctx, "network"); err != nil {
+		t.Fatal(err)
+	}
+	var d device.Device = e.dev
+	if wrap != nil {
+		d = wrap(d)
+	}
+	dir := t.TempDir()
+	m := &txn.Manager{Device: d, Locks: &uciwrite.Locks{}, Guards: e.layers.Guards,
+		Dir: filepath.Join(dir, "txn"), ConfigDir: filepath.Join(dir, "config"), Reload: []string{"true"}, UCI: "true",
+		Spawner: stubSpawner{}, Clock: wallClock{}, NewID: func() string { return "0000000000000001" },
+		Window: txn.MinWindow, ApplyBudget: 5 * time.Second, ArmLimit: 30 * time.Second, Settle: time.Second}
+	e.layers.Apply = m
+	e.svc.Resolvers = settledResolvers(e, m, nil)
+	return e, m
+}
+
+// settledResolvers reads through m.ShowSettled like the daemon; check, when set, wraps
+// every NoTransactionSince call.
+func settledResolvers(e *env, m *txn.Manager, check func(since func() (bool, error)) (bool, error)) Resolvers {
+	return func(ctx context.Context, _ bool) (Read, error) {
+		got, err := m.ShowSettled(ctx, "network")
+		since := got.NoTransactionSince
+		if check != nil {
+			since = func() (bool, error) { return check(got.NoTransactionSince) }
+		}
+		return Read{DNS: e.profile.dns, NoTransactionDuringRead: got.NoTransactionDuringRead, NoTransactionSince: since}, err
+	}
+}
+
+// contended is closed when a caller is about to block on config's lock.
+func contended(m *txn.Manager, config string) <-chan struct{} {
+	ch := make(chan struct{})
+	var once sync.Once
+	m.Locks.OnContended(func(c string) {
+		if c == config {
+			once.Do(func() { close(ch) })
+		}
+	})
+	return ch
+}
+
+func await(t *testing.T, ch <-chan struct{}, what string) {
+	t.Helper()
+	select {
+	case <-ch:
+	case <-time.After(10 * time.Second):
+		t.Errorf("timed out waiting for %s", what)
+	}
+}
+
+func awaitErr(t *testing.T, ch <-chan error) error {
+	t.Helper()
+	select {
+	case err := <-ch:
+		return err
+	case <-time.After(10 * time.Second):
+		t.Fatal("transaction never finished")
+		return nil
+	}
+}
+
+// commitHook runs onCommit before each commit through the wrapped device.
+type commitHook struct {
+	device.Device
+	onCommit func(cfg string)
+}
+
+func (h *commitHook) Commit(ctx context.Context, cfg string) error {
+	if h.onCommit != nil {
+		h.onCommit(cfg)
+	}
+	return h.Device.Commit(ctx, cfg)
+}
+
+// stubSpawner starts no watchdog: these tests never let a transaction expire.
+type stubSpawner struct{}
+
+func (stubSpawner) Start(string, ...string) (int, error) { return 1, nil }
+func (stubSpawner) Run(string, ...string) error          { return nil }
+
+type wallClock struct{}
+
+func (wallClock) Now() time.Time { return time.Now() }
