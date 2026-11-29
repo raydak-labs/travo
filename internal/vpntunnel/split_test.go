@@ -311,8 +311,13 @@ func TestSetSplitRefusesEnabledTunnelWithoutActivePeer(t *testing.T) {
 			if err := d.Commit(ctx, "network"); err != nil {
 				t.Fatal(err)
 			}
+			writes := 0
+			s.uci = observingUCI{UCI: s.uci, seen: func([]device.Section) { writes++ }}
 			if _, err := s.SetSplit(ctx, prefixes4(t, "10.9.0.0/16")); !errors.Is(err, errUnavailable) {
 				t.Fatalf("%v", err)
+			}
+			if writes != 0 {
+				t.Fatalf("%d writes staged before the refusal", writes)
 			}
 			if pending, err := d.Pending(ctx, "network"); err != nil || pending {
 				t.Fatalf("staged changes left: %v %v", pending, err)
