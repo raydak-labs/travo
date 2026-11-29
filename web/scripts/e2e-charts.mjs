@@ -307,6 +307,8 @@ async function main() {
       }
     }
     await sleep(300); // late console entries
+    // A round trip proves Chrome outlived the wait above: if it died, this never settles.
+    await chrome.evaluate('true');
   } finally {
     ws?.close();
     chrome.close();
@@ -318,8 +320,17 @@ async function main() {
 }
 
 // cdp.mjs never settles a call when Chrome dies, so Node can run out of work mid-check and exit
-// 0 without an error: only a main() that reached its end passes.
+// 0 without an error: only a main() that reached its end passes. A call Chrome never answers
+// while it lives would hang instead, so the whole check also has a deadline.
+const DEADLINE_MS = 2 * 60_000; // a run takes about 5 s
 let outcome = 'unfinished';
+const deadline = setTimeout(() => {
+  outcome = 'timed out';
+  console.error(`charts check did not finish within ${DEADLINE_MS / 1000} s`);
+  chrome?.close();
+  process.exit(1);
+}, DEADLINE_MS);
+deadline.unref();
 main().then(
   () => {
     outcome = 'passed';
@@ -330,7 +341,8 @@ main().then(
   },
 );
 process.on('exit', () => {
+  if (outcome === 'passed') return;
   if (outcome === 'unfinished')
     console.error('charts check stopped before its last check (did Chrome exit?)');
-  process.exitCode = outcome === 'passed' ? 0 : 1;
+  process.exitCode = 1;
 });
