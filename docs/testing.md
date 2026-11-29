@@ -226,6 +226,8 @@ Record each check as pass or fail in SPIKES.md ("Captive portal joint session") 
 
 Saved uplinks (#72): build, then run `scripts/with-mock.sh -- node web/scripts/e2e-wifi-profiles.mjs`. It saves, reorders, selects (stubbed transaction) and forgets at 390 px in light and dark and writes ignored screenshots to `web/screenshots/wifi-profiles/`. Set `CDP_PORT` to run beside another headless Chrome.
 
+History and daily usage charts (ADR 0038): build, then run `scripts/with-daemon-ui.sh -- node web/scripts/e2e-charts.mjs`. It stubs the history and usage responses (`web/scripts/chart-stubs.mjs`, generated API shapes) and checks at 390 px and 1280 px in light and dark that every chart paints, hover and keyboard (Left, Right, Home, End, Escape) update the readout, a theme switch repaints, nothing overflows, routes without charts never load the uPlot chunk, and no CSP violation or exception occurs. Set `CDP_PORT` to run beside another headless Chrome.
+
 Component migration checks: build, then run `scripts/with-mock.sh -- node web/scripts/e2e-components.mjs`. These check keyboard/focus, form validation, confirmations and transaction controls against mock/HTTP seams. No hardware is required ([ADR 0013](adr/0013-shadcn-components.md)).
 
 ### Signed update hardware acceptance
