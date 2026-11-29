@@ -29,6 +29,7 @@ func TestPlanSetup(t *testing.T) {
 		}
 	}
 	guestOnly := slices.DeleteFunc(slices.Clone(factory), func(s device.Section) bool { return isAP(s) })
+	setUp := withOption(withOption(dualAPWireless(t), "default_radio0", "key", req.Key), "default_radio1", "key", req.Key)
 	for _, tc := range []struct {
 		name     string
 		wireless []device.Section
@@ -53,6 +54,9 @@ func TestPlanSetup(t *testing.T) {
 		{"displaced AP on the uplink radio", withOption(connected, "default_radio0", "travo_displaced", "1"),
 			[]uciWrite{{"set", "wireless", "default_radio1", "ssid", DefaultSSID}, {"set", "wireless", "default_radio1", "encryption", SetupEncryption}, {"key", "wireless", "default_radio1", "key", ""}},
 			[]apExpectation{{"default_radio1", true, DefaultSSID}}, nil},
+		// Both main APs already carry this name, encryption and key: nothing to stage.
+		{"already set up", setUp, nil,
+			[]apExpectation{{"default_radio0", true, DefaultSSID}, {"default_radio1", true, DefaultSSID}}, nil},
 		{"no AP at all", guestOnly, nil, nil, ErrAPNotFound},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
