@@ -543,7 +543,7 @@
   "wifi_join_unavailable": "Could not verify the WiFi change.",
   "wifi_uplink_title": "Current uplink",
   "wifi_disconnect_action": "Disconnect",
-  "wifi_disconnect_applying": "Disconnecting the WiFi uplink, this can take up to 30 seconds",
+  "wifi_disconnect_applying": "Disconnecting the WiFi uplink…",
   "wifi_disconnect_confirm_title": "Disconnect the WiFi uplink?",
   "wifi_disconnect_confirm_body": "The router stops getting internet over WiFi until you connect again. Access points turned off when it joined come back on where their radio is free. Saved uplinks are kept.",
   "wifi_saved_title": "Saved uplinks",

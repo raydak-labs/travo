@@ -63,7 +63,7 @@ describe('joinPhase for a disconnect', () => {
   it('names the disconnect while it applies, then shows the window', () => {
     expect(joinPhase(disconnecting, false)).toEqual({
       phase: 'applying',
-      text: 'Disconnecting the WiFi uplink, this can take up to 30 seconds',
+      text: 'Disconnecting the WiFi uplink…',
     });
     expect(joinPhase(armed, false)).toEqual({
       phase: 'pending',
