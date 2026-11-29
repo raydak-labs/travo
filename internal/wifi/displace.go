@@ -9,6 +9,11 @@ import (
 	"github.com/raydak-labs/travo/internal/lockout"
 )
 
+// displacedOption marks an AP that a Join disabled to free its radio for the uplink STA
+// (ADR 0037). It lives in the AP's own UCI section, so the transaction snapshot rolls it
+// back with `disabled`, and an explicit AP enable or disable through Travo deletes it.
+const displacedOption = "travo_displaced"
+
 type apMove struct {
 	section, target string
 }
@@ -135,7 +140,7 @@ func callerRadio(radios []facts.Radio, caller lockout.Caller) string {
 }
 
 // displaceWrites orders a displace so no staged state has an enabled AP and STA on one
-// radio: disable enabled uplink STAs, disable displaced APs, move any movable APs,
+// radio: disable enabled uplink STAs, disable and mark displaced APs, move any movable APs,
 // stage the STA writes, and enable the STA last.
 func displaceWrites(wireless []device.Section, staWrites []uciWrite, plan displacePlan) []uciWrite {
 	var out []uciWrite
@@ -146,7 +151,9 @@ func displaceWrites(wireless []device.Section, staWrites []uciWrite, plan displa
 		}
 	}
 	for _, section := range plan.disabled {
-		out = append(out, uciWrite{"set", "wireless", section, "disabled", "1"})
+		out = append(out,
+			uciWrite{"set", "wireless", section, "disabled", "1"},
+			uciWrite{"set", "wireless", section, displacedOption, "1"})
 	}
 	for _, m := range plan.moves {
 		out = append(out, planAPMove(m.section, m.target))

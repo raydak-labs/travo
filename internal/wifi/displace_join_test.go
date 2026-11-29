@@ -7,9 +7,11 @@ import (
 	"net/netip"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
+	"github.com/raydak-labs/travo/internal/device"
 	"github.com/raydak-labs/travo/internal/device/mock"
 	"github.com/raydak-labs/travo/internal/txn"
 )
@@ -36,7 +38,9 @@ func connectedWithDisplacedAP(t *testing.T) json.RawMessage {
 }
 
 // The STA is fully proven (fresh link, carrier, default route) in both cases, so the
-// displaced AP's expectation alone decides between Pending and rollback.
+// displaced AP's expectation alone decides between Pending and rollback. Either way the
+// commit carries the displaced AP's travo_displaced mark, and the rollback restores every
+// config file byte for byte, so the mark goes with it.
 func TestJoinDisplaceProbeGatesOnDisplacedAP(t *testing.T) {
 	for _, tc := range []struct {
 		name      string
@@ -65,9 +69,18 @@ func TestJoinDisplaceProbeGatesOnDisplacedAP(t *testing.T) {
 			base.SetNeighbours(fixture(t, "with-ap-client/ip-neigh.json"))
 			ssid := joinFixtureSSID(t, service)
 			committed := false
+			var committedAP map[string]string
 			manager, configDir := fileTxnManager(t, base, func() {
 				committed = true
 				ubus.replies[ubusKey{"network.wireless", "status", ""}] = tc.after(t)
+				// The mock still shows the staged wireless that this commit writes.
+				wireless, err := base.Show(ctx, "wireless")
+				if err != nil {
+					t.Error(err)
+				}
+				if at := slices.IndexFunc(wireless, func(s device.Section) bool { return s.Name == "default_radio0" }); at >= 0 {
+					committedAP = wireless[at].Options
+				}
 			})
 			// No STA link before the commit; a fresh phy0-sta0 index after it.
 			links := joinLinks(func() (map[string]int, error) {
@@ -84,6 +97,9 @@ func TestJoinDisplaceProbeGatesOnDisplacedAP(t *testing.T) {
 			st, err := service.Join(ctx, JoinRequest{SSID: ssid, Security: SecurityWPA2, Key: "example-only", Caller: netip.MustParseAddr("192.168.1.2")})
 			if st.State != tc.wantState || !errors.Is(err, tc.wantErr) {
 				t.Fatalf("got state=%s err=%v, want %s/%v", st.State, err, tc.wantState, tc.wantErr)
+			}
+			if committedAP["disabled"] != "1" || committedAP["travo_displaced"] != "1" {
+				t.Fatalf("displaced AP committed as %v, want disabled and marked", committedAP)
 			}
 			if tc.wantState == txn.Pending {
 				if _, err := manager.Rollback(st.ID); err != nil {
