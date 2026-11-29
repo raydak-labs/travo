@@ -96,6 +96,38 @@ func TestPlanGuestReapplyStagesNothing(t *testing.T) {
 	}
 }
 
+func TestPlanGuestDisplacedMark(t *testing.T) {
+	c, live := guestFixtures(t)
+	unmark := uciWrite{"delete", "wireless", "guest", "travo_displaced", ""}
+	for _, tc := range []struct {
+		name     string
+		disabled string
+		req      GuestRequest
+		want     uciWrite // the edit itself, staged either way
+		unmark   bool
+	}{
+		{"enable a displaced guest AP", "1", GuestRequest{SSID: "Guests", Enabled: true},
+			uciWrite{"set", "wireless", "guest", "disabled", "0"}, true},
+		{"disable a guest AP with a stale mark", "0", GuestRequest{SSID: "Guests", Enabled: false},
+			uciWrite{"set", "wireless", "guest", "disabled", "1"}, true},
+		// The guest AP stays off, so it is still the AP the Join displaced.
+		{"edit a displaced guest AP that stays off", "1", GuestRequest{SSID: "Renamed", Key: "example-only", Enabled: false},
+			uciWrite{"set", "wireless", "guest", "ssid", "Renamed"}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			marked := c
+			marked.wireless = withOption(withOption(withGuestAP(c.wireless, "guest", "radio1", "Guests"), "guest", "disabled", tc.disabled), "guest", "travo_displaced", "1")
+			writes, _, _, err := planGuest(marked, live, tc.req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !slices.Contains(writes, tc.want) || slices.Contains(writes, unmark) != tc.unmark {
+				t.Fatalf("got %#v, want %v and unmark=%v", writes, tc.want, tc.unmark)
+			}
+		})
+	}
+}
+
 func TestPlanGuestRefusals(t *testing.T) {
 	ok := GuestRequest{SSID: "Guests", Key: "example-only", Enabled: true}
 	for _, tc := range []struct {

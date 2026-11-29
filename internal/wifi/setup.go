@@ -79,6 +79,10 @@ func planSetup(wireless []device.Section, req SetupRequest) ([]uciWrite, []apExp
 			writes = append(writes, uciWrite{"key", "wireless", section.Name, "key", ""})
 		}
 		set("disabled", "0")
+		// An explicit enable is the operator's choice (ADR 0037).
+		if hasDisplacedMark(section) {
+			writes = append(writes, uciWrite{"delete", "wireless", section.Name, displacedOption, ""})
+		}
 		if radioDisabled(wireless, radio) && !enabledRadios[radio] {
 			writes = append(writes, uciWrite{"set", "wireless", radio, "disabled", "0"})
 			enabledRadios[radio] = true
