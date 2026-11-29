@@ -63,30 +63,10 @@ func TestSplitRoutesAddsUncoveredResolvers(t *testing.T) {
 // The captured wg0 configuration (testdata/device/axt1800-25.12.6/wireguard/PROVENANCE.md).
 func capturedNetwork(t *testing.T, state string) *mock.Device {
 	t.Helper()
-	raw, err := os.ReadFile("../../testdata/device/axt1800-25.12.6/wireguard/" + state + "/uci-show-network-wg0.txt")
-	if err != nil {
-		t.Fatal(err)
-	}
-	secs, err := cli.ParseShow("network", string(raw))
-	if err != nil {
-		t.Fatal(err)
-	}
 	d := mock.New()
-	if err := d.Load(context.Background(), "network", secs); err != nil {
-		t.Fatal(err)
-	}
+	loadCapture(t, d, cli.ParseShow, "network", "wireguard/"+state+"/uci-show-network-wg0.txt")
 	// The stock firewall of the same device (testdata/device/axt1800-25.12.6/PROVENANCE.md).
-	raw, err = os.ReadFile("../../testdata/device/axt1800-25.12.6/uci-show-firewall.txt")
-	if err != nil {
-		t.Fatal(err)
-	}
-	fw, err := cli.ParseShow("firewall", string(raw))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := d.Load(context.Background(), "firewall", fw); err != nil {
-		t.Fatal(err)
-	}
+	loadCapture(t, d, cli.ParseShow, "firewall", "uci-show-firewall.txt")
 	// The captured dhcp with IPv6 turned off on the LAN, as Network → IPv6 leaves it: the
 	// tunnel refuses to start beside active IPv6 (ipv6_test.go).
 	loadCapture(t, d, cli.ParseExport, "dhcp", "dhcp/uci-export-dhcp.txt")
