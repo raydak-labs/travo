@@ -348,7 +348,7 @@
   "setup_confirm": "Confirm password",
   "setup_submit": "Set password",
   "setup_already_set": "A password is already set on this router.",
-  "setup_session_not_kept": "The password is set, but the browser did not keep the session. Sign in with it below; if that fails the same way, clear this site's cookies or use https://.",
+  "setup_session_not_kept": "The password is set, but the browser did not keep the session. Sign in with that password; if that fails the same way, clear this site's cookies or use https://.",
   "login_password": "Password",
   "login_submit": "Sign in",
   "login_wrong_password": "Incorrect password.",
