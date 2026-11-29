@@ -16,9 +16,9 @@ import (
 )
 
 const (
-	cookieName = "tg_session"
-	csrfHeader = "X-CSRF-Token"
-	publicKey  = "public"
+	plainCookieName = "tg_session"
+	csrfHeader      = "X-CSRF-Token"
+	publicKey       = "public"
 	// sessionOnlyKey marks routes an API token may never call (token management, password).
 	sessionOnlyKey = "session_only"
 	adminOnlyKey   = "admin_only"
@@ -168,7 +168,7 @@ func (s *server) gate(ctx huma.Context, next func(huma.Context)) {
 		s.gateBearer(ctx, h, next)
 		return
 	}
-	c, err := huma.ReadCookie(ctx, cookieName)
+	c, err := huma.ReadCookie(ctx, plainCookieName)
 	if err != nil {
 		writeError(ctx, http.StatusUnauthorized, "unauthenticated", "login required")
 		return
@@ -236,7 +236,7 @@ func isSessionOnly(op *huma.Operation) bool {
 // daemon serves plain HTTP on the LAN today).
 func sessionCookie(token string, info reqInfo, maxAge int) http.Cookie {
 	return http.Cookie{
-		Name: cookieName, Value: token, Path: "/", MaxAge: maxAge,
+		Name: plainCookieName, Value: token, Path: "/", MaxAge: maxAge,
 		HttpOnly: true, Secure: info.tls, SameSite: http.SameSiteStrictMode,
 	}
 }

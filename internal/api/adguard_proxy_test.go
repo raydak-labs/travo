@@ -46,14 +46,14 @@ func TestAdGuardProxyGate(t *testing.T) {
 		p.ServeHTTP(rec, hr)
 		return rec
 	}
-	auth := "theme=dark; " + cookieName + "=" + cookie
+	auth := "theme=dark; " + plainCookieName + "=" + cookie
 	for _, tc := range []struct {
 		name string
 		r    proxyReq
 		code int
 	}{
 		{"no cookie", proxyReq{path: "/"}, 401},
-		{"bad session", proxyReq{path: "/", cookie: cookieName + "=nope"}, 401},
+		{"bad session", proxyReq{path: "/", cookie: plainCookieName + "=nope"}, 401},
 		{"foreign source", proxyReq{path: "/", cookie: auth, remote: "203.0.113.9:5000"}, 403},
 		{"rebinding host", proxyReq{path: "/", cookie: auth, host: "evil.example:3001"}, 421},
 		{"cross-origin post", proxyReq{method: "POST", path: "/control/filtering/refresh", cookie: auth, origin: "http://evil.example"}, 403},

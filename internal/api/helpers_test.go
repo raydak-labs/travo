@@ -189,7 +189,7 @@ func (e *env) do(r req) *httptest.ResponseRecorder {
 		hr.ContentLength = r.contentLength
 	}
 	if r.cookie != "" {
-		hr.AddCookie(&http.Cookie{Name: cookieName, Value: r.cookie})
+		hr.AddCookie(&http.Cookie{Name: plainCookieName, Value: r.cookie})
 	}
 	if r.csrf != "" {
 		hr.Header.Set(csrfHeader, r.csrf)
@@ -218,11 +218,11 @@ func (e *env) login() (cookie, csrf string) {
 func cookieOf(t *testing.T, rec *httptest.ResponseRecorder) string {
 	t.Helper()
 	for _, c := range rec.Result().Cookies() {
-		if c.Name == cookieName {
+		if c.Name == plainCookieName {
 			return c.Value
 		}
 	}
-	t.Fatalf("no %s cookie in %v", cookieName, rec.Header())
+	t.Fatalf("no %s cookie in %v", plainCookieName, rec.Header())
 	return ""
 }
 

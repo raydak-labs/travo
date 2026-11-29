@@ -102,7 +102,7 @@ func TestBackupFailureAndCancellationCleanUp(t *testing.T) {
 			cookie, _ := e.login()
 			request := httptest.NewRequest(http.MethodGet, "http://192.168.1.1"+backupPath, nil).WithContext(ctx)
 			request.RemoteAddr = lanAddr
-			request.AddCookie(&http.Cookie{Name: cookieName, Value: cookie})
+			request.AddCookie(&http.Cookie{Name: plainCookieName, Value: cookie})
 			rec := httptest.NewRecorder()
 			e.h.ServeHTTP(rec, request)
 			if rec.Code != http.StatusInternalServerError || errCode(t, rec) != "backup_failed" ||

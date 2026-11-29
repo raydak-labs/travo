@@ -57,7 +57,7 @@ func TestLoginCookieFlagsAndBody(t *testing.T) {
 		}
 		var c *http.Cookie
 		for _, x := range rec.Result().Cookies() {
-			if x.Name == cookieName {
+			if x.Name == plainCookieName {
 				c = x
 			}
 		}
@@ -157,7 +157,7 @@ func TestLogoutRevokesAndClearsCookie(t *testing.T) {
 	}
 	cleared := false
 	for _, c := range rec.Result().Cookies() {
-		cleared = cleared || (c.Name == cookieName && c.MaxAge < 0 && c.HttpOnly)
+		cleared = cleared || (c.Name == plainCookieName && c.MaxAge < 0 && c.HttpOnly)
 	}
 	if !cleared {
 		t.Fatal("cookie not cleared")

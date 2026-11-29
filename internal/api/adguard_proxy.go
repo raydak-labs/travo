@@ -20,7 +20,7 @@ func NewAdGuardProxy(d Deps, target *url.URL) http.Handler {
 			pr.SetURL(target)
 			pr.Out.Host = pr.In.Host // as a plain proxy would; AGH serves any Host
 			pr.SetXForwarded()
-			stripCookie(pr.Out.Header, cookieName)
+			stripCookie(pr.Out.Header, plainCookieName)
 		},
 		ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {
 			slog.Warn("adguard proxy", "path", r.URL.Path, "err", err)
@@ -37,7 +37,7 @@ func NewAdGuardProxy(d Deps, target *url.URL) http.Handler {
 			writeJSONError(w, http.StatusMisdirectedRequest, "bad_host", "unexpected Host header")
 			return
 		}
-		c, err := r.Cookie(cookieName)
+		c, err := r.Cookie(plainCookieName)
 		if err != nil {
 			writeJSONError(w, http.StatusUnauthorized, "unauthenticated", "log in to Travo first")
 			return
