@@ -175,7 +175,10 @@ func beginBlocked(t *testing.T, m *Manager, configs []string, contended string, 
 	done := make(chan error, 1)
 	go func() {
 		_, err := m.Begin(ctx, "wg", configs, func(ctx context.Context) error {
-			return errors.Join(stage(ctx), abort)
+			if err := stage(ctx); err != nil {
+				return err
+			}
+			return abort
 		}, nil)
 		if errors.Is(err, abort) {
 			err = nil
