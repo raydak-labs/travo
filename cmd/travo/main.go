@@ -289,6 +289,7 @@ func run(addr, listenTLS, proxyListen string, useMock, firstRun bool, hostAllow 
 	var wirelessAPs api.WiFiAPEditor
 	var wirelessGuest api.WiFiGuestEditor
 	var wirelessMAC api.WiFiMACEditor
+	var wirelessDisconnect api.WiFiDisconnector
 	var staLockout ifrestart.STALockout
 	if scanner, ok := deps.Device.(device.WirelessScanner); ok {
 		service := wifi.New(ctx, deps.Device, scanner)
@@ -301,6 +302,7 @@ func run(addr, listenTLS, proxyListen string, useMock, firstRun bool, hostAllow 
 		if hasRoutes && hasKeys && hasLinks && hasNeighbours {
 			joined := service.WithJoin(wifi.JoinDeps{UCI: deps.Device, Ubus: deps.Device, Routes: routes, Links: links, Keys: keys, Neighbours: neighbours, Txns: deps.Txn})
 			wirelessJoin, uplink, wirelessAPs, wirelessGuest, wirelessMAC, staLockout = joined, joined, joined, joined, joined, joined
+			wirelessDisconnect = joined
 		}
 	}
 	savedUplinks := wifiprofiles.New(filepath.Join(deps.Paths.State, "wifi-profiles.json"), wirelessJoin, association)
@@ -388,6 +390,7 @@ func run(addr, listenTLS, proxyListen string, useMock, firstRun bool, hostAllow 
 		WiFiAPs:         wirelessAPs,
 		WiFiGuest:       wirelessGuest,
 		WiFiMAC:         wirelessMAC,
+		WiFiDisconnect:  wirelessDisconnect,
 		USBTether:       newUSBTether(deps),
 		Failover:        failoverSvc,
 		Throughput:      sampler,

@@ -24,6 +24,7 @@ func (s *server) registerWiFi(a huma.API) {
 	s.registerWiFiAPs(a)
 	s.registerWiFiGuest(a)
 	s.registerWiFiMAC(a)
+	s.registerWiFiDisconnect(a)
 
 }
 
