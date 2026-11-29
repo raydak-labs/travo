@@ -141,7 +141,9 @@ const VALUE_AXIS_INCRS: Partial<Record<ChartUnit, number[]>> = {
   // read "<1m", so axisTickLabels shows that label once.
   uptime: [
     1,
+    2,
     5,
+    10,
     15,
     30,
     MINUTE,

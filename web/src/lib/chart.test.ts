@@ -120,10 +120,10 @@ describe('valueAxisIncrs', () => {
 
   it('steps uptime in seconds below a minute, then whole minutes, hours and days', () => {
     const incrs = valueAxisIncrs('uptime') ?? [];
-    expect(incrs.slice(0, 4)).toEqual([1, 5, 15, 30]);
+    expect(incrs.slice(0, 6)).toEqual([1, 2, 5, 10, 15, 30]);
     expect(
       incrs
-        .slice(4)
+        .slice(6)
         .map((incr) => formatAxisTick(incr, 'uptime'))
         .join(' '),
     ).toBe(
@@ -138,8 +138,16 @@ describe('valueAxisIncrs', () => {
     expect(Math.max(...(valueAxisIncrs('uptime') ?? []))).toBeGreaterThanOrEqual(5.5 * 365 * 86400);
   });
 
-  it('has an uptime step below the first samples after a boot', () => {
-    expect(Math.min(...(valueAxisIncrs('uptime') ?? []))).toBeLessThan(30);
+  // uPlot picks the smallest step at least 30 px apart; on a plot about 80 px tall one fits any
+  // range only while each step is at most 2.5 times the previous one (a 4 s uptime: 2 s).
+  it('starts at one and grows at most 2.5 times per step', () => {
+    for (const unit of ['bytes', 'uptime'] as const) {
+      const incrs = valueAxisIncrs(unit) ?? [];
+      expect(incrs[0]).toBe(1);
+      for (const [i, incr] of incrs.slice(1).entries()) {
+        expect(incr / (incrs[i] ?? 0), `${unit} step ${incr}`).toBeLessThanOrEqual(2.5);
+      }
+    }
   });
 
   it('leaves bit rates and counts to the decimal steps of uPlot', () => {
