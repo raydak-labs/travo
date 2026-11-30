@@ -169,19 +169,25 @@ func TestSummaryUnavailable(t *testing.T) {
 func TestSummaryUplinkNeedsTheWirelessConfig(t *testing.T) {
 	for _, tc := range []struct {
 		name, status string
-		uci          device.UCI
+		uciPort      bool
+		wantShows    int
 		wantErr      error
 		wantSTAs     []STA
 	}{
-		{name: "listed STA, config unreadable", status: "wifi-scan/connected/wireless-status.json", uci: failingShow{mock.New()}, wantErr: ErrUnavailable},
-		{name: "no listed STA, config unreadable", status: "wifi-scan/no-sta/wireless-status.json", uci: failingShow{mock.New()}, wantSTAs: []STA{}},
+		{name: "listed STA, config unreadable", status: "wifi-scan/connected/wireless-status.json", uciPort: true, wantShows: 1, wantErr: ErrUnavailable},
+		{name: "no listed STA, config unreadable", status: "wifi-scan/no-sta/wireless-status.json", uciPort: true, wantSTAs: []STA{}},
 		{name: "listed STA, no UCI port", status: "wifi-scan/connected/wireless-status.json",
 			wantSTAs: []STA{{Section: "wwan", Radio: "radio0", SSID: "HomeUplink", Ifname: "phy0-sta0", Associated: boolPtr(true)}}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			got, err := New(context.Background(), summaryUbus(t, tc.status), nil).WithJoin(JoinDeps{UCI: tc.uci}).Summary(context.Background())
-			if !errors.Is(err, tc.wantErr) {
-				t.Fatalf("err %v, want %v", err, tc.wantErr)
+			deps := JoinDeps{}
+			uci := &failingShow{Device: mock.New()}
+			if tc.uciPort {
+				deps.UCI = uci
+			}
+			got, err := New(context.Background(), summaryUbus(t, tc.status), nil).WithJoin(deps).Summary(context.Background())
+			if !errors.Is(err, tc.wantErr) || uci.shows != tc.wantShows {
+				t.Fatalf("err %v after %d wireless reads, want %v after %d", err, uci.shows, tc.wantErr, tc.wantShows)
 			}
 			if err == nil && !reflect.DeepEqual(got.STAs, tc.wantSTAs) {
 				t.Fatalf("STAs %+v, want %+v", got.STAs, tc.wantSTAs)
@@ -190,6 +196,13 @@ func TestSummaryUplinkNeedsTheWirelessConfig(t *testing.T) {
 	}
 }
 
-type failingShow struct{ *mock.Device }
+// failingShow counts its wireless config reads, each of which fails.
+type failingShow struct {
+	*mock.Device
+	shows int
+}
 
-func (failingShow) Show(context.Context, string) ([]device.Section, error) { return nil, errInjected }
+func (f *failingShow) Show(context.Context, string) ([]device.Section, error) {
+	f.shows++
+	return nil, errInjected
+}
