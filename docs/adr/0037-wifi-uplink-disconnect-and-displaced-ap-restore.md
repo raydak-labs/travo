@@ -29,6 +29,6 @@ Restoring it needs to know which disabled APs Travo turned off, as opposed to AP
 
 ## Consequences
 
-- A Join onto the other band brings back the displaced AP on the band the STA leaves and displaces its twin on the band it takes. A Disconnect brings back every eligible displaced AP, so with both twins eligible the router offers dual-band WiFi again without LuCI.
+- A band-swap Join (eligible twins) brings back the displaced AP on the band the STA leaves and displaces its twin on the band it takes. A Disconnect brings back every eligible displaced AP, so with both twins eligible the router offers dual-band WiFi again without LuCI.
 - An AP enabled in LuCI keeps a stale mark; it is harmless while the AP is on (a restore needs `disabled='1'`), and the next explicit Travo edit of that AP, or the next Disconnect, deletes it. An AP disabled in LuCI after that still carries the mark and reads as displaced. Accepted: LuCI edits bypass Travo's rules.
 - A backup taken while an AP is displaced restores the mark with the STA that displaced it, so the pair stays consistent.
