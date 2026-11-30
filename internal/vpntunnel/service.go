@@ -194,7 +194,11 @@ func (s *Service) refuseIPv6(ctx context.Context, network []device.Section) erro
 	if active {
 		return ErrIPv6Enabled
 	}
-	if pending, err := s.uci.Pending(ctx, "dhcp"); err != nil || pending {
+	pending, err := s.uci.Pending(ctx, "dhcp")
+	if err != nil {
+		return errors.Join(errUnavailable, err)
+	}
+	if pending {
 		return errors.Join(errUnavailable, txn.ErrForeignStaged)
 	}
 	return nil

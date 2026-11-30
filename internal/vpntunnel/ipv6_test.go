@@ -210,6 +210,26 @@ func TestEnableRefusesActiveIPv6BesideStagedDHCP(t *testing.T) {
 	}
 }
 
+// An unreadable `uci changes dhcp` is unavailable, not proof of a foreign delta.
+func TestEnableNeedsReadableDHCPChanges(t *testing.T) {
+	s, d, _ := splitService(t, "disabled")
+	s.profiles = enableProfile(t)
+	s.uci = noDHCPChanges{d}
+	_, err := s.Set(context.Background(), true)
+	if !errors.Is(err, errUnavailable) || errors.Is(err, txn.ErrForeignStaged) {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+type noDHCPChanges struct{ *mock.Device }
+
+func (n noDHCPChanges) Pending(ctx context.Context, config string) (bool, error) {
+	if config == "dhcp" {
+		return false, errors.New("uci changes dhcp failed")
+	}
+	return n.Device.Pending(ctx, config)
+}
+
 type noDHCP struct{ *mock.Device }
 
 func (n noDHCP) Show(ctx context.Context, config string) ([]device.Section, error) {
