@@ -55,19 +55,19 @@ an established library when the ADRs allow it. Size limits no longer block a lib
 ## Consequences
 
 Size report after the change (`pnpm -C web build`, `web/scripts/size-report.mjs`, gzip level 9),
-against `main` before it (`49a19f98`):
+against `main` before it (`de3eda67`):
 
 | | Before | After |
 |---|---|---|
-| shell | 101.49 KB | 102.10 KB |
-| `uPlot.esm-*.js` (lazy) | n/a | 21.35 KB |
-| `Dashboard-*.js` | 16.64 KB | 16.81 KB |
-| `Internet-*.js` | 11.51 KB | 11.70 KB |
-| shared chunk with `TimeSeriesChart` and `chart.ts` (Dashboard and Internet) | 1.27 KB | 4.09 KB |
-| total | 304.72 KB | 329.87 KB |
+| shell | 102.54 KB | 103.15 KB |
+| `uPlot.esm-*.js` (lazy) | n/a | 21.33 KB |
+| `Dashboard-*.js` | 16.59 KB | 16.79 KB |
+| `Internet-*.js` | 11.40 KB | 11.54 KB |
+| shared chunk with `TimeSeriesChart` and `chart.ts` (Dashboard and Internet) | 1.27 KB | 4.06 KB |
+| total | 304.61 KB | 328.57 KB |
 
 - A route without charts never requests the uPlot JavaScript chunk; the shell grows by
   0.61 KB, mostly uPlot's CSS merged into the one stylesheet. The first Dashboard or Internet visit
-  loads the uPlot chunk (21.35 KB), once; the browser caches it.
+  loads the uPlot chunk (21.33 KB), once; the browser caches it.
 - Browser checks: `pnpm -C web build && scripts/with-daemon-ui.sh -- node web/scripts/e2e-charts.mjs`
   (`docs/testing.md`).
