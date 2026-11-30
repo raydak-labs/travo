@@ -35,6 +35,13 @@ function disconnectButtons(body: string): number {
     .length;
 }
 
+// The markup of the settings row labelled ssid.
+function rowOf(body: string, ssid: string): string {
+  const row = body.split('data-slot="settings-row"').find((part) => part.includes(ssid));
+  if (row === undefined) throw new Error(`no row for ${ssid}`);
+  return row;
+}
+
 describe('WiFi uplink status', () => {
   it('offers Disconnect on the managed uplink', () => {
     const body = rows([sta]);
@@ -43,11 +50,11 @@ describe('WiFi uplink status', () => {
   });
 
   it('lists a foreign STA beside the uplink without its own Disconnect', () => {
-    const body = rows([sta, foreign]);
-    expect(body).toContain('HomeUplink');
-    expect(body).toContain('OtherUplink');
-    expect(body.match(/Connected/g)).toHaveLength(2);
-    expect(disconnectButtons(body)).toBe(1);
+    const body = rows([foreign, sta]);
+    expect(rowOf(body, 'OtherUplink')).toContain('Connected');
+    expect(disconnectButtons(rowOf(body, 'OtherUplink'))).toBe(0);
+    expect(rowOf(body, 'HomeUplink')).toContain('Connected');
+    expect(disconnectButtons(rowOf(body, 'HomeUplink'))).toBe(1);
   });
 
   it('offers no Disconnect when only a foreign STA is active', () => {

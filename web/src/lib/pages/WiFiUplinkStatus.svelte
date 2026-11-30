@@ -6,8 +6,8 @@ import SettingsRow from '../ui/SettingsRow.svelte';
 import Status from '../ui/Status.svelte';
 import WiFiStaStatus from './WiFiStaStatus.svelte';
 
-// The STAs the router uses now. Only the managed uplink (`uplink`) offers Disconnect, the only
-// STA it disables; a STA made outside Travo shows its SSID and status (the caller confirms first).
+// Every STA the router uses now with its status; Disconnect only on rows marked `uplink`, the STAs
+// it disables (the caller confirms first).
 let { stas, busy, disconnect }: { stas: Sta[]; busy: boolean; disconnect: (sta: Sta) => void } =
   $props();
 </script>
