@@ -118,26 +118,43 @@ func TestEnableRechecksIPv6InStage(t *testing.T) {
 	ctx := context.Background()
 	s, d, txns := splitService(t, "disabled")
 	s.profiles = enableProfile(t)
-	s.txns = ipv6OnBeforeStage{txns}
+	racing := &ipv6OnBeforeStage{stageOnly: txns}
+	s.txns = racing
 	before := snapshot(t, d)
 	if _, err := s.Set(ctx, true); !errors.Is(err, ErrIPv6Enabled) {
 		t.Fatalf("err = %v", err)
+	}
+	if len(racing.stagedBeforeRefusal) != 0 {
+		t.Fatalf("stage wrote %v before refusing", racing.stagedBeforeRefusal)
 	}
 	delete(before, "dhcp") // the concurrent IPv6 change
 	assertUntouched(t, d, before)
 }
 
 // ipv6OnBeforeStage commits IPv6 on, as a concurrent IPv6 change that took the locks first.
-type ipv6OnBeforeStage struct{ *stageOnly }
+type ipv6OnBeforeStage struct {
+	*stageOnly
+	stagedBeforeRefusal []string
+}
 
-func (f ipv6OnBeforeStage) BeginWireGuardWith(ctx context.Context, summary string, extra []string, stage func(context.Context) error, probe txn.Probe) (txn.Status, error) {
+func (f *ipv6OnBeforeStage) BeginWireGuardWith(ctx context.Context, summary string, extra []string, stage func(context.Context) error, probe txn.Probe) (txn.Status, error) {
 	if err := f.d.Set(ctx, "dhcp", "lan", "ra", "server"); err != nil {
 		return txn.Status{}, err
 	}
 	if err := f.d.Commit(ctx, "dhcp"); err != nil {
 		return txn.Status{}, err
 	}
-	return f.stageOnly.BeginWireGuardWith(ctx, summary, extra, stage, probe)
+	// The refusal must come before any tunnel write, not only be reverted after it.
+	checked := func(ctx context.Context) error {
+		err := stage(ctx)
+		for _, c := range []string{"network", "firewall"} {
+			if pending, _ := f.d.Pending(ctx, c); pending {
+				f.stagedBeforeRefusal = append(f.stagedBeforeRefusal, c)
+			}
+		}
+		return err
+	}
+	return f.stageOnly.BeginWireGuardWith(ctx, summary, extra, checked, probe)
 }
 
 func TestEnableNeedsReadableDHCP(t *testing.T) {
