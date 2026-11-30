@@ -287,14 +287,15 @@ func TestSummaryUplinkAgreesWithDisconnect(t *testing.T) {
 		name     string
 		wireless []device.Section
 		status   json.RawMessage
+		listed   int
 		want     []string
 	}{
-		{"managed uplink", connected, status, []string{"wwan"}},
-		{"captured managed uplink wifinet3", configFixture(t, "wireless", "uci-show-wireless.txt"), fixture(t, "wireless-status.json"), []string{"wifinet3"}},
-		{"managed uplink and a foreign STA", withForeignSTA(connected, "radio0", "0"), withForeignSTAStatus(t, status, true), []string{"wwan"}},
-		{"foreign STA only", withForeignSTA(withOption(connected, "wwan", "disabled", "1"), "radio0", "0"), withForeignSTAStatus(t, status, false), nil},
-		{"STA bound to wwan by a list", listBound, status, nil},
-		{"uplink disabled in UCI, still listed live", withOption(connected, "wwan", "disabled", "1"), status, nil},
+		{"managed uplink", connected, status, 1, []string{"wwan"}},
+		{"captured managed uplink wifinet3", configFixture(t, "wireless", "uci-show-wireless.txt"), fixture(t, "wireless-status.json"), 1, []string{"wifinet3"}},
+		{"managed uplink and a foreign STA", withForeignSTA(connected, "radio0", "0"), withForeignSTAStatus(t, status, true), 2, []string{"wwan"}},
+		{"foreign STA only", withForeignSTA(withOption(connected, "wwan", "disabled", "1"), "radio0", "0"), withForeignSTAStatus(t, status, false), 1, nil},
+		{"STA bound to wwan by a list", listBound, status, 1, nil},
+		{"uplink disabled in UCI, still listed live", withOption(connected, "wwan", "disabled", "1"), status, 1, nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			radios, err := facts.ParseWirelessRadios(tc.status)
@@ -319,7 +320,7 @@ func TestSummaryUplinkAgreesWithDisconnect(t *testing.T) {
 			if err != nil && !errors.Is(err, ErrNoUplink) {
 				t.Fatal(err)
 			}
-			if len(summary.STAs) == 0 || !slices.Equal(offered, tc.want) || !slices.Equal(disabled, tc.want) {
+			if len(summary.STAs) != tc.listed || !slices.Equal(offered, tc.want) || !slices.Equal(disabled, tc.want) {
 				t.Fatalf("summary STAs %+v offer %v, Disconnect disables %v, want %v", summary.STAs, offered, disabled, tc.want)
 			}
 		})

@@ -163,12 +163,30 @@ func TestSummaryUnavailable(t *testing.T) {
 	}
 }
 
-// The uplink flag comes from the committed wireless config: without it nothing is offered.
-func TestSummaryUnavailableWithoutWirelessConfig(t *testing.T) {
-	u := summaryUbus(t, "wifi-scan/connected/wireless-status.json")
-	_, err := New(context.Background(), u, nil).WithJoin(JoinDeps{UCI: failingShow{mock.New()}}).Summary(context.Background())
-	if !errors.Is(err, ErrUnavailable) {
-		t.Fatalf("%v", err)
+// A listed STA's uplink flag comes from the UCI wireless config (staged changes included):
+// unreadable, the STA cannot be classified. Without a listed STA there is nothing to
+// classify, and without the UCI port nothing is offered.
+func TestSummaryUplinkNeedsTheWirelessConfig(t *testing.T) {
+	for _, tc := range []struct {
+		name, status string
+		uci          device.UCI
+		wantErr      error
+		wantSTAs     []STA
+	}{
+		{name: "listed STA, config unreadable", status: "wifi-scan/connected/wireless-status.json", uci: failingShow{mock.New()}, wantErr: ErrUnavailable},
+		{name: "no listed STA, config unreadable", status: "wifi-scan/no-sta/wireless-status.json", uci: failingShow{mock.New()}, wantSTAs: []STA{}},
+		{name: "listed STA, no UCI port", status: "wifi-scan/connected/wireless-status.json",
+			wantSTAs: []STA{{Section: "wwan", Radio: "radio0", SSID: "HomeUplink", Ifname: "phy0-sta0", Associated: boolPtr(true)}}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := New(context.Background(), summaryUbus(t, tc.status), nil).WithJoin(JoinDeps{UCI: tc.uci}).Summary(context.Background())
+			if !errors.Is(err, tc.wantErr) {
+				t.Fatalf("err %v, want %v", err, tc.wantErr)
+			}
+			if err == nil && !reflect.DeepEqual(got.STAs, tc.wantSTAs) {
+				t.Fatalf("STAs %+v, want %+v", got.STAs, tc.wantSTAs)
+			}
+		})
 	}
 }
 

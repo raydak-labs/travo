@@ -52,7 +52,7 @@ type STA struct {
 	Radio      string `json:"radio"`
 	SSID       string `json:"ssid" doc:"Configured SSID"`
 	Ifname     string `json:"ifname" doc:"Empty when netifd reports no device"`
-	Uplink     bool   `json:"uplink" doc:"An enabled STA section bound to wwan in the wireless config: the uplink Disconnect disables; false for any other STA"`
+	Uplink     bool   `json:"uplink" doc:"An enabled STA section bound to wwan in the UCI wireless config: the uplink Disconnect disables; false for any other STA"`
 	Associated *bool  `json:"associated" nullable:"true" doc:"Device carrier; null = could not read"`
 }
 
@@ -79,7 +79,7 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 	if err != nil {
 		return Summary{}, ErrUnavailable
 	}
-	uplinks, err := s.uplinkSTAs(ctx)
+	uplinks, err := s.uplinkSTAs(ctx, radios)
 	if err != nil {
 		return Summary{}, err
 	}
@@ -92,11 +92,15 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 	return out, nil
 }
 
-// uplinkSTAs names the STA sections Disconnect disables (enabledUplinkSTAs over the
-// committed wireless config), so the summary offers Disconnect on exactly those. Without
-// the join ports nothing is offered.
-func (s *Service) uplinkSTAs(ctx context.Context) ([]string, error) {
-	if s.join == nil {
+// uplinkSTAs names the STA sections Disconnect disables (enabledUplinkSTAs over the UCI
+// wireless config, staged changes included), so the summary offers Disconnect on exactly
+// those. UCI is read only when netifd lists a STA to classify; without the UCI port
+// nothing is offered.
+func (s *Service) uplinkSTAs(ctx context.Context, radios []facts.Radio) ([]string, error) {
+	listsSTA := slices.ContainsFunc(radios, func(r facts.Radio) bool {
+		return slices.ContainsFunc(r.Ifaces, func(iface facts.WirelessIface) bool { return iface.Mode == "sta" })
+	})
+	if !listsSTA || s.join == nil || s.join.UCI == nil {
 		return nil, nil
 	}
 	wireless, err := s.join.UCI.Show(ctx, "wireless")

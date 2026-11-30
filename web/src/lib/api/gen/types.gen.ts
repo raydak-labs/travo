@@ -1366,7 +1366,7 @@ export type Sta = {
      */
     ssid: string;
     /**
-     * An enabled STA section bound to wwan in the wireless config: the uplink Disconnect disables; false for any other STA
+     * An enabled STA section bound to wwan in the UCI wireless config: the uplink Disconnect disables; false for any other STA
      */
     uplink: boolean;
 };
