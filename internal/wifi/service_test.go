@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/raydak-labs/travo/internal/device"
+	"github.com/raydak-labs/travo/internal/device/mock"
 )
 
 const fixtureRoot = "../../testdata/device/axt1800-25.12.6"
@@ -85,7 +86,9 @@ func boolPtr(v bool) *bool { return &v }
 
 func TestSummaryConnected(t *testing.T) {
 	u := summaryUbus(t, "wifi-scan/connected/wireless-status.json")
-	got, err := New(context.Background(), u, nil).Summary(context.Background())
+	d := mock.New()
+	seedWirelessSections(t, d, configFixture(t, "wireless", "wifi-scan/connected/uci-show-wireless.txt"))
+	got, err := New(context.Background(), u, nil).WithJoin(JoinDeps{UCI: d}).Summary(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -159,3 +162,16 @@ func TestSummaryUnavailable(t *testing.T) {
 		})
 	}
 }
+
+// The uplink flag comes from the committed wireless config: without it nothing is offered.
+func TestSummaryUnavailableWithoutWirelessConfig(t *testing.T) {
+	u := summaryUbus(t, "wifi-scan/connected/wireless-status.json")
+	_, err := New(context.Background(), u, nil).WithJoin(JoinDeps{UCI: failingShow{mock.New()}}).Summary(context.Background())
+	if !errors.Is(err, ErrUnavailable) {
+		t.Fatalf("%v", err)
+	}
+}
+
+type failingShow struct{ *mock.Device }
+
+func (failingShow) Show(context.Context, string) ([]device.Section, error) { return nil, errInjected }

@@ -52,7 +52,7 @@ type STA struct {
 	Radio      string `json:"radio"`
 	SSID       string `json:"ssid" doc:"Configured SSID"`
 	Ifname     string `json:"ifname" doc:"Empty when netifd reports no device"`
-	Uplink     bool   `json:"uplink" doc:"The managed WiFi uplink (bound to wwan only), which Disconnect disables; false for a STA Travo does not manage"`
+	Uplink     bool   `json:"uplink" doc:"An enabled STA section bound to wwan in the wireless config: the uplink Disconnect disables; false for any other STA"`
 	Associated *bool  `json:"associated" nullable:"true" doc:"Device carrier; null = could not read"`
 }
 
@@ -79,16 +79,38 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 	if err != nil {
 		return Summary{}, ErrUnavailable
 	}
+	uplinks, err := s.uplinkSTAs(ctx)
+	if err != nil {
+		return Summary{}, err
+	}
 	for _, radio := range radios {
 		out.Radios = append(out.Radios, RadioInfo{Name: radio.Name, Band: radio.Band, Disabled: radio.Disabled, Up: radio.Up})
 		for _, iface := range radio.Ifaces {
-			s.appendInterface(ctx, &out, radio.Name, iface)
+			s.appendInterface(ctx, &out, radio.Name, iface, uplinks)
 		}
 	}
 	return out, nil
 }
 
-func (s *Service) appendInterface(ctx context.Context, out *Summary, radio string, iface facts.WirelessIface) {
+// uplinkSTAs names the STA sections Disconnect disables (enabledUplinkSTAs over the
+// committed wireless config), so the summary offers Disconnect on exactly those. Without
+// the join ports nothing is offered.
+func (s *Service) uplinkSTAs(ctx context.Context) ([]string, error) {
+	if s.join == nil {
+		return nil, nil
+	}
+	wireless, err := s.join.UCI.Show(ctx, "wireless")
+	if err != nil {
+		return nil, ErrUnavailable
+	}
+	var out []string
+	for _, sta := range enabledUplinkSTAs(wireless) {
+		out = append(out, sta.Name)
+	}
+	return out, nil
+}
+
+func (s *Service) appendInterface(ctx context.Context, out *Summary, radio string, iface facts.WirelessIface, uplinks []string) {
 	if iface.Mode != "sta" && iface.Mode != "ap" {
 		return
 	}
@@ -107,9 +129,7 @@ func (s *Service) appendInterface(ctx context.Context, out *Summary, radio strin
 		}
 	}
 	if iface.Mode == "sta" {
-		// netifd's copy of the committed section, read by the uplinkSections rule: bound to
-		// wwan alone is the managed uplink that Disconnect disables.
-		uplink := slices.Equal(iface.Network, []string{"wwan"})
+		uplink := slices.Contains(uplinks, iface.Section)
 		out.STAs = append(out.STAs, STA{Section: iface.Section, Radio: radio, SSID: iface.SSID, Ifname: iface.Ifname, Uplink: uplink, Associated: up})
 	} else {
 		out.APs = append(out.APs, AP{Section: iface.Section, Radio: radio, SSID: iface.SSID, Ifname: iface.Ifname, Up: up})

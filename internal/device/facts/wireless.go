@@ -14,8 +14,6 @@ type WirelessIface struct {
 	Ifname  string
 	Mode    string
 	SSID    string
-	// Network is config.network: the networks netifd binds the interface to.
-	Network []string
 }
 
 // Radio is the configured state of one radio in network.wireless status.
@@ -39,9 +37,8 @@ func ParseWirelessRadios(b []byte) ([]Radio, error) {
 			Section string `json:"section"`
 			Ifname  string `json:"ifname"`
 			Config  struct {
-				Mode    string   `json:"mode"`
-				SSID    string   `json:"ssid"`
-				Network []string `json:"network"`
+				Mode string `json:"mode"`
+				SSID string `json:"ssid"`
 			} `json:"config"`
 		} `json:"interfaces"`
 	}
@@ -79,7 +76,6 @@ func ParseWirelessRadios(b []byte) ([]Radio, error) {
 				Ifname:  iface.Ifname,
 				Mode:    iface.Config.Mode,
 				SSID:    iface.Config.SSID,
-				Network: iface.Config.Network,
 			})
 		}
 		out = append(out, radio)

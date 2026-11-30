@@ -273,8 +273,16 @@ func TestDisconnectProbe(t *testing.T) {
 // A Disconnect is offered only on the STA rows of the WiFi summary that it disables: the
 // summary flags a STA as the uplink exactly when planDisconnect disables its section.
 func TestSummaryUplinkAgreesWithDisconnect(t *testing.T) {
-	connected, radios := disconnectFixture(t)
+	connected, _ := disconnectFixture(t)
 	status := fixture(t, "wifi-scan/connected/wireless-status.json")
+	// UCI keeps a single `list network 'wwan'` in Lists; netifd still reports ["wwan"].
+	listBound := cloneSections(connected)
+	for i := range listBound {
+		if listBound[i].Name == "wwan" {
+			delete(listBound[i].Options, "network")
+			listBound[i].Lists = map[string][]string{"network": {"wwan"}}
+		}
+	}
 	for _, tc := range []struct {
 		name     string
 		wireless []device.Section
@@ -282,13 +290,22 @@ func TestSummaryUplinkAgreesWithDisconnect(t *testing.T) {
 		want     []string
 	}{
 		{"managed uplink", connected, status, []string{"wwan"}},
+		{"captured managed uplink wifinet3", configFixture(t, "wireless", "uci-show-wireless.txt"), fixture(t, "wireless-status.json"), []string{"wifinet3"}},
 		{"managed uplink and a foreign STA", withForeignSTA(connected, "radio0", "0"), withForeignSTAStatus(t, status, true), []string{"wwan"}},
 		{"foreign STA only", withForeignSTA(withOption(connected, "wwan", "disabled", "1"), "radio0", "0"), withForeignSTAStatus(t, status, false), nil},
+		{"STA bound to wwan by a list", listBound, status, nil},
+		{"uplink disabled in UCI, still listed live", withOption(connected, "wwan", "disabled", "1"), status, nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			radios, err := facts.ParseWirelessRadios(tc.status)
+			if err != nil {
+				t.Fatal(err)
+			}
 			u := summaryUbus(t, "wifi-scan/connected/wireless-status.json")
 			u.replies[ubusKey{object: "network.wireless", method: "status"}] = tc.status
-			summary, err := New(context.Background(), u, nil).Summary(context.Background())
+			d := mock.New()
+			seedWirelessSections(t, d, tc.wireless)
+			summary, err := New(context.Background(), u, nil).WithJoin(JoinDeps{UCI: d}).Summary(context.Background())
 			if err != nil {
 				t.Fatal(err)
 			}

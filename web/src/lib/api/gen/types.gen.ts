@@ -1366,7 +1366,7 @@ export type Sta = {
      */
     ssid: string;
     /**
-     * The managed WiFi uplink (bound to wwan only), which Disconnect disables; false for a STA Travo does not manage
+     * An enabled STA section bound to wwan in the wireless config: the uplink Disconnect disables; false for any other STA
      */
     uplink: boolean;
 };
