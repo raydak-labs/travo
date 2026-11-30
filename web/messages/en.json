@@ -546,7 +546,7 @@
   "wifi_disconnect_busy": "Wait for the current WiFi change to finish.",
   "wifi_disconnect_applying": "Disconnecting the WiFi uplink…",
   "wifi_disconnect_confirm_title": "Disconnect the WiFi uplink?",
-  "wifi_disconnect_confirm_body": "The router leaves the WiFi network it joined until you connect again. Access points turned off when it joined come back on where their radio is free. Saved uplinks are kept.",
+  "wifi_disconnect_confirm_body": "The router disconnects from its WiFi uplink until you connect again. WiFi connections set up outside Travo stay up. Access points turned off when it joined come back on where their radio is free. Saved uplinks are kept.",
   "wifi_saved_title": "Saved uplinks",
   "wifi_saved_empty": "No saved uplinks. Save one from a nearby network.",
   "wifi_saved_unavailable": "Saved uplinks are unavailable. Try again.",
