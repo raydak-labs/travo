@@ -59,29 +59,57 @@ func TestEnableWithoutProfileIgnoresIPv6(t *testing.T) {
 	}
 }
 
-// What the IPv6 switch writes when turned off is enough for the tunnel.
+// The user's way out: the IPv6 card shows on wherever the tunnel refuses, and what its
+// "Turn IPv6 off" writes is enough for the tunnel, also from a partial state LuCI left.
 func TestEnableAfterIPv6TurnedOff(t *testing.T) {
 	ctx := context.Background()
-	s, d, txns := stockService(t)
-	network, _ := d.Show(ctx, "network")
-	dhcp, _ := d.Show(ctx, "dhcp")
-	writes, err := ipv6settings.Plan(network, dhcp, ipv6settings.Request{Enabled: false})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := ipv6settings.Stage(ctx, d, writes); err != nil {
-		t.Fatal(err)
-	}
-	for _, c := range ipv6settings.Configs {
-		if err := d.Commit(ctx, c); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if st, err := s.Set(ctx, true); err != nil || st.State != txn.Pending {
-		t.Fatalf("%+v %v", st, err)
-	}
-	if !slices.Equal(txns.configs, []string{"network", "firewall"}) {
-		t.Fatalf("configs %v: the tunnel never stages dhcp", txns.configs)
+	for name, lan := range map[string]map[string]string{
+		"stock":                      nil,
+		"wan6 on, lan off":           {"ra": "disabled", "dhcpv6": "disabled"},
+		"dhcpv6 server, ra disabled": {"ra": "disabled"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			s, d, txns := stockService(t)
+			for opt, value := range lan {
+				if err := d.Set(ctx, "dhcp", "lan", opt, value); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if err := d.Commit(ctx, "dhcp"); err != nil {
+				t.Fatal(err)
+			}
+			network, _ := d.Show(ctx, "network")
+			dhcp, _ := d.Show(ctx, "dhcp")
+			if v, err := ipv6settings.Read(network, dhcp); err != nil || !v.Enabled {
+				t.Fatalf("the IPv6 card must offer Turn IPv6 off: %+v, %v", v, err)
+			}
+			if _, err := s.Set(ctx, true); !errors.Is(err, ErrIPv6Enabled) {
+				t.Fatalf("before: err = %v", err)
+			}
+			writes, err := ipv6settings.Plan(network, dhcp, ipv6settings.Request{Enabled: false})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := ipv6settings.Stage(ctx, d, writes); err != nil {
+				t.Fatal(err)
+			}
+			for _, c := range ipv6settings.Configs {
+				if err := d.Commit(ctx, c); err != nil {
+					t.Fatal(err)
+				}
+			}
+			network, _ = d.Show(ctx, "network")
+			dhcp, _ = d.Show(ctx, "dhcp")
+			if active, err := ipv6settings.Active(network, dhcp); err != nil || active {
+				t.Fatalf("after off: active = %v, %v", active, err)
+			}
+			if st, err := s.Set(ctx, true); err != nil || st.State != txn.Pending {
+				t.Fatalf("%+v %v", st, err)
+			}
+			if !slices.Equal(txns.configs, []string{"network", "firewall"}) {
+				t.Fatalf("configs %v: the tunnel never stages dhcp", txns.configs)
+			}
+		})
 	}
 }
 

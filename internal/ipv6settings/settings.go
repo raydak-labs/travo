@@ -30,7 +30,7 @@ var (
 
 // View is the GET body.
 type View struct {
-	Enabled bool `json:"enabled" doc:"odhcpd advertises IPv6 on the LAN (dhcp.lan ra=server) and the uplink DHCPv6 clients run"`
+	Enabled bool `json:"enabled" doc:"Any part of IPv6 is on: odhcpd advertises or serves IPv6 on the LAN (dhcp.lan ra or dhcpv6 not disabled), or an uplink DHCPv6 client (wan6, wwan6) is not disabled"`
 }
 
 // Request is the PUT body.
@@ -57,7 +57,7 @@ func Read(network, dhcp []device.Section) (View, error) {
 	if w, ok := find(network, WWAN6); ok && !ownWWAN6(w) {
 		return View{}, ErrForeign
 	}
-	return View{Enabled: lan.Options["ra"] == "server"}, nil
+	return View{Enabled: running(network, lan)}, nil
 }
 
 // ownWWAN6 is the shape Plan creates: a DHCPv6 client on the wwan alias.
@@ -65,24 +65,27 @@ func ownWWAN6(s device.Section) bool {
 	return s.Type == "interface" && s.Options["proto"] == "dhcpv6" && s.Options["device"] == WWAN6Dev
 }
 
-// Active: any part of IPv6 runs, so IPv6 traffic would bypass the IPv4-only tunnel. Unlike
-// View.Enabled it also counts partial states (one uplink client on, or LAN DHCPv6 without RA).
-func Active(network, dhcp []device.Section) (bool, error) {
-	if _, err := Read(network, dhcp); err != nil {
-		return false, err
-	}
-	lan, _ := find(dhcp, LAN)
+// running: any part of IPv6 is on, including partial states LuCI leaves (one uplink client
+// on, or LAN DHCPv6 without RA). Plan(off) clears every one of them.
+func running(network []device.Section, lan device.Section) bool {
 	for _, opt := range []string{"ra", "dhcpv6"} {
 		if mode := lan.Options[opt]; mode != "" && mode != "disabled" {
-			return true, nil
+			return true
 		}
 	}
 	for _, name := range []string{WAN6, WWAN6} {
 		if s, ok := find(network, name); ok && s.Options["disabled"] != "1" {
-			return true, nil
+			return true
 		}
 	}
-	return false, nil
+	return false
+}
+
+// Active: IPv6 traffic would bypass the IPv4-only tunnel. It is View.Enabled, for the tunnel's
+// refusal (vpntunnel.ErrIPv6Enabled).
+func Active(network, dhcp []device.Section) (bool, error) {
+	v, err := Read(network, dhcp)
+	return v.Enabled, err
 }
 
 // Plan returns the set-if-different writes for in. Empty means nothing to change.

@@ -108,6 +108,10 @@ func TestActive(t *testing.T) {
 		if err != nil || got != c.want {
 			t.Errorf("%s: Active = %v, %v; want %v", name, got, err, c.want)
 		}
+		// The switch shows what the tunnel refuses on, so "Turn IPv6 off" is offered.
+		if v, err := Read(c.net, c.dhcp); err != nil || v.Enabled != c.want {
+			t.Errorf("%s: Read = %+v, %v; want enabled %v", name, v, err, c.want)
+		}
 	}
 	for name, c := range map[string]struct{ net, dhcp []device.Section }{
 		"ra relay":     {network, edit(dhcp, LAN, map[string]string{"ra": "relay"})},
@@ -222,6 +226,29 @@ func TestSetOffThenOn(t *testing.T) {
 	}
 	if w, _ := find(network, WWAN6); !ownWWAN6(w) || w.Options["disabled"] != "" {
 		t.Errorf("wwan6 = %+v", w)
+	}
+}
+
+// A partial state (LuCI turned only the LAN side off) reads as on, and off clears all of it.
+func TestSetOffClearsPartialState(t *testing.T) {
+	s, d := setup(t, sta)
+	for _, opt := range []string{"ra", "dhcpv6"} {
+		if err := d.Set(t.Context(), "dhcp", LAN, opt, "disabled"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := d.Commit(t.Context(), "dhcp"); err != nil {
+		t.Fatal(err)
+	}
+	if v, err := s.Settings(t.Context()); err != nil || !v.Enabled {
+		t.Fatalf("wan6 still on: %+v, %v", v, err)
+	}
+	if _, err := s.Set(t.Context(), Request{Enabled: false}); err != nil {
+		t.Fatal(err)
+	}
+	network, dhcp, _ := s.read(t.Context())
+	if active, err := Active(network, dhcp); err != nil || active {
+		t.Errorf("after off: active = %v, %v", active, err)
 	}
 }
 
