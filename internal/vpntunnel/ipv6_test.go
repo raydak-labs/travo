@@ -178,6 +178,21 @@ func TestEnableRefusesStagedDHCP(t *testing.T) {
 	}
 }
 
+// An unrelated staged dhcp edit does not hide the actionable refusal.
+func TestEnableRefusesActiveIPv6BesideStagedDHCP(t *testing.T) {
+	ctx := context.Background()
+	s, d, txns := stockService(t)
+	if err := d.Set(ctx, "dhcp", "lan", "leasetime", "24h"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Set(ctx, true); !errors.Is(err, ErrIPv6Enabled) {
+		t.Fatalf("err = %v", err)
+	}
+	if txns.configs != nil {
+		t.Fatal("started a transaction")
+	}
+}
+
 type noDHCP struct{ *mock.Device }
 
 func (n noDHCP) Show(ctx context.Context, config string) ([]device.Section, error) {

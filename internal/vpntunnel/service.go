@@ -180,11 +180,9 @@ func (s *Service) stageDisable(ctx context.Context) error {
 
 // refuseIPv6 answers ErrIPv6Enabled while any part of IPv6 runs, and ipv6settings.ErrForeign
 // for a shape Travo cannot judge. It reads dhcp and never writes it. Show includes staged
-// changes and the transaction locks no dhcp, so a staged dhcp delta fails closed.
+// changes and the transaction locks no dhcp, so IPv6 reading off counts only with no staged
+// dhcp delta: a staged, unapplied IPv6 off fails closed.
 func (s *Service) refuseIPv6(ctx context.Context, network []device.Section) error {
-	if pending, err := s.uci.Pending(ctx, "dhcp"); err != nil || pending {
-		return errors.Join(errUnavailable, txn.ErrForeignStaged)
-	}
 	dhcp, err := s.uci.Show(ctx, "dhcp")
 	if err != nil {
 		return errUnavailable
@@ -195,6 +193,9 @@ func (s *Service) refuseIPv6(ctx context.Context, network []device.Section) erro
 	}
 	if active {
 		return ErrIPv6Enabled
+	}
+	if pending, err := s.uci.Pending(ctx, "dhcp"); err != nil || pending {
+		return errors.Join(errUnavailable, txn.ErrForeignStaged)
 	}
 	return nil
 }
