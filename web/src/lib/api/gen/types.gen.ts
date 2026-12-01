@@ -838,7 +838,7 @@ export type IPv6Request = {
 
 export type IPv6View = {
     /**
-     * odhcpd advertises IPv6 on the LAN (dhcp.lan ra=server) and the uplink DHCPv6 clients run
+     * Any part of IPv6 is on: odhcpd advertises or serves IPv6 on the LAN (dhcp.lan ra or dhcpv6 not disabled), or an uplink DHCPv6 client (wan6, wwan6) is not disabled
      */
     enabled: boolean;
 };
