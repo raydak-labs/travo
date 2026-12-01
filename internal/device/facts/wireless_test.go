@@ -40,6 +40,34 @@ func TestParseWirelessRadiosFromDevice(t *testing.T) {
 	}
 }
 
+// netifd lists an interface-less radio as `"interfaces": []` (wifi-scan/no-sta); a radio
+// without the list cannot prove an interface absent.
+func TestParseWirelessRadiosRequiresInterfaceList(t *testing.T) {
+	for name, value := range map[string]any{"missing": nil, "null": json.RawMessage("null")} {
+		t.Run(name, func(t *testing.T) {
+			var payload map[string]any
+			if err := json.Unmarshal(read(t, "wifi-scan/connected/wireless-status.json"), &payload); err != nil {
+				t.Fatal(err)
+			}
+			radio := payload["radio0"].(map[string]any)
+			delete(radio, "interfaces")
+			if value != nil {
+				radio["interfaces"] = value
+			}
+			b, err := json.Marshal(payload)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := ParseWirelessRadios(b); !errors.Is(err, ErrShape) {
+				t.Fatalf("%s interfaces: %v", name, err)
+			}
+		})
+	}
+	if _, err := ParseWirelessRadios(read(t, "wifi-scan/no-sta/wireless-status.json")); err != nil {
+		t.Fatalf("empty list: %v", err)
+	}
+}
+
 func TestParseWirelessRadiosRequiresRadioFlags(t *testing.T) {
 	for _, key := range []string{"up", "disabled"} {
 		t.Run(key, func(t *testing.T) {

@@ -636,6 +636,13 @@ export type DiagnosticsInputBody = {
     tool: 'ping' | 'traceroute' | 'lookup';
 };
 
+export type DisconnectWiFiInputBody = {
+    /**
+     * Disconnect even if the caller arrives via the uplink or an access point shares its radio
+     */
+    acknowledge_lockout?: boolean;
+};
+
 export type DnsNameInputBody = {
     /**
      * IPv4 or IPv6 address
@@ -7061,6 +7068,47 @@ export type SetupWiFiAccessPointsResponses = {
 };
 
 export type SetupWiFiAccessPointsResponse = SetupWiFiAccessPointsResponses[keyof SetupWiFiAccessPointsResponses];
+
+export type DisconnectWiFiUplinkData = {
+    body?: DisconnectWiFiInputBody;
+    path?: never;
+    query?: never;
+    url: '/api/v1/wifi/uplink/disconnect';
+};
+
+export type DisconnectWiFiUplinkErrors = {
+    /**
+     * Bad Request
+     */
+    400: ApiError;
+    /**
+     * Conflict
+     */
+    409: ApiError;
+    /**
+     * Unprocessable Entity
+     */
+    422: ApiError;
+    /**
+     * Internal Server Error
+     */
+    500: ApiError;
+    /**
+     * Service Unavailable
+     */
+    503: ApiError;
+};
+
+export type DisconnectWiFiUplinkError = DisconnectWiFiUplinkErrors[keyof DisconnectWiFiUplinkErrors];
+
+export type DisconnectWiFiUplinkResponses = {
+    /**
+     * Accepted
+     */
+    202: TxnBody;
+};
+
+export type DisconnectWiFiUplinkResponse = DisconnectWiFiUplinkResponses[keyof DisconnectWiFiUplinkResponses];
 
 export type GetWiFiUplinkMacData = {
     body?: never;

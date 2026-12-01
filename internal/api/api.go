@@ -76,6 +76,11 @@ type WiFiMACEditor interface {
 	SetUplinkMAC(context.Context, wifi.MACRequest) (txn.Status, error)
 }
 
+// WiFiDisconnector disables the uplink STA and restores displaced APs through a guarded transaction.
+type WiFiDisconnector interface {
+	Disconnect(context.Context, wifi.DisconnectRequest) (txn.Status, error)
+}
+
 type WiFiService interface {
 	Summary(context.Context) (wifi.Summary, error)
 	Scan(context.Context) (wifi.ScanResult, error)
@@ -136,6 +141,8 @@ type Deps struct {
 	WiFiAPs       WiFiAPEditor
 	WiFiGuest     WiFiGuestEditor
 	WiFiMAC       WiFiMACEditor
+	// WiFiDisconnect is the uplink disconnect; nil answers 503 device_unavailable.
+	WiFiDisconnect WiFiDisconnector
 	// WiFiSchedule is the AP on/off schedule; nil answers 503.
 	WiFiSchedule WiFiSchedule
 	// SSHKeys is root's authorized_keys; nil answers 503.

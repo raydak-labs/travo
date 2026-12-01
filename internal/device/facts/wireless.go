@@ -33,7 +33,7 @@ func ParseWirelessRadios(b []byte) ([]Radio, error) {
 		Config   struct {
 			Band string `json:"band"`
 		} `json:"config"`
-		Interfaces []struct {
+		Interfaces *[]struct {
 			Section string `json:"section"`
 			Ifname  string `json:"ifname"`
 			Config  struct {
@@ -59,14 +59,18 @@ func ParseWirelessRadios(b []byte) ([]Radio, error) {
 		if r.Up == nil || r.Disabled == nil {
 			return nil, fmt.Errorf("wireless radios %s: %w: need up and disabled", name, ErrShape)
 		}
+		// netifd lists an interface-less radio as []: without the list nothing is provably absent.
+		if r.Interfaces == nil {
+			return nil, fmt.Errorf("wireless radios %s: %w: need interfaces", name, ErrShape)
+		}
 		band := r.Config.Band
 		switch band {
 		case "2g", "5g", "6g":
 		default:
 			band = "unknown"
 		}
-		radio := Radio{Name: name, Band: band, Up: *r.Up, Disabled: *r.Disabled, Ifaces: make([]WirelessIface, 0, len(r.Interfaces))}
-		for _, iface := range r.Interfaces {
+		radio := Radio{Name: name, Band: band, Up: *r.Up, Disabled: *r.Disabled, Ifaces: make([]WirelessIface, 0, len(*r.Interfaces))}
+		for _, iface := range *r.Interfaces {
 			radio.Ifaces = append(radio.Ifaces, WirelessIface{
 				Section: iface.Section,
 				Ifname:  iface.Ifname,
