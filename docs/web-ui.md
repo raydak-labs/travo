@@ -229,6 +229,7 @@ first. The page header holds Connect to WiFi as an outline action.
 
 - Svelte 5 SPA, dark by default without a flash (a stored choice can switch to light), English via Paraglide.
 - Size report (`web/scripts/size-report.mjs`): prints shell, total and per-chunk gzip sizes on every build with no enforced limit ([ADR 0036](adr/0036-no-ui-size-limits.md)). One chunk per route: a page imports its cards statically ([ADR 0004](adr/0004-frontend-stack.md)). The exception is the `uplot` chunk: `TimeSeriesChart` loads it on demand, so only pages with charts (Dashboard, Internet) request it ([ADR 0038](adr/0038-uplot-history-charts.md)).
+- Bundle report: `mise run analyze` writes `web/stats/treemap.html` and `web/stats/report.md` (modules per chunk, raw and gzip). Run it before arguing about a library's size; headroom is about 66 MB of free overlay and first loads over slow hotel WiFi ([ADR 0004](adr/0004-frontend-stack.md)).
 - Use the copied shadcn-svelte primitives for applicable controls. Keep the app wrapper contracts, semantic tokens and localization; record measured exceptions in [ADR 0013](adr/0013-shadcn-components.md).
 - Responsive and mobile-first, route-level code split, vector assets. No CDN or external fonts: the router is often offline.
 - Call only the generated API client; no hand-typed endpoints.

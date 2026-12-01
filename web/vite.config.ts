@@ -1,14 +1,24 @@
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import tailwindcss from '@tailwindcss/vite';
-import { loadEnv } from 'vite';
+import { visualizer } from 'rollup-plugin-visualizer';
+import { loadEnv, type Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
+
+function bundleReport(): Plugin[] {
+  const reports = [
+    { filename: 'stats/treemap.html', template: 'treemap' },
+    { filename: 'stats/report.md', template: 'markdown' },
+  ] as const;
+  return reports.map((report) => visualizer({ ...report, gzipSize: true }) as Plugin);
+}
 
 export default defineConfig(({ mode }) => {
   // Daemon for local dev: `travo --mock` (default :8081); override with DAEMON_URL.
-  const target = loadEnv(mode, '.', '').DAEMON_URL || 'http://127.0.0.1:8081';
+  const env = loadEnv(mode, '.', '');
+  const target = env.DAEMON_URL || 'http://127.0.0.1:8081';
   const proxy = { '/api': target };
   return {
-    plugins: [tailwindcss(), svelte()],
+    plugins: [tailwindcss(), svelte(), ...(env.ANALYZE === '1' ? bundleReport() : [])],
     // pathname leaves %20 intact, so a checkout path with spaces misses $lib.
     resolve: {
       alias: { $lib: decodeURIComponent(new URL('./src/lib', import.meta.url).pathname) },

@@ -4,6 +4,7 @@
     "includes": [
       "**",
       "!dist",
+      "!stats",
       "!node_modules",
       "!openapi.json",
       "!src/lib/api/gen",
