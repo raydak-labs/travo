@@ -268,7 +268,8 @@ func assertDisplacePlan(t *testing.T, wireless []device.Section, plan joinPlan, 
 		t.Fatalf("unexpected write order: %#v", plan.writes)
 	}
 	state := replay(t, wireless, plan.writes)
-	if state[wantDisabled]["disabled"] != "1" || state[wantTwin]["disabled"] == "1" {
+	if state[wantDisabled]["disabled"] != "1" || state[wantDisabled]["travo_displaced"] != "1" ||
+		state[wantTwin]["disabled"] == "1" || state[wantTwin]["travo_displaced"] != "" {
 		t.Fatalf("AP states wrong: disabled=%v twin=%v", state[wantDisabled], state[wantTwin])
 	}
 	if state["wwan"]["device"] != wantRadio || state["wwan"]["disabled"] != "0" {
@@ -297,12 +298,13 @@ func TestDisplaceWritesDisablesExistingSTABeforeAP(t *testing.T) {
 	writes := displaceWrites(wireless, staWrites, displacePlan{radio: "radio1", disabled: []string{"default_radio1"}})
 	staOff := slices.Index(writes, uciWrite{"set", "wireless", "wwan", "disabled", "1"})
 	apOff := slices.Index(writes, uciWrite{"set", "wireless", "default_radio1", "disabled", "1"})
+	apMarked := slices.Index(writes, uciWrite{"set", "wireless", "default_radio1", "travo_displaced", "1"})
 	staDev := slices.Index(writes, uciWrite{"set", "wireless", "wwan", "device", "radio1"})
-	if staOff != 0 || apOff < staOff || staDev < apOff || writes[len(writes)-1] != (uciWrite{"set", "wireless", "wwan", "disabled", "0"}) {
+	if staOff != 0 || apOff < staOff || apMarked < apOff || staDev < apMarked || writes[len(writes)-1] != (uciWrite{"set", "wireless", "wwan", "disabled", "0"}) {
 		t.Fatalf("wrong staging order: %#v", writes)
 	}
 	state := replay(t, wireless, writes)
-	if state["default_radio1"]["disabled"] != "1" || state["wwan"]["device"] != "radio1" || state["wwan"]["disabled"] != "0" {
+	if state["default_radio1"]["disabled"] != "1" || state["default_radio1"]["travo_displaced"] != "1" || state["wwan"]["device"] != "radio1" || state["wwan"]["disabled"] != "0" {
 		t.Fatalf("unexpected final state: %v", state)
 	}
 }

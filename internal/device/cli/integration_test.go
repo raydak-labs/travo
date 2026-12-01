@@ -7,6 +7,7 @@ import (
 	"errors"
 	"os"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/raydak-labs/travo/internal/device"
@@ -119,10 +120,54 @@ func TestRealUCIRoundTrip(t *testing.T) {
 	if !found {
 		t.Fatal("revert after commit removed committed data")
 	}
+
+	// A committed marker option (travo_displaced, ADR 0037) deleted and committed again
+	// leaves no trace in the file.
+	if err := d.Set(ctx, "dhcp", "travo_test", "travo_displaced", "1"); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.Commit(ctx, "dhcp"); err != nil {
+		t.Fatal(err)
+	}
+	if v, ok := committedOption(t, d, "dhcp", "travo_test", "travo_displaced"); !ok || v != "1" {
+		t.Fatalf("marker after commit: %q %v", v, ok)
+	}
+	if err := d.DeleteOption(ctx, "dhcp", "travo_test", "travo_displaced"); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.Commit(ctx, "dhcp"); err != nil {
+		t.Fatal(err)
+	}
+	if p, err := d.Pending(ctx, "dhcp"); err != nil || p {
+		t.Fatalf("pending after deleting the marker: %v %v", p, err)
+	}
+	if v, ok := committedOption(t, d, "dhcp", "travo_test", "travo_displaced"); ok {
+		t.Fatalf("marker still committed: %q", v)
+	}
+	if raw, err := os.ReadFile("/etc/config/dhcp"); err != nil || strings.Contains(string(raw), "travo_displaced") {
+		t.Fatalf("marker left in /etc/config/dhcp: %v\n%s", err, raw)
+	}
 	if err := d.DeleteSection(ctx, "dhcp", "travo_test"); err != nil {
 		t.Fatal(err)
 	}
 	if err := d.Commit(ctx, "dhcp"); err != nil { // leave no staged state for later tests
 		t.Fatal(err)
 	}
+}
+
+// committedOption reads one option through Show (`uci export`) while nothing is staged.
+func committedOption(t *testing.T, d *Device, config, section, option string) (string, bool) {
+	t.Helper()
+	secs, err := d.Show(context.Background(), config)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, s := range secs {
+		if s.Name == section {
+			v, ok := s.Options[option]
+			return v, ok
+		}
+	}
+	t.Fatalf("%s.%s missing", config, section)
+	return "", false
 }

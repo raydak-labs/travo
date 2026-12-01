@@ -9,6 +9,11 @@ import (
 	"github.com/raydak-labs/travo/internal/lockout"
 )
 
+// displacedOption marks an AP that a Join disabled to free its radio for the uplink STA
+// (ADR 0037). It lives in the AP's own UCI section, so the transaction snapshot rolls it
+// back with `disabled`, and an explicit AP enable or disable through Travo deletes it.
+const displacedOption = "travo_displaced"
+
 type apMove struct {
 	section, target string
 }
@@ -135,7 +140,7 @@ func callerRadio(radios []facts.Radio, caller lockout.Caller) string {
 }
 
 // displaceWrites orders a displace so no staged state has an enabled AP and STA on one
-// radio: disable enabled uplink STAs, disable displaced APs, move any movable APs,
+// radio: disable enabled uplink STAs, disable and mark displaced APs, move any movable APs,
 // stage the STA writes, and enable the STA last.
 func displaceWrites(wireless []device.Section, staWrites []uciWrite, plan displacePlan) []uciWrite {
 	var out []uciWrite
@@ -146,7 +151,9 @@ func displaceWrites(wireless []device.Section, staWrites []uciWrite, plan displa
 		}
 	}
 	for _, section := range plan.disabled {
-		out = append(out, uciWrite{"set", "wireless", section, "disabled", "1"})
+		out = append(out,
+			uciWrite{"set", "wireless", section, "disabled", "1"},
+			uciWrite{"set", "wireless", section, displacedOption, "1"})
 	}
 	for _, m := range plan.moves {
 		out = append(out, planAPMove(m.section, m.target))
@@ -191,4 +198,41 @@ func boolRank(b bool) int {
 		return 1
 	}
 	return 0
+}
+
+// hasDisplacedMark: the section carries the marker, whatever its value, so an explicit AP
+// edit deletes a malformed one too.
+func hasDisplacedMark(section device.Section) bool {
+	_, ok := section.Options[displacedOption]
+	return ok
+}
+
+// isDisplacedAP: an AP section that is disabled and marked `1`, the state a displacing Join
+// leaves until an explicit enable or disable through Travo clears the mark.
+func isDisplacedAP(section device.Section) bool {
+	return isAP(section) && section.Options[displacedOption] == "1" && section.Options["disabled"] == "1"
+}
+
+// hasForeignSTA: an enabled STA on radio that is not the managed uplink (`wwan`). Travo
+// never disables it, so an AP restored next to it would put AP and STA on one radio.
+func hasForeignSTA(wireless []device.Section, radio string) bool {
+	return slices.ContainsFunc(wireless, func(s device.Section) bool {
+		return s.Type == "wifi-iface" && s.Options["device"] == radio && s.Options["mode"] == "sta" &&
+			s.Options["network"] != "wwan" && s.Options["disabled"] != "1"
+	})
+}
+
+// canRestoreDisplacedAP: ap is a displaced AP on an enabled radio that no foreign STA
+// holds. The managed uplink STA is the caller's to disable or move in the same transaction.
+func canRestoreDisplacedAP(radios []facts.Radio, wireless []device.Section, ap device.Section) bool {
+	radio := ap.Options["device"]
+	return isDisplacedAP(ap) && radioEnabled(radios, wireless, radio) && !hasForeignSTA(wireless, radio)
+}
+
+// restoreAPWrites enables a displaced AP and deletes its mark.
+func restoreAPWrites(section string) []uciWrite {
+	return []uciWrite{
+		{"set", "wireless", section, "disabled", "0"},
+		{"delete", "wireless", section, displacedOption, ""},
+	}
 }

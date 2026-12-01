@@ -200,6 +200,11 @@ func planGuest(c guestConfigs, live []facts.Interface, req GuestRequest) (writes
 		w.writes = append(w.writes, uciWrite{"key", "wireless", guestName, "key", ""})
 	}
 	w.section(c.wireless, "wireless", guestName, "wifi-iface", [][2]string{{"disabled", map[bool]string{true: "0", false: "1"}[req.Enabled]}})
+	// Enabling, or disabling an enabled guest AP, is the operator's choice: no later
+	// Disconnect or Join may restore it (ADR 0037). One that stays off keeps it displaced.
+	if existing >= 0 && hasDisplacedMark(c.wireless[existing]) && (req.Enabled || c.wireless[existing].Options["disabled"] != "1") {
+		w.writes = append(w.writes, uciWrite{"delete", "wireless", guestName, displacedOption, ""})
+	}
 	return w.writes, before, after, nil
 }
 

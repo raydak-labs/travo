@@ -152,6 +152,11 @@ func planAP(wireless []device.Section, req APRequest) (writes []uciWrite, before
 		}
 	}
 	set("disabled", map[bool]string{true: "0", false: "1"}[req.Enabled])
+	// Enabling, or disabling an enabled AP, is the operator's choice: no later Disconnect
+	// or Join may restore it (ADR 0037). Editing an AP that stays off keeps it displaced.
+	if hasDisplacedMark(section) && (req.Enabled || section.Options["disabled"] != "1") {
+		writes = append(writes, uciWrite{"delete", "wireless", section.Name, displacedOption, ""})
+	}
 	return writes, before, after, nil
 }
 

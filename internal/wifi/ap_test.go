@@ -38,6 +38,16 @@ func TestPlanAP(t *testing.T) {
 		{"enable on the STA radio", connected, APRequest{Section: "default_radio0", SSID: "TravelAP", Enabled: true}, nil, ErrRadioInUse},
 		{"key on an open AP", noSTA, APRequest{Section: "default_radio0", SSID: "OpenWrt", Key: "example-only", Enabled: true},
 			[]uciWrite{{"set", "wireless", "default_radio0", "encryption", "psk2"}, {"key", "wireless", "default_radio0", "key", ""}, {"set", "wireless", "default_radio0", "disabled", "0"}}, nil},
+		{"unchanged disabled AP", connected, APRequest{Section: "default_radio0", SSID: "TravelAP", Enabled: false}, nil, nil},
+		{"enable a displaced AP", withOption(noSTA, "default_radio0", "travo_displaced", "1"), APRequest{Section: "default_radio0", SSID: "OpenWrt", Enabled: true},
+			[]uciWrite{{"set", "wireless", "default_radio0", "disabled", "0"}, {"delete", "wireless", "default_radio0", "travo_displaced", ""}}, nil},
+		// The AP stays off, so it is still the AP the Join displaced.
+		{"edit a displaced AP that stays off", withOption(connected, "default_radio0", "travo_displaced", "1"), APRequest{Section: "default_radio0", SSID: "Renamed", Key: "example-only", Enabled: false},
+			[]uciWrite{{"set", "wireless", "default_radio0", "ssid", "Renamed"}, {"key", "wireless", "default_radio0", "key", ""}}, nil},
+		{"unchanged enabled AP with a stale mark", withOption(connected, "default_radio1", "travo_displaced", "1"), APRequest{Section: "default_radio1", SSID: "TravelAP", Enabled: true},
+			[]uciWrite{{"delete", "wireless", "default_radio1", "travo_displaced", ""}}, nil},
+		{"disable an AP with a stale mark", withOption(connected, "default_radio1", "travo_displaced", "1"), APRequest{Section: "default_radio1", SSID: "TravelAP", Enabled: false},
+			[]uciWrite{{"set", "wireless", "default_radio1", "disabled", "1"}, {"delete", "wireless", "default_radio1", "travo_displaced", ""}}, nil},
 		{"STA section", connected, APRequest{Section: "wifinet3", SSID: "x", Enabled: true}, nil, ErrAPNotFound},
 		{"missing", connected, APRequest{Section: "nope", SSID: "x", Enabled: true}, nil, ErrAPNotFound},
 	} {

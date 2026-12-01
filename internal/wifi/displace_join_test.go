@@ -4,12 +4,17 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"maps"
 	"net/netip"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 
+	"github.com/raydak-labs/travo/internal/device"
 	"github.com/raydak-labs/travo/internal/device/mock"
 	"github.com/raydak-labs/travo/internal/txn"
 )
@@ -36,7 +41,9 @@ func connectedWithDisplacedAP(t *testing.T) json.RawMessage {
 }
 
 // The STA is fully proven (fresh link, carrier, default route) in both cases, so the
-// displaced AP's expectation alone decides between Pending and rollback.
+// displaced AP's expectation alone decides between Pending and rollback. Either way the
+// committed wireless file carries the displaced AP's travo_displaced mark, and the rollback
+// restores every config file byte for byte, so the mark goes with it.
 func TestJoinDisplaceProbeGatesOnDisplacedAP(t *testing.T) {
 	for _, tc := range []struct {
 		name      string
@@ -65,10 +72,27 @@ func TestJoinDisplaceProbeGatesOnDisplacedAP(t *testing.T) {
 			base.SetNeighbours(fixture(t, "with-ap-client/ip-neigh.json"))
 			ssid := joinFixtureSSID(t, service)
 			committed := false
-			manager, configDir := fileTxnManager(t, base, func() {
+			var configDir, committedWireless string
+			manager, dir := fileTxnManager(t, base, func() {
 				committed = true
 				ubus.replies[ubusKey{"network.wireless", "status", ""}] = tc.after(t)
+				// Write the wireless this commit carries (the mock still shows it staged)
+				// into the file the rollback must restore, and keep what landed on disk.
+				wireless, err := base.Show(ctx, "wireless")
+				if err != nil {
+					t.Error(err)
+				}
+				path := filepath.Join(configDir, "wireless")
+				if err := os.WriteFile(path, []byte(uciShow("wireless", wireless)), 0o600); err != nil {
+					t.Error(err)
+				}
+				content, err := os.ReadFile(path)
+				if err != nil {
+					t.Error(err)
+				}
+				committedWireless = string(content)
 			})
+			configDir = dir
 			// No STA link before the commit; a fresh phy0-sta0 index after it.
 			links := joinLinks(func() (map[string]int, error) {
 				if committed {
@@ -85,6 +109,11 @@ func TestJoinDisplaceProbeGatesOnDisplacedAP(t *testing.T) {
 			if st.State != tc.wantState || !errors.Is(err, tc.wantErr) {
 				t.Fatalf("got state=%s err=%v, want %s/%v", st.State, err, tc.wantState, tc.wantErr)
 			}
+			for _, line := range []string{"wireless.default_radio0.disabled='1'", "wireless.default_radio0.travo_displaced='1'"} {
+				if !strings.Contains(committedWireless, line) {
+					t.Fatalf("committed /etc/config/wireless lacks %s:\n%s", line, committedWireless)
+				}
+			}
 			if tc.wantState == txn.Pending {
 				if _, err := manager.Rollback(st.ID); err != nil {
 					t.Fatal(err)
@@ -98,4 +127,16 @@ func TestJoinDisplaceProbeGatesOnDisplacedAP(t *testing.T) {
 			}
 		})
 	}
+}
+
+// uciShow renders sections in `uci show` form, options sorted, for a test's config file.
+func uciShow(config string, sections []device.Section) string {
+	var b strings.Builder
+	for _, s := range sections {
+		fmt.Fprintf(&b, "%s.%s=%s\n", config, s.Name, s.Type)
+		for _, k := range slices.Sorted(maps.Keys(s.Options)) {
+			fmt.Fprintf(&b, "%s.%s.%s='%s'\n", config, s.Name, k, s.Options[k])
+		}
+	}
+	return b.String()
 }
