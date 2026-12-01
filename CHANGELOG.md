@@ -2,6 +2,26 @@
 
 Versions 0.1.0 to 0.5.0 below are releases of travo-greenfield, the rewrite that became Travo 0.11.0. Travo 0.10.3 and earlier are described in their [GitHub releases](https://github.com/raydak-labs/travo/releases); their code is on the `legacy` branch.
 
+## [0.15.0](https://github.com/raydak-labs/travo/compare/v0.14.0...v0.15.0) (2026-12-01)
+
+
+### Features
+
+* **vpn:** refuse enabling the WireGuard tunnel while IPv6 is on ([#346](https://github.com/raydak-labs/travo/issues/346)) ([fdcd710](https://github.com/raydak-labs/travo/commit/fdcd7107a666d60ade27ca38b1c01b16b54bf814))
+* **web:** disconnect the WiFi uplink from the Internet page ([#343](https://github.com/raydak-labs/travo/issues/343)) ([c837dd1](https://github.com/raydak-labs/travo/commit/c837dd1d9c2d3b48d4e61f4e0629c2e762992466))
+* **web:** history and daily usage charts with axes, units and readout (uPlot) ([#336](https://github.com/raydak-labs/travo/issues/336)) ([d19611d](https://github.com/raydak-labs/travo/commit/d19611d232847483681720c6c26d0a987a0959a8))
+* **wifi:** disconnect the WiFi uplink and restore displaced access points ([#341](https://github.com/raydak-labs/travo/issues/341)) ([32324bc](https://github.com/raydak-labs/travo/commit/32324bc01de07213f6a1a54552e264796fd8a21c))
+* **wifi:** mark APs a Join displaces so they can be restored later ([#327](https://github.com/raydak-labs/travo/issues/327)) ([70a1812](https://github.com/raydak-labs/travo/commit/70a181271559666ab553667a0bc3d2f24c979c21))
+* **wifi:** offer Disconnect only on the managed uplink and keep one AP per role on a radio ([#347](https://github.com/raydak-labs/travo/issues/347)) ([8a506fc](https://github.com/raydak-labs/travo/commit/8a506fcbc66dd017c08e26abb493f09bc70c0fe0))
+* **wifi:** restore displaced APs when a Join moves the uplink to another radio ([#342](https://github.com/raydak-labs/travo/issues/342)) ([74860da](https://github.com/raydak-labs/travo/commit/74860da443e5151eb57e119c3a63cf7c8a7ec804))
+
+
+### Bug Fixes
+
+* **auth:** name the session cookie by scheme so HTTPS no longer blocks HTTP sign-in ([#344](https://github.com/raydak-labs/travo/issues/344)) ([099abbd](https://github.com/raydak-labs/travo/commit/099abbdbb007f3043f00f255979c06fce1d24cc9))
+* **vpn:** keep a tunnel transaction from meeting a stale vpn DNS layer ([#332](https://github.com/raydak-labs/travo/issues/332)) ([2555634](https://github.com/raydak-labs/travo/commit/2555634170bcd38e17a9f2105a4a878593c2b16f))
+* **vpn:** prove split handshakes against the peers on wg0 ([3e7b042](https://github.com/raydak-labs/travo/commit/3e7b042b2c77d73a4e2136c03a9973ea4a4800dd)), closes [#290](https://github.com/raydak-labs/travo/issues/290)
+
 ## [0.14.0](https://github.com/raydak-labs/travo/compare/v0.13.0...v0.14.0) (2026-11-27)
 
 
