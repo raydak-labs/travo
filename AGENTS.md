@@ -18,6 +18,9 @@ Deviations:
 - Paraglide with `en` only (docs/adr/0004).
 - No Zod in the daemon path; Zod Mini/Valibot only if a UI boundary outside the generated client needs runtime validation (none so far, docs/adr/0031).
 - Distribution is a release tarball + install script, not a package (docs/adr/0007).
+- No UI size budget (docs/adr/0036): about 66 MB of free overlay, and first loads over slow hotel WiFi. Run `mise run analyze` before arguing about a library's size.
+- Own hash router instead of SvelteKit: its nested `_app/` output and inline bootstrap break the flat static handler and the CSP hash (docs/adr/0040).
+- Own SSE store for the dashboard instead of the query cache: it owns one stream per session generation and supersedes in-flight reads (docs/adr/0041).
 
 ## Map
 
@@ -68,7 +71,7 @@ Same PR, only what the change touches:
 - Names explain what, comments explain why.
 - Refactors keep behaviour and land in their own commit.
 - All OpenWrt access goes through the `Device` / `PackageManager` ports; all live-state changes through the transaction module; all DNS changes through the layer stack.
-- Web: reuse the `web/src/lib/ui/` wrappers and copied shadcn-svelte components before adding a new one (`docs/web-ui.md`, `docs/adr/0013-shadcn-components.md`); prefer an established library over hand-rolled code when the ADRs allow it.
+- Web: reuse the `web/src/lib/ui/` wrappers and copied shadcn-svelte components before adding a new one (`docs/web-ui.md`, `docs/adr/0013-shadcn-components.md`). Library first (`stack/core.md`): own code where a library exists is recorded under Stack deviations above.
 
 ## Stewardship
 
