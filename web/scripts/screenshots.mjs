@@ -1,6 +1,6 @@
 // Writes PNG screenshots of the UI at mobile and desktop widths in light and dark scheme.
 // Expects the daemon and `vite preview` already running (see `mise run screenshots`).
-// SCREENSHOT_MARKS (a marks file, see screenshot-marks.mjs) also stores the marked elements' rects.
+// SCREENSHOT_MARKS (a marks file, see screenshot-marks.mjs) also stores each mark's element rects.
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { launchChrome } from './cdp.mjs';
@@ -160,14 +160,18 @@ function shootUsage(chrome) {
   return shootCharts(chrome, '/internet', 'internet-usage', '[aria-label="Period"]');
 }
 
-/** Before each marked shot, stores the rects of its selectors next to the PNG. */
+/** Before each marked shot, stores one rect list per mark next to the PNG. */
 function recordMarks(chrome, marks) {
   const capture = chrome.screenshot;
   chrome.screenshot = async (path) => {
-    const selectors = marks[shotKey(path)];
-    if (selectors) {
-      const { rects, viewport, scale } = await chrome.evaluate(measureJs(selectors));
-      writeFileSync(rectsPath(path), JSON.stringify(toShotRects(rects, viewport, scale)));
+    const entries = marks[shotKey(path)];
+    if (entries) {
+      const perMark = [];
+      for (const { selectors } of entries) {
+        const { rects, viewport, scale } = await chrome.evaluate(measureJs(selectors));
+        perMark.push(toShotRects(rects, viewport, scale));
+      }
+      writeFileSync(rectsPath(path), JSON.stringify(perMark));
     }
     await capture(path);
   };

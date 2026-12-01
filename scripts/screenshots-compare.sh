@@ -1,10 +1,11 @@
 #!/bin/sh
 # Before/after screenshots for a PR (docs/testing.md "Screenshots"). Builds the screenshots of
-# BASE (default origin/main) in a temporary worktree, then of this tree, and writes the changed
-# ones as side-by-side images with the changes boxed to web/screenshots-diff/ (+ index.md).
+# BASE (default origin/main) in a temporary worktree, then of this tree, and compares them into
+# web/screenshots-diff/ (+ index.md).
 # Usage: scripts/screenshots-compare.sh [BASE] [MATCH] [MARKS]   MATCH filters names, default -1280-light
-# MARKS: JSON {"<shot>": ["<css selector>", ...]}; only those shots are attached, boxed around
-# the selectors' elements. Without it every changed shot is attached with its pixel changes boxed.
+# Without MARKS: every changed shot, full page with the changes boxed, for the author's triage.
+# MARKS: JSON {"<shot>": [{"caption": "...", "selectors": ["<css>", ...]}]}: only the crops of
+# those elements, before and after, for the PR (screenshots:publish).
 # Needs the mise tools on PATH (run it as `mise run screenshots:compare`).
 set -eu
 cd "$(dirname "$0")/.."
@@ -21,6 +22,8 @@ cleanup() { git worktree remove --force "$wt" >/dev/null 2>&1 || true; rm -rf "$
 trap cleanup EXIT INT TERM
 
 git worktree add --detach "$wt" "$base" >/dev/null
+# The base shoots with this tree's capture script, so it records marks in the current format.
+cp web/scripts/screenshots.mjs web/scripts/screenshot-marks.mjs "$wt/web/scripts/"
 echo "screenshots of $base"
 (cd "$wt" && pnpm -C web install --frozen-lockfile --prefer-offline >/dev/null &&
   pnpm -C web build >/dev/null && scripts/with-mock.sh -- node web/scripts/screenshots.mjs >/dev/null)

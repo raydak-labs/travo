@@ -158,12 +158,12 @@ depends = ["web:install"]
 run = "pnpm -C web build && scripts/with-mock.sh -- node web/scripts/screenshots.mjs"
 
 [tasks."screenshots:compare"]
-description = "Before/after screenshots against BASE (default origin/main), optional MATCH and MARKS file: web/screenshots-diff/"
+description = "Before/after against BASE (default origin/main), MATCH filter; without MARKS a local triage of changed shots, with MARKS the captioned crops for the PR: web/screenshots-diff/"
 depends = ["web:install"]
 run = "scripts/screenshots-compare.sh"
 
 [tasks."screenshots:publish"]
-description = "Attach web/screenshots-diff to PR N (gh pr edit --attach) under its Screenshots heading"
+description = "Attach the captioned crops in web/screenshots-diff to PR N (gh pr edit --attach) under its Screenshots heading"
 run = "scripts/screenshots-publish.sh"
 
 [tasks."e2e:csp"]

@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
-  attachable,
   boxes,
-  indexLines,
+  cropName,
+  cropRect,
   markWarnings,
   pairUp,
   parseArgs,
+  prLines,
+  triageLines,
 } from './screenshot-diff.mjs';
 import { parseMarks, rectsPath, shotKey, toShotRects } from './screenshot-marks.mjs';
 
@@ -75,11 +77,18 @@ describe('screenshot diff', () => {
     expect(rectsPath('/x/dashboard-1280-light.png')).toBe('/x/dashboard-1280-light.marks.json');
   });
 
-  it('accepts only shot -> selector lists', () => {
-    expect(parseMarks('{"dashboard": ["main h2"]}')).toEqual({ dashboard: ['main h2'] });
+  it('accepts only shot -> captioned selector lists', () => {
+    const entry = { caption: 'Empty state from the registry', selectors: ['[data-slot=empty]'] };
+    expect(parseMarks(JSON.stringify({ clients: [entry] }))).toEqual({ clients: [entry] });
     expect(() => parseMarks('["main"]')).toThrow('must be an object');
-    expect(() => parseMarks('{"dashboard": "main"}')).toThrow('list of CSS selectors');
-    expect(() => parseMarks('{"dashboard": [""]}')).toThrow('list of CSS selectors');
+    expect(() => parseMarks('{"clients": ["main"]}')).toThrow('needs a caption');
+    expect(() => parseMarks('{"clients": []}')).toThrow('non-empty list');
+    expect(() => parseMarks('{"clients": [{"caption": " ", "selectors": ["main"]}]}')).toThrow(
+      'needs a caption',
+    );
+    expect(() => parseMarks('{"clients": [{"caption": "x", "selectors": []}]}')).toThrow(
+      'list of CSS selectors',
+    );
   });
 
   it('turns element rects into screenshot pixels clipped to the viewport', () => {
@@ -101,48 +110,42 @@ describe('screenshot diff', () => {
     ]);
   });
 
-  it('attaches every shot without marks and only marked shots with them', () => {
-    expect(attachable('system-reboot-dialog-1280-light.png', undefined)).toBe(true);
-    const marks = { dashboard: ['main'] };
-    expect(attachable('dashboard-1280-light.png', marks)).toBe(true);
-    expect(attachable('system-reboot-dialog-1280-light.png', marks)).toBe(false);
-  });
-
-  it('warns about marks that box nothing', () => {
-    const marks = { dashboard: ['main'], wifi: ['#nope'], typo: ['main'] };
-    const shots = ['dashboard-1280-light.png', 'wifi-1280-light.png', 'wifi-1280-light.marks.json'];
+  it('crops the same padded region from both shots, clipped to the image', () => {
+    const size = { w: 1000, h: 800 };
     expect(
-      markWarnings(marks, shots, [
-        { name: 'dashboard-1280-light.png', attached: true, regions: 1 },
-        { name: 'wifi-1280-light.png', attached: true, regions: 0 },
-      ]),
-    ).toEqual([
-      'marks key "typo" matches no screenshot',
-      'wifi-1280-light.png: no marked element is visible in the head shot',
-    ]);
-    expect(markWarnings(undefined, shots, [])).toEqual([]);
+      cropRect([{ x: 100, y: 100, w: 50, h: 20 }], [{ x: 120, y: 110, w: 80, h: 40 }], size, 10),
+    ).toEqual({ x: 90, y: 90, w: 120, h: 70 });
+    expect(cropRect([], [{ x: 0, y: 790, w: 2000, h: 30 }], size, 10)).toEqual({
+      x: 0,
+      y: 780,
+      w: 1000,
+      h: 20,
+    });
+    expect(cropRect([], [], size)).toBeNull();
+    expect(cropName('vpn-1280-light.png', 0)).toBe('vpn-1280-light--1.png');
   });
 
-  it('lists unattached changes in the index so they can be explained', () => {
-    const lines = indexLines({
-      changed: [
-        { name: 'dashboard-1280-light.png', attached: true, regions: 1 },
-        { name: 'system-reboot-dialog-1280-light.png', attached: false },
-      ],
-      added: [{ name: 'new-1280-light.png', attached: false }],
+  it('warns about marks that show nothing', () => {
+    const marks = { dashboard: [{}], typo: [{}] };
+    const shots = ['dashboard-1280-light.png', 'dashboard-1280-light.marks.json'];
+    expect(markWarnings(marks, shots, ['dashboard-1280-light.png mark 2'])).toEqual([
+      'marks key "typo" matches no screenshot',
+      'dashboard-1280-light.png mark 2: no marked element is visible in either shot',
+    ]);
+  });
+
+  it('publishes only captioned crops; the triage list stays local', () => {
+    expect(prLines([{ file: 'vpn-1280-light--1.png', caption: 'Rows built from field.' }])).toEqual(
+      ['# Screenshots', '', '- vpn-1280-light--1.png: Rows built from field.', ''],
+    );
+    const triage = triageLines({
+      changed: ['dashboard-1280-light.png'],
+      added: ['new-1280-light.png'],
       removed: ['gone-1280-light.png'],
       unchanged: 3,
-      marked: true,
     });
-    expect(lines[2]).toBe(
-      'Changed: 2, new: 1, removed: 1, unchanged: 3. Attached: 1 (marked shots only).',
-    );
-    expect(lines).toContain('- changed: dashboard-1280-light.png (1 region)');
-    expect(lines).toContain('- changed, not attached: system-reboot-dialog-1280-light.png');
-    expect(lines).toContain('- new, not attached: new-1280-light.png');
-    expect(lines).toContain('- removed: gone-1280-light.png');
-    expect(
-      indexLines({ changed: [], added: [], removed: [], unchanged: 0, marked: false })[2],
-    ).toBe('Changed: 0, new: 0, removed: 0, unchanged: 0.');
+    expect(triage[0]).toBe('# Screenshot triage (local, not for the PR)');
+    expect(triage[2]).toBe('Changed: 1, new: 1, removed: 1, unchanged: 3.');
+    expect(triage).toContain('- changed: dashboard-1280-light.png');
   });
 });
