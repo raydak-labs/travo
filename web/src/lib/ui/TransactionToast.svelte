@@ -37,7 +37,7 @@ const icons = { success: CircleCheck, info: Info, error: OctagonX };
 
 <div class="flex w-full gap-3 rounded-lg border border-border bg-surface p-4 text-sm text-fg shadow-lg">
   {#if phase.phase === 'applying' || phase.phase === 'restoring'}
-    <Spinner role="presentation" aria-hidden="true" class="mt-0.5 shrink-0" />
+    <Spinner aria-hidden="true" class="mt-0.5 shrink-0" />
     <p>{phase.text}</p>
   {:else if phase.phase === 'pending'}
     <div class="grid w-full gap-2">

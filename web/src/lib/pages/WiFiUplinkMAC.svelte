@@ -35,7 +35,7 @@ function submitCustom(event: SubmitEvent) {
 </script>
 
 <LoadState {...loadView(policy)}>
-  {#if policy.isSuccess && !policy.data}
+  {#if policy.data === null}
     <Status kind="neutral">{m.wifi_mac_no_uplink()}</Status>
   {:else if policy.data}
     {@const p = policy.data}

@@ -41,7 +41,7 @@ let {
             {#if disabled}
               <!-- A disabled button gets no hover or focus, so a focusable wrapper carries the hint. -->
               <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-              <span {...props} tabindex="0" class="inline-flex rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+              <span {...props} tabindex="0" role="group" aria-label={label} class="inline-flex rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
                 <Switch {id} disabled bind:checked={() => checked, (on) => onchange(on)} />
               </span>
             {:else}

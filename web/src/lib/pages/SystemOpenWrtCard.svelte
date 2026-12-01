@@ -1,4 +1,5 @@
 <script lang="ts">
+import ChevronRight from '@lucide/svelte/icons/chevron-right';
 import ExternalLink from '@lucide/svelte/icons/external-link';
 import Button from '$lib/components/ui/button/button.svelte';
 import * as Collapsible from '$lib/components/ui/collapsible';
@@ -61,7 +62,7 @@ async function check(refreshLists: boolean) {
                 {result.lists_refreshed ? m.osupdate_packages_none() : m.osupdate_packages_none_stale()}
               {:else}
                 <Collapsible.Root>
-                  <Collapsible.Trigger type="button" class="cursor-pointer rounded-sm underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">{m.osupdate_packages_count({ count: result.packages.length })}</Collapsible.Trigger>
+                  <Collapsible.Trigger type="button" class="inline-flex cursor-pointer items-center gap-1 rounded-sm underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none [&[data-state=open]>svg]:rotate-90"><ChevronRight aria-hidden="true" size={16} class="transition-transform" />{m.osupdate_packages_count({ count: result.packages.length })}</Collapsible.Trigger>
                   <Collapsible.Content>
                     <ul class="text-sm">
                       {#each result.packages as p (p.name)}
