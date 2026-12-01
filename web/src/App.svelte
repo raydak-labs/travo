@@ -104,17 +104,18 @@ const childLabels: Partial<Record<Route, () => string>> = {
 };
 
 // Open groups survive reloads (nav:v2); the group holding the current page always opens.
-const navState = persistedNavState();
+// Only a toggle is stored; a group opened for the current route stays open in memory.
+const storedNav = persistedNavState();
+let navState = $state(storedNav.current);
 $effect(() => {
   const route = shown;
   untrack(() => {
-    const current = navState.current;
-    const next = withRoute(current, route);
-    if (next !== current) navState.current = next;
+    navState = withRoute(navState, route);
   });
 });
 function setGroup(group: NavGroup, open: boolean) {
-  navState.current = { ...navState.current, [group]: open };
+  navState = { ...navState, [group]: open };
+  storedNav.current = navState;
 }
 
 // Services leaves the nav only when the daemon cannot supervise AdGuard Home at all (503).
@@ -221,7 +222,7 @@ $effect(() => {
             {@const children = visibleChildren(item.group)}
             {@const inside = navGroup(shown) === item.group}
             <li>
-              <Collapsible.Root open={navState.current[item.group]} onOpenChange={(open) => setGroup(item.group, open)}>
+              <Collapsible.Root open={navState[item.group]} onOpenChange={(open) => setGroup(item.group, open)}>
                 <div class="flex items-center gap-1">
                   {#if overview}
                     <Button variant="ghost"
@@ -232,8 +233,8 @@ $effect(() => {
                     >
                   {:else}
                     <Button variant="ghost" type="button"
-                      aria-expanded={navState.current[item.group]}
-                      onclick={() => setGroup(item.group, !navState.current[item.group])}
+                      aria-expanded={navState[item.group]}
+                      onclick={() => setGroup(item.group, !navState[item.group])}
                       class="min-w-0 flex-1 justify-start gap-3 text-base font-normal aria-expanded:bg-transparent {inside ? 'font-semibold' : ''}"
                       ><Icon aria-hidden="true" size={18} />{item.label()}</Button
                     >
