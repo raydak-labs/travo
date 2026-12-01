@@ -5,7 +5,7 @@ vi.hoisted(() => {
   Object.assign(globalThis, { window: globalThis });
 });
 
-import { QueryObserver } from '@tanstack/svelte-query';
+import { onlineManager, QueryObserver } from '@tanstack/svelte-query';
 import { apiQueryOptions, loadView, queryClient } from './query';
 import { resetQueries } from './query.test-helper';
 
@@ -139,5 +139,17 @@ describe('apiQuery', () => {
     expect(query.data).toEqual(first);
     expect(query.data).not.toBe(first);
     destroy();
+  });
+
+  it('reads even when the browser reports offline: the router is on the LAN', async () => {
+    onlineManager.setOnline(false);
+    try {
+      const { query, destroy } = mount(() => Promise.resolve('up'));
+      await vi.advanceTimersByTimeAsync(0);
+      expect(query.data).toBe('up');
+      destroy();
+    } finally {
+      onlineManager.setOnline(true);
+    }
   });
 });

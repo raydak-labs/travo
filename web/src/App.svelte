@@ -25,7 +25,6 @@ import { navigate } from './lib/navigate';
 import { lazyPage, pages } from './lib/pages/lazy';
 import PageHost from './lib/pages/PageHost.svelte';
 import { m } from './lib/paraglide/messages.js';
-import { queryClient } from './lib/query';
 import {
   GROUP_OVERVIEW,
   guard,
@@ -154,7 +153,6 @@ void session.bootstrap();
 
 function logout() {
   dashboardEvents.clear();
-  queryClient.clear();
   // Leave the page first so the guard does not remember it as the place to return to.
   navigate('dashboard');
   void session.logout();

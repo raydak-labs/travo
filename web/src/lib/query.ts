@@ -1,9 +1,17 @@
 import { createQuery, QueryClient, type QueryKey, queryOptions } from '@tanstack/svelte-query';
 import { errorMessage, type LoadStatus } from './ui/load-status';
 
-// No focus refetch: a refetch error would swap a form being edited for the error row.
+// The router answers on the LAN even when the browser thinks it is offline, so reads never pause.
+// No focus or reconnect refetch: a refetch error would swap a form being edited for the error row.
 export const queryClient = new QueryClient({
-  defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
+  defaultOptions: {
+    queries: {
+      retry: false,
+      networkMode: 'always',
+      refetchOnWindowFocus: false,
+      refetchOnReconnect: false,
+    },
+  },
 });
 
 const ONE_OFF_TIMEOUT_MS = 5_000;
@@ -41,6 +49,7 @@ export function apiQueryOptions<T>(
     structuralSharing: false,
     refetchInterval,
     // A form fills from its first value; a cached one from an earlier visit could be outdated.
+    // Query keeps the longest gcTime of a key's observers: a form must not share a polled key.
     gcTime: refetchInterval === undefined ? 0 : undefined,
   });
 }

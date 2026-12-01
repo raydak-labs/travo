@@ -9,6 +9,7 @@ import {
   type SessionBody,
 } from './api/gen';
 import { scopedAPIClient } from './api/scoped-client';
+import { queryClient } from './query';
 import type { AuthState, Route } from './router';
 
 /**
@@ -51,6 +52,7 @@ function clearTimer() {
 /** Keeps the CSRF token and arms the expiry timer from the relative `expires_in` (never a server timestamp). */
 function start(body: SessionBody) {
   generation += 1;
+  queryClient.clear();
   csrf.set(body.csrf_token);
   clearTimer();
   timer = setTimeout(expire, Math.min(body.expires_in * 1000, MAX_TIMER_MS));
@@ -60,6 +62,7 @@ function start(body: SessionBody) {
 
 function expire() {
   generation += 1;
+  queryClient.clear();
   clearTimer();
   csrf.set(null);
   state = 'anonymous';
