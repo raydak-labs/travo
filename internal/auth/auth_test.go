@@ -167,6 +167,10 @@ func TestRateLimiterBurstRefillAndSweep(t *testing.T) {
 	if !r.Allow("1.2.3.4", now.Add(13*time.Second)) {
 		t.Fatal("one token should be back after 12 s")
 	}
+	r.Sweep(now.Add(10 * time.Minute))
+	if r.Len() != 2 {
+		t.Fatalf("entries idle for exactly the TTL were swept: %d left", r.Len())
+	}
 	r.Sweep(now.Add(11 * time.Minute))
 	if r.Len() != 0 {
 		t.Fatalf("idle entries left: %d", r.Len())
