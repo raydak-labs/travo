@@ -171,8 +171,12 @@ const formId = $props.id();
           size="sm"
           spacing={2}
           aria-label={m.usage_range_label()}
-          value={range}
-          onValueChange={(next) => next && (range = next as typeof range)}
+          bind:value={
+            () => range,
+            (next) => {
+              if (next) range = next as typeof range;
+            }
+          }
         >
           {#each [['today', m.usage_today()], ['billing', m.usage_billing()]] as const as [key, text] (key)}
             <ToggleGroup.Item value={key} class={rangeItemClass}>{text}</ToggleGroup.Item>

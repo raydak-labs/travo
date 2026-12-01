@@ -37,8 +37,16 @@ let {
     <Tooltip.Provider>
       <Tooltip.Root>
         <Tooltip.Trigger>
-          {#snippet child({ props })}
-            <Switch {...props} data-slot="switch" {id} {disabled} bind:checked={() => checked, (on) => onchange(on)} />
+          {#snippet child({ props: { type: _type, ...props } })}
+            {#if disabled}
+              <!-- A disabled button gets no hover or focus, so a focusable wrapper carries the hint. -->
+              <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+              <span {...props} tabindex="0" class="inline-flex rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+                <Switch {id} disabled bind:checked={() => checked, (on) => onchange(on)} />
+              </span>
+            {:else}
+              <Switch {...props} type="button" data-slot="switch" {id} bind:checked={() => checked, (on) => onchange(on)} />
+            {/if}
           {/snippet}
         </Tooltip.Trigger>
         <Tooltip.Content>{title}</Tooltip.Content>
