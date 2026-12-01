@@ -24,16 +24,28 @@ func fixture(t *testing.T) string {
 	root := t.TempDir()
 	dir := filepath.Join(root, "dist")
 	files := map[string][]byte{
-		"index.html":                  []byte("<html>x</html>"),
-		"index.html.gz":               gz(t, "<html>x</html>"),
-		"index-AbCd1234.js":           []byte("console.log(1)"),
-		"index-AbCd1234.js.gz":        gz(t, "console.log(1)"),
-		"favicon.svg":                 []byte("<svg/>"),
-		"plain.txt":                   []byte("plain"),
-		"csp.json":                    []byte(`{"scriptHashes":[]}`),
-		".env":                        []byte("SECRET=1"),
-		"sub/inner.txt":               []byte("inner"),
-		filepath.Join("..", "go.mod"): []byte("module x"),
+		"index.html":                                  []byte("<html>x</html>"),
+		"index.html.gz":                               gz(t, "<html>x</html>"),
+		"index-AbCd1234.js":                           []byte("console.log(1)"),
+		"index-AbCd1234.js.gz":                        gz(t, "console.log(1)"),
+		"favicon.svg":                                 []byte("<svg/>"),
+		"plain.txt":                                   []byte("plain"),
+		"csp.json":                                    []byte(`{"scriptHashes":[]}`),
+		".env":                                        []byte("SECRET=1"),
+		"sub/inner.txt":                               []byte("inner"),
+		filepath.Join("..", "go.mod"):                 []byte("module x"),
+		"app/version.json":                            []byte(`{"version":"1"}`),
+		"app/manifest.js":                             []byte("x"),
+		"app/immutable/chunks/-NZQC4Ay.js":            []byte("chunk"),
+		"app/immutable/chunks/-NZQC4Ay.js.gz":         gz(t, "chunk"),
+		"app/immutable/nodes/0.CWE2rGxL.js":           []byte("node"),
+		"app/immutable/entry/start.WokmDwzp.js":       []byte("start"),
+		"app/immutable/assets/0.CnOcraGj.css":         []byte("css"),
+		"app/immutable/chunks/short.js":               []byte("not hashed"),
+		"app/immutable/chunks/.AbCd1234.js":           []byte("hidden"),
+		"app/immutable/other/AbCd1234.js":             []byte("unknown folder"),
+		"app/immutable/AbCd1234.js":                   []byte("no folder"),
+		filepath.Join("..", "outside", "AbCd1234.js"): []byte("outside"),
 	}
 	for n, c := range files {
 		p := filepath.Join(dir, n)
@@ -64,11 +76,11 @@ func TestHandler(t *testing.T) {
 		{"root", "GET", "/", "", 200, "text/html; charset=utf-8", "no-store", "", ""},
 		{"root gzip", "GET", "/", gzipEnc, 200, "text/html; charset=utf-8", "no-store", "gzip", ""},
 		{"index.html", "GET", "/index.html", "", 200, "text/html; charset=utf-8", "no-store", "", ""},
-		{"hashed asset", "GET", "/index-AbCd1234.js", "", 200, "text/javascript; charset=utf-8", "public, max-age=31536000, immutable", "", ""},
-		{"hashed asset gzip", "GET", "/index-AbCd1234.js", gzipEnc, 200, "text/javascript; charset=utf-8", "public, max-age=31536000, immutable", "gzip", ""},
+		{"top-level asset", "GET", "/index-AbCd1234.js", "", 200, "text/javascript; charset=utf-8", "no-cache", "", ""},
+		{"top-level asset gzip", "GET", "/index-AbCd1234.js", gzipEnc, 200, "text/javascript; charset=utf-8", "no-cache", "gzip", ""},
 		{"plain no gz file", "GET", "/plain.txt", gzipEnc, 200, "text/plain; charset=utf-8", "no-cache", "", ""},
 		{"svg", "GET", "/favicon.svg", "", 200, "image/svg+xml", "no-cache", "", ""},
-		{"HEAD", "HEAD", "/index-AbCd1234.js", gzipEnc, 200, "text/javascript; charset=utf-8", "public, max-age=31536000, immutable", "gzip", ""},
+		{"HEAD", "HEAD", "/app/immutable/chunks/-NZQC4Ay.js", gzipEnc, 200, "text/javascript; charset=utf-8", "public, max-age=31536000, immutable", "gzip", ""},
 		{"POST", "POST", "/", "", 405, "application/json", "", "", "method_not_allowed"},
 		{"encoded dotdot", "GET", "/%2e%2e/go.mod", "", 404, "application/json", "", "", "not_found"},
 		{"dotdot", "GET", "/../go.mod", "", 404, "application/json", "", "", "not_found"},
@@ -80,6 +92,22 @@ func TestHandler(t *testing.T) {
 		{"symlink outside", "GET", "/link.txt", "", 404, "application/json", "", "", "not_found"},
 		{"directory", "GET", "/sub", "", 404, "application/json", "", "", "not_found"},
 		{"missing", "GET", "/nope.js", "", 404, "application/json", "", "", "not_found"},
+		{"kit chunk", "GET", "/app/immutable/chunks/-NZQC4Ay.js", "", 200, "text/javascript; charset=utf-8", "public, max-age=31536000, immutable", "", ""},
+		{"kit chunk gzip", "GET", "/app/immutable/chunks/-NZQC4Ay.js", gzipEnc, 200, "text/javascript; charset=utf-8", "public, max-age=31536000, immutable", "gzip", ""},
+		{"kit node", "GET", "/app/immutable/nodes/0.CWE2rGxL.js", "", 200, "text/javascript; charset=utf-8", "public, max-age=31536000, immutable", "", ""},
+		{"kit entry", "GET", "/app/immutable/entry/start.WokmDwzp.js", "", 200, "text/javascript; charset=utf-8", "public, max-age=31536000, immutable", "", ""},
+		{"kit css", "GET", "/app/immutable/assets/0.CnOcraGj.css", "", 200, "text/css; charset=utf-8", "public, max-age=31536000, immutable", "", ""},
+		{"kit version", "GET", "/app/version.json", "", 200, "application/json", "no-cache", "", ""},
+		{"kit gz direct", "GET", "/app/immutable/chunks/-NZQC4Ay.js.gz", "", 404, "application/json", "", "", "not_found"},
+		{"kit unhashed name", "GET", "/app/immutable/chunks/short.js", "", 404, "application/json", "", "", "not_found"},
+		{"kit hidden file", "GET", "/app/immutable/chunks/.AbCd1234.js", "", 404, "application/json", "", "", "not_found"},
+		{"kit unknown folder", "GET", "/app/immutable/other/AbCd1234.js", "", 404, "application/json", "", "", "not_found"},
+		{"kit no folder", "GET", "/app/immutable/AbCd1234.js", "", 404, "application/json", "", "", "not_found"},
+		{"app file not listed", "GET", "/app/manifest.js", "", 404, "application/json", "", "", "not_found"},
+		{"kit dotdot", "GET", "/app/immutable/chunks/../../../../outside/AbCd1234.js", "", 404, "application/json", "", "", "not_found"},
+		{"kit dotdot segment", "GET", "/app/immutable/../immutable/chunks/-NZQC4Ay.js", "", 404, "application/json", "", "", "not_found"},
+		{"kit directory", "GET", "/app/immutable/chunks", "", 404, "application/json", "", "", "not_found"},
+		{"app directory", "GET", "/app", "", 404, "application/json", "", "", "not_found"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -198,16 +226,62 @@ func TestMissing(t *testing.T) {
 }
 
 func TestOpenRegular(t *testing.T) {
-	dir := fixture(t)
-	if f, _, ok := openRegular(filepath.Join(dir, "index.html")); !ok {
+	root, err := os.OpenRoot(fixture(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close() //nolint:errcheck // test
+	if f, _, ok := openRegular(root, "index.html"); !ok {
 		t.Fatal("regular file refused")
 	} else {
 		f.Close() //nolint:errcheck // test
 	}
-	for _, name := range []string{"link.txt", "missing.js", "sub"} {
-		if _, _, ok := openRegular(filepath.Join(dir, name)); ok {
+	for _, name := range []string{"link.txt", "missing.js", "sub", "../go.mod"} {
+		if _, _, ok := openRegular(root, name); ok {
 			t.Errorf("%s: opened", name)
 		}
+	}
+}
+
+// A folder of the allowed tree that is a symlink out of the UI directory serves nothing.
+func TestHandlerSymlinkedFolder(t *testing.T) {
+	dir := fixture(t)
+	chunks := filepath.Join(dir, "app", "immutable", "chunks")
+	if err := os.RemoveAll(chunks); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(filepath.Join(dir, "..", "outside"), chunks); err != nil {
+		t.Fatal(err)
+	}
+	r := httptest.NewRequest("GET", "/app/immutable/chunks/AbCd1234.js", nil)
+	rec := httptest.NewRecorder()
+	Handler(dir, CSP(nil)).ServeHTTP(rec, r)
+	if rec.Code != 404 {
+		t.Fatalf("status %d: %s", rec.Code, rec.Body)
+	}
+}
+
+// The update worker replaces the UI directory by rename; the handler must serve the new tree.
+func TestHandlerFollowsReplacedDir(t *testing.T) {
+	dir := fixture(t)
+	h := Handler(dir, CSP(nil))
+	next := dir + ".next"
+	if err := os.MkdirAll(next, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(next, "index.html"), []byte("new"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.RemoveAll(dir); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(next, dir); err != nil {
+		t.Fatal(err)
+	}
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest("GET", "/", nil))
+	if rec.Code != 200 || rec.Body.String() != "new" {
+		t.Fatalf("%d %q", rec.Code, rec.Body)
 	}
 }
 
