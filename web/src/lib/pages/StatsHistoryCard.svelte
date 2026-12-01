@@ -1,17 +1,18 @@
 <script lang="ts">
 import Button from '$lib/components/ui/button/button.svelte';
 import { clearStatsHistory, fetchStatsHistory, type HistoryRange } from '../api/stats-history';
-import { formatBytes, formatUptime } from '../format';
+import type { ChartSeries, ChartTimeAxis } from '../chart';
+import { formatBitRate, formatBytes, formatUptime } from '../format';
 import { m } from '../paraglide/messages.js';
-import { historyView, type Sample, summarize } from '../stats-history';
+import { historyView, summarize } from '../stats-history';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
 import LoadState from '../ui/LoadState.svelte';
 import { createLoader } from '../ui/loader.svelte';
 import { notify } from '../ui/notify';
 import Section from '../ui/Section.svelte';
-import Sparkline from '../ui/Sparkline.svelte';
 import Status from '../ui/Status.svelte';
+import TimeSeriesChart from '../ui/TimeSeriesChart.svelte';
 
 const ranges: { hours: HistoryRange; label: () => string }[] = [
   { hours: 24, label: m.history_range_day },
@@ -24,13 +25,16 @@ const history = createLoader((signal) => fetchStatsHistory(hours, signal));
 const confirm = createConfirm();
 let resetting = $state(false);
 
-const view = $derived(history.data ? historyView(history.data.points) : undefined);
+const view = $derived(
+  history.data ? historyView(history.data.points, history.data.interval_seconds) : undefined,
+);
 // The router clock frames the window, so a skewed browser clock cannot shift the line.
 const frame = $derived.by(() => {
   const end = history.data?.points.at(-1)?.at ?? 0;
   return { start: end - hours * 3600, end, intervalSeconds: history.data?.interval_seconds ?? 600 };
 });
 const minutes = $derived(Math.round((history.data?.interval_seconds ?? 600) / 60));
+const timeAxis = $derived<ChartTimeAxis>(hours === 24 ? 'hours' : 'days');
 
 function pick(next: HistoryRange) {
   if (next === hours) return;
@@ -38,8 +42,12 @@ function pick(next: HistoryRange) {
   history.retry();
 }
 
-function label(title: string, samples: readonly Sample[], format: (n: number) => string) {
-  const s = summarize(samples);
+function describe(
+  title: string,
+  values: readonly (number | null)[],
+  format: (n: number) => string,
+) {
+  const s = summarize(values);
   if (!s) return `${title}: ${m.history_no_values()}`;
   return m.history_summary({
     title,
@@ -47,6 +55,13 @@ function label(title: string, samples: readonly Sample[], format: (n: number) =>
     max: format(s.max),
     last: format(s.last),
   });
+}
+
+function trafficSeries(rx: (number | null)[], tx: (number | null)[]): ChartSeries[] {
+  return [
+    { id: 'rx', label: m.chart_down(), tone: 'accent', values: rx },
+    { id: 'tx', label: m.chart_up(), tone: 'ok', values: tx },
+  ];
 }
 
 async function reset() {
@@ -100,7 +115,7 @@ async function reset() {
         {#if history.data.points.length === 0}
           <p class="text-muted-foreground">{m.history_empty({ minutes })}</p>
         {:else}
-          <dl class="grid gap-3">
+          <dl class="grid gap-4">
             {#each view.traffic as uplink (uplink.name)}
               {@const title = m.history_traffic({ uplink: uplink.name })}
               <div>
@@ -111,10 +126,17 @@ async function reset() {
                   </span>
                 </dt>
                 <dd>
-                  <Sparkline
-                    samples={uplink.samples}
-                    {frame}
-                    label={label(m.history_traffic_per({ title, minutes }), uplink.samples, formatBytes)}
+                  <TimeSeriesChart
+                    timestamps={view.timestamps}
+                    series={trafficSeries(uplink.rxBitsPerSec, uplink.txBitsPerSec)}
+                    window={frame}
+                    unit="bit_rate"
+                    {timeAxis}
+                    label={title}
+                    summary={[
+                      describe(m.chart_down(), uplink.rxBitsPerSec, formatBitRate),
+                      describe(m.chart_up(), uplink.txBitsPerSec, formatBitRate),
+                    ].join('; ')}
                   />
                 </dd>
               </div>
@@ -122,10 +144,14 @@ async function reset() {
             <div>
               <dt class="text-sm">{m.history_clients()}</dt>
               <dd>
-                <Sparkline
-                  samples={view.clients}
-                  {frame}
-                  label={label(m.history_clients(), view.clients, String)}
+                <TimeSeriesChart
+                  timestamps={view.timestamps}
+                  series={[{ id: 'clients', label: m.history_clients(), tone: 'accent', values: view.clients }]}
+                  window={frame}
+                  unit="count"
+                  {timeAxis}
+                  label={m.history_clients()}
+                  summary={describe(m.history_clients(), view.clients, String)}
                 />
               </dd>
             </div>
@@ -135,10 +161,14 @@ async function reset() {
                 <span class="text-muted-foreground">{m.history_reboots({ count: view.reboots })}</span>
               </dt>
               <dd>
-                <Sparkline
-                  samples={view.uptime}
-                  {frame}
-                  label={label(m.history_uptime(), view.uptime, formatUptime)}
+                <TimeSeriesChart
+                  timestamps={view.timestamps}
+                  series={[{ id: 'uptime', label: m.history_uptime(), tone: 'info', values: view.uptime }]}
+                  window={frame}
+                  unit="uptime"
+                  {timeAxis}
+                  label={m.history_uptime()}
+                  summary={describe(m.history_uptime(), view.uptime, formatUptime)}
                 />
               </dd>
             </div>

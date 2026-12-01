@@ -41,4 +41,5 @@ ADRs record decisions and stay as written. A later decision that changes one is 
 | [0035](0035-join-displace-duplicate-ap.md) | Join displaces a duplicate AP when no radio is free (marked and restored by 0037) |
 | [0036](0036-no-ui-size-limits.md) | Drop frontend size limits; keep the build size report and Go binary budget |
 | [0037](0037-wifi-uplink-disconnect-and-displaced-ap-restore.md) | Join marks the APs it displaces in UCI; Disconnect and a later Join restore them |
+| [0038](0038-uplot-history-charts.md) | uPlot for the history and daily usage charts, loaded as its own lazy chunk |
 | [0039](0039-session-cookie-name-by-scheme.md) | The session cookie is named by scheme: `__Host-tg_session` over HTTPS, `tg_session` over HTTP |

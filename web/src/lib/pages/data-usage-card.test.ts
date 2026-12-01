@@ -2,7 +2,7 @@ import { render } from 'svelte/server';
 import { describe, expect, it, vi } from 'vitest';
 import { dataUsageError } from '../api/data-usage';
 import type { DataUsageView } from '../api/gen';
-import { bytesToGib, dailySamples, gibToBytes, recentEvents, usedPercent } from '../data-usage';
+import { bytesToGib, dailyTraffic, gibToBytes, recentEvents, usedPercent } from '../data-usage';
 import type { LoadStatus } from '../ui/loader.svelte';
 import DataUsageCard from './DataUsageCard.svelte';
 
@@ -36,8 +36,8 @@ describe('data usage card', () => {
       uplinks: [{ name: 'wwan', rx_bytes: 8 * GIB, tx_bytes: GIB }],
     },
     days: [
-      { date: '2026-11-17', uplinks: [{ name: 'wwan', rx_bytes: 5, tx_bytes: 5 }] },
-      { date: '2026-11-19', uplinks: [{ name: 'wwan', rx_bytes: 1, tx_bytes: 1 }] },
+      { date: '2026-11-17', uplinks: [{ name: 'wwan', rx_bytes: 7, tx_bytes: 3 }] },
+      { date: '2026-11-19', uplinks: [{ name: 'wwan', rx_bytes: 2, tx_bytes: 1 }] },
     ],
     retention_hours: 168,
     uptime: {
@@ -59,6 +59,13 @@ describe('data usage card', () => {
     expect(body).toContain('wwan down');
     expect(body).toContain('Router started');
     expect(body).toContain('Daily traffic wwan');
+    expect(body).toContain('role="group" aria-roledescription="chart"');
+    expect(body).toContain('aria-label="Daily traffic wwan"');
+    expect(body).toContain('aria-live="polite"');
+    expect(body).toContain('>Down</span>');
+    expect(body).toContain(
+      'Down: min 2 B, max 7 B, last 2 B; Up: min 1 B, max 3 B, last 1 B Use left and right arrow keys to inspect values.',
+    );
   });
 
   it('offers the reset only for an unreadable budget file', () => {
@@ -69,8 +76,18 @@ describe('data usage card', () => {
   });
 
   it('derives the series and conversions', () => {
-    expect(dailySamples(base.days, 'wwan').map((s) => s.value)).toEqual([10, null, 2]);
-    expect(dailySamples(base.days, 'wan').map((s) => s.value)).toEqual([0, null, 0]);
+    const day = (d: number) => Date.UTC(2026, 10, d) / 1000;
+    expect(dailyTraffic(base.days, 'wwan')).toEqual({
+      timestamps: [day(17), day(18), day(19)],
+      rx: [7, null, 2],
+      tx: [3, null, 1],
+    });
+    expect(dailyTraffic(base.days, 'wan')).toEqual({
+      timestamps: [day(17), day(18), day(19)],
+      rx: [0, null, 0],
+      tx: [0, null, 0],
+    });
+    expect(dailyTraffic([], 'wan')).toEqual({ timestamps: [], rx: [], tx: [] });
     expect(usedPercent(9, 10)).toBe(90);
     expect(usedPercent(5, 0)).toBe(0);
     expect(bytesToGib(gibToBytes(12.5))).toBe(12.5);

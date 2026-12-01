@@ -238,3 +238,9 @@ body {
   top: 0.5rem;
   transform: none;
 }
+
+/* uPlot draws its crosshair in a fixed grey; follow the theme instead (TimeSeriesChart, ADR 0038). */
+.time-series-chart .u-hz .u-cursor-x,
+.time-series-chart .u-hz .u-cursor-y {
+  border-color: color-mix(in oklab, var(--text-muted) 65%, transparent);
+}

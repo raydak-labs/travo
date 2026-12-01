@@ -22,8 +22,12 @@ export function problemOf(msg) {
   return undefined;
 }
 
-async function watch(problems) {
-  const page = (await (await fetch(`http://127.0.0.1:${DEBUG_PORT}/json`)).json()).find(
+/**
+ * Collects exceptions and CSP violations of the page target on `port` into `problems` over a
+ * second CDP connection. Close the returned socket when done.
+ */
+export async function watch(problems, port = DEBUG_PORT) {
+  const page = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(
     (t) => t.type === 'page',
   );
   const ws = new WebSocket(page.webSocketDebuggerUrl);

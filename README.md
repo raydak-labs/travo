@@ -14,6 +14,7 @@ Made for travellers who are not network admins, and for power users who want a c
 - **Ad and tracker blocking** with AdGuard Home, including DNS over HTTPS.
 - **Your own WiFi.** Access point, guest network and an on/off schedule.
 - **Clients.** See who is connected, give a device a fixed address, block or wake it.
+- **History and data usage.** Charts of down and up traffic per uplink, clients and uptime over 24 hours or 7 days, and daily data usage, with the exact values on hover or with the arrow keys.
 - **Safe changes.** Anything that could cut you off (WiFi, VPN, firewall, LAN address, WAN) is applied, checked and then waits for you to confirm. If you lose the connection, the router rolls it back by itself.
 - **Updates** from the UI, signed and with automatic rollback.
 - **Works on a phone**, light and dark.
