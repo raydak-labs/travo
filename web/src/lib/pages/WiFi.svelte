@@ -349,7 +349,7 @@ async function scan() {
   <PageHeader title={m.nav_wifi()} description={m.wifi_page_description()}>
     {#snippet actions()}
       {#if summary.isSuccess}
-        <Button variant="outline" size="sm" type="button" onclick={() => void summary.refetch()}>
+        <Button variant="outline" size="sm" type="button" disabled={summary.isFetching} onclick={() => void summary.refetch()}>
           <RefreshCw aria-hidden="true" />{m.wifi_refresh()}
         </Button>
       {/if}
