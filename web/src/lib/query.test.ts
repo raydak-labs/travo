@@ -115,4 +115,29 @@ describe('apiQuery', () => {
     expect(query.view.status).toEqual({ state: 'error', message: 'The request timed out' });
     destroy();
   });
+
+  it('accepts an absent value as a successful read', async () => {
+    const { query, destroy } = mount(() => Promise.resolve(null));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(query.view.status).toEqual({ state: 'ready' });
+    expect(query.data).toBeNull();
+    destroy();
+  });
+
+  it('leaves no timeout behind once a read settles', async () => {
+    const { destroy } = mount(() => Promise.resolve('up'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(vi.getTimerCount()).toBe(0);
+    destroy();
+  });
+
+  it('hands out a new value after each reload, even when equal', async () => {
+    const { query, destroy } = mount(() => Promise.resolve({ proto: 'dhcp' }), 10_000);
+    await vi.advanceTimersByTimeAsync(0);
+    const first = query.data;
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(query.data).toEqual(first);
+    expect(query.data).not.toBe(first);
+    destroy();
+  });
 });

@@ -1,17 +1,29 @@
 import { createQuery, QueryClient, type QueryKey, queryOptions } from '@tanstack/svelte-query';
 import { errorMessage, type LoadStatus } from './ui/load-status';
 
+// No focus refetch: a refetch error would swap a form being edited for the error row.
 export const queryClient = new QueryClient({
-  defaultOptions: { queries: { retry: false } },
+  defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
 });
 
 const ONE_OFF_TIMEOUT_MS = 5_000;
 
 // Not AbortSignal.timeout: its timer is invisible to fake timers, so the abort could not be tested.
-function timeoutSignal(ms: number): AbortSignal {
+async function withTimeout<T>(
+  signal: AbortSignal,
+  ms: number,
+  fetch: (signal: AbortSignal) => Promise<T>,
+): Promise<T> {
   const controller = new AbortController();
-  setTimeout(() => controller.abort(new DOMException('The request timed out', 'TimeoutError')), ms);
-  return controller.signal;
+  const timer = setTimeout(
+    () => controller.abort(new DOMException('The request timed out', 'TimeoutError')),
+    ms,
+  );
+  try {
+    return await fetch(AbortSignal.any([signal, controller.signal]));
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /** Options for one API read: `fetch` is the `api/` wrapper, `key` the generated `*QueryKey`. */
@@ -24,7 +36,9 @@ export function apiQueryOptions<T>(
   const timeout = refetchInterval === undefined ? ONE_OFF_TIMEOUT_MS : refetchInterval * 2;
   return queryOptions({
     queryKey,
-    queryFn: ({ signal }) => fetch(AbortSignal.any([signal, timeoutSignal(timeout)])),
+    queryFn: ({ signal }) => withTimeout(signal, timeout, fetch),
+    // Forms refill when a reload settles; a shared reference for equal data would skip that.
+    structuralSharing: false,
     refetchInterval,
     // A form fills from its first value; a cached one from an earlier visit could be outdated.
     gcTime: refetchInterval === undefined ? 0 : undefined,

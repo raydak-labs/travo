@@ -113,7 +113,7 @@ export async function fetchUplinkMAC(signal?: AbortSignal) {
   const response = await getWiFiUplinkMac({ signal });
   if (response.data) return response.data;
   const code = (response.error as { code?: string } | undefined)?.code;
-  if (code === 'wifi_no_uplink') return undefined;
+  if (code === 'wifi_no_uplink') return null;
   throw new Error(m.wifi_unavailable());
 }
 
