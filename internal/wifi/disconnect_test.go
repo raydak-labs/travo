@@ -58,7 +58,7 @@ func TestPlanDisconnect(t *testing.T) {
 			writes: []uciWrite{disableSTA}, stas: []string{"wwan"}, expect: []apExpectation{radio1Up}},
 		{name: "enabled AP on a radio disabled in UCI is not expected", wireless: withOption(connected, "radio1", "disabled", "1"), radios: radios,
 			writes: []uciWrite{disableSTA}, stas: []string{"wwan"}},
-		{name: "every enabled uplink STA", wireless: withUplinkSTA(displaced, "wwan2", "radio0"), radios: radios,
+		{name: "every enabled uplink STA", wireless: withSecondUplinkSTA(displaced, "wwan2", "radio0"), radios: radios,
 			writes: []uciWrite{disableSTA, {"set", "wireless", "wwan2", "disabled", "1"}, {"set", "wireless", "default_radio0", "disabled", "0"}, {"delete", "wireless", "default_radio0", "travo_displaced", ""}},
 			stas:   []string{"wwan", "wwan2"},
 			expect: []apExpectation{{section: "default_radio0", enabled: true}, radio1Up}},
@@ -268,8 +268,8 @@ func disconnectFixture(t *testing.T) ([]device.Section, []facts.Radio) {
 	return reconcileFixture(t, "wifi-scan/connected/")
 }
 
-// withUplinkSTA adds an enabled STA bound to wwan, a second managed uplink section.
-func withUplinkSTA(in []device.Section, name, radio string) []device.Section {
+// withSecondUplinkSTA adds an enabled STA bound to wwan, a second managed uplink section.
+func withSecondUplinkSTA(in []device.Section, name, radio string) []device.Section {
 	return append(cloneSections(in), device.Section{
 		Name: name, Type: "wifi-iface",
 		Options: map[string]string{"device": radio, "mode": "sta", "network": "wwan", "ssid": "Other", "disabled": "0"},
