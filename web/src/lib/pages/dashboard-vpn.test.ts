@@ -1,15 +1,15 @@
 import { render } from 'svelte/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TunnelStatus } from '../api/gen';
-import { fetchVpnStatus } from '../api/vpn-status';
-import type { LoadStatus } from '../ui/loader.svelte';
+import { getVpnStatusQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import { resetQueries, seedQuery, seedQueryError } from '../query.test-helper';
+import type { LoadStatus } from '../ui/load-status';
 import { switchState } from '../ui/switch-html.test-helper';
 import Dashboard from './Dashboard.svelte';
 
-const { createLoader, dashboardEvents, vpn } = vi.hoisted(() => {
+const { dashboardEvents } = vi.hoisted(() => {
   const idle = () => ({ status: { state: 'ready' }, data: undefined, retry: () => {} });
   return {
-    createLoader: vi.fn(),
     dashboardEvents: {
       connectivity: idle(),
       resources: idle(),
@@ -19,52 +19,40 @@ const { createLoader, dashboardEvents, vpn } = vi.hoisted(() => {
       clients: idle(),
       alerts: idle(),
     },
-    vpn: {
-      status: { state: 'ready' } as LoadStatus,
-      data: undefined as TunnelStatus | undefined,
-      retry: () => {},
-      stop: () => {},
-    },
   };
 });
-vi.mock('../ui/loader.svelte', () => ({ createLoader }));
 
 function dashboard(
   state: TunnelStatus['state'] | undefined,
   status: LoadStatus = { state: 'ready' },
 ) {
-  vpn.status = status;
-  vpn.data = state && {
-    state,
-    stale: false,
-    observed_at: '2026-11-13T22:47:16Z',
-    handshake_age_seconds: null,
-  };
+  const snapshot =
+    state &&
+    ({
+      state,
+      stale: false,
+      observed_at: '2026-11-13T22:47:16Z',
+      handshake_age_seconds: null,
+    } satisfies TunnelStatus);
+  if (status.state === 'error') seedQueryError(getVpnStatusQueryKey(), status.message, snapshot);
+  else seedQuery(getVpnStatusQueryKey(), snapshot);
   return render(Dashboard, { props: { events: dashboardEvents as never } }).body.replace(
     /<!--.*?-->/g,
     '',
   );
 }
 
-const button = (label: string) => new RegExp(`<button[^>]*>${label}</button>`);
-const disabledButton = (label: string) =>
+const _button = (label: string) => new RegExp(`<button[^>]*>${label}</button>`);
+const _disabledButton = (label: string) =>
   new RegExp(`<button[^>]*disabled=""[^>]*>${label}</button>`);
 
 describe('Dashboard VPN quick action', () => {
   beforeEach(() => {
     vi.stubGlobal('document', { documentElement: { getAttribute: () => null } });
-    createLoader.mockImplementation((fn: unknown) =>
-      fn === fetchVpnStatus
-        ? vpn
-        : { status: { state: 'ready' }, data: undefined, retry: () => {}, stop: () => {} },
-    );
+    resetQueries();
+    vi.stubGlobal('fetch', () => new Promise(() => {}));
   });
   afterEach(() => vi.unstubAllGlobals());
-
-  it('polls the same status as the VPN page', () => {
-    dashboard('configured');
-    expect(createLoader).toHaveBeenCalledWith(fetchVpnStatus, 10000);
-  });
 
   it('can switch the tunnel on when a profile is ready', () => {
     const body = dashboard('configured');

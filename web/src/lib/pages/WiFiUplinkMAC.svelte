@@ -2,10 +2,11 @@
 import Button from '$lib/components/ui/button/button.svelte';
 import Input from '$lib/components/ui/input/input.svelte';
 import type { SetWiFiUplinkMacData, TxnBody } from '../api/gen';
+import { getWiFiUplinkMacQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
 import { fetchUplinkMAC, updateUplinkMAC } from '../api/wifi';
 import { m } from '../paraglide/messages.js';
+import { apiQuery, loadView } from '../query';
 import LoadState from '../ui/LoadState.svelte';
-import { createLoader } from '../ui/loader.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
 import Status from '../ui/Status.svelte';
 
@@ -14,7 +15,7 @@ type Send = () => Promise<{ data?: TxnBody; error?: { code?: string } }>;
 let { busy = false, apply }: { busy?: boolean; apply: (label: string, send: Send) => void } =
   $props();
 
-const policy = createLoader(fetchUplinkMAC);
+const policy = apiQuery(() => getWiFiUplinkMacQueryKey(), fetchUplinkMAC);
 let custom = $state('');
 
 const modeLabel = {
@@ -33,8 +34,8 @@ function submitCustom(event: SubmitEvent) {
 }
 </script>
 
-<LoadState status={policy.status} retry={policy.retry} stale={policy.data !== undefined}>
-  {#if policy.status.state === 'ready' && !policy.data}
+<LoadState {...loadView(policy)}>
+  {#if policy.isSuccess && !policy.data}
     <Status kind="neutral">{m.wifi_mac_no_uplink()}</Status>
   {:else if policy.data}
     {@const p = policy.data}

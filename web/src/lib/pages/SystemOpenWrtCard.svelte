@@ -2,19 +2,20 @@
 import ExternalLink from '@lucide/svelte/icons/external-link';
 import Button from '$lib/components/ui/button/button.svelte';
 import type { OpenWrtCheck } from '../api/gen';
+import { getOpenWrtUpdatesQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
 import {
   attendedSysupgradeURL,
   fetchOpenWrtUpdates,
   runOpenWrtCheck,
 } from '../api/openwrt-updates';
 import { m } from '../paraglide/messages.js';
+import { apiQuery, loadView } from '../query';
 import LoadState from '../ui/LoadState.svelte';
-import { createLoader } from '../ui/loader.svelte';
 import { notify } from '../ui/notify';
 import Section from '../ui/Section.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
 
-const last = createLoader(fetchOpenWrtUpdates);
+const last = apiQuery(() => getOpenWrtUpdatesQueryKey(), fetchOpenWrtUpdates);
 let fresh = $state<OpenWrtCheck>();
 let busy = $state(false);
 const result = $derived(fresh ?? last.data);
@@ -44,7 +45,7 @@ async function check(refreshLists: boolean) {
   {#snippet actions()}
     <Button variant="ghost" size="sm" href={luci} target="_blank" rel="noopener noreferrer">{m.osupdate_open_luci()}<ExternalLink aria-hidden="true" /></Button>
   {/snippet}
-  <LoadState status={last.status} retry={last.retry} stale={last.data !== undefined}>
+  <LoadState {...loadView(last)}>
     {#if result?.checked_at}
       <div class="border-t border-border">
         {@render fact(m.osupdate_running(), `${result.current} ${result.target}`)}

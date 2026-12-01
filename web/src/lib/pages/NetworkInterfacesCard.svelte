@@ -1,9 +1,12 @@
 <script lang="ts">
 import RotateCw from '@lucide/svelte/icons/rotate-cw';
 import Shield from '@lucide/svelte/icons/shield';
-import { onDestroy } from 'svelte';
 import Button from '$lib/components/ui/button/button.svelte';
 import * as Table from '$lib/components/ui/table';
+import {
+  listFirewallZonesQueryKey,
+  listNetworkInterfacesQueryKey,
+} from '../api/gen/@tanstack/svelte-query.gen';
 import {
   fetchInterfaces,
   fetchZones,
@@ -14,24 +17,20 @@ import {
   restartUplink,
 } from '../api/network-view';
 import { m } from '../paraglide/messages.js';
+import { apiQuery, invalidate, loadView } from '../query';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
 import EmptyState from '../ui/EmptyState.svelte';
 import LoadState from '../ui/LoadState.svelte';
-import { createLoader } from '../ui/loader.svelte';
 import { notify } from '../ui/notify';
 import Section from '../ui/Section.svelte';
 import Status from '../ui/Status.svelte';
 
 // Read-only view except the uplink restart; edits stay in LuCI. Uptime moves, so the list refreshes.
-const ifaces = createLoader(fetchInterfaces, 10000);
-const zones = createLoader(fetchZones, 30000);
+const ifaces = apiQuery(() => listNetworkInterfacesQueryKey(), fetchInterfaces, 10000);
+const zones = apiQuery(() => listFirewallZonesQueryKey(), fetchZones, 30000);
 const confirm = createConfirm();
 let restarting = $state<string>();
-onDestroy(() => {
-  ifaces.stop();
-  zones.stop();
-});
 
 async function restart(name: Restartable) {
   const ok = await confirm.ask({
@@ -64,12 +63,12 @@ async function restart(name: Restartable) {
     if (result.up) notify.success(m.netview_restart_up({ name }), id);
     else notify.info(m.netview_restart_not_up({ name }), id);
   }
-  void ifaces.retry();
+  void invalidate(listNetworkInterfacesQueryKey());
 }
 </script>
 
 <Section title={m.netview_interfaces()} description={m.netview_intro()}>
-  <LoadState status={ifaces.status} retry={ifaces.retry} stale={ifaces.data !== undefined}>
+  <LoadState {...loadView(ifaces)}>
     {#if ifaces.data?.partial}
       <p class="mt-2" role="note"><Status kind="warn">{m.netview_partial()}</Status></p>
     {/if}
@@ -121,7 +120,7 @@ async function restart(name: Restartable) {
 </Section>
 
 <Section title={m.netview_zones()}>
-  <LoadState status={zones.status} retry={zones.retry} stale={zones.data !== undefined}>
+  <LoadState {...loadView(zones)}>
     {#if zones.data?.length === 0}
       <EmptyState icon={Shield} title={m.netview_zones_empty()} />
     {:else if zones.data}

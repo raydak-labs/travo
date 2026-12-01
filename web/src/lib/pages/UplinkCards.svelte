@@ -10,7 +10,7 @@ import { href } from '../router';
 import type { SourceState, TopologySource, UplinkName } from '../topology';
 import { sourceLabel, stateLabel } from '../topology-labels';
 import LoadState from '../ui/LoadState.svelte';
-import type { LoadStatus } from '../ui/loader.svelte';
+import type { LoadStatus } from '../ui/load-status';
 import Section from '../ui/Section.svelte';
 import Status from '../ui/Status.svelte';
 import type { StatusKind } from '../ui/status';

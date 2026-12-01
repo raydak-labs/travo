@@ -1,23 +1,18 @@
 import { render } from 'svelte/server';
-import { describe, expect, it, vi } from 'vitest';
-import type { PortForward } from '../api/gen';
-import type { LoadStatus } from '../ui/loader.svelte';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { listPortForwardsQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import { resetQueries, seedQuery } from '../query.test-helper';
 import PortForwardsCard from './PortForwardsCard.svelte';
-
-const { loader } = vi.hoisted(() => ({
-  loader: {
-    status: { state: 'ready' } as LoadStatus,
-    data: undefined as PortForward[] | undefined,
-    retry: vi.fn(),
-  },
-}));
-vi.mock('../ui/loader.svelte', () => ({ createLoader: () => loader }));
 
 const base = { src: 'wan', dest: 'lan', target: 'DNAT', enabled: true };
 
 describe('port forwards card', () => {
+  beforeEach(() => {
+    resetQueries();
+    vi.stubGlobal('fetch', () => new Promise(() => {}));
+  });
   it('lists forwards; only Travo forwards are removable', () => {
-    loader.data = [
+    seedQuery(listPortForwardsQueryKey(), [
       {
         ...base,
         id: 'travo_fwd_1',
@@ -39,7 +34,7 @@ describe('port forwards card', () => {
         owned: false,
         enabled: false,
       },
-    ];
+    ]);
     const body = render(PortForwardsCard).body;
     expect(body).toContain('aria-label="Remove forward NAS"');
     expect(body).not.toContain('aria-label="Remove forward cfg0ab"');
@@ -51,7 +46,7 @@ describe('port forwards card', () => {
   });
 
   it('empty: says so and offers the form', () => {
-    loader.data = [];
+    seedQuery(listPortForwardsQueryKey(), []);
     const body = render(PortForwardsCard).body;
     expect(body).toContain('No port forwards.');
     expect(body).toContain('Add forward');

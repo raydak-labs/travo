@@ -2,12 +2,13 @@
 import Download from '@lucide/svelte/icons/download';
 import Button from '$lib/components/ui/button/button.svelte';
 import '../api/client';
+import { getSystemInfoQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
 import { downloadSystemBackup, fetchSystemInfo } from '../api/system';
 import { formatBytes, formatLoad, formatUptime } from '../format';
 import { m } from '../paraglide/messages.js';
+import { apiQuery, loadView } from '../query';
 import CardGrid from '../ui/CardGrid.svelte';
 import LoadState from '../ui/LoadState.svelte';
-import { createLoader } from '../ui/loader.svelte';
 import { notify } from '../ui/notify';
 import PageHeader from '../ui/PageHeader.svelte';
 import Section from '../ui/Section.svelte';
@@ -18,7 +19,7 @@ import SystemSettingsCard from './SystemSettingsCard.svelte';
 
 // The System overview: what this router is, its name and time, and the backup. Restart, the
 // theme and Log out live in the header menu; access (tokens, keys, password) has its own page.
-const info = createLoader(fetchSystemInfo);
+const info = apiQuery(() => getSystemInfoQueryKey(), fetchSystemInfo);
 let backupPending = $state(false);
 
 async function downloadBackup() {
@@ -37,7 +38,7 @@ const used = (total: number, available: number) =>
 </script>
 
 {#snippet fact(value: string)}
-  <LoadState status={info.status} retry={info.retry} stale={info.data !== undefined}>
+  <LoadState {...loadView(info)}>
     <span class="text-base font-semibold">{value}</span>
   </LoadState>
 {/snippet}
@@ -66,7 +67,7 @@ const used = (total: number, available: number) =>
   <SystemSettingsCard />
 
   <Section title={m.system_details()}>
-    <LoadState status={info.status} retry={info.retry} stale={info.data !== undefined}>
+    <LoadState {...loadView(info)}>
       {#if info.data}
         {@const d = info.data}
         <div>

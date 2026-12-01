@@ -38,7 +38,7 @@ import { session } from './lib/session.svelte';
 import { theme } from './lib/theme.svelte';
 import AlertBanner from './lib/ui/AlertBanner.svelte';
 import LoadState from './lib/ui/LoadState.svelte';
-import type { LoadStatus } from './lib/ui/loader.svelte';
+import type { LoadStatus } from './lib/ui/load-status';
 import TimezoneMismatchBanner from './lib/ui/TimezoneMismatchBanner.svelte';
 
 let drawerOpen = $state(false);

@@ -6,11 +6,19 @@ import Search from '@lucide/svelte/icons/search';
 import { onDestroy } from 'svelte';
 import Button from '$lib/components/ui/button/button.svelte';
 import Input from '$lib/components/ui/input/input.svelte';
-import { fetchSystemLog, LOG_LEVELS, type LogLevel, levelKind, shortTime } from '../api/system-log';
+import { getSystemLogQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import {
+  fetchSystemLog,
+  LOG_LEVELS,
+  type LogLevel,
+  levelKind,
+  logQuery,
+  shortTime,
+} from '../api/system-log';
 import { m } from '../paraglide/messages.js';
+import { apiQuery, invalidate, loadView } from '../query';
 import EmptyState from '../ui/EmptyState.svelte';
 import LoadState from '../ui/LoadState.svelte';
-import { createLoader } from '../ui/loader.svelte';
 import PageHeader from '../ui/PageHeader.svelte';
 import Section from '../ui/Section.svelte';
 import SelectField from '../ui/SelectField.svelte';
@@ -18,16 +26,19 @@ import Status from '../ui/Status.svelte';
 
 let level = $state<LogLevel | ''>('');
 let filter = $state('');
-// The loader reads the applied query; typing refetches once the user pauses.
-let applied = { lines: 500, level: undefined as LogLevel | undefined, filter: '' };
-const log = createLoader((signal) => fetchSystemLog(applied, signal));
+// The query follows the applied filter; typing applies it once the user pauses.
+let applied = $state({ lines: 500, level: undefined as LogLevel | undefined, filter: '' });
+const log = apiQuery(
+  () => getSystemLogQueryKey({ query: logQuery(applied) }),
+  (signal) => fetchSystemLog(applied, signal),
+);
 let typing: ReturnType<typeof setTimeout> | undefined;
 onDestroy(() => clearTimeout(typing));
 
 function apply() {
   clearTimeout(typing);
   applied = { lines: 500, level: level || undefined, filter: filter.trim() };
-  void log.retry();
+  void invalidate(getSystemLogQueryKey({ query: logQuery(applied) }));
 }
 
 function onFilterInput() {
@@ -68,7 +79,7 @@ function download() {
       <Button variant="ghost" size="icon" type="button" aria-label={m.logs_refresh()} onclick={apply}><RefreshCw aria-hidden="true" size={16} /></Button>
     </div>
 
-    <LoadState status={log.status} retry={log.retry} stale={log.data !== undefined}>
+    <LoadState {...loadView(log)}>
       {#if log.data}
         {#if log.data.entries.length === 0}
           <EmptyState icon={ScrollText} title={m.logs_empty()} />

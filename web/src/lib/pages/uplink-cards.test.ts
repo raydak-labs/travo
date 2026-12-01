@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { DashboardUplinks } from '../api/gen';
 import { topologyModel } from '../topology';
 import { connectivity, throughput, uplinks } from '../topology.test-inputs';
-import type { LoadStatus } from '../ui/loader.svelte';
+import type { LoadStatus } from '../ui/load-status';
 import UplinkCards from './UplinkCards.svelte';
 
 const ready: LoadStatus = { state: 'ready' };

@@ -1,19 +1,19 @@
 import { render } from 'svelte/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { LoadStatus } from '../ui/loader.svelte';
+import { resetQueries } from '../query.test-helper';
+import type { LoadStatus } from '../ui/load-status';
 import Dashboard from './Dashboard.svelte';
 import Internet from './Internet.svelte';
 import NetworkDiagnostics from './NetworkDiagnostics.svelte';
 import NetworkLAN from './NetworkLAN.svelte';
 
-const { createLoader, dashboardEvents } = vi.hoisted(() => {
+const { dashboardEvents } = vi.hoisted(() => {
   const loading = () => ({
     status: { state: 'loading' } as LoadStatus,
     data: undefined,
     retry: () => {},
   });
   return {
-    createLoader: vi.fn(),
     dashboardEvents: {
       connectivity: loading(),
       resources: loading(),
@@ -25,7 +25,6 @@ const { createLoader, dashboardEvents } = vi.hoisted(() => {
     },
   };
 });
-vi.mock('../ui/loader.svelte', () => ({ createLoader }));
 vi.mock('../dashboard-events.svelte', () => ({ dashboardEvents }));
 
 function headings(body: string) {
@@ -53,12 +52,8 @@ const pages: [string, () => string, string[]][] = [
 describe('page category headings', () => {
   beforeEach(() => {
     vi.stubGlobal('document', { documentElement: { getAttribute: () => null } });
-    createLoader.mockReturnValue({
-      status: { state: 'loading' },
-      data: undefined,
-      retry: vi.fn(),
-      stop: vi.fn(),
-    });
+    resetQueries();
+    vi.stubGlobal('fetch', () => new Promise(() => {}));
   });
   afterEach(() => vi.unstubAllGlobals());
 

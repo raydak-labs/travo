@@ -1,21 +1,14 @@
 import { render } from 'svelte/server';
-import { describe, expect, it, vi } from 'vitest';
-import type { WanView } from '../api/gen';
-import type { LoadStatus } from '../ui/loader.svelte';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { getWanSettingsQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import { resetQueries, seedQuery } from '../query.test-helper';
 import WANCard from './WANCard.svelte';
 
-const { loader } = vi.hoisted(() => ({
-  loader: {
-    status: { state: 'ready' } as LoadStatus,
-    data: undefined as WanView | undefined,
-    retry: vi.fn(),
-  },
-}));
-vi.mock('../ui/loader.svelte', () => ({ createLoader: () => loader }));
-
 describe('WAN card', () => {
+  beforeEach(resetQueries);
+
   it('shows the protocol choice and the port', () => {
-    loader.data = {
+    seedQuery(getWanSettingsQueryKey(), {
       proto: 'dhcp',
       ipaddr: '',
       gateway: '',
@@ -23,7 +16,7 @@ describe('WAN card', () => {
       username: '',
       password_set: false,
       device: 'wan',
-    };
+    });
     const body = render(WANCard).body;
     // The protocol is a select; its closed trigger shows the current choice.
     expect(body).toContain('DHCP (automatic)');

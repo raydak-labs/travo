@@ -1,17 +1,9 @@
 import { render } from 'svelte/server';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import type { StatsHistoryBody } from '../api/gen';
-import type { LoadStatus } from '../ui/loader.svelte';
+import { getStatsHistoryQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import { resetQueries, seedQuery } from '../query.test-helper';
 import StatsHistoryCard from './StatsHistoryCard.svelte';
-
-const { loader } = vi.hoisted(() => ({
-  loader: {
-    status: { state: 'ready' } as LoadStatus,
-    data: undefined as StatsHistoryBody | undefined,
-    retry: vi.fn(),
-  },
-}));
-vi.mock('../ui/loader.svelte', () => ({ createLoader: () => loader }));
 
 const body = (extra: Partial<StatsHistoryBody>): StatsHistoryBody => ({
   interval_seconds: 600,
@@ -22,25 +14,29 @@ const body = (extra: Partial<StatsHistoryBody>): StatsHistoryBody => ({
 });
 
 describe('stats history card', () => {
+  beforeEach(resetQueries);
   it('charts Down and Up per uplink, clients and uptime with min/max/last summaries', () => {
-    loader.data = body({
-      points: [
-        {
-          at: 1_000_000,
-          uptime_seconds: 7200,
-          clients: 2,
-          uplinks: [{ name: 'wwan', rx_bytes: 2048, tx_bytes: 1024 }],
-          up: ['wwan'],
-        },
-        {
-          at: 1_000_600,
-          uptime_seconds: 60,
-          clients: 5,
-          uplinks: [{ name: 'wwan', rx_bytes: 1024, tx_bytes: 0 }],
-          up: ['wwan'],
-        },
-      ],
-    });
+    seedQuery(
+      getStatsHistoryQueryKey({ query: { hours: 24 } }),
+      body({
+        points: [
+          {
+            at: 1_000_000,
+            uptime_seconds: 7200,
+            clients: 2,
+            uplinks: [{ name: 'wwan', rx_bytes: 2048, tx_bytes: 1024 }],
+            up: ['wwan'],
+          },
+          {
+            at: 1_000_600,
+            uptime_seconds: 60,
+            clients: 5,
+            uplinks: [{ name: 'wwan', rx_bytes: 1024, tx_bytes: 0 }],
+            up: ['wwan'],
+          },
+        ],
+      }),
+    );
     const html = render(StatsHistoryCard).body;
     expect(html).toContain('aria-pressed="true"');
     expect(html).toContain('Traffic wwan');
@@ -65,7 +61,7 @@ describe('stats history card', () => {
   });
 
   it('empty and degraded: says so and offers the reset', () => {
-    loader.data = body({ persistence: 'degraded' });
+    seedQuery(getStatsHistoryQueryKey({ query: { hours: 24 } }), body({ persistence: 'degraded' }));
     const html = render(StatsHistoryCard).body;
     expect(html).toContain('No history yet. The first point appears within 10 minutes.');
     expect(html).toContain('Not saved');

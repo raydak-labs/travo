@@ -3,17 +3,21 @@ import Wifi from '@lucide/svelte/icons/wifi';
 import { onDestroy } from 'svelte';
 import Button from '$lib/components/ui/button/button.svelte';
 import * as Collapsible from '$lib/components/ui/collapsible';
+import {
+  getIpv6SettingsQueryKey,
+  getVpnStatusQueryKey,
+} from '../api/gen/@tanstack/svelte-query.gen';
 import { fetchIPv6 } from '../api/ipv6';
 import { fetchVpnStatus } from '../api/vpn-status';
 import { captiveCardVisible } from '../captive';
 import type { dashboardEvents } from '../dashboard-events.svelte';
 import { m } from '../paraglide/messages.js';
+import { apiQuery, invalidate, loadView } from '../query';
 import { connectHref } from '../router';
 import { createTailscaleControl } from '../tailscale-control.svelte';
 import { topologyModel } from '../topology';
 import CardGrid from '../ui/CardGrid.svelte';
 import GroupHeading from '../ui/GroupHeading.svelte';
-import { createLoader } from '../ui/loader.svelte';
 import PageHeader from '../ui/PageHeader.svelte';
 import Section from '../ui/Section.svelte';
 import { createTunnelControl } from '../vpn-tunnel.svelte';
@@ -39,10 +43,11 @@ const resources = $derived(events.resources);
 const throughput = $derived(events.throughput);
 const tailscale = $derived(events.tailscale);
 // Same status poll and guarded toggle as the VPN page: Enable, then Confirm (two taps).
-const vpn = createLoader(fetchVpnStatus, 10000);
+const vpn = apiQuery(() => getVpnStatusQueryKey(), fetchVpnStatus, 10000);
+const vpnView = $derived({ ...loadView(vpn), data: vpn.data });
 // IPv6 is a setting, not live state: read it once for the map badge.
-const ipv6 = createLoader(fetchIPv6);
-const tunnel = createTunnelControl(() => vpn.retry());
+const ipv6 = apiQuery(() => getIpv6SettingsQueryKey(), fetchIPv6);
+const tunnel = createTunnelControl(() => invalidate(getVpnStatusQueryKey()));
 const tailscaleControl = createTailscaleControl(() => events.tailscale.retry());
 const topology = $derived(
   topologyModel({
@@ -56,8 +61,6 @@ const topology = $derived(
   }),
 );
 onDestroy(() => {
-  vpn.stop();
-  ipv6.stop();
   tunnel.stop();
   tailscaleControl.stop();
 });
@@ -89,7 +92,7 @@ let trafficOpen = $state(false);
           connectivity: connectivity.status,
           throughput: throughput.status,
           clients: events.clients.status,
-          vpn: vpn.status,
+          vpn: vpnView.status,
         }}
       />
     </Section>
@@ -114,7 +117,7 @@ let trafficOpen = $state(false);
           clients: events.clients.status,
           throughput: throughput.status,
         }}
-        {vpn}
+        vpn={vpnView}
         {tunnel}
         {tailscale}
         {tailscaleControl}

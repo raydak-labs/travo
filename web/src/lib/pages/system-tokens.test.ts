@@ -1,21 +1,10 @@
 import { render } from 'svelte/server';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import type { Token } from '../api/gen';
-import { fetchTokens } from '../api/tokens';
-import type { LoadStatus } from '../ui/loader.svelte';
+import { getApiTokensQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import { resetQueries, seedQuery, seedQueryError } from '../query.test-helper';
 import SystemTokens from './SystemAccess.svelte';
 import TokenSecretDialog from './TokenSecretDialog.svelte';
-
-const { createLoader, loader } = vi.hoisted(() => ({
-  createLoader: vi.fn(),
-  loader: {
-    status: { state: 'ready' } as LoadStatus,
-    data: undefined as Token[] | undefined,
-    retry: vi.fn(),
-    stop: vi.fn(),
-  },
-}));
-vi.mock('../ui/loader.svelte', () => ({ createLoader }));
 
 const token: Token = {
   id: 'a'.repeat(32),
@@ -24,22 +13,13 @@ const token: Token = {
   created_at: '2026-11-18T09:30:00Z',
 };
 
-function page(tokens: Token[] | undefined, status: LoadStatus = { state: 'ready' }) {
-  loader.data = tokens;
-  loader.status = status;
+function page(tokens: Token[]) {
+  seedQuery(getApiTokensQueryKey(), tokens);
   return render(SystemTokens).body;
 }
 
 describe('Access page: API tokens', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    createLoader.mockImplementation(() => loader);
-  });
-
-  it('loads the list once, without polling', () => {
-    page([]);
-    expect(createLoader).toHaveBeenCalledWith(fetchTokens);
-  });
+  beforeEach(resetQueries);
 
   it('empty: says so and offers Create token (the form opens in a dialog)', () => {
     const body = page([]);
@@ -62,7 +42,8 @@ describe('Access page: API tokens', () => {
   });
 
   it('shows the load error with retry', () => {
-    const body = page(undefined, { state: 'error', message: 'API tokens are unavailable' });
+    seedQueryError(getApiTokensQueryKey(), 'API tokens are unavailable');
+    const body = render(SystemTokens).body;
     expect(body).toContain('API tokens are unavailable');
     expect(body).toContain('Retry');
   });

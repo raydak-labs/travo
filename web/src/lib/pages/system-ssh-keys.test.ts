@@ -1,21 +1,13 @@
 import { render } from 'svelte/server';
-import { describe, expect, it, vi } from 'vitest';
-import type { KeyList } from '../api/gen';
-import type { LoadStatus } from '../ui/loader.svelte';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { getSshKeysQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import { resetQueries, seedQuery } from '../query.test-helper';
 import SystemSSHKeysCard from './SystemSSHKeysCard.svelte';
 
-const { loader } = vi.hoisted(() => ({
-  loader: {
-    status: { state: 'ready' } as LoadStatus,
-    data: undefined as KeyList | undefined,
-    retry: vi.fn(),
-  },
-}));
-vi.mock('../ui/loader.svelte', () => ({ createLoader: () => loader }));
-
 describe('SSH keys card', () => {
+  beforeEach(resetQueries);
   it('lists keys by comment and fingerprint with a labelled remove', () => {
-    loader.data = {
+    seedQuery(getSshKeysQueryKey(), {
       keys: [
         {
           id: 'a'.repeat(64),
@@ -25,7 +17,7 @@ describe('SSH keys card', () => {
         },
       ],
       unmanaged: 2,
-    };
+    });
     const body = render(SystemSSHKeysCard).body;
     expect(body).toContain('laptop');
     expect(body).toContain('SHA256:wDQ6rSZgjr4cNqg9V83faMCsq8u5Q3JFikiOxv5Rw84');
@@ -35,7 +27,7 @@ describe('SSH keys card', () => {
   });
 
   it('empty: says so and hides the unmanaged note', () => {
-    loader.data = { keys: [], unmanaged: 0 };
+    seedQuery(getSshKeysQueryKey(), { keys: [], unmanaged: 0 });
     const body = render(SystemSSHKeysCard).body;
     expect(body).toContain('No SSH keys yet.');
     expect(body).not.toContain('more line(s)');

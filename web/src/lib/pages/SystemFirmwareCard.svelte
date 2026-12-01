@@ -12,19 +12,20 @@ import {
   uploadFirmware,
 } from '../api/firmware';
 import type { FirmwareImage } from '../api/gen';
+import { getFirmwareQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
 import { formatBytes } from '../format';
 import { m } from '../paraglide/messages.js';
+import { apiQuery, invalidate, loadView } from '../query';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
 import LoadState from '../ui/LoadState.svelte';
-import { createLoader } from '../ui/loader.svelte';
 import Notice from '../ui/Notice.svelte';
 import { notify } from '../ui/notify';
 import Section from '../ui/Section.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
 import Status from '../ui/Status.svelte';
 
-const status = createLoader(fetchFirmware);
+const status = apiQuery(() => getFirmwareQueryKey(), fetchFirmware);
 const confirm = createConfirm();
 let files = $state<FileList>();
 let fileInput = $state<HTMLInputElement | null>(null);
@@ -53,7 +54,7 @@ async function upload(event: SubmitEvent) {
   if ('error' in result) {
     // The daemon dropped the previous image before taking this one: show what it holds now.
     uploaded = undefined;
-    status.retry();
+    void invalidate(getFirmwareQueryKey());
     notify.error(result.error);
     return;
   }
@@ -87,7 +88,7 @@ async function flash(event: SubmitEvent) {
     <Notice tone="danger" role="status" aria-live="polite">{m.firmware_started()}</Notice>
   {:else}
     <p class="text-muted-foreground">{m.firmware_intro()}</p>
-    <LoadState status={status.status} retry={status.retry} stale={status.data !== undefined}>
+    <LoadState {...loadView(status)}>
       <form class="flex flex-col gap-3" onsubmit={upload}>
         <!-- The native picker shows the browser's language; the button and file name are ours. -->
         <SettingsRow label={m.firmware_image()} description={m.firmware_file({ max: formatBytes(maxBytes) })} for="firmware-file">

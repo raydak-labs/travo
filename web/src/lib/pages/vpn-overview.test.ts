@@ -1,30 +1,29 @@
 import { render } from 'svelte/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fetchTailscale } from '../api/tailscale';
-import { fetchVpnStatus } from '../api/vpn-status';
+import {
+  getTailscaleQueryKey,
+  getVpnProfilesQueryKey,
+  getVpnStatusQueryKey,
+} from '../api/gen/@tanstack/svelte-query.gen';
+import { resetQueries, seedQuery } from '../query.test-helper';
 import { tailscale } from '../topology.test-inputs';
-import type { LoadStatus } from '../ui/loader.svelte';
 import { switchState } from '../ui/switch-html.test-helper';
 import VPN from './VPN.svelte';
 
-const ready: LoadStatus = { state: 'ready' };
-const { createLoader } = vi.hoisted(() => ({ createLoader: vi.fn() }));
-vi.mock('../ui/loader.svelte', () => ({ createLoader }));
 // The traffic rules have their own tests.
 vi.mock('./VPNKillSwitchRow.svelte', () => ({ default: () => {} }));
 vi.mock('./VPNSplitRow.svelte', () => ({ default: () => {} }));
 vi.mock('./VPNDNSRow.svelte', () => ({ default: () => {} }));
 
-const loader = (data: unknown) => ({ status: ready, data, retry: vi.fn(), stop: vi.fn() });
-
 function page(profiles: unknown, tunnel: string, ts: unknown) {
-  createLoader.mockImplementation((fn: unknown) =>
-    fn === fetchVpnStatus
-      ? loader({ state: tunnel, stale: false, observed_at: '', handshake_age_seconds: null })
-      : fn === fetchTailscale
-        ? loader(ts)
-        : loader(profiles),
-  );
+  seedQuery(getVpnStatusQueryKey(), {
+    state: tunnel,
+    stale: false,
+    observed_at: '',
+    handshake_age_seconds: null,
+  });
+  seedQuery(getTailscaleQueryKey(), ts);
+  seedQuery(getVpnProfilesQueryKey(), profiles);
   return render(VPN).body.replace(/<!--[^>]*-->/g, '');
 }
 const tailscaleRow = (body: string) => {
@@ -33,7 +32,7 @@ const tailscaleRow = (body: string) => {
 };
 
 describe('VPN overview', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(resetQueries);
 
   it('links each VPN to its page and says why WireGuard cannot start', () => {
     const body = page({ profiles: [], selected_id: null }, 'disabled', { installed: false });

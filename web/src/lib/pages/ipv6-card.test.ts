@@ -1,22 +1,14 @@
 import { render } from 'svelte/server';
-import { describe, expect, it, vi } from 'vitest';
-import type { IPv6View } from '../api/gen';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { getIpv6SettingsQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
 import { ipv6Refusal } from '../api/ipv6';
-import type { LoadStatus } from '../ui/loader.svelte';
+import { resetQueries, seedQuery } from '../query.test-helper';
 import IPv6Card from './IPv6Card.svelte';
 
-const { loader } = vi.hoisted(() => ({
-  loader: {
-    status: { state: 'ready' } as LoadStatus,
-    data: undefined as IPv6View | undefined,
-    retry: vi.fn(),
-  },
-}));
-vi.mock('../ui/loader.svelte', () => ({ createLoader: () => loader }));
-
 describe('IPv6 card', () => {
+  beforeEach(resetQueries);
   it('offers the opposite of the current state', () => {
-    loader.data = { enabled: true };
+    seedQuery(getIpv6SettingsQueryKey(), { enabled: true });
     const body = render(IPv6Card).body;
     expect(body).toContain('IPv6 on');
     expect(body).toContain('Turn IPv6 off');

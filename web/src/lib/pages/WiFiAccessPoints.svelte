@@ -6,14 +6,18 @@ import Input from '$lib/components/ui/input/input.svelte';
 import Label from '$lib/components/ui/label/label.svelte';
 import Switch from '$lib/components/ui/switch/switch.svelte';
 import type { TxnBody } from '../api/gen';
+import {
+  getWiFiAccessPointsQueryKey,
+  getWiFiGuestQueryKey,
+} from '../api/gen/@tanstack/svelte-query.gen';
 import { fetchAccessPoints, fetchGuest, updateAccessPoint, updateGuest } from '../api/wifi';
 import { m } from '../paraglide/messages.js';
+import { apiQuery, loadView } from '../query';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
 import EmptyState from '../ui/EmptyState.svelte';
 import GroupHeading from '../ui/GroupHeading.svelte';
 import LoadState from '../ui/LoadState.svelte';
-import { createLoader } from '../ui/loader.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
 import Status from '../ui/Status.svelte';
 import { bandLabel } from '../wifi';
@@ -29,8 +33,8 @@ let {
   apply: (ssid: string, send: (acknowledge: boolean) => Send) => void;
 } = $props();
 
-const aps = createLoader(fetchAccessPoints);
-const guest = createLoader(fetchGuest);
+const aps = apiQuery(() => getWiFiAccessPointsQueryKey(), fetchAccessPoints);
+const guest = apiQuery(() => getWiFiGuestQueryKey(), fetchGuest);
 // Editing target: an AP section, or 'guest' for the guest network.
 let editing = $state<{ section: string; enabled: boolean }>();
 let open = $state(false);
@@ -77,7 +81,7 @@ function save(event: SubmitEvent) {
 }
 </script>
 
-<LoadState status={aps.status} retry={aps.retry} stale={aps.data !== undefined}>
+<LoadState {...loadView(aps)}>
   {#if aps.data?.length === 0}
     <EmptyState icon={RadioTower} title={m.wifi_none()} />
   {:else if aps.data}
@@ -97,7 +101,7 @@ function save(event: SubmitEvent) {
 
 <div class="flex flex-col gap-1 border-t border-border pt-4">
   <GroupHeading label={m.wifi_guest_title()} />
-  <LoadState status={guest.status} retry={guest.retry} stale={guest.data !== undefined}>
+  <LoadState {...loadView(guest)}>
     {#if guest.data}
       {@const g = guest.data}
       <SettingsRow label={g.configured ? g.ssid : m.wifi_guest_none()} description={m.wifi_guest_hint({ subnet: g.subnet })}>

@@ -9,16 +9,17 @@ import Input from '$lib/components/ui/input/input.svelte';
 import Label from '$lib/components/ui/label/label.svelte';
 import * as Table from '$lib/components/ui/table';
 import { addDNSName, type DnsName, fetchDNSNames, removeDNSName } from '../api/dhcp';
+import { listDnsNamesQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
 import { m } from '../paraglide/messages.js';
+import { apiQuery, invalidate, loadView } from '../query';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
 import EmptyState from '../ui/EmptyState.svelte';
 import LoadState from '../ui/LoadState.svelte';
-import { createLoader } from '../ui/loader.svelte';
 import { notify } from '../ui/notify';
 import Section from '../ui/Section.svelte';
 
-const names = createLoader(fetchDNSNames);
+const names = apiQuery(() => listDnsNamesQueryKey(), fetchDNSNames);
 const confirm = createConfirm();
 let name = $state('');
 let ip = $state('');
@@ -45,7 +46,7 @@ async function add(event: SubmitEvent) {
   ip = '';
   adding = false;
   notify.success(m.dns_names_added({ name: label(result.entry), ip: result.entry.ip }));
-  void names.retry();
+  void invalidate(listDnsNamesQueryKey());
 }
 
 async function remove(entry: DnsName) {
@@ -61,7 +62,7 @@ async function remove(entry: DnsName) {
   busy = false;
   if ('error' in result) notify.error(result.error);
   else notify.success(m.dns_names_removed({ name: label(entry) }));
-  void names.retry();
+  void invalidate(listDnsNamesQueryKey());
 }
 const formId = $props.id();
 let adding = $state(false);
@@ -71,7 +72,7 @@ let adding = $state(false);
   {#snippet actions()}
     <Button variant="outline" size="sm" type="button" disabled={busy} onclick={() => { invalid = false; adding = true; }}><Plus aria-hidden="true" />{m.dns_names_add()}</Button>
   {/snippet}
-  <LoadState status={names.status} retry={names.retry} stale={names.data !== undefined}>
+  <LoadState {...loadView(names)}>
     {#if names.data}
       {#if names.data.names.length === 0}
         <EmptyState icon={Tag} title={m.dns_names_empty()} />

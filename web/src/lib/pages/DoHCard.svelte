@@ -3,14 +3,15 @@ import Button from '$lib/components/ui/button/button.svelte';
 import Input from '$lib/components/ui/input/input.svelte';
 import Label from '$lib/components/ui/label/label.svelte';
 import { dohPresets, fetchDoH, saveDoH, validDoH } from '../api/doh';
+import { getAdGuardDohQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
 import { m } from '../paraglide/messages.js';
+import { apiQuery, invalidate, loadView } from '../query';
 import LoadState from '../ui/LoadState.svelte';
-import { createLoader } from '../ui/loader.svelte';
 import { notify } from '../ui/notify';
 import Section from '../ui/Section.svelte';
 import Status from '../ui/Status.svelte';
 
-const loader = createLoader(fetchDoH);
+const loader = apiQuery(() => getAdGuardDohQueryKey(), fetchDoH);
 let url = $state('');
 let busy = $state(false);
 let failure = $state<string>();
@@ -35,12 +36,12 @@ async function save(event: SubmitEvent) {
   }
   notify.success(m.doh_saved(), 'doh');
   url = '';
-  void loader.retry();
+  void invalidate(getAdGuardDohQueryKey());
 }
 </script>
 
 <Section title={m.doh_title()} description={m.doh_short()} info={m.doh_intro()}>
-  <LoadState status={loader.status} retry={loader.retry} stale={loader.data !== undefined}>
+  <LoadState {...loadView(loader)}>
     {#if loader.data}
       {@const ups = loader.data.upstreams ?? []}
       <div class="flex flex-wrap items-center gap-2">

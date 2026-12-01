@@ -1,17 +1,9 @@
 import { render } from 'svelte/server';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { getWiFiScheduleQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
 import type { ScheduleView } from '../api/wifi-schedule';
-import type { LoadStatus } from '../ui/loader.svelte';
+import { resetQueries, seedQuery } from '../query.test-helper';
 import WiFiScheduleCard from './WiFiScheduleCard.svelte';
-
-const { loader } = vi.hoisted(() => ({
-  loader: {
-    status: { state: 'ready' } as LoadStatus,
-    data: undefined as ScheduleView | undefined,
-    retry: vi.fn(),
-  },
-}));
-vi.mock('../ui/loader.svelte', () => ({ createLoader: () => loader }));
 
 const ap = {
   band: '5g',
@@ -31,8 +23,10 @@ const rule = {
 };
 
 describe('wifi schedule card', () => {
+  beforeEach(resetQueries);
+
   it('lists rules by SSID with window, state, last toggle and the router zone', () => {
-    loader.data = {
+    const view: ScheduleView = {
       rules: [rule, { ...rule, id: 'ffff0000', days: [0, 6], enabled: false }],
       runs: [
         {
@@ -46,6 +40,7 @@ describe('wifi schedule card', () => {
       aps: [{ ...ap, section: 'default_radio1', ssid: 'Home' }],
       zone: 'Europe/Berlin',
     };
+    seedQuery(getWiFiScheduleQueryKey(), view);
     const body = render(WiFiScheduleCard).body;
     expect(body).toContain('local time (Europe/Berlin)');
     expect(body).toContain('Off 23:00, on 07:00, Mon to Fri');
@@ -60,12 +55,13 @@ describe('wifi schedule card', () => {
   });
 
   it('empty: says so, warns when cron is down, offers Add', () => {
-    loader.data = {
+    const view: ScheduleView = {
       rules: [],
       runs: [],
       cronRunning: false,
       aps: [{ ...ap, section: 's', ssid: 'Home' }],
     };
+    seedQuery(getWiFiScheduleQueryKey(), view);
     const body = render(WiFiScheduleCard).body;
     expect(body).toContain('No schedule.');
     expect(body).toContain('cron service is not running');

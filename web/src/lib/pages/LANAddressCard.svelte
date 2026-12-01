@@ -3,6 +3,7 @@ import { onDestroy } from 'svelte';
 import Button from '$lib/components/ui/button/button.svelte';
 import Input from '$lib/components/ui/input/input.svelte';
 import { setLanAddress } from '../api/gen';
+import { getLanAddressQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
 import {
   ANSWER_WAIT_MS,
   adoptedTxn,
@@ -12,10 +13,10 @@ import {
   moveURL,
 } from '../api/lan';
 import { m } from '../paraglide/messages.js';
+import { apiQuery, invalidate, loadView } from '../query';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
 import LoadState from '../ui/LoadState.svelte';
-import { createLoader } from '../ui/loader.svelte';
 import Notice from '../ui/Notice.svelte';
 import { notify } from '../ui/notify';
 import Section from '../ui/Section.svelte';
@@ -23,7 +24,7 @@ import SettingsRow from '../ui/SettingsRow.svelte';
 import { transactionToast } from '../ui/transaction-toast.svelte';
 import { controlPhase, createTunnelControl } from '../vpn-tunnel.svelte';
 
-const loader = createLoader(fetchLAN);
+const loader = apiQuery(() => getLanAddressQueryKey(), fetchLAN);
 const confirm = createConfirm();
 const request = new AbortController();
 let address = $state('');
@@ -36,7 +37,7 @@ const tick = setInterval(() => (now = performance.now()), 1000);
 
 // On the new address the pending change is adopted by the shared transaction control, which
 // shows the confirm window with Keep change / Roll back.
-const txn = createTunnelControl(() => loader.retry(), {
+const txn = createTunnelControl(() => invalidate(getLanAddressQueryKey()), {
   submit: async () => ({
     data: loader.data?.pending ? adoptedTxn(loader.data.pending) : undefined,
   }),
@@ -90,7 +91,7 @@ async function send(next: string, old: string) {
     moving = { url: moveURL(next, location), old, deadline: started + outcome.seconds * 1000 };
   } else if (outcome.kind === 'rolled_back') {
     notify.error(m.lan_rolled_back());
-    void loader.retry();
+    void invalidate(getLanAddressQueryKey());
   } else if (outcome.error) {
     notify.error(outcome.error);
   } else if (outcome.message) {
@@ -126,7 +127,7 @@ const formId = $props.id();
       {/if}
     </Notice>
   {:else}
-    <LoadState status={loader.status} retry={loader.retry} stale={loader.data !== undefined}>
+    <LoadState {...loadView(loader)}>
       {#if loader.data}
         {#if loader.data.pending}
           <Notice tone="warn" role="status">

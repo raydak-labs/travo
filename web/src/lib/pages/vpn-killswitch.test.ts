@@ -1,22 +1,11 @@
 import { render } from 'svelte/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { KillSwitchState, TunnelStatus } from '../api/gen';
-import { fetchKillSwitch } from '../api/vpn-status';
-import type { LoadStatus } from '../ui/loader.svelte';
+import { getVpnKillSwitchQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import { resetQueries, seedQuery } from '../query.test-helper';
 import { switchState } from '../ui/switch-html.test-helper';
 import { killSwitchRefusal } from '../vpn-tunnel.svelte';
 import VPNKillSwitchRow from './VPNKillSwitchRow.svelte';
-
-const { createLoader, kill } = vi.hoisted(() => ({
-  createLoader: vi.fn(),
-  kill: {
-    status: { state: 'ready' } as LoadStatus,
-    data: undefined as KillSwitchState | undefined,
-    retry: vi.fn(),
-    stop: vi.fn(),
-  },
-}));
-vi.mock('../ui/loader.svelte', () => ({ createLoader }));
 
 const tunnel = (state: TunnelStatus['state'], stale = false): TunnelStatus => ({
   state,
@@ -26,7 +15,7 @@ const tunnel = (state: TunnelStatus['state'], stale = false): TunnelStatus => ({
 });
 
 function card(data: KillSwitchState | undefined, status?: TunnelStatus) {
-  kill.data = data;
+  if (data) seedQuery(getVpnKillSwitchQueryKey(), data);
   return render(VPNKillSwitchRow, { props: { tunnel: status } }).body.replace(/<!--.*?-->/g, '');
 }
 
@@ -34,13 +23,8 @@ const kill_ = (body: string) => switchState(body, 'vpn-kill-switch');
 
 describe('VPN kill switch row', () => {
   beforeEach(() => {
-    vi.clearAllMocks();
-    createLoader.mockReturnValue(kill);
-  });
-
-  it('polls the kill switch state', () => {
-    card({ enabled: false, zone: false }, tunnel('connected'));
-    expect(createLoader).toHaveBeenCalledWith(fetchKillSwitch, 10000);
+    resetQueries();
+    vi.stubGlobal('fetch', () => new Promise(() => {}));
   });
 
   it('can be switched on only with a connected, fresh tunnel', () => {

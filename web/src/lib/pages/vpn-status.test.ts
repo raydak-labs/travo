@@ -1,32 +1,16 @@
 import { render } from 'svelte/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TunnelStatus } from '../api/gen';
-import { fetchKillSwitch, fetchSplit, fetchVpnDns, fetchVpnStatus } from '../api/vpn-status';
-import type { LoadStatus } from '../ui/loader.svelte';
+import {
+  getVpnProfilesQueryKey,
+  getVpnStatusQueryKey,
+} from '../api/gen/@tanstack/svelte-query.gen';
+import { resetQueries, seedQuery } from '../query.test-helper';
 import { switchState } from '../ui/switch-html.test-helper';
 import WireGuard from './WireGuard.svelte';
 
-const { createLoader, dns, kill, profiles, tunnel } = vi.hoisted(() => ({
-  dns: { status: { state: 'loading' }, data: undefined, retry: vi.fn(), stop: vi.fn() },
-  kill: { status: { state: 'loading' }, data: undefined, retry: vi.fn(), stop: vi.fn() },
-  createLoader: vi.fn(),
-  profiles: {
-    status: { state: 'ready' },
-    data: { profiles: [{ id: 'p1', name: 'Home' }], selected_id: 'p1' },
-    retry: vi.fn(),
-    stop: vi.fn(),
-  },
-  tunnel: {
-    status: { state: 'ready' } as LoadStatus,
-    data: undefined as TunnelStatus | undefined,
-    retry: vi.fn(),
-    stop: vi.fn(),
-  },
-}));
-vi.mock('../ui/loader.svelte', () => ({ createLoader }));
-
 function vpn(status: TunnelStatus) {
-  tunnel.data = status;
+  seedQuery(getVpnStatusQueryKey(), status);
   return render(WireGuard).body;
 }
 
@@ -41,17 +25,12 @@ function snapshot(state: TunnelStatus['state']): TunnelStatus {
 
 describe('WireGuard tunnel status', () => {
   beforeEach(() => {
-    vi.clearAllMocks();
-    tunnel.status = { state: 'ready' };
-    createLoader.mockImplementation((fn: unknown) =>
-      fn === fetchVpnStatus
-        ? tunnel
-        : fn === fetchVpnDns
-          ? dns
-          : fn === fetchKillSwitch || fn === fetchSplit
-            ? kill
-            : profiles,
-    );
+    resetQueries();
+    vi.stubGlobal('fetch', () => new Promise(() => {}));
+    seedQuery(getVpnProfilesQueryKey(), {
+      profiles: [{ id: 'p1', name: 'Home' }],
+      selected_id: 'p1',
+    });
   });
 
   it.each([
@@ -63,7 +42,6 @@ describe('WireGuard tunnel status', () => {
   ] as const)('renders %s as %s', (state, label) => {
     const body = vpn(snapshot(state));
     expect(body).toContain(label);
-    expect(createLoader).toHaveBeenCalledWith(fetchVpnStatus, 10000);
   });
 
   it('renders handshake age', () => {

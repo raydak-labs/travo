@@ -6,15 +6,16 @@ import Label from '$lib/components/ui/label/label.svelte';
 import Textarea from '$lib/components/ui/textarea/textarea.svelte';
 import '../api/client';
 import { setVpnSplit } from '../api/gen';
+import { getVpnSplitQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
 import { fetchSplit } from '../api/vpn-status';
 import { m } from '../paraglide/messages.js';
+import { apiQuery, invalidate, loadView } from '../query';
 import LoadState from '../ui/LoadState.svelte';
-import { createLoader } from '../ui/loader.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
 import { transactionToast } from '../ui/transaction-toast.svelte';
 import { controlPhase, createTunnelControl, parseRoutes, splitRefusal } from '../vpn-tunnel.svelte';
 
-const split = createLoader(fetchSplit, 10000);
+const split = apiQuery(() => getVpnSplitQueryKey(), fetchSplit, 10000);
 const formId = $props.id();
 let open = $state(false);
 let draft = $state<string>();
@@ -23,7 +24,7 @@ const text = $derived(draft ?? split.data?.routes.join('\n') ?? '');
 const txn = createTunnelControl(
   () => {
     draft = undefined;
-    return split.retry();
+    return invalidate(getVpnSplitQueryKey());
   },
   {
     submit: (_enabled, signal) => setVpnSplit({ body: { routes: parseRoutes(text) }, signal }),
@@ -39,7 +40,6 @@ transactionToast(
   (ok) => void txn.settle(ok),
 );
 onDestroy(() => {
-  split.stop();
   txn.stop();
 });
 </script>
@@ -47,13 +47,13 @@ onDestroy(() => {
 <!-- One row in the VPN page's traffic rules; the routes are edited in a dialog. -->
 <SettingsRow label={m.vpn_split()} description={m.vpn_split_help()}>
   {#snippet below()}
-    {#if split.status.state !== 'ready'}
-      <LoadState status={split.status} retry={split.retry} stale={split.data !== undefined}><span></span></LoadState>
+    {#if !split.isSuccess}
+      <LoadState {...loadView(split)}><span></span></LoadState>
     {/if}
   {/snippet}
   {#snippet control()}
     {#if split.data}
-      <span class="text-sm text-muted-foreground {split.status.state !== 'ready' ? 'opacity-60' : ''}">{split.data.routes.length ? m.vpn_split_on({ count: split.data.routes.length }) : m.vpn_split_full()}</span>
+      <span class="text-sm text-muted-foreground {!split.isSuccess ? 'opacity-60' : ''}">{split.data.routes.length ? m.vpn_split_on({ count: split.data.routes.length }) : m.vpn_split_full()}</span>
       <Button variant="outline" size="sm" type="button" disabled={txn.busy} onclick={() => { draft = undefined; open = true; }}>{m.vpn_split_edit()}</Button>
     {/if}
   {/snippet}

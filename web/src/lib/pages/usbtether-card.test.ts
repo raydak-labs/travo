@@ -1,27 +1,16 @@
 import { render } from 'svelte/server';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import type { UsbTetherStatus } from '../api/gen';
-import type { LoadStatus } from '../ui/loader.svelte';
+import { getUsbTetherQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import { resetQueries, seedQuery } from '../query.test-helper';
 import {
   boundLinkMissing,
   driverState,
-  fetchUsbTether,
   iphoneNotReady,
   usbTetherRefusal,
   withIphoneHint,
 } from '../usbtether';
 import USBTetherCard from './USBTetherCard.svelte';
-
-const { createLoader, usb } = vi.hoisted(() => ({
-  createLoader: vi.fn(),
-  usb: {
-    status: { state: 'ready' } as LoadStatus,
-    data: undefined as UsbTetherStatus | undefined,
-    retry: vi.fn(),
-    stop: vi.fn(),
-  },
-}));
-vi.mock('../ui/loader.svelte', () => ({ createLoader }));
 
 const drivers = (android: string, ios: string): UsbTetherStatus['drivers'] => [
   { package: 'kmod-usb-net-rndis', phone: 'android', state: android as 'installed' },
@@ -42,19 +31,17 @@ const base: UsbTetherStatus = {
 };
 
 function card(data: Partial<UsbTetherStatus>) {
-  usb.data = { ...base, ...data };
+  seedQuery(getUsbTetherQueryKey(), { ...base, ...data });
   return render(USBTetherCard).body.replace(/<!--.*?-->/g, '');
 }
 
 describe('USB tethering card', () => {
   beforeEach(() => {
-    vi.clearAllMocks();
-    createLoader.mockReturnValue(usb);
+    resetQueries();
   });
 
-  it('polls the status and explains how to connect a phone', () => {
+  it('explains how to connect a phone', () => {
     const body = card({});
-    expect(createLoader).toHaveBeenCalledWith(fetchUsbTether, 5000);
     expect(body).toContain('No phone connected');
     expect(body).toContain('Not used as an uplink');
     expect(body.match(/>Install</g)?.length).toBe(2);

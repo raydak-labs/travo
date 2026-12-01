@@ -4,6 +4,7 @@ import Button from '$lib/components/ui/button/button.svelte';
 import Input from '$lib/components/ui/input/input.svelte';
 import Switch from '$lib/components/ui/switch/switch.svelte';
 import type { LedSchedule } from '../api/gen';
+import { getLedsQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
 import {
   fetchLEDs,
   ledLabel,
@@ -13,15 +14,15 @@ import {
   setLEDsOff,
 } from '../api/leds';
 import { m } from '../paraglide/messages.js';
+import { apiQuery, invalidate, loadView } from '../query';
 import EmptyState from '../ui/EmptyState.svelte';
 import LoadState from '../ui/LoadState.svelte';
-import { createLoader } from '../ui/loader.svelte';
 import { notify } from '../ui/notify';
 import Section from '../ui/Section.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
 import Status from '../ui/Status.svelte';
 
-const loader = createLoader(fetchLEDs);
+const loader = apiQuery(() => getLedsQueryKey(), fetchLEDs);
 let busy = $state(false);
 // Start from data that is already loaded (no flash of the defaults); else the effect fills it.
 let form = $state<LedSchedule>(
@@ -48,7 +49,7 @@ async function run(action: () => ReturnType<typeof setLEDsOff>, done: string) {
     return;
   }
   notify.success(done);
-  void loader.retry();
+  void invalidate(getLedsQueryKey());
 }
 
 function toggle(off: boolean) {
@@ -72,7 +73,7 @@ const formId = $props.id();
       <Switch id="leds-all" aria-label={m.leds_all()} bind:checked={() => !view.off, (on) => toggle(!on)} disabled={busy} />
     {/if}
   {/snippet}
-  <LoadState status={loader.status} retry={loader.retry} stale={loader.data !== undefined}>
+  <LoadState {...loadView(loader)}>
     {#if loader.data}
       {@const view = loader.data}
       {#if view.leds.length === 0}

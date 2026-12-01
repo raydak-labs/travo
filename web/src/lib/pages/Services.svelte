@@ -1,7 +1,6 @@
 <script lang="ts">
 import EllipsisVertical from '@lucide/svelte/icons/ellipsis-vertical';
 import ExternalLink from '@lucide/svelte/icons/external-link';
-import { onDestroy } from 'svelte';
 import Button from '$lib/components/ui/button/button.svelte';
 import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 import { fetchAdGuard } from '../api/adguard';
@@ -13,12 +12,16 @@ import {
   luciUrl,
   sizeMiB,
 } from '../api/catalog';
+import {
+  getAdGuardQueryKey,
+  getServicesCatalogQueryKey,
+} from '../api/gen/@tanstack/svelte-query.gen';
 import { m } from '../paraglide/messages.js';
+import { apiQuery, invalidate, loadView } from '../query';
 import { href } from '../router';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
 import LoadState from '../ui/LoadState.svelte';
-import { createLoader } from '../ui/loader.svelte';
 import { notify } from '../ui/notify';
 import PageHeader from '../ui/PageHeader.svelte';
 import ServiceTile from '../ui/ServiceTile.svelte';
@@ -26,14 +29,10 @@ import Status from '../ui/Status.svelte';
 
 // Every optional service at a glance: installed ones first (state and one action), then the
 // ones that can be installed. Services with a page here open it; the others open LuCI.
-const adguard = createLoader(fetchAdGuard, 10000);
-const catalog = createLoader(fetchCatalog);
+const adguard = apiQuery(() => getAdGuardQueryKey(), fetchAdGuard, 10000);
+const catalog = apiQuery(() => getServicesCatalogQueryKey(), fetchCatalog);
 const confirm = createConfirm();
 let pending = $state<string>();
-onDestroy(() => {
-  adguard.stop();
-  catalog.stop();
-});
 
 const names: Record<string, () => string> = {
   sqm: m.catalog_sqm,
@@ -97,7 +96,7 @@ async function run(it: CatalogItem, action: CatalogAction) {
   pending = undefined;
   if ('error' in result) notify.error(result.error, 'catalog');
   else notify.success(m.catalog_done({ name: name(it) }), 'catalog');
-  await catalog.retry();
+  await invalidate(getServicesCatalogQueryKey());
 }
 </script>
 
@@ -119,7 +118,7 @@ async function run(it: CatalogItem, action: CatalogAction) {
     <ul class="grid gap-4 sm:grid-cols-2">
       <ServiceTile title={m.adguard_title()} description={m.adguard_about()}>
         {#snippet status()}
-          <LoadState status={adguard.status} retry={adguard.retry} stale={adguard.data !== undefined}>
+          <LoadState {...loadView(adguard)}>
             {#if adguard.data}
               {#if !adguard.data.installed}
                 <Status kind="neutral">{m.adguard_state_absent()}</Status>
@@ -175,7 +174,7 @@ async function run(it: CatalogItem, action: CatalogAction) {
       <h2 id="services-available" class="text-base font-semibold">{m.services_available()}</h2>
       <p class="text-sm text-muted-foreground">{m.catalog_intro()}</p>
     </div>
-    <LoadState status={catalog.status} retry={catalog.retry} stale={catalog.data !== undefined}>
+    <LoadState {...loadView(catalog)}>
       {#if catalog.data?.busy}<Status kind="warn">{m.catalog_err_busy()}</Status>{/if}
       {#if catalog.data && available.length === 0}
         <p class="text-sm text-muted-foreground">{m.services_all_installed()}</p>

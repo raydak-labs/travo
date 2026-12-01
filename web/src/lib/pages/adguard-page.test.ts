@@ -1,21 +1,12 @@
 import { render } from 'svelte/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { adguardError, adguardUrl, fetchAdGuard } from '../api/adguard';
+import { adguardError, adguardUrl } from '../api/adguard';
 import type { AdGuardStatus } from '../api/gen';
-import type { LoadStatus } from '../ui/loader.svelte';
+import { getAdGuardQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import { resetQueries, seedQuery } from '../query.test-helper';
 import { switchState } from '../ui/switch-html.test-helper';
 import AdGuard from './AdGuard.svelte';
 
-const { createLoader, loader } = vi.hoisted(() => ({
-  createLoader: vi.fn(),
-  loader: {
-    status: { state: 'ready' } as LoadStatus,
-    data: undefined as AdGuardStatus | undefined,
-    retry: vi.fn(),
-    stop: vi.fn(),
-  },
-}));
-vi.mock('../ui/loader.svelte', () => ({ createLoader }));
 // The DoH and DNS setup cards have their own tests.
 vi.mock('./DoHCard.svelte', () => ({ default: () => {} }));
 vi.mock('./AdGuardTopologyCard.svelte', () => ({ default: () => {} }));
@@ -33,16 +24,13 @@ const installed: AdGuardStatus = {
 };
 
 function page(status: AdGuardStatus) {
-  loader.data = status;
+  seedQuery(getAdGuardQueryKey(), status);
   vi.stubGlobal('window', { location: { protocol: 'http:', hostname: '192.168.1.1' } });
   return render(AdGuard).body;
 }
 
 describe('AdGuard Home page', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    createLoader.mockImplementation(() => loader);
-  });
+  beforeEach(resetQueries);
 
   it('absent: offers the install', () => {
     const body = page({
@@ -54,7 +42,6 @@ describe('AdGuard Home page', () => {
     });
     expect(body).toContain('Install AdGuard Home');
     expect(body).not.toContain('Open AdGuard Home');
-    expect(createLoader).toHaveBeenCalledWith(fetchAdGuard, 10000);
   });
 
   it('installed and stopped: the running switch is off, default DNS waits for it', () => {

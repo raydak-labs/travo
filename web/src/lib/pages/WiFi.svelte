@@ -16,6 +16,11 @@ import {
   type WiFiProfileSummary,
 } from '../api/gen';
 import {
+  getWiFiProfilesQueryKey,
+  getWiFiQueryKey,
+  getWiFiReconnectQueryKey,
+} from '../api/gen/@tanstack/svelte-query.gen';
+import {
   disconnectWifiUplink,
   fetchWifi,
   fetchWifiProfiles,
@@ -28,12 +33,13 @@ import {
   selectWifiProfile,
 } from '../api/wifi';
 import { m } from '../paraglide/messages.js';
+import { apiQuery, invalidate, loadView } from '../query';
 import CardGrid from '../ui/CardGrid.svelte';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
 import EmptyState from '../ui/EmptyState.svelte';
 import LoadState from '../ui/LoadState.svelte';
-import { createLoader, type LoadStatus } from '../ui/loader.svelte';
+import type { LoadStatus } from '../ui/load-status';
 import { notify } from '../ui/notify';
 import PageHeader from '../ui/PageHeader.svelte';
 import Section from '../ui/Section.svelte';
@@ -68,10 +74,10 @@ let {
   initialScanData?: ScanResult;
 } = $props();
 
-const summary = createLoader(fetchWifi);
-const profiles = createLoader(fetchWifiProfiles);
+const summary = apiQuery(() => getWiFiQueryKey(), fetchWifi);
+const profiles = apiQuery(() => getWiFiProfilesQueryKey(), fetchWifiProfiles);
 // The worker ticks every minute; a 30 s poll shows each attempt within one tick.
-const reconnect = createLoader(fetchWifiReconnect, 30_000);
+const reconnect = apiQuery(() => getWiFiReconnectQueryKey(), fetchWifiReconnect, 30_000);
 const request = new AbortController();
 // The optional initial values exist for deterministic SSR state tests; normal routes start idle.
 // svelte-ignore state_referenced_locally
@@ -80,7 +86,6 @@ let scanStatus = $state<LoadStatus>(initialScanStatus);
 let scanData = $state<ScanResult | undefined>(initialScanData);
 
 onDestroy(() => {
-  reconnect.stop();
   request.abort();
   activePoll?.abort();
 });
@@ -233,8 +238,7 @@ async function poll() {
 
 // A settled change may have moved the uplink or the APs: reread every card that shows them.
 function refreshAfterChange() {
-  summary.retry();
-  void profiles.retry();
+  void invalidate(getWiFiQueryKey(), getWiFiProfilesQueryKey());
   apVersion++;
 }
 
@@ -293,7 +297,7 @@ async function changeProfiles(
     if (!response.data) {
       notify.error(savedChangeError((response.error as { code?: string } | undefined)?.code));
     } else if (done) notify.success(done);
-    await profiles.retry();
+    await invalidate(getWiFiProfilesQueryKey());
   } catch {
     if (!request.signal.aborted) notify.error(savedChangeError(undefined));
   } finally {
@@ -306,7 +310,7 @@ async function saveProfile(body: JoinWiFiData['body']): Promise<string | undefin
   try {
     const response = await saveWifiProfile(body, request.signal);
     if (!response.data) return saveError((response.error as { code?: string } | undefined)?.code);
-    void profiles.retry();
+    void invalidate(getWiFiProfilesQueryKey());
     return undefined;
   } catch {
     return saveError(undefined);
@@ -344,8 +348,8 @@ async function scan() {
 <div class="flex flex-col gap-6">
   <PageHeader title={m.nav_wifi()} description={m.wifi_page_description()}>
     {#snippet actions()}
-      {#if summary.status.state === 'ready'}
-        <Button variant="outline" size="sm" type="button" onclick={summary.retry}>
+      {#if summary.isSuccess}
+        <Button variant="outline" size="sm" type="button" onclick={() => void summary.refetch()}>
           <RefreshCw aria-hidden="true" />{m.wifi_refresh()}
         </Button>
       {/if}
@@ -356,7 +360,7 @@ async function scan() {
     <WiFiSetupCard {...{ busy, apply: submitChange }} />
   {/key}
 
-  <LoadState status={summary.status} retry={summary.retry} stale={summary.data !== undefined}>
+  <LoadState {...loadView(summary)}>
     {#if summary.data}
       <WiFiSummary data={summary.data} />
     {/if}
@@ -376,16 +380,16 @@ async function scan() {
 {:else}
 <div class="flex flex-col gap-6">
   <Section title={m.wifi_uplink_title()}>
-    <LoadState status={summary.status} retry={summary.retry} stale={summary.data !== undefined}>
+    <LoadState {...loadView(summary)}>
       {#if summary.data}
         <WiFiUplinkStatus stas={summary.data.stas} {busy} disconnect={disconnectUplink} />
       {/if}
     </LoadState>
   </Section>
   <Section title={m.wifi_saved_title()} description={m.wifi_saved_description()}>
-    <WiFiReconnect status={reconnect.status} data={reconnect.data} profiles={profiles.data?.profiles ?? []}
+    <WiFiReconnect status={loadView(reconnect).status} data={reconnect.data} profiles={profiles.data?.profiles ?? []}
       scan={scanData} joinBusy={busy} select={selectProfile} />
-    <LoadState status={profiles.status} retry={profiles.retry} stale={profiles.data !== undefined}>
+    <LoadState {...loadView(profiles)}>
       {#if profiles.data}
         <WiFiSavedUplinks
           list={profiles.data}

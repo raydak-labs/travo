@@ -2,20 +2,21 @@
 import { onDestroy } from 'svelte';
 import Button from '$lib/components/ui/button/button.svelte';
 import { setIpv6Settings } from '../api/gen';
+import { getIpv6SettingsQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
 import { fetchIPv6, ipv6Refusal } from '../api/ipv6';
 import { m } from '../paraglide/messages.js';
+import { apiQuery, invalidate, loadView } from '../query';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
 import LoadState from '../ui/LoadState.svelte';
-import { createLoader } from '../ui/loader.svelte';
 import Section from '../ui/Section.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
 import Status from '../ui/Status.svelte';
 import { transactionToast } from '../ui/transaction-toast.svelte';
 import { controlPhase, createTunnelControl } from '../vpn-tunnel.svelte';
 
-const loader = createLoader(fetchIPv6);
-const txn = createTunnelControl(() => loader.retry(), {
+const loader = apiQuery(() => getIpv6SettingsQueryKey(), fetchIPv6);
+const txn = createTunnelControl(() => invalidate(getIpv6SettingsQueryKey()), {
   submit: (enabled, signal) => setIpv6Settings({ body: { enabled }, signal }),
   refusal: ipv6Refusal,
   confirmed: m.ipv6_confirmed,
@@ -43,7 +44,7 @@ async function toggle(enabled: boolean) {
 </script>
 
 <Section title={m.ipv6_title()} description={m.ipv6_intro()}>
-  <LoadState status={loader.status} retry={loader.retry} stale={loader.data !== undefined}>
+  <LoadState {...loadView(loader)}>
     {#if loader.data}
       {@const on = loader.data.enabled}
       <SettingsRow label={m.vpn_status_label()}>

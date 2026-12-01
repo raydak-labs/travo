@@ -1,5 +1,7 @@
 import { render } from 'svelte/server';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { getSystemInfoQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import { resetQueries, seedQuery } from '../query.test-helper';
 
 const info = {
   hostname: 'OpenWrt',
@@ -17,19 +19,18 @@ const info = {
 };
 
 describe('System overview', () => {
-  it('renders the fixture values once the loader is ready', async () => {
+  beforeEach(resetQueries);
+
+  it('renders the fixture values once the query is loaded', async () => {
     vi.doMock('../theme.svelte', () => ({ theme: { value: 'light', toggle: () => {} } }));
-    // A server render never runs effects, so hand the page a loader that is already ready.
-    vi.doMock('../ui/loader.svelte', () => ({
-      createLoader: () => ({ status: { state: 'ready' }, data: info, retry: async () => {} }),
-    }));
     // The settings and SSH key cards have their own tests.
     vi.doMock('./SystemSettingsCard.svelte', () => ({ default: () => {} }));
     vi.doMock('./SystemSSHKeysCard.svelte', () => ({ default: () => {} }));
     const { default: System } = await import('./System.svelte');
+    // A server render never runs effects, so seed the query the page reads.
+    seedQuery(getSystemInfoQueryKey(), info);
     const { body } = render(System);
     vi.unstubAllGlobals();
-    vi.doUnmock('../ui/loader.svelte');
     vi.doUnmock('./SystemSettingsCard.svelte');
     vi.doUnmock('./SystemSSHKeysCard.svelte');
     for (const text of [

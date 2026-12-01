@@ -1,14 +1,15 @@
 <script lang="ts">
 import Button from '$lib/components/ui/button/button.svelte';
+import { getStatsHistoryQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
 import { clearStatsHistory, fetchStatsHistory, type HistoryRange } from '../api/stats-history';
 import type { ChartSeries, ChartTimeAxis } from '../chart';
 import { formatBitRate, formatBytes, formatUptime } from '../format';
 import { m } from '../paraglide/messages.js';
+import { apiQuery, invalidate, loadView } from '../query';
 import { historyView, summarize } from '../stats-history';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
 import LoadState from '../ui/LoadState.svelte';
-import { createLoader } from '../ui/loader.svelte';
 import { notify } from '../ui/notify';
 import Section from '../ui/Section.svelte';
 import Status from '../ui/Status.svelte';
@@ -21,7 +22,10 @@ const ranges: { hours: HistoryRange; label: () => string }[] = [
 
 let hours = $state<HistoryRange>(24);
 // One-off load per range: points are 10 min buckets, a poll would add nothing.
-const history = createLoader((signal) => fetchStatsHistory(hours, signal));
+const history = apiQuery(
+  () => getStatsHistoryQueryKey({ query: { hours } }),
+  (signal) => fetchStatsHistory(hours, signal),
+);
 const confirm = createConfirm();
 let resetting = $state(false);
 
@@ -39,7 +43,6 @@ const timeAxis = $derived<ChartTimeAxis>(hours === 24 ? 'hours' : 'days');
 function pick(next: HistoryRange) {
   if (next === hours) return;
   hours = next;
-  history.retry();
 }
 
 function describe(
@@ -76,7 +79,7 @@ async function reset() {
   try {
     if (await clearStatsHistory()) {
       notify.success(m.history_reset_done());
-      history.retry();
+      void invalidate(getStatsHistoryQueryKey({ query: { hours } }));
     } else {
       notify.error(m.history_reset_failed());
     }
@@ -101,7 +104,7 @@ async function reset() {
         </Button>
       {/each}
     </div>
-    <LoadState status={history.status} retry={history.retry} stale={history.data !== undefined}>
+    <LoadState {...loadView(history)}>
       {#if history.data && view}
         {#if history.data.persistence === 'degraded'}
           <div class="flex flex-wrap items-center gap-2">

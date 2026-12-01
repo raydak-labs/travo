@@ -4,11 +4,12 @@ import { onDestroy } from 'svelte';
 import Button from '$lib/components/ui/button/button.svelte';
 import Switch from '$lib/components/ui/switch/switch.svelte';
 import { type AdGuardAction, adguardUrl, changeAdGuard, fetchAdGuard } from '../api/adguard';
+import { getAdGuardQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
 import { m } from '../paraglide/messages.js';
+import { apiQuery, invalidate, loadView } from '../query';
 import CardGrid from '../ui/CardGrid.svelte';
 import InfoTip from '../ui/InfoTip.svelte';
 import LoadState from '../ui/LoadState.svelte';
-import { createLoader } from '../ui/loader.svelte';
 import Notice from '../ui/Notice.svelte';
 import { notify } from '../ui/notify';
 import PageHeader from '../ui/PageHeader.svelte';
@@ -19,10 +20,9 @@ import AdGuardTopologyCard from './AdGuardTopologyCard.svelte';
 import DoHCard from './DoHCard.svelte';
 
 const request = new AbortController();
-const adguard = createLoader(fetchAdGuard, 10000);
+const adguard = apiQuery(() => getAdGuardQueryKey(), fetchAdGuard, 10000);
 let pending = $state<AdGuardAction>();
 onDestroy(() => {
-  adguard.stop();
   request.abort();
 });
 
@@ -38,7 +38,7 @@ async function change(action: AdGuardAction, enabled: boolean) {
   pending = undefined;
   if ('error' in result) notify.error(result.error, 'adguard');
   else notify.success(m.adguard_done(), 'adguard');
-  await adguard.retry();
+  await invalidate(getAdGuardQueryKey());
 }
 
 const proxy = adguardUrl(window.location);
@@ -70,7 +70,7 @@ const proxy = adguardUrl(window.location);
       ? [m.adguard_version({ version: adguard.data.version }), adguard.data.config_error ? m.adguard_err_config() : '', adguard.data.migration_failed ? m.adguard_migration_failed() : ''].filter(Boolean).join(' · ')
       : undefined}
   >
-    <LoadState status={adguard.status} retry={adguard.retry} stale={adguard.data !== undefined}>
+    <LoadState {...loadView(adguard)}>
       {#if adguard.data}
         {@const st = adguard.data}
         {#if st.fail_open_since}
@@ -114,7 +114,7 @@ const proxy = adguardUrl(window.location);
     <DoHCard />
   {/if}
   {#if adguard.data && (adguard.data.running || adguard.data.topology === 'expert')}
-    <AdGuardTopologyCard {...{ expert: adguard.data.topology === 'expert', hosts: adguard.data.topology_hosts ?? [], busy: adguard.data.busy, refresh: adguard.retry }} />
+    <AdGuardTopologyCard {...{ expert: adguard.data.topology === 'expert', hosts: adguard.data.topology_hosts ?? [], busy: adguard.data.busy, refresh: () => void invalidate(getAdGuardQueryKey()) }} />
   {/if}
   </CardGrid>
 </div>

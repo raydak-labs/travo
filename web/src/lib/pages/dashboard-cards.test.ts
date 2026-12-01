@@ -1,19 +1,19 @@
 import { render } from 'svelte/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { resetQueries } from '../query.test-helper';
 import { clients, connectivity, tailscale, throughput, uplinks } from '../topology.test-inputs';
-import type { LoadStatus } from '../ui/loader.svelte';
+import type { LoadStatus } from '../ui/load-status';
 import { switchState } from '../ui/switch-html.test-helper';
 import Dashboard from './Dashboard.svelte';
 
 // Responses of the mock daemon (topology.test-inputs); only the load states change per test.
-const { createLoader, dashboardEvents } = vi.hoisted(() => {
+const { dashboardEvents } = vi.hoisted(() => {
   const source = () => ({
     status: { state: 'ready' } as LoadStatus,
     data: undefined as unknown,
     retry: () => {},
   });
   return {
-    createLoader: vi.fn(),
     dashboardEvents: {
       connectivity: source(),
       resources: source(),
@@ -25,18 +25,11 @@ const { createLoader, dashboardEvents } = vi.hoisted(() => {
     },
   };
 });
-vi.mock('../ui/loader.svelte', () => ({ createLoader }));
 vi.mock('../dashboard-events.svelte', () => ({ dashboardEvents }));
 
 const failed: LoadStatus = { state: 'error', message: 'Source unavailable' };
 
 function dashboard(patch: Partial<Record<keyof typeof dashboardEvents, LoadStatus>> = {}) {
-  createLoader.mockReturnValue({
-    status: { state: 'ready' },
-    data: undefined,
-    retry: vi.fn(),
-    stop: vi.fn(),
-  });
   for (const key of Object.keys(dashboardEvents) as (keyof typeof dashboardEvents)[]) {
     dashboardEvents[key].status = patch[key] ?? { state: 'ready' };
   }
@@ -58,6 +51,8 @@ const wwanCard = (body: string) => {
 
 describe('Dashboard cards', () => {
   beforeEach(() => {
+    resetQueries();
+    vi.stubGlobal('fetch', () => new Promise(() => {}));
     vi.stubGlobal('document', { documentElement: { getAttribute: () => null } });
     dashboardEvents.connectivity.data = connectivity;
     dashboardEvents.throughput.data = throughput;

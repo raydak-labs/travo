@@ -28,7 +28,7 @@ import {
 } from './dashboard-event-reducer';
 import { readEventStream } from './dashboard-sse';
 import { session } from './session.svelte';
-import type { LoadStatus } from './ui/loader.svelte';
+import type { LoadStatus } from './ui/load-status';
 
 export type { DashboardSourceName } from './dashboard-event-reducer';
 export const DASHBOARD_RECONNECT_MS = 2_000;

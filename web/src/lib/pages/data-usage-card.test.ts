@@ -1,23 +1,16 @@
 import { render } from 'svelte/server';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { dataUsageError } from '../api/data-usage';
 import type { DataUsageView } from '../api/gen';
+import { getDataUsageQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
 import { bytesToGib, dailyTraffic, gibToBytes, recentEvents, usedPercent } from '../data-usage';
-import type { LoadStatus } from '../ui/loader.svelte';
+import { resetQueries, seedQuery } from '../query.test-helper';
 import DataUsageCard from './DataUsageCard.svelte';
-
-const { loader } = vi.hoisted(() => ({
-  loader: {
-    status: { state: 'ready' } as LoadStatus,
-    data: undefined as DataUsageView | undefined,
-    retry: vi.fn(),
-  },
-}));
-vi.mock('../ui/loader.svelte', () => ({ createLoader: () => loader }));
 
 const GIB = 1024 ** 3;
 
 describe('data usage card', () => {
+  beforeEach(resetQueries);
   const base: DataUsageView = {
     persistence: 'ok',
     budget: {
@@ -50,7 +43,7 @@ describe('data usage card', () => {
   };
 
   it('shows the budget state, the billing period and the uptime log', () => {
-    loader.data = base;
+    seedQuery(getDataUsageQueryKey(), base);
     const body = render(DataUsageCard).body;
     expect(body).toContain('9.0 GB of 10.0 GB (90%)');
     expect(body).toContain('2026-11-05 to before 2026-12-05');
@@ -69,9 +62,9 @@ describe('data usage card', () => {
   });
 
   it('offers the reset only for an unreadable budget file', () => {
-    loader.data = { ...base, budget_state: 'unreadable' };
+    seedQuery(getDataUsageQueryKey(), { ...base, budget_state: 'unreadable' });
     expect(render(DataUsageCard).body).toContain('Reset budget');
-    loader.data = base;
+    seedQuery(getDataUsageQueryKey(), base);
     expect(render(DataUsageCard).body).not.toContain('Reset budget');
   });
 

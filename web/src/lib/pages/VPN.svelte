@@ -2,16 +2,21 @@
 import { onDestroy } from 'svelte';
 import '../api/client';
 import { getVpnProfiles } from '../api/gen';
+import {
+  getTailscaleQueryKey,
+  getVpnProfilesQueryKey,
+  getVpnStatusQueryKey,
+} from '../api/gen/@tanstack/svelte-query.gen';
 import { fetchTailscale, tailscalePhase } from '../api/tailscale';
 import { fetchVpnStatus } from '../api/vpn-status';
 import { formatUptime } from '../format';
 import { m } from '../paraglide/messages.js';
+import { apiQuery, invalidate, loadView } from '../query';
 import { href } from '../router';
 import { createTailscaleControl } from '../tailscale-control.svelte';
 import CardGrid from '../ui/CardGrid.svelte';
 import LinkRow from '../ui/LinkRow.svelte';
 import LoadState from '../ui/LoadState.svelte';
-import { createLoader } from '../ui/loader.svelte';
 import PageHeader from '../ui/PageHeader.svelte';
 import Section from '../ui/Section.svelte';
 import Status from '../ui/Status.svelte';
@@ -24,19 +29,19 @@ import VPNSplitRow from './VPNSplitRow.svelte';
 import VPNTunnelSwitch from './VPNTunnelSwitch.svelte';
 
 // The VPN overview: every VPN with its state and switch, then the rules for tunnel traffic.
-const status = createLoader(fetchVpnStatus, 10000);
-const profiles = createLoader(async (signal) => {
-  const result = await getVpnProfiles({ signal });
-  if (!result.data) throw new Error(m.vpn_unavailable());
-  return result.data;
-});
-const tailscale = createLoader(fetchTailscale, 10000);
-const tunnel = createTunnelControl(() => status.retry());
-const tailscaleControl = createTailscaleControl(() => tailscale.retry());
+const status = apiQuery(() => getVpnStatusQueryKey(), fetchVpnStatus, 10000);
+const profiles = apiQuery(
+  () => getVpnProfilesQueryKey(),
+  async (signal) => {
+    const result = await getVpnProfiles({ signal });
+    if (!result.data) throw new Error(m.vpn_unavailable());
+    return result.data;
+  },
+);
+const tailscale = apiQuery(() => getTailscaleQueryKey(), fetchTailscale, 10000);
+const tunnel = createTunnelControl(() => invalidate(getVpnStatusQueryKey()));
+const tailscaleControl = createTailscaleControl(() => invalidate(getTailscaleQueryKey()));
 onDestroy(() => {
-  status.stop();
-  profiles.stop();
-  tailscale.stop();
   tunnel.stop();
   tailscaleControl.stop();
 });
@@ -70,7 +75,7 @@ const tailscaleHint = $derived.by(() => {
     <div>
       <LinkRow href={href('vpn-wireguard')} label={m.nav_vpn_wireguard()} description={wireguardHint}>
         {#snippet control()}
-          <LoadState status={status.status} retry={status.retry} stale={status.data !== undefined}>
+          <LoadState {...loadView(status)}>
             {#if status.data}
               <VPNTunnelSwitch id="vpn-tunnel-switch" snapshot={status.data} control={tunnel} canEnable={Boolean(profiles.data?.selected_id)} />
             {/if}
@@ -79,11 +84,11 @@ const tailscaleHint = $derived.by(() => {
       </LinkRow>
       <LinkRow href={href('vpn-tailscale')} label={m.nav_vpn_tailscale()} description={tailscaleHint}>
         {#snippet control()}
-          <LoadState status={tailscale.status} retry={tailscale.retry} stale={tailscale.data !== undefined}>
+          <LoadState {...loadView(tailscale)}>
             {#if tailscale.data}
               {@const st = tailscale.data}
               {#if st.installed}
-                <TailscaleSwitch id="vpn-tailscale-switch" status={st} control={tailscaleControl} disabled={tailscale.status.state !== 'ready'} />
+                <TailscaleSwitch id="vpn-tailscale-switch" status={st} control={tailscaleControl} disabled={!tailscale.isSuccess} />
               {:else}
                 <Status kind="neutral">{m.tailscale_state_absent()}</Status>
               {/if}

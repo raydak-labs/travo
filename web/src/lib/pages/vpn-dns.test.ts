@@ -1,24 +1,14 @@
 import { render } from 'svelte/server';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import type { DnsStatus } from '../api/gen';
-import { fetchVpnDns } from '../api/vpn-status';
-import type { LoadStatus } from '../ui/loader.svelte';
+import { getVpndnsQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import { resetQueries, seedQuery, seedQueryError } from '../query.test-helper';
+import type { LoadStatus } from '../ui/load-status';
 import VPNDNSCard from './VPNDNSRow.svelte';
 
-const { createLoader, dns } = vi.hoisted(() => ({
-  createLoader: vi.fn(),
-  dns: {
-    status: { state: 'ready' } as LoadStatus,
-    data: undefined as DnsStatus | undefined,
-    retry: vi.fn(),
-    stop: vi.fn(),
-  },
-}));
-vi.mock('../ui/loader.svelte', () => ({ createLoader }));
-
 function card(data: DnsStatus | undefined, status: LoadStatus = { state: 'ready' }) {
-  dns.data = data;
-  dns.status = status;
+  if (status.state === 'error') seedQueryError(getVpndnsQueryKey(), status.message, data);
+  else seedQuery(getVpndnsQueryKey(), data);
   return render(VPNDNSCard).body;
 }
 
@@ -31,13 +21,7 @@ const active: DnsStatus = {
 
 describe('VPN DNS card', () => {
   beforeEach(() => {
-    vi.clearAllMocks();
-    createLoader.mockReturnValue(dns);
-  });
-
-  it('polls the DNS status', () => {
-    card(active);
-    expect(createLoader).toHaveBeenCalledWith(fetchVpnDns, 10000);
+    resetQueries();
   });
 
   it('shows the active layer and its resolvers', () => {

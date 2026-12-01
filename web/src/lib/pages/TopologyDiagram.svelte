@@ -21,7 +21,7 @@ import {
   tailscaleChip,
   vpnChip,
 } from '../topology-labels';
-import type { LoadStatus } from '../ui/loader.svelte';
+import type { LoadStatus } from '../ui/load-status';
 import MapBadge from '../ui/MapBadge.svelte';
 import Status from '../ui/Status.svelte';
 import type { StatusKind } from '../ui/status';

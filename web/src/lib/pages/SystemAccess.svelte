@@ -8,6 +8,7 @@ import Input from '$lib/components/ui/input/input.svelte';
 import Label from '$lib/components/ui/label/label.svelte';
 import * as Table from '$lib/components/ui/table';
 import type { ApiTokenCreated, Token } from '../api/gen';
+import { getApiTokensQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
 import {
   createToken,
   fetchTokens,
@@ -17,11 +18,11 @@ import {
   tokenName,
 } from '../api/tokens';
 import { m } from '../paraglide/messages.js';
+import { apiQuery, invalidate, loadView } from '../query';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
 import EmptyState from '../ui/EmptyState.svelte';
 import LoadState from '../ui/LoadState.svelte';
-import { createLoader } from '../ui/loader.svelte';
 import { notify } from '../ui/notify';
 import PageHeader from '../ui/PageHeader.svelte';
 import Section from '../ui/Section.svelte';
@@ -30,7 +31,7 @@ import PasswordDialog from './PasswordDialog.svelte';
 import SystemSSHKeysCard from './SystemSSHKeysCard.svelte';
 import TokenSecretDialog from './TokenSecretDialog.svelte';
 
-const tokens = createLoader(fetchTokens);
+const tokens = apiQuery(() => getApiTokensQueryKey(), fetchTokens);
 let name = $state('');
 let scope = $state<TokenScope>('read');
 let busy = $state(false);
@@ -83,7 +84,7 @@ async function create(event: SubmitEvent) {
   scope = 'read';
   creating = false;
   created = result.created;
-  void tokens.retry();
+  void invalidate(getApiTokensQueryKey());
 }
 
 async function revoke(token: Token) {
@@ -99,7 +100,7 @@ async function revoke(token: Token) {
   busy = false;
   if ('error' in result) notify.error(result.error);
   else notify.success(m.tokens_revoked({ name: token.name }));
-  void tokens.retry();
+  void invalidate(getApiTokensQueryKey());
 }
 </script>
 
@@ -112,7 +113,7 @@ async function revoke(token: Token) {
     {#snippet actions()}
       <Button variant="outline" size="sm" type="button" disabled={busy} onclick={openCreate}><Plus aria-hidden="true" />{m.tokens_create()}</Button>
     {/snippet}
-    <LoadState status={tokens.status} retry={tokens.retry} stale={tokens.data !== undefined}>
+    <LoadState {...loadView(tokens)}>
       {#if tokens.data?.length === 0}
         <EmptyState icon={KeyRound} title={m.tokens_empty()} />
       {:else if tokens.data}

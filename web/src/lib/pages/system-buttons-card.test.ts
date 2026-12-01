@@ -1,17 +1,8 @@
 import { render } from 'svelte/server';
-import { describe, expect, it, vi } from 'vitest';
-import type { ButtonStatus } from '../api/gen';
-import type { LoadStatus } from '../ui/loader.svelte';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { getButtonsQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import { resetQueries, seedQuery } from '../query.test-helper';
 import SystemButtonsCard from './SystemButtonsCard.svelte';
-
-const { loader } = vi.hoisted(() => ({
-  loader: {
-    status: { state: 'ready' } as LoadStatus,
-    data: undefined as ButtonStatus | undefined,
-    retry: vi.fn(),
-  },
-}));
-vi.mock('../ui/loader.svelte', () => ({ createLoader: () => loader }));
 
 const reset = {
   name: 'reset',
@@ -23,8 +14,9 @@ const reset = {
 const slide = { name: 'switch', label: 'switch', hotplug: 'BTN_0', configurable: true } as const;
 
 describe('Buttons card', () => {
+  beforeEach(resetQueries);
   it('keeps reset stock and offers the switch actions', () => {
-    loader.data = { buttons: [reset, { ...slide, action: 'none' }] };
+    seedQuery(getButtonsQueryKey(), { buttons: [reset, { ...slide, action: 'none' }] });
     const body = render(SystemButtonsCard).body;
     expect(body).toContain('Stock behaviour');
     expect(body).toContain('factory reset');
@@ -34,19 +26,19 @@ describe('Buttons card', () => {
   });
 
   it('shows the mapped action and the last slide', () => {
-    loader.data = {
+    seedQuery(getButtonsQueryKey(), {
       buttons: [
         reset,
         { ...slide, action: 'vpn', last: { at: 100, position: 'released', outcome: 'applied' } },
       ],
-    };
+    });
     const body = render(SystemButtonsCard).body;
     expect(body).toContain('Last slide');
     expect(body).toContain('off position, done');
   });
 
   it('no buttons: says so', () => {
-    loader.data = { buttons: [] };
+    seedQuery(getButtonsQueryKey(), { buttons: [] });
     expect(render(SystemButtonsCard).body).toContain('no hardware buttons');
   });
 });

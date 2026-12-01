@@ -1,11 +1,10 @@
 import { render } from 'svelte/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { LoadStatus } from '../ui/loader.svelte';
+import { getTailscaleQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import { resetQueries, seedQuery } from '../query.test-helper';
 import { switchState } from '../ui/switch-html.test-helper';
 import Tailscale from './Tailscale.svelte';
 
-const { createLoader } = vi.hoisted(() => ({ createLoader: vi.fn() }));
-vi.mock('../ui/loader.svelte', () => ({ createLoader }));
 vi.mock('./TailscaleOptions.svelte', () => ({ default: () => {} }));
 
 const base = {
@@ -31,13 +30,12 @@ const base = {
 };
 
 function page(data: unknown) {
-  const ready: LoadStatus = { state: 'ready' };
-  createLoader.mockReturnValue({ status: ready, data, retry: vi.fn(), stop: vi.fn() });
+  seedQuery(getTailscaleQueryKey(), data);
   return render(Tailscale).body;
 }
 
 describe('Tailscale page', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(resetQueries);
 
   it('connected: the header carries the on switch and Log out', () => {
     const body = page(base);

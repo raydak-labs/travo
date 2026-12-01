@@ -13,14 +13,18 @@ import * as Table from '$lib/components/ui/table';
 import Textarea from '$lib/components/ui/textarea/textarea.svelte';
 import '../api/client';
 import { deleteVpnProfile, getVpnProfiles, postVpnProfile, selectVpnProfile } from '../api/gen';
+import {
+  getVpnProfilesQueryKey,
+  getVpnStatusQueryKey,
+} from '../api/gen/@tanstack/svelte-query.gen';
 import { fetchVpnStatus } from '../api/vpn-status';
 import { formatUptime } from '../format';
 import { m } from '../paraglide/messages.js';
+import { apiQuery, invalidate, loadView } from '../query';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
 import EmptyState from '../ui/EmptyState.svelte';
 import LoadState from '../ui/LoadState.svelte';
-import { createLoader } from '../ui/loader.svelte';
 import { notify } from '../ui/notify';
 import PageHeader from '../ui/PageHeader.svelte';
 import Section from '../ui/Section.svelte';
@@ -31,13 +35,16 @@ import VPNTunnelSwitch from './VPNTunnelSwitch.svelte';
 // WireGuard: the tunnel switch and the profile list. Adding a profile is a dialog (paste or
 // file); using or deleting one is in the row menu.
 const request = new AbortController();
-const status = createLoader(fetchVpnStatus, 10000);
-const profiles = createLoader(async (signal) => {
-  const result = await getVpnProfiles({ signal });
-  if (!result.data) throw new Error(m.vpn_unavailable());
-  return result.data;
-});
-const tunnel = createTunnelControl(() => status.retry());
+const status = apiQuery(() => getVpnStatusQueryKey(), fetchVpnStatus, 10000);
+const profiles = apiQuery(
+  () => getVpnProfilesQueryKey(),
+  async (signal) => {
+    const result = await getVpnProfiles({ signal });
+    if (!result.data) throw new Error(m.vpn_unavailable());
+    return result.data;
+  },
+);
+const tunnel = createTunnelControl(() => invalidate(getVpnStatusQueryKey()));
 const confirm = createConfirm();
 const formId = $props.id();
 // Why the switch is off-limits, or how fresh the tunnel is; shown under the header.
@@ -54,8 +61,6 @@ let name = $state('');
 let config = $state('');
 let pending = $state(false);
 onDestroy(() => {
-  status.stop();
-  profiles.stop();
   tunnel.stop();
   request.abort();
   config = '';
@@ -121,7 +126,7 @@ async function change(action: 'import' | 'select' | 'delete', id = '', label = n
           ? m.vpn_profile_selected({ name: label })
           : m.vpn_profile_deleted({ name: label }),
     );
-    await profiles.retry();
+    await invalidate(getVpnProfilesQueryKey());
   } catch {
     if (!request.signal.aborted) notify.error(m.vpn_save_failed());
   } finally {
@@ -142,15 +147,15 @@ async function change(action: 'import' | 'select' | 'delete', id = '', label = n
     {/snippet}
   </PageHeader>
   {#if tunnelHint}<p class="-mt-4 text-sm text-muted-foreground">{tunnelHint}</p>{/if}
-  {#if status.status.state !== 'ready' && !status.data}
-    <LoadState status={status.status} retry={status.retry}><span></span></LoadState>
+  {#if !status.isSuccess && !status.data}
+    <LoadState {...loadView(status)}><span></span></LoadState>
   {/if}
 
   <Section title={m.vpn_saved_profiles()}>
     {#snippet actions()}
       <Button variant="outline" size="sm" type="button" disabled={pending} onclick={openAdd}><Plus aria-hidden="true" />{m.vpn_add_profile()}</Button>
     {/snippet}
-    <LoadState status={profiles.status} retry={profiles.retry} stale={profiles.data !== undefined}>
+    <LoadState {...loadView(profiles)}>
       {#if profiles.data}
         {#if profiles.data.profiles.length === 0}
           <EmptyState icon={KeyRound} title={m.vpn_no_profiles()} />

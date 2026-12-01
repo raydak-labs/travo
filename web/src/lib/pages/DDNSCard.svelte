@@ -3,16 +3,17 @@ import Button from '$lib/components/ui/button/button.svelte';
 import Input from '$lib/components/ui/input/input.svelte';
 import Switch from '$lib/components/ui/switch/switch.svelte';
 import { type DdnsRequest, type DdnsView, fetchDDNS, installDDNS, saveDDNS } from '../api/ddns';
+import { getDdnsQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
 import { m } from '../paraglide/messages.js';
+import { apiQuery, invalidate, loadView } from '../query';
 import LoadState from '../ui/LoadState.svelte';
-import { createLoader } from '../ui/loader.svelte';
 import { notify } from '../ui/notify';
 import Section from '../ui/Section.svelte';
 import SelectField from '../ui/SelectField.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
 import Status from '../ui/Status.svelte';
 
-const loader = createLoader(fetchDDNS);
+const loader = apiQuery(() => getDdnsQueryKey(), fetchDDNS);
 let form = $state<DdnsRequest>({
   enabled: false,
   service: '',
@@ -49,7 +50,7 @@ async function run(action: () => Promise<{ view: DdnsView } | { error: string }>
   }
   notify.success(done, 'ddns');
   filled = false;
-  void loader.retry();
+  void invalidate(getDdnsQueryKey());
 }
 
 function save(event: SubmitEvent) {
@@ -60,7 +61,7 @@ const formId = $props.id();
 </script>
 
 <Section title={m.ddns_title()} description={m.ddns_intro()}>
-  <LoadState status={loader.status} retry={loader.retry} stale={loader.data !== undefined}>
+  <LoadState {...loadView(loader)}>
     {#if loader.data && !loader.data.installed}
       <div class="flex flex-wrap items-center gap-3">
         <Status kind="neutral">{m.ddns_state_absent()}</Status>

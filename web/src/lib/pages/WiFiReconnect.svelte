@@ -2,7 +2,7 @@
 import Button from '$lib/components/ui/button/button.svelte';
 import type { ScanResult, WiFiProfileSummary, WiFiReconnectStatus } from '../api/gen';
 import { m } from '../paraglide/messages.js';
-import type { LoadStatus } from '../ui/loader.svelte';
+import type { LoadStatus } from '../ui/load-status';
 import Notice from '../ui/Notice.svelte';
 import Status from '../ui/Status.svelte';
 import { suggestUplink } from '../wifi-reconnect';

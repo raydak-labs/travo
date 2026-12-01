@@ -19,15 +19,19 @@ import {
   unreserve,
 } from '../api/clients';
 import { setClientBlocked } from '../api/gen';
+import {
+  listClientsQueryKey,
+  listReservationsQueryKey,
+} from '../api/gen/@tanstack/svelte-query.gen';
 import { wake } from '../api/wol';
 import type { ClientEdit } from '../clients';
 import { connectionStatus } from '../clients';
 import { m } from '../paraglide/messages.js';
+import { apiQuery, invalidate, loadView } from '../query';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
 import EmptyState from '../ui/EmptyState.svelte';
 import LoadState from '../ui/LoadState.svelte';
-import { createLoader } from '../ui/loader.svelte';
 import { notify } from '../ui/notify';
 import PageHeader from '../ui/PageHeader.svelte';
 import Section from '../ui/Section.svelte';
@@ -36,8 +40,8 @@ import { transactionToast } from '../ui/transaction-toast.svelte';
 import { controlPhase, createTunnelControl } from '../vpn-tunnel.svelte';
 import ClientEditDialog from './ClientEditDialog.svelte';
 
-const list = createLoader(fetchClients, 10000);
-const reservations = createLoader(fetchReservations);
+const list = apiQuery(() => listClientsQueryKey(), fetchClients, 10000);
+const reservations = apiQuery(() => listReservationsQueryKey(), fetchReservations);
 const confirm = createConfirm();
 let editing = $state<LanClient>();
 let busy = $state(false);
@@ -45,8 +49,8 @@ let busy = $state(false);
 let target = $state<LanClient>();
 
 function refresh() {
-  void list.retry();
-  void reservations.retry();
+  void invalidate(listClientsQueryKey());
+  void invalidate(listReservationsQueryKey());
 }
 
 const block = createTunnelControl(refresh, {
@@ -65,7 +69,6 @@ transactionToast(
   (ok) => void block.settle(ok),
 );
 onDestroy(() => {
-  list.stop();
   block.stop();
 });
 
@@ -151,7 +154,7 @@ async function removeReservation(r: Reservation) {
 <div class="flex flex-col gap-6">
   <PageHeader title={m.nav_clients()} description={m.clients_intro()} />
   <Section title={m.clients_devices_title()}>
-    <LoadState status={list.status} retry={list.retry} stale={list.data !== undefined}>
+    <LoadState {...loadView(list)}>
       {#if list.data?.partial}
         <p role="note"><Status kind="warn">{m.clients_partial()}</Status></p>
       {/if}
@@ -232,7 +235,7 @@ async function removeReservation(r: Reservation) {
   </Section>
 
   <Section title={m.clients_reservations()} description={m.clients_reservations_intro()}>
-    <LoadState status={reservations.status} retry={reservations.retry} stale={reservations.data !== undefined}>
+    <LoadState {...loadView(reservations)}>
       {#if reservations.data?.length === 0}
         <EmptyState icon={Bookmark} title={m.clients_reservations_empty()} />
       {:else if reservations.data}

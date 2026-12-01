@@ -3,10 +3,11 @@ import Button from '$lib/components/ui/button/button.svelte';
 import Input from '$lib/components/ui/input/input.svelte';
 import Label from '$lib/components/ui/label/label.svelte';
 import type { TxnBody } from '../api/gen';
+import { getWiFiAccessPointsQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
 import { fetchAccessPoints, setupAccessPoints } from '../api/wifi';
 import { m } from '../paraglide/messages.js';
+import { apiQuery, loadView } from '../query';
 import LoadState from '../ui/LoadState.svelte';
-import { createLoader } from '../ui/loader.svelte';
 import Section from '../ui/Section.svelte';
 import { wifiNotSetUp } from '../wifi';
 
@@ -17,7 +18,7 @@ type Send = () => Promise<{ data?: TxnBody; error?: { code?: string } }>;
 let { busy = false, apply }: { busy?: boolean; apply: (label: string, send: Send) => void } =
   $props();
 
-const aps = createLoader(fetchAccessPoints);
+const aps = apiQuery(() => getWiFiAccessPointsQueryKey(), fetchAccessPoints);
 let ssid = $state('Travo');
 let key = $state('');
 
@@ -30,9 +31,9 @@ function save(event: SubmitEvent) {
 }
 </script>
 
-{#if aps.status.state === 'error' && !aps.data}
+{#if aps.isError && !aps.data}
   <Section title={m.wifi_setup_title()}>
-    <LoadState status={aps.status} retry={aps.retry}>{null}</LoadState>
+    <LoadState {...loadView(aps)}>{null}</LoadState>
   </Section>
 {:else if aps.data && wifiNotSetUp(aps.data)}
   <Section title={m.wifi_setup_title()} description={m.wifi_setup_description()}>
