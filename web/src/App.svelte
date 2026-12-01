@@ -12,6 +12,7 @@ import Sun from '@lucide/svelte/icons/sun';
 import Users from '@lucide/svelte/icons/users';
 import Wifi from '@lucide/svelte/icons/wifi';
 import { untrack } from 'svelte';
+import { MediaQuery } from 'svelte/reactivity';
 import Button from '$lib/components/ui/button/button.svelte';
 import * as Collapsible from '$lib/components/ui/collapsible';
 import { Toaster } from '$lib/components/ui/sonner';
@@ -19,7 +20,7 @@ import { getAdGuard, getSqm } from './lib/api/gen';
 import { ownDashboardEvents, restoreDashboardEvents } from './lib/app-dashboard-events';
 import logo from './lib/assets/logo.webp';
 import { dashboardEvents } from './lib/dashboard-events.svelte';
-import { loadNavState, type NavState, saveNavState, withRoute } from './lib/nav-state';
+import { persistedNavState, withRoute } from './lib/nav-state';
 import { navigate } from './lib/navigate';
 import { lazyPage, pages } from './lib/pages/lazy';
 import PageHost from './lib/pages/PageHost.svelte';
@@ -47,16 +48,9 @@ let menuButton: HTMLElement | null = $state(null);
 const mobileNav = lazyPage(() => import('./lib/ui/MobileNav.svelte'));
 const headerMenu = lazyPage(() => import('./lib/ui/HeaderMenu.svelte'));
 // Below md, mount the modal navigation only while open.
-const mobile = $state({ value: false });
+const mobile = new MediaQuery('max-width: 767.98px', false);
 $effect(() => {
-  const mq = matchMedia('(max-width: 767.98px)');
-  const sync = () => {
-    mobile.value = mq.matches;
-    if (!mq.matches) drawerOpen = false;
-  };
-  sync();
-  mq.addEventListener('change', sync);
-  return () => mq.removeEventListener('change', sync);
+  if (!mobile.current) drawerOpen = false;
 });
 
 function openDrawer() {
@@ -110,23 +104,17 @@ const childLabels: Partial<Record<Route, () => string>> = {
 };
 
 // Open groups survive reloads (nav:v2); the group holding the current page always opens.
-const storage = (() => {
-  try {
-    return localStorage;
-  } catch {
-    return undefined;
-  }
-})();
-let navState = $state<NavState>(loadNavState(storage));
+const navState = persistedNavState();
 $effect(() => {
   const route = shown;
   untrack(() => {
-    navState = withRoute(navState, route);
+    const current = navState.current;
+    const next = withRoute(current, route);
+    if (next !== current) navState.current = next;
   });
 });
 function setGroup(group: NavGroup, open: boolean) {
-  navState = { ...navState, [group]: open };
-  saveNavState(storage, navState);
+  navState.current = { ...navState.current, [group]: open };
 }
 
 // Services leaves the nav only when the daemon cannot supervise AdGuard Home at all (503).
@@ -233,7 +221,7 @@ $effect(() => {
             {@const children = visibleChildren(item.group)}
             {@const inside = navGroup(shown) === item.group}
             <li>
-              <Collapsible.Root open={navState[item.group]} onOpenChange={(open) => setGroup(item.group, open)}>
+              <Collapsible.Root open={navState.current[item.group]} onOpenChange={(open) => setGroup(item.group, open)}>
                 <div class="flex items-center gap-1">
                   {#if overview}
                     <Button variant="ghost"
@@ -244,8 +232,8 @@ $effect(() => {
                     >
                   {:else}
                     <Button variant="ghost" type="button"
-                      aria-expanded={navState[item.group]}
-                      onclick={() => setGroup(item.group, !navState[item.group])}
+                      aria-expanded={navState.current[item.group]}
+                      onclick={() => setGroup(item.group, !navState.current[item.group])}
                       class="min-w-0 flex-1 justify-start gap-3 text-base font-normal aria-expanded:bg-transparent {inside ? 'font-semibold' : ''}"
                       ><Icon aria-hidden="true" size={18} />{item.label()}</Button
                     >
@@ -277,7 +265,7 @@ $effect(() => {
 
 <div class="flex h-full w-full overflow-hidden">
   {#if authenticated}
-    {#if mobile.value}
+    {#if mobile.current}
       {#if drawerOpen}
         {#if navChunk.state === 'error'}
           <button
@@ -328,7 +316,7 @@ $effect(() => {
       <div class="flex items-center gap-1">
         <Button variant="ghost" size="icon"
           type="button"
-          class={authenticated && mobile.value ? 'hidden' : ''}
+          class={authenticated && mobile.current ? 'hidden' : ''}
           aria-label={m.theme_toggle()}
           onclick={() => theme.toggle()}
         >
@@ -341,7 +329,7 @@ $effect(() => {
         {#if authenticated}
           <PageHost
             load={headerMenu}
-            props={{ version: dashboardEvents.resources.data?.app.version, mobile: mobile.value, logout }}
+            props={{ version: dashboardEvents.resources.data?.app.version, mobile: mobile.current, logout }}
           />
         {/if}
       </div>

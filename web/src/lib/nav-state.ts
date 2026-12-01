@@ -1,3 +1,4 @@
+import { PersistedState } from 'runed';
 import { type NavGroup, navGroup, type Route } from './router';
 
 /** Which nav groups are open. Stored per browser; a convenience, never required. */
@@ -38,19 +39,24 @@ export function withRoute(state: NavState, route: Route): NavState {
   return group === null || state[group] ? state : { ...state, [group]: true };
 }
 
-/** localStorage can be absent or throw (private mode, blocked site data): fall back to collapsed. */
-export function loadNavState(storage: Pick<Storage, 'getItem'> | undefined): NavState {
+/** localStorage can be absent or throw (private mode, blocked site data): then the state lives in memory. */
+export type StorageWindow = typeof globalThis & Window;
+
+export function storageWindow(): StorageWindow | undefined {
   try {
-    return parseNavState(storage?.getItem(NAV_STATE_KEY) ?? null);
+    return typeof window !== 'undefined' && window.localStorage ? window : undefined;
   } catch {
-    return { ...COLLAPSED };
+    return undefined;
   }
 }
 
-export function saveNavState(storage: Pick<Storage, 'setItem'> | undefined, state: NavState): void {
-  try {
-    storage?.setItem(NAV_STATE_KEY, serializeNavState(state));
-  } catch {
-    // Not persisting only costs the remembered state.
-  }
+export function persistedNavState(win: StorageWindow | undefined = storageWindow()) {
+  return new PersistedState<NavState>(
+    NAV_STATE_KEY,
+    { ...COLLAPSED },
+    {
+      serializer: { serialize: serializeNavState, deserialize: parseNavState },
+      window: win,
+    },
+  );
 }
