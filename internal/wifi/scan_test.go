@@ -308,10 +308,28 @@ func TestSecurityFromCapturedShapes(t *testing.T) {
 	if got := securityLabel(mixed); got != "wpa2_wpa3" {
 		t.Fatalf("mixed: %s", got)
 	}
-	// mutated: no open network captured yet
-	open := wpa2
-	open.Enabled = false
-	if got := securityLabel(open); got != "open" {
-		t.Fatalf("open: %s", got)
+	for _, tc := range []struct{ file, ssid, want string }{
+		{"wifi-scan/security/iwinfo-scan-phy1-ap0-open.json", "TravoScanOpen", "open"},
+		{"wifi-scan/security/iwinfo-scan-phy0-sta0-sae.json", "PhoneSAE", "other"},
+		{"wifi-scan/security/iwinfo-scan-phy1-ap0-sae.json", "PhoneSAE", "other"},
+	} {
+		if got := securityLabel(capturedEncryption(t, tc.file, tc.ssid)); got != tc.want {
+			t.Fatalf("%s %s: %s, want %s", tc.file, tc.ssid, got, tc.want)
+		}
 	}
+}
+
+func capturedEncryption(t *testing.T, file, ssid string) facts.Encryption {
+	t.Helper()
+	aps, err := facts.ParseIwinfoScan(fixture(t, file))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, ap := range aps {
+		if ap.SSID == ssid {
+			return ap.Encryption
+		}
+	}
+	t.Fatalf("%s: no %s", file, ssid)
+	return facts.Encryption{}
 }
