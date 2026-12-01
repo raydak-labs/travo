@@ -92,6 +92,21 @@ func TestArchiveSignedAdditions(t *testing.T) {
 		{"root/usr/share/travo/data.json", true},
 		{webPrefix + "app.js", true},
 		{webPrefix + "assets/app.js", false},
+		{webPrefix + "app/version.json", true},
+		{webPrefix + "app/version.json.gz", true},
+		{webPrefix + "app/immutable/chunks/-NZQC4Ay.js", true},
+		{webPrefix + "app/immutable/chunks/-NZQC4Ay.js.gz", true},
+		{webPrefix + "app/immutable/nodes/0.CWE2rGxL.js", true},
+		{webPrefix + "app/immutable/entry/start.WokmDwzp.js", true},
+		{webPrefix + "app/immutable/assets/logo.Cuhc6hA5.webp", true},
+		{webPrefix + "app/immutable/chunks/short.js", false},
+		{webPrefix + "app/immutable/chunks/.AbCd1234.js", false},
+		{webPrefix + "app/immutable/other/AbCd1234.js", false},
+		{webPrefix + "app/immutable/chunks/x/AbCd1234.js", false},
+		{webPrefix + "app/immutable/chunks/../../../../etc/AbCd1234.js", false},
+		{webPrefix + "app/immutable//chunks/AbCd1234.js", false},
+		{webPrefix + "app/manifest.js", false},
+		{webPrefix + "/app/version.json", false},
 		{"root/sbin/travo", false},
 		{"root/etc", false},
 		{"root/etc/../sbin/x", false},
@@ -113,7 +128,7 @@ func TestArchiveSignedAdditions(t *testing.T) {
 }
 
 func TestArchive(t *testing.T) {
-	for _, name := range []string{"valid", "wrong version", "manifest mismatch", "missing member", "extra member", "duplicate", "traversal", "symlink", "oversize", "cancelled", "missing marker", "extra data", "extra gzip", "gnu metadata"} {
+	for _, name := range []string{"valid", "wrong version", "manifest mismatch", "missing member", "extra member", "duplicate", "traversal", "nested traversal", "symlink", "nested symlink", "oversize", "cancelled", "missing marker", "extra data", "extra gzip", "gnu metadata"} {
 		t.Run(name, func(t *testing.T) {
 			members, signed := testPackage("1.2.3")
 			version := "1.2.3"
@@ -132,8 +147,12 @@ func TestArchive(t *testing.T) {
 				members = append(members, members[0])
 			case "traversal":
 				members = append(members, testMember{webPrefix + "../evil", "x", tar.TypeReg})
+			case "nested traversal":
+				members = append(members, testMember{webPrefix + "app/immutable/chunks/../../../../evil", "x", tar.TypeReg})
 			case "symlink":
 				members = append(members, testMember{webPrefix + "link", "", tar.TypeSymlink})
+			case "nested symlink":
+				members = append(members, testMember{webPrefix + "app/immutable/chunks/AbCd1234.js", "", tar.TypeSymlink})
 			case "oversize":
 				members[0].body = strings.Repeat("x", memberLimit+1)
 			case "cancelled":
@@ -176,6 +195,31 @@ func TestArchive(t *testing.T) {
 				if err != nil || info.Mode().Perm() != 0600 {
 					t.Fatalf("payload mode: %v, %v", info, err)
 				}
+			}
+		})
+	}
+}
+
+// A SvelteKit UI has about 300 members (docs/adr/0042); the limit still bounds the archive.
+func TestArchiveMemberLimit(t *testing.T) {
+	for _, tc := range []struct {
+		web int
+		ok  bool
+	}{{700, true}, {maxMembers, false}} {
+		t.Run(fmt.Sprint(tc.web), func(t *testing.T) {
+			var extra []string
+			for i := range tc.web {
+				extra = append(extra, fmt.Sprintf("%sapp/immutable/chunks/C%07d.js", webPrefix, i))
+			}
+			members, signed := testPackage("1.2.3", extra...)
+			dir := t.TempDir()
+			archive := filepath.Join(dir, "archive")
+			if err := os.WriteFile(archive, gzipBytes(t, tarBytes(t, members)), 0600); err != nil {
+				t.Fatal(err)
+			}
+			err := extract(context.Background(), archive, filepath.Join(dir, "payload"), []byte(signed), "1.2.3")
+			if (err == nil) != tc.ok {
+				t.Fatalf("accepted=%v, want %v: %v", err == nil, tc.ok, err)
 			}
 		})
 	}
