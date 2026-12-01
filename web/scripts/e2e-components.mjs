@@ -89,7 +89,8 @@ function installHttpSeams() {
     const request = new Request(input, init);
     const path = new URL(request.url).pathname;
     const method = request.method;
-    window.calls.push({ path, method });
+    const call = { path, method };
+    window.calls.push(call);
     const transaction = () => ({
       id: '1234567890abcdef',
       configs: ['wireless'],
@@ -98,10 +99,41 @@ function installHttpSeams() {
       state: window.txnState,
       window_seconds: 60,
     });
+    // Disconnect: refused for lockout until acknowledged, then pending (or the state the
+    // check sets in window.disconnectState). Only the acknowledge flag is recorded.
+    if (path === '/api/v1/wifi/uplink/disconnect') {
+      const ack =
+        (
+          await request
+            .clone()
+            .json()
+            .catch(() => ({}))
+        ).acknowledge_lockout === true;
+      call.ack = ack;
+      if (window.disconnectNoUplink)
+        return Response.json(
+          { error: 'No uplink is configured', code: 'wifi_no_uplink' },
+          { status: 409 },
+        );
+      if (!ack && window.disconnectRefuse)
+        return Response.json(
+          { error: 'Change would disconnect the caller', code: 'wifi_lockout_risk' },
+          { status: 409 },
+        );
+      window.txnState = window.disconnectState ?? 'pending';
+      return Response.json(transaction(), { status: 202 });
+    }
     if (path === '/api/v1/wifi/join' || path === '/api/v1/vpn/tunnel') {
       window.txnState = 'pending';
       return Response.json(transaction());
     }
+    // A confirm whose response is lost: the daemon removed the transaction, so reads 404.
+    if (window.confirmLost && path.endsWith('/confirm')) {
+      window.transactionGone = true;
+      throw new TypeError('Failed to fetch');
+    }
+    if (window.transactionGone && path.startsWith('/api/v1/transactions/'))
+      return Response.json({ code: 'transaction_not_found' }, { status: 404 });
     if (path.startsWith('/api/v1/transactions/')) {
       if (path.endsWith('/confirm')) window.txnState = 'confirmed';
       if (path.endsWith('/rollback')) window.txnState = 'rolled_back';
@@ -258,6 +290,69 @@ async function openRestartConfirm() {
   await key('Enter');
   await wait(`!!document.querySelector('[role="alertdialog"]')`);
 }
+const disconnectPath = '/api/v1/wifi/uplink/disconnect';
+const summaryReads = `window.calls.filter(c=>c.path==='/api/v1/wifi' && c.method==='GET').length`;
+async function openDisconnectConfirm() {
+  await activate('Disconnect');
+  await wait(`document.body.textContent.includes('Disconnect the WiFi uplink?')`);
+}
+async function disconnect(width, scheme) {
+  await chrome.open(`${base}/#/internet`, { width, height: 844, scheme });
+  await wait(
+    `!!Array.from(document.querySelectorAll('main button')).find(e=>e.textContent.trim()==='Disconnect' && !e.disabled)`,
+  );
+  await chrome.evaluate('window.disconnectRefuse = true; window.disconnectState = undefined');
+  await openDisconnectConfirm();
+  await check(`${writeCount(disconnectPath)} === 0`, 'disconnect confirmation does not write');
+  await chrome.screenshot(`${out}/disconnect-confirm-${width}-${scheme}.png`);
+  await activate('Cancel');
+  await wait(`!document.querySelector('[role="alertdialog"]')`);
+  await check(`${writeCount(disconnectPath)} === 0`, 'cancelled disconnect does not write');
+  await openDisconnectConfirm();
+  await activate('Disconnect');
+  await wait(`document.body.textContent.includes('You may lose access to the router')`);
+  await check(
+    `${writeCount(disconnectPath)} === 1 && !window.calls.findLast(c=>c.path===${JSON.stringify(disconnectPath)}).ack`,
+    'disconnect first sends without acknowledge',
+  );
+  await activate('Apply anyway');
+  await wait(`document.body.textContent.includes('Keep this change?')`);
+  await check(
+    `${writeCount(disconnectPath)} === 2 && window.calls.findLast(c=>c.path===${JSON.stringify(disconnectPath)}).ack`,
+    'lockout override resends acknowledged',
+  );
+  await activate('Keep change');
+  await wait(`document.body.textContent.includes('Change confirmed')`);
+  // A disconnect the daemon already rolled back still rereads the uplink status.
+  await chrome.evaluate(
+    `window.disconnectRefuse = false; window.disconnectState = 'rolled_back'; window.readsBefore = ${summaryReads}`,
+  );
+  await openDisconnectConfirm();
+  await activate('Disconnect');
+  await wait(
+    `${writeCount(disconnectPath)} === 3 && document.body.textContent.includes('Rolled back')`,
+  );
+  await wait(`${summaryReads} > window.readsBefore`);
+  // A lost confirm response ends in a 404 read, which still rereads the uplink status.
+  await chrome.evaluate(
+    `window.disconnectState = undefined; window.confirmLost = true; window.readsBefore = ${summaryReads}`,
+  );
+  await openDisconnectConfirm();
+  await activate('Disconnect');
+  await wait(`document.body.textContent.includes('Keep this change?')`);
+  await activate('Keep change');
+  await wait(`${summaryReads} > window.readsBefore`);
+  await chrome.evaluate('window.confirmLost = false; window.transactionGone = false');
+  // A refusal because the uplink is already gone rereads the status that still showed it.
+  await chrome.evaluate(`window.disconnectNoUplink = true; window.readsBefore = ${summaryReads}`);
+  await openDisconnectConfirm();
+  await activate('Disconnect');
+  await wait(`document.body.textContent.includes('Join an uplink first.')`);
+  await wait(`${summaryReads} > window.readsBefore`);
+  await chrome.evaluate('window.disconnectNoUplink = false');
+  await noOverflow();
+  console.log(`disconnect ${width} ${scheme}: pass`);
+}
 async function systemAndVpn(width, scheme) {
   await chrome.open(`${base}/#/system`, { width, height: 844, scheme });
   await openRestartConfirm();
@@ -367,6 +462,7 @@ try {
     for (const scheme of ['light', 'dark']) {
       await wifi(width, scheme);
       await systemAndVpn(width, scheme);
+      await disconnect(width, scheme);
       await infoTip(width, scheme);
     }
 } finally {

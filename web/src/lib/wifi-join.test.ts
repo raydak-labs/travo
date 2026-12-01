@@ -46,6 +46,17 @@ describe('WiFi join', () => {
     });
   });
 
+  it('marks a disconnect start and reads its transaction like a join', () => {
+    const disconnecting = reduceJoin(
+      { state: 'idle' },
+      { type: 'start', ssid: 'HomeUplink', disconnect: true },
+    );
+    expect(disconnecting).toEqual({ state: 'joining', ssid: 'HomeUplink', disconnect: true });
+    expect(
+      reduceJoin(disconnecting, { type: 'transaction', now: 1000, transaction: pending }),
+    ).toMatchObject({ state: 'pending', deadline: 61000 });
+  });
+
   it('requires the key for WPA and hides the field on open networks', () => {
     const props = { network, close: () => {}, submit: () => {} };
     expect(render(WiFiJoinDialog, { props }).body).toContain('type="password"');
@@ -93,5 +104,7 @@ describe('WiFi join', () => {
     expect(new Set(codes.map(joinError)).size).toBe(codes.length);
     expect(joinError('wifi_key_required')).toBe(joinError('wifi_key_invalid'));
     expect(joinError('unknown')).toBe(joinError('wifi_unavailable'));
+    // A disconnect with no enabled uplink STA is refused with wifi_no_uplink.
+    expect(joinError('wifi_no_uplink')).toBe('Join an uplink first.');
   });
 });
