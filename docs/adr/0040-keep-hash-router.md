@@ -1,25 +1,30 @@
-# 0040 Keep the hash router instead of SvelteKit
+# 0040 Keep the hash router instead of SvelteKit, for now
 
 Status: accepted
 
 ## Context
 
-The SPA routes with `web/src/lib/router.ts` (route table, legacy-path redirects, auth guard, nav groups), `router.svelte.ts` (hash listener) and `pages/lazy.ts` plus `PageHost.svelte` (one chunk per route). #318 asked to evaluate SvelteKit 3 (`@sveltejs/kit` 3.4.1 is `latest`) with `adapter-static` and `sveltekit({ router: { type: 'hash' } })`, which would bring file routes, per-route splitting and typed links.
+The SPA routes with `web/src/lib/router.ts` (route table, legacy-path redirects, auth guard, nav groups), `router.svelte.ts` (hash listener) and `pages/lazy.ts` plus `PageHost.svelte` (one chunk per route). #318 asked to evaluate SvelteKit 3 (`@sveltejs/kit` 3.4.1 is `latest`) with `adapter-static` and `sveltekit({ router: { type: 'hash' } })`.
 
-What the daemon and build rely on:
+What adoption would need:
 
-- `internal/static` serves only one flat path segment (`servable` is `^/[A-Za-z0-9][A-Za-z0-9._-]*$`) and marks a file immutable by its `-<8 chars>.<ext>` hash suffix. Kit writes its client to `_app/immutable/{entry,chunks,nodes,assets}/`: nested, and with a leading underscore the pattern rejects.
-- `web/scripts/gzip-dist.mjs` hashes the one inline script of `dist/index.html` into `csp.json`, which the daemon turns into its `script-src`. Kit's static shell starts the app from its own inline bootstrap script, which changes per build and comes with Kit's own CSP mode.
-- Hash mode rejects the `prerender` and `ssr` page options, so Kit would add no prerendering here; the gain is file routes and typed links.
-- The guard (`guard(session.state, route)`) and old-path redirects are pure functions with tests; in Kit they would become `+layout.ts` load logic.
+- **Nested static paths.** `internal/static` serves one flat path segment (`servable` is `^/[A-Za-z0-9][A-Za-z0-9._-]*$`) and marks a file immutable by a `-<8 chars>.<ext>` suffix. Kit always writes split assets to `<appDir>/immutable/{entry,chunks,nodes,assets}/` with `.<hash>.` names; `appDir` only renames the folder. `output.bundleStrategy: 'single'` is still nested; `'inline'` is flat but puts all JS and CSS into `index.html`, which is served `no-store`, so it loses route splitting (ADR 0004, 0038) and caching. So the daemon's handler needs an allow-list for `<appDir>/immutable/**` and Kit's hash pattern: a contained Go change.
+- **CSP.** The daemon already takes any list of hashes from `csp.json` (`static.LoadHashes`); only `web/scripts/csp-hash.mjs` insists on exactly one inline script. Hashing every inline script of `index.html` (theme plus Kit's bootstrap) is a small build change. This is not a blocker.
+- Hash mode rejects the `prerender` and `ssr` page options, so Kit brings no prerendering here.
+- The guard and redirects are pure functions with tests; a `+layout.ts` could call the same functions.
+
+What keeping the own router costs:
+
+- A route is registered by hand in `Route`, `PATHS`, `NAV_GROUPS` (`router.ts`), `pages` (`lazy.ts`) and the nav labels in `App.svelte`; links are strings, not typed.
+- Query flags (`?connect`) are parsed by hand; parameterised routes would need own matching.
+- No navigation lifecycle (`beforeNavigate` for unsaved forms, scroll restoration, focus reset on navigation, chunk preloading on hover) and no nested layouts: `{#key shown}` remounts the whole page on every navigation.
+- Hash listening, chunk retry and `PageHost` stay project code.
 
 ## Decision
 
-Keep the current router. Adopting Kit would need a nested-path static handler with a new allow-list, a different CSP source, and a rewrite of the shell for about 230 lines of router and lazy-loading code that has no open defect. Code splitting per route already exists.
-
-`PageHost` loads its chunk through runed's `resource` instead of the removed `createLoader`.
+Keep the current router in #318. Moving to Kit means a new static handler allow-list verified on the router, a CSP build change, and a rewrite of the shell and every route at the same time as the Query and component migration of #318. That is a separate change with its own hardware check, not a blocker in principle.
 
 ## Consequences
 
-- No `@sveltejs/kit` dependency; `dist/` stays flat and the daemon's static handler and CSP hash stay unchanged.
-- Revisit when the static handler needs nested paths for another reason, or when the route count or typed-link mistakes make the hand-kept `PATHS` table costly.
+- No `@sveltejs/kit` dependency; `dist/` stays flat and the daemon's static handler stays unchanged.
+- Adopting Kit is a follow-up: allow-list `<appDir>/immutable/**` in `internal/static`, hash all inline scripts in `csp-hash.mjs`, move routes to `src/routes`, and keep `guard()` as the layout check. Do it when a costs item above starts to hurt, for example the first parameterised route or an unsaved-form warning.
