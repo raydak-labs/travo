@@ -6,7 +6,8 @@ import SettingsRow from '../ui/SettingsRow.svelte';
 import Status from '../ui/Status.svelte';
 import WiFiStaStatus from './WiFiStaStatus.svelte';
 
-// The uplink STAs the router uses now, each with its Disconnect (the caller confirms first).
+// Every STA the router uses now with its status; Disconnect only on rows marked `uplink`, the STAs
+// it disables (the caller confirms first).
 let { stas, busy, disconnect }: { stas: Sta[]; busy: boolean; disconnect: (sta: Sta) => void } =
   $props();
 </script>
@@ -16,12 +17,14 @@ let { stas, busy, disconnect }: { stas: Sta[]; busy: boolean; disconnect: (sta: 
 {:else}
   <div>
     {#each stas as sta (sta.section)}
-      <SettingsRow label={sta.ssid} description={busy ? m.wifi_disconnect_busy() : undefined}>
+      <SettingsRow label={sta.ssid} description={busy && sta.uplink ? m.wifi_disconnect_busy() : undefined}>
         {#snippet control()}
           <WiFiStaStatus associated={sta.associated} />
-          <Button variant="destructive" size="sm" type="button" disabled={busy} onclick={() => disconnect(sta)}>
-            {m.wifi_disconnect_action()}
-          </Button>
+          {#if sta.uplink}
+            <Button variant="destructive" size="sm" type="button" disabled={busy} onclick={() => disconnect(sta)}>
+              {m.wifi_disconnect_action()}
+            </Button>
+          {/if}
         {/snippet}
       </SettingsRow>
     {/each}

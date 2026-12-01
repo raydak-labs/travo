@@ -17,7 +17,14 @@ describe('WiFi summary band', () => {
   ])('renders STA associated=$associated independently', ({ associated, text, kind }) => {
     const body = summary({
       stas: [
-        { section: 'wwan', radio: 'radio0', ssid: 'HomeUplink', ifname: 'phy0-sta0', associated },
+        {
+          section: 'wwan',
+          radio: 'radio0',
+          ssid: 'HomeUplink',
+          ifname: 'phy0-sta0',
+          uplink: true,
+          associated,
+        },
       ],
     });
     expect(body).toContain('HomeUplink');

@@ -37,6 +37,11 @@ func uplinkSections(wireless []device.Section) []device.Section {
 	return sta
 }
 
+// enabledUplinkSTAs: the uplink sections not disabled in UCI.
+func enabledUplinkSTAs(wireless []device.Section) []device.Section {
+	return slices.DeleteFunc(uplinkSections(wireless), func(s device.Section) bool { return s.Options["disabled"] == "1" })
+}
+
 type uciWrite struct{ action, config, section, option, value string }
 
 func planJoin(wireless, network, firewall []device.Section, req JoinRequest, radio string) (writes []uciWrite, before, after []lockout.AP, err error) {

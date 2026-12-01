@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/raydak-labs/travo/internal/device"
+	"github.com/raydak-labs/travo/internal/device/mock"
 )
 
 const fixtureRoot = "../../testdata/device/axt1800-25.12.6"
@@ -85,13 +86,15 @@ func boolPtr(v bool) *bool { return &v }
 
 func TestSummaryConnected(t *testing.T) {
 	u := summaryUbus(t, "wifi-scan/connected/wireless-status.json")
-	got, err := New(context.Background(), u, nil).Summary(context.Background())
+	d := mock.New()
+	seedWirelessSections(t, d, configFixture(t, "wireless", "wifi-scan/connected/uci-show-wireless.txt"))
+	got, err := New(context.Background(), u, nil).WithJoin(JoinDeps{UCI: d}).Summary(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
 	want := Summary{
 		Radios: []RadioInfo{{Name: "radio0", Band: "5g", Up: true}, {Name: "radio1", Band: "2g", Up: true}},
-		STAs:   []STA{{Section: "wwan", Radio: "radio0", SSID: "HomeUplink", Ifname: "phy0-sta0", Associated: boolPtr(true)}},
+		STAs:   []STA{{Section: "wwan", Radio: "radio0", SSID: "HomeUplink", Ifname: "phy0-sta0", Uplink: true, Associated: boolPtr(true)}},
 		APs:    []AP{{Section: "default_radio1", Radio: "radio1", SSID: "TravelAP", Ifname: "phy1-ap0", Up: boolPtr(true)}},
 	}
 	if !reflect.DeepEqual(got, want) {
@@ -158,4 +161,48 @@ func TestSummaryUnavailable(t *testing.T) {
 			}
 		})
 	}
+}
+
+// A listed STA's uplink flag comes from the UCI wireless config (staged changes included):
+// unreadable, the STA cannot be classified. Without a listed STA there is nothing to
+// classify, and without the UCI port nothing is offered.
+func TestSummaryUplinkNeedsTheWirelessConfig(t *testing.T) {
+	for _, tc := range []struct {
+		name, status string
+		uciPort      bool
+		wantShows    int
+		wantErr      error
+		wantSTAs     []STA
+	}{
+		{name: "listed STA, config unreadable", status: "wifi-scan/connected/wireless-status.json", uciPort: true, wantShows: 1, wantErr: ErrUnavailable},
+		{name: "no listed STA, config unreadable", status: "wifi-scan/no-sta/wireless-status.json", uciPort: true, wantSTAs: []STA{}},
+		{name: "listed STA, no UCI port", status: "wifi-scan/connected/wireless-status.json",
+			wantSTAs: []STA{{Section: "wwan", Radio: "radio0", SSID: "HomeUplink", Ifname: "phy0-sta0", Associated: boolPtr(true)}}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			deps := JoinDeps{}
+			uci := &failingShow{Device: mock.New()}
+			if tc.uciPort {
+				deps.UCI = uci
+			}
+			got, err := New(context.Background(), summaryUbus(t, tc.status), nil).WithJoin(deps).Summary(context.Background())
+			if !errors.Is(err, tc.wantErr) || uci.shows != tc.wantShows {
+				t.Fatalf("err %v after %d wireless reads, want %v after %d", err, uci.shows, tc.wantErr, tc.wantShows)
+			}
+			if err == nil && !reflect.DeepEqual(got.STAs, tc.wantSTAs) {
+				t.Fatalf("STAs %+v, want %+v", got.STAs, tc.wantSTAs)
+			}
+		})
+	}
+}
+
+// failingShow counts its wireless config reads, each of which fails.
+type failingShow struct {
+	*mock.Device
+	shows int
+}
+
+func (f *failingShow) Show(context.Context, string) ([]device.Section, error) {
+	f.shows++
+	return nil, errInjected
 }

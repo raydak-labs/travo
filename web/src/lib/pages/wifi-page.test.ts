@@ -38,7 +38,14 @@ const empty: WiFiSummary = { radios: [], stas: [], aps: [] };
 const uplink: WiFiSummary = {
   ...empty,
   stas: [
-    { section: 'wwan', radio: 'radio0', ssid: 'HomeUplink', ifname: 'phy0-sta0', associated: true },
+    {
+      section: 'wwan',
+      radio: 'radio0',
+      ssid: 'HomeUplink',
+      ifname: 'phy0-sta0',
+      uplink: true,
+      associated: true,
+    },
   ],
 };
 let summary: WiFiSummary | undefined = empty;

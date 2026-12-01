@@ -56,6 +56,15 @@ func TestPlanDisconnect(t *testing.T) {
 			writes: []uciWrite{disableSTA}, stas: []string{"wwan"}, expect: []apExpectation{radio1Up}},
 		{name: "displaced AP beside a foreign STA", wireless: withForeignSTA(displaced, "radio0", "0"), radios: radios,
 			writes: []uciWrite{disableSTA}, stas: []string{"wwan"}, expect: []apExpectation{radio1Up}},
+		// The STA left radio0 for radio1 and a Join moved default_radio1 onto radio0.
+		{name: "displaced AP beside an enabled AP of its role stays displaced",
+			wireless: withOption(withOption(displaced, "wwan", "device", "radio1"), "default_radio1", "device", "radio0"), radios: radios,
+			writes: []uciWrite{disableSTA}, stas: []string{"wwan"}, expect: []apExpectation{radio1Up}},
+		{name: "displaced main AP beside an enabled guest AP comes back",
+			wireless: withGuestAP(withOption(withOption(displaced, "wwan", "device", "radio1"), "default_radio1", "disabled", "1"), "guest", "radio0", "TravoGuest"), radios: radios,
+			writes: []uciWrite{disableSTA, {"set", "wireless", "default_radio0", "disabled", "0"}, {"delete", "wireless", "default_radio0", "travo_displaced", ""}},
+			stas:   []string{"wwan"},
+			expect: []apExpectation{{section: "default_radio0", enabled: true}, {section: "guest", enabled: true}}},
 		{name: "enabled AP on a radio disabled in UCI is not expected", wireless: withOption(connected, "radio1", "disabled", "1"), radios: radios,
 			writes: []uciWrite{disableSTA}, stas: []string{"wwan"}},
 		{name: "every enabled uplink STA", wireless: withSecondUplinkSTA(displaced, "wwan2", "radio0"), radios: radios,
@@ -259,6 +268,87 @@ func TestDisconnectProbe(t *testing.T) {
 			}
 		})
 	}
+}
+
+// A Disconnect is offered only on the STA rows of the WiFi summary that it disables: the
+// summary flags a STA as the uplink exactly when planDisconnect disables its section.
+func TestSummaryUplinkAgreesWithDisconnect(t *testing.T) {
+	connected, _ := disconnectFixture(t)
+	status := fixture(t, "wifi-scan/connected/wireless-status.json")
+	// UCI keeps a single `list network 'wwan'` in Lists; netifd still reports ["wwan"].
+	listBound := cloneSections(connected)
+	for i := range listBound {
+		if listBound[i].Name == "wwan" {
+			delete(listBound[i].Options, "network")
+			listBound[i].Lists = map[string][]string{"network": {"wwan"}}
+		}
+	}
+	for _, tc := range []struct {
+		name     string
+		wireless []device.Section
+		status   json.RawMessage
+		listed   int
+		want     []string
+	}{
+		{"managed uplink", connected, status, 1, []string{"wwan"}},
+		{"captured managed uplink wifinet3", configFixture(t, "wireless", "uci-show-wireless.txt"), fixture(t, "wireless-status.json"), 1, []string{"wifinet3"}},
+		{"managed uplink and a foreign STA", withForeignSTA(connected, "radio0", "0"), withForeignSTAStatus(t, status, true), 2, []string{"wwan"}},
+		{"foreign STA only", withForeignSTA(withOption(connected, "wwan", "disabled", "1"), "radio0", "0"), withForeignSTAStatus(t, status, false), 1, nil},
+		{"STA bound to wwan by a list", listBound, status, 1, nil},
+		{"uplink disabled in UCI, still listed live", withOption(connected, "wwan", "disabled", "1"), status, 1, nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			radios, err := facts.ParseWirelessRadios(tc.status)
+			if err != nil {
+				t.Fatal(err)
+			}
+			u := summaryUbus(t, "wifi-scan/connected/wireless-status.json")
+			u.replies[ubusKey{object: "network.wireless", method: "status"}] = tc.status
+			d := mock.New()
+			seedWirelessSections(t, d, tc.wireless)
+			summary, err := New(context.Background(), u, nil).WithJoin(JoinDeps{UCI: d}).Summary(context.Background())
+			if err != nil {
+				t.Fatal(err)
+			}
+			var offered []string
+			for _, sta := range summary.STAs {
+				if sta.Uplink {
+					offered = append(offered, sta.Section)
+				}
+			}
+			_, disabled, _, err := planDisconnect(tc.wireless, radios)
+			if err != nil && !errors.Is(err, ErrNoUplink) {
+				t.Fatal(err)
+			}
+			if len(summary.STAs) != tc.listed || !slices.Equal(offered, tc.want) || !slices.Equal(disabled, tc.want) {
+				t.Fatalf("summary STAs %+v offer %v, Disconnect disables %v, want %v", summary.STAs, offered, disabled, tc.want)
+			}
+		})
+	}
+}
+
+// withForeignSTAStatus adds the foreign STA of withForeignSTA to a network.wireless status
+// reply by copying the captured STA entry on radio0 (section, ifname, config.ssid and
+// config.network changed only); keepUplink false drops the captured uplink entry.
+func withForeignSTAStatus(t *testing.T, raw json.RawMessage, keepUplink bool) json.RawMessage {
+	t.Helper()
+	var doc map[string]map[string]any
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		t.Fatal(err)
+	}
+	ifaces := doc["radio0"]["interfaces"].([]any)
+	foreign := movedInterface(t, ifaces[0], "radio0", "foreign", "phy0-sta1")
+	foreign["config"].(map[string]any)["ssid"] = "Other"
+	foreign["config"].(map[string]any)["network"] = []string{"trm_wwan"}
+	if !keepUplink {
+		ifaces = nil
+	}
+	doc["radio0"]["interfaces"] = append(ifaces, foreign)
+	out, err := json.Marshal(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return out
 }
 
 // disconnectFixture is the verbatim wifi-scan/connected pair: `uci show wireless` and the
