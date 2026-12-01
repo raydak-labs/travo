@@ -68,9 +68,9 @@ function installSeams() {
       );
     // Copying a Request consumes its body, so forward the copy.
     const response = await real(request);
-    // The mock has no association; mark one saved SSID connected to check the forget warning.
+    // The test owns the association: none until it marks one saved SSID connected (forget warning).
     const connected = sessionStorage.getItem('connected');
-    if (path === '/api/v1/wifi/profiles' && request.method === 'GET' && connected && response.ok) {
+    if (path === '/api/v1/wifi/profiles' && request.method === 'GET' && response.ok) {
       const list = await response.json();
       list.connected_id = list.profiles.find((p) => p.ssid === connected)?.id ?? null;
       return Response.json(list);
@@ -79,13 +79,13 @@ function installSeams() {
   };
 }
 
-async function openWifi(scheme) {
-  await chrome.open(`${base}/#/wifi`, { ...viewport, scheme });
+async function openInternet(scheme) {
+  await chrome.open(`${base}/#/internet`, { ...viewport, scheme });
   await wait(`document.body.textContent.includes('Saved uplinks')`);
 }
 async function shoot(name) {
   for (const scheme of ['light', 'dark']) {
-    await openWifi(scheme);
+    await openInternet(scheme);
     await wait(`${savedOrder} !== '' || document.body.textContent.includes('No saved uplinks')`);
     await check(`document.documentElement.scrollWidth <= innerWidth`, 'no horizontal overflow');
     await chrome.screenshot(`${out}/${name}-390-${scheme}.png`);
@@ -93,7 +93,7 @@ async function shoot(name) {
 }
 async function save(ssid, key) {
   if (!(await chrome.evaluate(`!!document.querySelector('[aria-label="Join ${ssid}"]')`)))
-    await clickText('Scan');
+    await clickText('Connect to WiFi');
   await click(`[aria-label="Join ${ssid}"]`);
   await wait(`!!document.querySelector('[role="dialog"] input')`);
   await fill('[role="dialog"] input', key);
@@ -109,7 +109,7 @@ try {
     source: `(${installSeams.toString()})()`,
   });
 
-  await openWifi('light');
+  await openInternet('light');
   await check(`document.body.textContent.includes('No saved uplinks')`, 'empty list shown');
   await save('HomeUplink', 'test-password-1');
   await wait(`!document.querySelector('[role="dialog"]') && ${savedOrder} === 'HomeUplink'`);
@@ -120,7 +120,7 @@ try {
   await check(`${writes('/wifi/join')} === 0`, 'save never joins');
   await check(
     `!document.querySelector('ol[aria-label="Saved uplinks"] .status-ok')`,
-    'mock has no association',
+    'no association until the test sets one',
   );
 
   // A failed save keeps the entered key in the open dialog only.
@@ -134,7 +134,7 @@ try {
   await wait(`!document.querySelector('[role="dialog"]')`);
   await shoot('saved-two');
 
-  await openWifi('light');
+  await openInternet('light');
   await check(
     `document.querySelector('[aria-label="Move HomeUplink up"]').disabled`,
     'top end disabled',
@@ -147,7 +147,7 @@ try {
   await wait(`${savedOrder} === 'Neighbor2,HomeUplink'`);
   await shoot('reordered');
 
-  await openWifi('light');
+  await openInternet('light');
   await click('[aria-label="Select HomeUplink"]');
   await wait(`document.body.textContent.includes('Keep this change?')`);
   await clickText('Roll back');
@@ -156,7 +156,7 @@ try {
   await chrome.screenshot(`${out}/select-rolled-back-390-light.png`);
 
   await chrome.evaluate(`sessionStorage.setItem('connected', 'Neighbor2')`);
-  await openWifi('light');
+  await openInternet('light');
   await wait(`!!document.querySelector('ol[aria-label="Saved uplinks"] .status-ok')`);
   await click('[aria-label="Forget Neighbor2"]');
   await wait(`document.body.textContent.includes('keeps the current connection up')`);

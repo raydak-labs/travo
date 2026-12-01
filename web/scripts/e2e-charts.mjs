@@ -245,7 +245,7 @@ async function dashboard(vp, scheme) {
     `[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === '7 days').click()`,
   );
   await wait(
-    `[...document.querySelectorAll('button[aria-pressed="true"]')].some((b) => b.textContent.trim() === '7 days')`,
+    `[...document.querySelectorAll('[role="radio"][aria-checked="true"]')].some((b) => b.textContent.trim() === '7 days')`,
     '7 days selected',
   );
   await wait(`!document.querySelector('[aria-busy="true"]')`, '7 day history loaded');
