@@ -18,16 +18,35 @@ type apMove struct {
 	section, target string
 }
 
+// displacePlan is the AP side of a Join: the STA radio, the APs it moves or displaces,
+// and on the radios the uplink STA leaves, the displaced APs it restores and the enabled
+// APs whose stale mark it deletes (ADR 0037).
 type displacePlan struct {
 	radio    string
 	moves    []apMove
 	disabled []string
+	restored []string
+	unmarked []string
+}
+
+// changesAPs: the plan stages AP writes, so the STA writes need the displace order.
+func (p displacePlan) changesAPs() bool {
+	return len(p.moves)+len(p.disabled)+len(p.restored)+len(p.unmarked) > 0
+}
+
+// movesUplinkSTA: an enabled uplink STA leaves its radio for radio, so it is disabled
+// first and enabled last.
+func movesUplinkSTA(wireless []device.Section, radio string) bool {
+	return slices.ContainsFunc(uplinkSections(wireless), func(s device.Section) bool {
+		return s.Options["disabled"] != "1" && s.Options["device"] != radio
+	})
 }
 
 // displaceRadio chooses a band-compatible enabled radio R whose enabled APs can each
 // move under reconcile rules or be disabled because a twin AP (same SSID, same role)
-// stays enabled on another enabled radio. Among candidates it prefers a radio that
-// does not host the caller's AP, then radio name ascending.
+// stays enabled on another enabled radio, or comes back on the radio the uplink STA
+// leaves. Among candidates it prefers a radio that does not host the caller's AP, then
+// radio name ascending.
 func displaceRadio(radios []facts.Radio, bands []string, wireless []device.Section, caller lockout.Caller) displacePlan {
 	sorted := slices.Clone(radios)
 	slices.SortFunc(sorted, func(a, b facts.Radio) int { return cmp.Compare(a.Name, b.Name) })
@@ -58,36 +77,58 @@ func planRadioDisplace(radios []facts.Radio, wireless []device.Section, radio st
 	// APs without a twin can only move, so they claim move targets before APs that
 	// could fall back to being disabled.
 	slices.SortStableFunc(aps, func(a, b device.Section) int {
-		return cmp.Compare(boolRank(hasTwinAP(radios, wireless, radio, a)), boolRank(hasTwinAP(radios, wireless, radio, b)))
+		return cmp.Compare(boolRank(hasTwinAP(radios, wireless, radio, a, takenRoles)), boolRank(hasTwinAP(radios, wireless, radio, b, takenRoles)))
 	})
 	for _, ap := range aps {
-		if target := findMoveTarget(radios, wireless, radio, ap, takenRoles); target != "" {
+		twin := hasTwinAP(radios, wireless, radio, ap, takenRoles)
+		if target := findMoveTarget(radios, wireless, radio, ap, takenRoles, twin); target != "" {
 			plan.moves = append(plan.moves, apMove{section: ap.Name, target: target})
 			roles := takenRoles[target]
 			roles[roleIndex(ap)] = true
 			takenRoles[target] = roles
 			continue
 		}
-		if hasTwinAP(radios, wireless, radio, ap) {
+		if twin {
 			plan.disabled = append(plan.disabled, ap.Name)
 			continue
 		}
 		return displacePlan{}, false
 	}
+	// A displaced twin counts only if it comes back: a later move of its role onto its
+	// radio keeps it off.
+	for _, ap := range aps {
+		if slices.Contains(plan.disabled, ap.Name) && !hasTwinAP(radios, wireless, radio, ap, takenRoles) {
+			return displacePlan{}, false
+		}
+	}
 	return plan, true
 }
 
-func findMoveTarget(radios []facts.Radio, wireless []device.Section, radio string, ap device.Section, takenRoles map[string][2]bool) string {
+// findMoveTarget prefers a radio where the move keeps no displaced AP off. An AP with a
+// twin never takes such a radio: displacing it lets the displaced AP come back instead.
+func findMoveTarget(radios []facts.Radio, wireless []device.Section, radio string, ap device.Section, takenRoles map[string][2]bool, twin bool) string {
 	idx := roleIndex(ap)
+	fallback := ""
 	for _, other := range radios {
-		if other.Name == radio || takenRoles[other.Name][idx] {
+		if other.Name == radio || takenRoles[other.Name][idx] || !canTakeAPs(wireless, other, []device.Section{ap}) {
 			continue
 		}
-		if canTakeAPs(wireless, other, []device.Section{ap}) {
+		if !keepsDisplacedOff(radios, wireless, radio, other.Name, idx) {
 			return other.Name
 		}
+		if fallback == "" && !twin {
+			fallback = other.Name
+		}
 	}
-	return ""
+	return fallback
+}
+
+// keepsDisplacedOff: moving an AP of role idx onto target keeps off a displaced AP there
+// that the Join putting the STA on staRadio would otherwise restore.
+func keepsDisplacedOff(radios []facts.Radio, wireless []device.Section, staRadio, target string, idx int) bool {
+	return slices.ContainsFunc(wireless, func(s device.Section) bool {
+		return s.Options["device"] == target && isAP(s) && roleIndex(s) == idx && restoresOnVacate(radios, wireless, staRadio, s, false)
+	})
 }
 
 func roleIndex(ap device.Section) int {
@@ -97,22 +138,41 @@ func roleIndex(ap device.Section) int {
 	return 0
 }
 
-func hasTwinAP(radios []facts.Radio, wireless []device.Section, radio string, ap device.Section) bool {
-	ssid := ap.Options["ssid"]
-	if ssid == "" {
-		return false
-	}
-	guest := isGuestRole(ap)
+// hasTwinAP: another AP with ap's SSID and role stays enabled on another enabled radio,
+// or is displaced on a radio the uplink STA leaves and comes back in the same Join.
+// takenRoles holds the roles already moving onto each radio.
+func hasTwinAP(radios []facts.Radio, wireless []device.Section, radio string, ap device.Section, takenRoles map[string][2]bool) bool {
 	return slices.ContainsFunc(wireless, func(other device.Section) bool {
 		otherRadio := other.Options["device"]
-		return other.Name != ap.Name &&
-			isAP(other) &&
-			other.Options["disabled"] != "1" &&
-			otherRadio != "" &&
-			otherRadio != radio &&
-			radioEnabled(radios, wireless, otherRadio) &&
-			other.Options["ssid"] == ssid &&
-			isGuestRole(other) == guest
+		if other.Name == ap.Name || !isTwin(ap, other) || otherRadio == "" || otherRadio == radio {
+			return false
+		}
+		if other.Options["disabled"] != "1" {
+			return radioEnabled(radios, wireless, otherRadio)
+		}
+		return restoresOnVacate(radios, wireless, radio, other, takenRoles[otherRadio][roleIndex(other)])
+	})
+}
+
+// isTwin: other is an AP with ap's non-empty SSID and role (main or guest).
+func isTwin(ap, other device.Section) bool {
+	ssid := ap.Options["ssid"]
+	return ssid != "" && isAP(other) && other.Options["ssid"] == ssid && isGuestRole(other) == isGuestRole(ap)
+}
+
+// restoresOnVacate: a Join that puts the STA on staRadio restores ap, a displaced AP on a
+// radio whose enabled uplink STA it moves away, unless an AP of ap's role is enabled there
+// or moves onto it (roleMoved).
+func restoresOnVacate(radios []facts.Radio, wireless []device.Section, staRadio string, ap device.Section, roleMoved bool) bool {
+	radio := ap.Options["device"]
+	return radio != staRadio && hostsUplinkSTA(wireless, radio) && canRestoreDisplacedAP(radios, wireless, ap) && !roleMoved &&
+		!slices.ContainsFunc(enabledAPsOn(wireless, radio), func(s device.Section) bool { return isGuestRole(s) == isGuestRole(ap) })
+}
+
+// hostsUplinkSTA: an enabled managed uplink STA (`wwan`) is on radio.
+func hostsUplinkSTA(wireless []device.Section, radio string) bool {
+	return slices.ContainsFunc(uplinkSections(wireless), func(s device.Section) bool {
+		return s.Options["device"] == radio && s.Options["disabled"] != "1"
 	})
 }
 
@@ -139,8 +199,9 @@ func callerRadio(radios []facts.Radio, caller lockout.Caller) string {
 	return ""
 }
 
-// displaceWrites orders a displace so no staged state has an enabled AP and STA on one
-// radio: disable enabled uplink STAs, disable and mark displaced APs, move any movable APs,
+// displaceWrites orders a Join's AP writes so no staged state has an enabled AP and STA
+// on one radio: disable enabled uplink STAs, disable and mark displaced APs, move any
+// movable APs, restore displaced APs and delete stale marks on the radios the STA leaves,
 // stage the STA writes, and enable the STA last.
 func displaceWrites(wireless []device.Section, staWrites []uciWrite, plan displacePlan) []uciWrite {
 	var out []uciWrite
@@ -158,6 +219,12 @@ func displaceWrites(wireless []device.Section, staWrites []uciWrite, plan displa
 	for _, m := range plan.moves {
 		out = append(out, planAPMove(m.section, m.target))
 	}
+	for _, section := range plan.restored {
+		out = append(out, restoreAPWrites(section)...)
+	}
+	for _, section := range plan.unmarked {
+		out = append(out, uciWrite{"delete", "wireless", section, displacedOption, ""})
+	}
 	enable := uciWrite{"set", "wireless", "wwan", "disabled", "0"}
 	if len(sta) > 0 {
 		enable.section = sta[0].Name
@@ -170,7 +237,7 @@ func displaceWrites(wireless []device.Section, staWrites []uciWrite, plan displa
 	return append(out, enable)
 }
 
-func joinAPExpectations(wireless []device.Section, disabled []string) []apExpectation {
+func joinAPExpectations(wireless []device.Section, disabled, restored []string) []apExpectation {
 	var out []apExpectation
 	for _, section := range wireless {
 		if !isAP(section) {
@@ -178,7 +245,8 @@ func joinAPExpectations(wireless []device.Section, disabled []string) []apExpect
 		}
 		if slices.Contains(disabled, section.Name) {
 			out = append(out, apExpectation{section: section.Name, enabled: false})
-		} else if section.Options["disabled"] != "1" && !radioDisabled(wireless, section.Options["device"]) {
+		} else if slices.Contains(restored, section.Name) ||
+			(section.Options["disabled"] != "1" && !radioDisabled(wireless, section.Options["device"])) {
 			out = append(out, apExpectation{section: section.Name, enabled: true})
 		}
 	}
@@ -189,6 +257,14 @@ func markAPsDown(aps []lockout.AP, sections []string) {
 	for i := range aps {
 		if slices.Contains(sections, aps[i].Section) {
 			aps[i].Enabled = false
+		}
+	}
+}
+
+func markAPsUp(aps []lockout.AP, sections []string) {
+	for i := range aps {
+		if slices.Contains(sections, aps[i].Section) {
+			aps[i].Enabled = true
 		}
 	}
 }
@@ -235,4 +311,36 @@ func restoreAPWrites(section string) []uciWrite {
 		{"set", "wireless", section, "disabled", "0"},
 		{"delete", "wireless", section, displacedOption, ""},
 	}
+}
+
+// vacatedRestore lists, for a Join that puts the STA on staRadio, the displaced APs it
+// restores and the enabled APs whose stale mark it deletes on the radios its uplink STA
+// leaves. takenRoles holds the roles the Join moves onto each radio.
+func vacatedRestore(radios []facts.Radio, wireless []device.Section, staRadio string, takenRoles map[string][2]bool) (restored, unmarked []string) {
+	for _, s := range wireless {
+		radio := s.Options["device"]
+		switch {
+		case !isAP(s):
+		case restoresOnVacate(radios, wireless, staRadio, s, takenRoles[radio][roleIndex(s)]):
+			restored = append(restored, s.Name)
+		case s.Options["disabled"] != "1" && hasDisplacedMark(s) && radio != staRadio && hostsUplinkSTA(wireless, radio):
+			unmarked = append(unmarked, s.Name)
+		}
+	}
+	return restored, unmarked
+}
+
+// movedRoles: the roles (main, guest) each move target receives.
+func movedRoles(wireless []device.Section, moves []apMove) map[string][2]bool {
+	out := map[string][2]bool{}
+	for _, m := range moves {
+		roles := out[m.target]
+		for _, s := range wireless {
+			if s.Name == m.section {
+				roles[roleIndex(s)] = true
+			}
+		}
+		out[m.target] = roles
+	}
+	return out
 }

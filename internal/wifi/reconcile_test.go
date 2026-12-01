@@ -88,7 +88,7 @@ func TestReconcileMovesTheAPBeforeTheSTA(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			writes := reconcileWrites(wireless, staWrites, moved, target)
+			writes := displaceWrites(wireless, staWrites, displacePlan{radio: sta, moves: []apMove{{section: moved[0], target: target}}})
 			move := slices.Index(writes, uciWrite{"set", "wireless", "default_radio1", "device", "radio0"})
 			staDevice := slices.IndexFunc(writes, func(w uciWrite) bool { return w.option == "device" && w.value == "radio1" })
 			if move < 0 || staDevice < move || writes[len(writes)-1].option != "disabled" || writes[len(writes)-1].value != "0" {
@@ -111,6 +111,31 @@ func TestReconcileRefusesATargetWithItsOwnAP(t *testing.T) {
 	}
 	if sta, _, _ := reconcileRadio(radios, []string{"2g"}, wireless); sta != "" {
 		t.Fatal("moved onto a radio with an AP of the same role")
+	}
+}
+
+func TestCanTakeAPsRefusesAVacatedRadioWithADisplacedTwin(t *testing.T) {
+	radios, err := facts.ParseWirelessRadios(dualAPWirelessStatus(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	swap := bandSwapWireless(t)
+	for _, tc := range []struct {
+		name     string
+		wireless []device.Section
+		ap       string
+		want     bool
+	}{
+		{"displaced twin beside the uplink STA", swap, "default_radio1", false},
+		{"displaced AP with another SSID", withOption(swap, "default_radio0", "ssid", "OtherMain"), "default_radio1", true},
+		{"displaced AP of the other role", withGuestAP(withOption(swap, "default_radio1", "disabled", "1"), "guest", "radio1", DefaultSSID), "guest", true},
+		{"displaced twin on a radio the uplink STA does not hold", withOption(swap, "wwan", "disabled", "1"), "default_radio1", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := canTakeAPs(tc.wireless, radios[0], []device.Section{sectionNamed(t, tc.wireless, tc.ap)}); got != tc.want {
+				t.Fatalf("got %v, want %v", got, tc.want)
+			}
+		})
 	}
 }
 
@@ -143,23 +168,8 @@ func TestJoinMoveLockout(t *testing.T) {
 func TestJoinWithMoveRollsBackWhenTheAPStaysDown(t *testing.T) {
 	ctx := context.Background()
 	service, _ := noSTAScanService(t)
-	var req JoinRequest
-	scan, err := service.Scan(ctx)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, n := range scan.Networks {
-		if slices.Equal(n.Bands, []string{"2g"}) && (n.Security == string(SecurityOpen) || n.Security == string(SecurityWPA2)) {
-			req = JoinRequest{SSID: n.SSID, Security: Security(n.Security), Acknowledge: true}
-			if req.Security == SecurityWPA2 {
-				req.Key = "example-only"
-			}
-			break
-		}
-	}
-	if req.SSID == "" {
-		t.Fatal("capture has no 2.4 GHz-only network")
-	}
+	req := bandOnlyRequest(t, service, "2g")
+	req.Acknowledge = true
 	base := mock.New()
 	seedJoinDevice(t, base)
 	ubus := service.ubus.(*fakeUbus)
@@ -177,4 +187,24 @@ func TestJoinWithMoveRollsBackWhenTheAPStaysDown(t *testing.T) {
 			t.Fatalf("%s not restored: %v", config, err)
 		}
 	}
+}
+
+// bandOnlyRequest joins the first open or WPA2 network the service's scan sees on band only.
+func bandOnlyRequest(t *testing.T, service *Service, band string) JoinRequest {
+	t.Helper()
+	scan, err := service.Scan(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, n := range scan.Networks {
+		if slices.Equal(n.Bands, []string{band}) && (n.Security == string(SecurityOpen) || n.Security == string(SecurityWPA2)) {
+			req := JoinRequest{SSID: n.SSID, Security: Security(n.Security)}
+			if req.Security == SecurityWPA2 {
+				req.Key = "example-only"
+			}
+			return req
+		}
+	}
+	t.Fatalf("capture has no %s-only network", band)
+	return JoinRequest{}
 }

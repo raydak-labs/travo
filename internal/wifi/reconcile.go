@@ -43,12 +43,21 @@ func enabledAPsOn(wireless []device.Section, radio string) []device.Section {
 
 // canTakeAPs: the radio is enabled, carries no STA except the uplink (which leaves in
 // the same commit), and has no enabled AP of the same role (main or guest) already.
+// A radio the uplink leaves takes no AP whose displaced twin it holds: the twin comes
+// back instead (ADR 0037).
 func canTakeAPs(wireless []device.Section, radio facts.Radio, aps []device.Section) bool {
 	if radio.Disabled || radioDisabled(wireless, radio.Name) {
 		return false
 	}
+	vacated := hostsUplinkSTA(wireless, radio.Name)
 	for _, s := range wireless {
-		if s.Type != "wifi-iface" || s.Options["device"] != radio.Name || s.Options["disabled"] == "1" {
+		if s.Type != "wifi-iface" || s.Options["device"] != radio.Name {
+			continue
+		}
+		if vacated && isDisplacedAP(s) && slices.ContainsFunc(aps, func(ap device.Section) bool { return isTwin(ap, s) }) {
+			return false
+		}
+		if s.Options["disabled"] == "1" {
 			continue
 		}
 		if s.Options["mode"] == "sta" && s.Options["network"] != "wwan" {
@@ -62,28 +71,3 @@ func canTakeAPs(wireless []device.Section, radio facts.Radio, aps []device.Secti
 }
 
 func isGuestRole(s device.Section) bool { return !slices.Contains(sectionNetworks(s), "lan") }
-
-// reconcileWrites orders a move so no staged state has an enabled AP and STA on one
-// radio: disable the enabled uplink STAs, move the APs, stage the STA, enable it last.
-func reconcileWrites(wireless []device.Section, staWrites []uciWrite, moved []string, target string) []uciWrite {
-	var out []uciWrite
-	sta := uplinkSections(wireless)
-	for _, s := range sta {
-		if s.Options["disabled"] != "1" {
-			out = append(out, uciWrite{"set", "wireless", s.Name, "disabled", "1"})
-		}
-	}
-	for _, section := range moved {
-		out = append(out, planAPMove(section, target))
-	}
-	enable := uciWrite{"set", "wireless", "wwan", "disabled", "0"}
-	if len(sta) > 0 {
-		enable.section = sta[0].Name
-	}
-	for _, w := range staWrites {
-		if w != enable && !slices.Contains(out, w) {
-			out = append(out, w)
-		}
-	}
-	return append(out, enable)
-}
