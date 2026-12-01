@@ -43,5 +43,5 @@ ADRs record decisions and stay as written. A later decision that changes one is 
 | [0037](0037-wifi-uplink-disconnect-and-displaced-ap-restore.md) | Join marks the APs it displaces in UCI; Disconnect and a later Join restore them |
 | [0038](0038-uplot-history-charts.md) | uPlot for the history and daily usage charts, loaded as its own lazy chunk |
 | [0039](0039-session-cookie-name-by-scheme.md) | The session cookie is named by scheme: `__Host-tg_session` over HTTPS, `tg_session` over HTTP |
-| [0040](0040-keep-hash-router.md) | Keep the hash router instead of SvelteKit |
+| [0040](0040-keep-hash-router.md) | Keep the hash router instead of SvelteKit, for now |
 | [0041](0041-tanstack-query.md) | TanStack Query for server state |
