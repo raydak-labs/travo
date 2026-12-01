@@ -149,13 +149,17 @@ stage_adguard_bundle() {
 }
 
 # The UI directory belongs to Travo alone. Asset names carry a content hash, so every release
-# ships new names; drop the files this release does not list. Without this a reinstall leaves the
+# ships new names; drop the files this release does not list, at any depth (SvelteKit writes
+# app/immutable/..., ADR 0042), then the folders left empty. Without this a reinstall leaves the
 # old assets behind and the self-updater refuses (installed manifest does not match, ADR 0007).
 prune_ui() {
   [ -d "$UI_DIR" ] || return 0
-  # Direct children only: the UI is a flat directory (the updater refuses subdirectories).
-  find "$UI_DIR" -mindepth 1 -maxdepth 1 -type f | while IFS= read -r f; do
+  find "$UI_DIR" -mindepth 1 ! -type d | while IFS= read -r f; do
     grep -qxF "$f" manifest.txt || rm -f "$f"
+  done
+  # Innermost first; rmdir keeps every folder that still holds a listed file.
+  find "$UI_DIR" -depth -mindepth 1 -type d | while IFS= read -r d; do
+    rmdir "$d" 2>/dev/null || true
   done
 }
 

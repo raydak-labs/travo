@@ -15,13 +15,17 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+
+	"github.com/raydak-labs/travo/internal/static"
 )
 
 const (
 	expandedLimit = 24 << 20
 	memberLimit   = 13 << 20
-	maxMembers    = 256
-	webPrefix     = "root/www/travo/"
+	// A SvelteKit UI is about 300 members with its .gz copies (docs/adr/0042); 1024 leaves room
+	// for three times that without letting a signed archive grow unbounded.
+	maxMembers = 1024
+	webPrefix  = "root/www/travo/"
 )
 
 var required = []string{
@@ -50,9 +54,12 @@ func allowed(name string) bool {
 			return true
 		}
 	}
-	// flat: the update worker copies the UI as one directory of regular files
-	base, web := strings.CutPrefix(name, webPrefix)
-	return web && base != "" && !strings.Contains(base, "/")
+	rel, web := strings.CutPrefix(name, webPrefix)
+	if !web || rel == "" {
+		return false
+	}
+	// Top-level UI files, or exactly the nested files SvelteKit writes (docs/adr/0042).
+	return !strings.Contains(rel, "/") || static.IsAppFile(strings.TrimSuffix(rel, ".gz"))
 }
 
 func checksums(manifest []byte) (map[string]string, error) {
