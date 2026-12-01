@@ -30,6 +30,32 @@ const fill = (id, value) =>
   })()`);
 
 const submit = () => chrome.evaluate(`document.querySelector('form').requestSubmit()`);
+
+/** Clicks the centre of the first element matching the expression, as a mouse would. */
+async function click(step, expression) {
+  await waitFor(step, `!!(${expression})`);
+  const point = await chrome.evaluate(
+    `(() => { const r = (${expression}).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`,
+  );
+  for (const type of ['mousePressed', 'mouseReleased']) {
+    await chrome.send('Input.dispatchMouseEvent', {
+      type,
+      button: 'left',
+      clickCount: 1,
+      ...point,
+    });
+  }
+}
+
+/** Log out sits in the header menu. */
+async function logOut() {
+  await click('header menu', `document.querySelector('header button[aria-label="Open menu"]')`);
+  await click(
+    'log out item',
+    `[...document.querySelectorAll('[role="menuitem"]')].find((e) => e.textContent.trim() === 'Log out')`,
+  );
+}
+
 const hashIs = (hash) => `location.hash === ${JSON.stringify(hash)}`;
 const onDashboard = `(location.hash === '#/' || location.hash === '') && !!document.querySelector('dl')`;
 
@@ -48,7 +74,7 @@ async function main() {
   await chrome.send('Page.reload');
   await waitFor('reload keeps the dashboard', onDashboard);
 
-  await chrome.evaluate(`document.querySelector('header button[aria-label="Log out"]').click()`);
+  await logOut();
   await waitFor(
     'log out lands on login',
     `${hashIs('#/login')} && !!document.getElementById('login-password')`,
@@ -66,7 +92,7 @@ async function main() {
   await waitFor('correct password lands on the dashboard', onDashboard);
 
   // returnTo: a logged-out visit to #/system comes back there after login, not to the dashboard.
-  await chrome.evaluate(`document.querySelector('header button[aria-label="Log out"]').click()`);
+  await logOut();
   await waitFor('log out again lands on login', hashIs('#/login'));
   await chrome.send('Page.navigate', { url: `${BASE_URL}/#/system` });
   await waitFor(
