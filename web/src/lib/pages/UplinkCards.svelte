@@ -34,9 +34,9 @@ const rateStale = $derived(status.throughput.state !== 'ready');
 
 const icons: Record<UplinkName, typeof Wifi> = { wan: Cable, wwan: Wifi, usbtether: Smartphone };
 const configure: Record<UplinkName, string> = {
-  wan: href('internet'),
-  wwan: href('wifi'),
-  usbtether: href('internet'),
+  wan: href('/internet'),
+  wwan: href('/wifi'),
+  usbtether: href('/internet'),
 };
 const kind: Record<SourceState, StatusKind> = {
   active: 'ok',

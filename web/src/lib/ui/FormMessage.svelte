@@ -11,9 +11,9 @@ let { message, retry }: { message: AuthMessage; retry?: () => void } = $props();
 
 {#snippet followUp()}
   {#if message.action === 'login'}
-    <Button variant="link" href={href('login')}>{m.login_title()}</Button>
+    <Button variant="link" href={href('/login')}>{m.login_title()}</Button>
   {:else if message.action === 'setup'}
-    <Button variant="link" href={href('setup')}>{m.setup_title()}</Button>
+    <Button variant="link" href={href('/setup')}>{m.setup_title()}</Button>
   {:else if message.action === 'retry' && retry}
     <Button variant="outline" size="sm" type="button" onclick={retry}>{m.load_retry()}</Button>
   {/if}

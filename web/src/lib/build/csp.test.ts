@@ -1,24 +1,27 @@
 import { describe, expect, it } from 'vitest';
-import { inlineScriptHash } from '../../../scripts/csp-hash.mjs';
+import { inlineScriptHashes } from '../../../scripts/csp-hash.mjs';
 
-describe('inlineScriptHash', () => {
-  it('hashes the content of the single inline script', () => {
-    expect(inlineScriptHash('<html><script>a</script></html>')).toBe(
-      'sha256-ypeBEsobvcr6wjGzmiPcTaeG7/gUfE5yuYB3ha/uSLs=',
-    );
+const A = 'sha256-ypeBEsobvcr6wjGzmiPcTaeG7/gUfE5yuYB3ha/uSLs=';
+const B = 'sha256-PiPoFgA5WUoziU9lZOGxNIu9egCI1CxKy3PurtWcAJ0=';
+
+describe('inlineScriptHashes', () => {
+  it('hashes every inline script in document order', () => {
+    expect(
+      inlineScriptHashes('<html><script>a</script><div><script>b</script></div></html>'),
+    ).toEqual([A, B]);
   });
 
   it('ignores scripts with a src attribute', () => {
     const html = '<script type="module" src="/x.js"></script><script>a</script>';
-    expect(inlineScriptHash(html)).toBe('sha256-ypeBEsobvcr6wjGzmiPcTaeG7/gUfE5yuYB3ha/uSLs=');
+    expect(inlineScriptHashes(html)).toEqual([A]);
   });
 
   it('throws without an inline script', () => {
-    expect(() => inlineScriptHash('<script src="/x.js"></script>')).toThrow(/exactly one/);
-    expect(() => inlineScriptHash('<html></html>')).toThrow(/exactly one/);
+    expect(() => inlineScriptHashes('<script src="/x.js"></script>')).toThrow(/no inline/);
+    expect(() => inlineScriptHashes('<html></html>')).toThrow(/no inline/);
   });
 
-  it('throws with two inline scripts', () => {
-    expect(() => inlineScriptHash('<script>a</script><script>b</script>')).toThrow(/exactly one/);
+  it('throws on a script element it cannot parse', () => {
+    expect(() => inlineScriptHashes('<script>a</script><script>b')).toThrow(/unparsed/);
   });
 });

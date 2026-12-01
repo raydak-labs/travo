@@ -11,31 +11,31 @@ export function bannerAlerts(list: AlertList | undefined): Alert[] {
 export function alertRoute(alert: Alert): Route {
   switch (alert.code) {
     case 'adguard_fail_open':
-      return 'services';
+      return '/services';
     case 'uplink_reconnect_exhausted':
-      return 'internet';
+      return '/internet';
     case 'wifi_not_set_up':
-      return 'wifi';
+      return '/wifi';
     case 'data_budget_warning':
     case 'data_budget_exceeded':
-      return 'internet';
+      return '/internet';
     case 'firmware_upgrade_completed':
-      return 'system-firmware';
+      return '/system/firmware';
     case 'stale_guard': {
       const name = alert.subject ?? '';
-      if (/^(wifi-reconnect|uplink)/.test(name)) return 'internet';
-      if (/^(wifi|wireless)/.test(name)) return 'wifi';
-      if (/^(vpn|wireguard)/.test(name)) return 'vpn';
-      if (/^(adguard|tailscale)/.test(name)) return 'services';
-      if (/^(failover|usbtether)/.test(name)) return 'internet';
-      if (/^ddns/.test(name)) return 'network-ipv6';
-      if (/^interface/.test(name)) return 'network-lan';
-      if (/^(firmware|update)/.test(name)) return 'system-firmware';
-      if (/^factory-reset/.test(name)) return 'system-firmware';
-      return 'system';
+      if (/^(wifi-reconnect|uplink)/.test(name)) return '/internet';
+      if (/^(wifi|wireless)/.test(name)) return '/wifi';
+      if (/^(vpn|wireguard)/.test(name)) return '/vpn';
+      if (/^(adguard|tailscale)/.test(name)) return '/services';
+      if (/^(failover|usbtether)/.test(name)) return '/internet';
+      if (/^ddns/.test(name)) return '/network/ipv6';
+      if (/^interface/.test(name)) return '/network/lan';
+      if (/^(firmware|update)/.test(name)) return '/system/firmware';
+      if (/^factory-reset/.test(name)) return '/system/firmware';
+      return '/system';
     }
     default:
-      return 'system';
+      return '/system';
   }
 }
 

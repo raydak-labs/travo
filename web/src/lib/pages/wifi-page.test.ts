@@ -83,7 +83,7 @@ describe('WiFi page', () => {
     summary = empty;
     summaryError = undefined;
     resetQueries();
-    // Lazy panels (PageHost) stay loading: nothing else is seeded and no request leaves.
+    // Lazy panels stay loading: nothing else is seeded and no request leaves.
     vi.stubGlobal('fetch', () => new Promise(() => {}));
   });
 

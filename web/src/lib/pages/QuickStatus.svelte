@@ -61,7 +61,7 @@ const tailscaleDescription = $derived(
     <SettingsRow label={m.nav_clients()}>
       {#snippet control()}
         {@const old = stale('clients', model.clients !== null)}
-        <a href={href('clients')} class="tabular-nums underline-offset-4 hover:underline {old ? 'opacity-60' : ''}">
+        <a href={href('/clients')} class="tabular-nums underline-offset-4 hover:underline {old ? 'opacity-60' : ''}">
           {model.clients
             ? `${m.topology_clients_wifi({ count: model.clients.wifi })} · ${m.topology_clients_lan({ count: model.clients.lan })}`
             : m.topology_state_unknown()}
@@ -84,7 +84,7 @@ const tailscaleDescription = $derived(
       {/snippet}
     </SettingsRow>
     {#if model.tailscale !== 'absent'}
-      <LinkRow href={href('vpn-tailscale')} label={m.tailscale_title()} description={tailscaleDescription}>
+      <LinkRow href={href('/vpn/tailscale')} label={m.tailscale_title()} description={tailscaleDescription}>
         {#snippet control()}
           <LoadState status={tailscale.status} retry={tailscale.retry} stale={tailscale.data !== undefined}>
             {#if tailscale.data?.installed}
@@ -96,7 +96,7 @@ const tailscaleDescription = $derived(
       </LinkRow>
     {/if}
     <LinkRow
-      href={href('vpn')}
+      href={href('/vpn')}
       label={m.dashboard_vpn()}
       description={vpn.data ? (vpn.data.state === 'disabled' ? `${tunnelStates.disabled.label()} · ${m.vpn_no_profile()}` : tunnelStates[vpn.data.state].label()) : undefined}
     >

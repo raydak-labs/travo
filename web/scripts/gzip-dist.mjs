@@ -1,9 +1,9 @@
-// Writes dist/csp.json (hash of the inline script) and <file>.gz next to every text asset in dist/
-// so the device server can serve them precompressed. csp.json itself is never gzipped.
+// Writes dist/csp.json (hashes of the inline scripts) and <file>.gz next to every text asset under
+// dist/ so the device server can serve them precompressed. csp.json itself is never gzipped.
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { constants, gzipSync } from 'node:zlib';
-import { inlineScriptHash } from './csp-hash.mjs';
+import { inlineScriptHashes } from './csp-hash.mjs';
 
 const dist = new URL('../dist', import.meta.url).pathname;
 const exts = /\.(html|js|css|svg|json|txt|map)$/;
@@ -20,7 +20,7 @@ function* walk(dir) {
 const html = readFileSync(join(dist, 'index.html'), 'utf8');
 writeFileSync(
   join(dist, CSP_FILE),
-  `${JSON.stringify({ scriptHashes: [inlineScriptHash(html)] })}\n`,
+  `${JSON.stringify({ scriptHashes: inlineScriptHashes(html) })}\n`,
 );
 
 let total = 0;

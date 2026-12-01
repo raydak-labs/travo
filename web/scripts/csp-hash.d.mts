@@ -1,1 +1,1 @@
-export function inlineScriptHash(html: string): string;
+export function inlineScriptHashes(html: string): string[];

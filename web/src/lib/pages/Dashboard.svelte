@@ -13,7 +13,7 @@ import { captiveCardVisible } from '../captive';
 import type { dashboardEvents } from '../dashboard-events.svelte';
 import { m } from '../paraglide/messages.js';
 import { apiQuery, invalidate, loadView } from '../query';
-import { connectHref } from '../router';
+import { CONNECT_QUERY, href } from '../router';
 import { createTailscaleControl } from '../tailscale-control.svelte';
 import { topologyModel } from '../topology';
 import CardGrid from '../ui/CardGrid.svelte';
@@ -71,7 +71,7 @@ let trafficOpen = $state(false);
 <div class="flex flex-col gap-6">
   <PageHeader title={m.nav_dashboard()} description={m.dashboard_description()}>
     {#snippet actions()}
-      <Button variant="outline" size="sm" href={connectHref()}><Wifi aria-hidden="true" />{m.wifi_connect()}</Button>
+      <Button variant="outline" size="sm" href={`${href('/internet')}?${CONNECT_QUERY}`}><Wifi aria-hidden="true" />{m.wifi_connect()}</Button>
     {/snippet}
   </PageHeader>
 

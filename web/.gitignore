@@ -1,5 +1,6 @@
 node_modules/
 dist/
+.svelte-kit/
 src/lib/paraglide/
 project.inlang/cache/
 openapi.json

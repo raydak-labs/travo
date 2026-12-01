@@ -6,6 +6,7 @@
 // are stubbed in the page (chart-stubs.mjs).
 // Run: pnpm -C web build && scripts/with-daemon-ui.sh -- node web/scripts/e2e-charts.mjs
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { launchChrome } from './cdp.mjs';
 import { chartStubScript, historyBody, usageBody } from './chart-stubs.mjs';
 import { watch } from './e2e-csp.mjs';
@@ -281,9 +282,24 @@ async function internet(vp, scheme) {
   await noOverflow();
 }
 
+/** The built uPlot chunk; SvelteKit names chunks by hash only, so ask the build manifest. */
+function uPlotChunk() {
+  const manifest = JSON.parse(
+    readFileSync(
+      new URL('../.svelte-kit/output/client/.vite/manifest.json', import.meta.url),
+      'utf8',
+    ),
+  );
+  const entry = Object.entries(manifest).find(([source]) =>
+    /\/uplot\/dist\/uPlot\.esm\.js$/.test(source),
+  );
+  assert.ok(entry, 'uPlot chunk in the build manifest');
+  return entry[1].file;
+}
+
 /** A route without charts never requests the uPlot chunk; a route with charts does. */
 async function lazyChunk() {
-  const loaded = `performance.getEntriesByType('resource').some((e) => /uPlot/.test(e.name))`;
+  const loaded = `performance.getEntriesByType('resource').some((e) => e.name.endsWith(${JSON.stringify(`/${uPlotChunk()}`)}))`;
   await chrome.open(`${BASE_URL}/#/wifi`, { width: 1280, height: 800 });
   assert.equal(await chrome.evaluate(loaded), false, 'WiFi does not load uPlot');
   await chrome.open(`${BASE_URL}/#/`, { width: 1280, height: 800 });

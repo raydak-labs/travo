@@ -50,9 +50,9 @@ let {
 const captionId = $props.id();
 const icons: Record<UplinkName, typeof Wifi> = { wan: Cable, wwan: Wifi, usbtether: Smartphone };
 const configure: Record<UplinkName, string> = {
-  wan: href('internet'),
-  wwan: href('wifi'),
-  usbtether: href('internet'),
+  wan: href('/internet'),
+  wwan: href('/wifi'),
+  usbtether: href('/internet'),
 };
 
 // Geometry: x in percent of the width, y in px; the svg viewBox is 1000 × HEIGHT, stretched.
@@ -208,7 +208,7 @@ const routerDot = $derived(
         style="left: {X.router}%; top: {MID}px; transform: translate(-50%, -2.25rem)"
       >
         <HoverCard.Root openDelay={150} closeDelay={100}>
-          <HoverCard.Trigger href={href('system')} class="relative flex size-18 items-center justify-center rounded-2xl border border-border bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none" aria-label={model.router?.hostname ?? m.topology_router()}>
+          <HoverCard.Trigger href={href('/system')} class="relative flex size-18 items-center justify-center rounded-2xl border border-border bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none" aria-label={model.router?.hostname ?? m.topology_router()}>
             <RouterIcon aria-hidden="true" size={36} class="text-foreground/80" />
             <span class="absolute -top-1 -right-1 size-3 rounded-full ring-2 ring-card topology-dot-{routerDot}" aria-hidden="true"></span>
           </HoverCard.Trigger>
@@ -222,7 +222,7 @@ const routerDot = $derived(
                 [m.system_memory(), m.system_used_of({ used: formatBytes(resources.memory.total_bytes - resources.memory.available_bytes), total: formatBytes(resources.memory.total_bytes) })],
               ])}
             {/if}
-            <a href={href('system')} class="mt-3 block text-right text-xs font-medium text-primary hover:underline">{m.topology_open_settings()}</a>
+            <a href={href('/system')} class="mt-3 block text-right text-xs font-medium text-primary hover:underline">{m.topology_open_settings()}</a>
           </HoverCard.Content>
         </HoverCard.Root>
         <div class="mt-1 min-w-0">
@@ -230,14 +230,14 @@ const routerDot = $derived(
           {#if model.router}<div class="text-xs break-words text-muted-foreground">{model.router.model}</div>{/if}
         </div>
         <div class="mt-1 flex flex-nowrap justify-center gap-1" data-part="router-badges">
-          <MapBadge label={m.topology_internet()} state={internetChip[model.internet].label()} kind={internetChip[model.internet].kind} href={href('internet')} />
-          <MapBadge label={m.dashboard_vpn()} state={vpnChip[model.vpn].label()} kind={vpnChip[model.vpn].kind} href={href('vpn')} />
+          <MapBadge label={m.topology_internet()} state={internetChip[model.internet].label()} kind={internetChip[model.internet].kind} href={href('/internet')} />
+          <MapBadge label={m.dashboard_vpn()} state={vpnChip[model.vpn].label()} kind={vpnChip[model.vpn].kind} href={href('/vpn')} />
           {#if model.tailscale !== 'absent'}
             {@const chip = tailscaleChip[model.tailscale]}
-            <MapBadge label={m.tailscale_title()} state={chip.label()} kind={chip.kind} href={href('vpn-tailscale')} />
+            <MapBadge label={m.tailscale_title()} state={chip.label()} kind={chip.kind} href={href('/vpn/tailscale')} />
           {/if}
           {#if ipv6 !== undefined}
-            <MapBadge label={m.topology_ipv6()} state={ipv6 ? m.topology_on() : m.topology_off()} kind={ipv6 ? 'ok' : 'neutral'} href={href('network-ipv6')} />
+            <MapBadge label={m.topology_ipv6()} state={ipv6 ? m.topology_on() : m.topology_off()} kind={ipv6 ? 'ok' : 'neutral'} href={href('/network/ipv6')} />
           {/if}
         </div>
         {@render staleMark(routerStale)}
@@ -247,7 +247,7 @@ const routerDot = $derived(
         {#each clientRows as row, i (row.key)}
           {@const Icon = row.icon}
           <a
-            href={href('clients')}
+            href={href('/clients')}
             class="absolute flex items-center gap-3 rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             style="top: {rowY(i, clientRows.length)}px; left: {X.client}%; transform: translate(-1.25rem, -50%)"
           >

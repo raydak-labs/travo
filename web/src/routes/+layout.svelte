@@ -11,20 +11,21 @@ import Shield from '@lucide/svelte/icons/shield';
 import Sun from '@lucide/svelte/icons/sun';
 import Users from '@lucide/svelte/icons/users';
 import Wifi from '@lucide/svelte/icons/wifi';
-import { untrack } from 'svelte';
+import { type Snippet, untrack } from 'svelte';
 import { MediaQuery } from 'svelte/reactivity';
+import { goto } from '$app/navigation';
+import { page } from '$app/state';
 import Button from '$lib/components/ui/button/button.svelte';
 import * as Collapsible from '$lib/components/ui/collapsible';
 import { Toaster } from '$lib/components/ui/sonner';
-import { getAdGuard, getSqm } from './lib/api/gen';
-import { ownDashboardEvents, restoreDashboardEvents } from './lib/app-dashboard-events';
-import logo from './lib/assets/logo.webp';
-import { dashboardEvents } from './lib/dashboard-events.svelte';
-import { persistedNavState, withRoute } from './lib/nav-state';
-import { navigate } from './lib/navigate';
-import { lazyPage, pages } from './lib/pages/lazy';
-import PageHost from './lib/pages/PageHost.svelte';
-import { m } from './lib/paraglide/messages.js';
+import '../app.css';
+import '$lib/api/client';
+import { getAdGuard, getSqm } from '$lib/api/gen';
+import { ownDashboardEvents, restoreDashboardEvents } from '$lib/app-dashboard-events';
+import logo from '$lib/assets/logo.webp';
+import { dashboardEvents } from '$lib/dashboard-events.svelte';
+import { persistedNavState, withRoute } from '$lib/nav-state';
+import { m } from '$lib/paraglide/messages.js';
 import {
   GROUP_OVERVIEW,
   guard,
@@ -33,20 +34,23 @@ import {
   type NavGroup,
   navGroup,
   type Route,
-} from './lib/router';
-import { router } from './lib/router.svelte';
-import { session } from './lib/session.svelte';
-import { theme } from './lib/theme.svelte';
-import AlertBanner from './lib/ui/AlertBanner.svelte';
-import LoadState from './lib/ui/LoadState.svelte';
-import type { LoadStatus } from './lib/ui/load-status';
-import TimezoneMismatchBanner from './lib/ui/TimezoneMismatchBanner.svelte';
+} from '$lib/router';
+import { session } from '$lib/session.svelte';
+import { theme } from '$lib/theme.svelte';
+import AlertBanner from '$lib/ui/AlertBanner.svelte';
+import LazyHost from '$lib/ui/LazyHost.svelte';
+import LoadState from '$lib/ui/LoadState.svelte';
+import { lazyComponent } from '$lib/ui/lazy';
+import type { LoadStatus } from '$lib/ui/load-status';
+import TimezoneMismatchBanner from '$lib/ui/TimezoneMismatchBanner.svelte';
+
+let { children }: { children: Snippet } = $props();
 
 let drawerOpen = $state(false);
 let navChunk = $state<LoadStatus>({ state: 'loading' });
 let menuButton: HTMLElement | null = $state(null);
-const mobileNav = lazyPage(() => import('./lib/ui/MobileNav.svelte'));
-const headerMenu = lazyPage(() => import('./lib/ui/HeaderMenu.svelte'));
+const mobileNav = lazyComponent(() => import('$lib/ui/MobileNav.svelte'));
+const headerMenu = lazyComponent(() => import('$lib/ui/HeaderMenu.svelte'));
 // Below md, mount the modal navigation only while open.
 const mobile = new MediaQuery('max-width: 767.98px', false);
 $effect(() => {
@@ -79,28 +83,28 @@ function onDrawerKey(event: KeyboardEvent) {
 type NavItem = { route: Route; label: () => string; icon: typeof Wifi };
 type NavGroupItem = { group: NavGroup; label: () => string; icon: typeof Wifi };
 const entries: (NavItem | NavGroupItem)[] = [
-  { route: 'dashboard', label: () => m.nav_dashboard(), icon: LayoutDashboard },
-  { route: 'internet', label: () => m.nav_internet(), icon: Globe },
-  { route: 'wifi', label: () => m.nav_wifi(), icon: Wifi },
+  { route: '/', label: () => m.nav_dashboard(), icon: LayoutDashboard },
+  { route: '/internet', label: () => m.nav_internet(), icon: Globe },
+  { route: '/wifi', label: () => m.nav_wifi(), icon: Wifi },
   { group: 'vpn', label: () => m.nav_vpn(), icon: Shield },
-  { route: 'clients', label: () => m.nav_clients(), icon: Users },
+  { route: '/clients', label: () => m.nav_clients(), icon: Users },
   { group: 'services', label: () => m.nav_services(), icon: Server },
   { group: 'network', label: () => m.nav_group_network(), icon: Network },
   { group: 'system', label: () => m.nav_group_system(), icon: Settings },
 ];
 const childLabels: Partial<Record<Route, () => string>> = {
-  'vpn-wireguard': () => m.nav_vpn_wireguard(),
-  'vpn-tailscale': () => m.nav_vpn_tailscale(),
-  'services-adguard': () => m.nav_services_adguard(),
-  'services-sqm': () => m.nav_services_sqm(),
-  'network-lan': () => m.nav_network_lan(),
-  'network-port-forwards': () => m.nav_network_port_forwards(),
-  'network-ipv6': () => m.nav_network_ipv6(),
-  'network-diagnostics': () => m.nav_network_diagnostics(),
-  'system-hardware': () => m.nav_system_hardware(),
-  'system-logs': () => m.nav_system_logs(),
-  'system-firmware': () => m.nav_system_firmware(),
-  'system-access': () => m.nav_system_access(),
+  '/vpn/wireguard': () => m.nav_vpn_wireguard(),
+  '/vpn/tailscale': () => m.nav_vpn_tailscale(),
+  '/services/adguard': () => m.nav_services_adguard(),
+  '/services/sqm': () => m.nav_services_sqm(),
+  '/network/lan': () => m.nav_network_lan(),
+  '/network/port-forwards': () => m.nav_network_port_forwards(),
+  '/network/ipv6': () => m.nav_network_ipv6(),
+  '/network/diagnostics': () => m.nav_network_diagnostics(),
+  '/system/hardware': () => m.nav_system_hardware(),
+  '/system/logs': () => m.nav_system_logs(),
+  '/system/firmware': () => m.nav_system_firmware(),
+  '/system/access': () => m.nav_system_access(),
 };
 
 // Open groups survive reloads (nav:v2); the group holding the current page always opens.
@@ -145,16 +149,20 @@ const shownNav = $derived(
 );
 function visibleChildren(group: NavGroup): readonly Route[] {
   const list = NAV_GROUPS[group];
-  if (group === 'services' && sqmAbsent) return list.filter((r) => r !== 'services-sqm');
+  if (group === 'services' && sqmAbsent) return list.filter((r) => r !== '/services/sqm');
   return list;
 }
 
 void session.bootstrap();
 
-function logout() {
+function navigate(route: Route, { replace = false } = {}): Promise<void> {
+  return goto(href(route), { replace });
+}
+
+async function logout() {
   dashboardEvents.clear();
   // Leave the page first so the guard does not remember it as the place to return to.
-  navigate('dashboard');
+  await navigate('/');
   void session.logout();
 }
 
@@ -162,9 +170,11 @@ const authenticated = $derived(session.state === 'authenticated');
 // The shell, not a page, owns the stream. Navigation does not restart it; login,
 // expiry and a replacement session after password change each key a new owner.
 $effect(() => ownDashboardEvents(authenticated, session.generation, dashboardEvents));
+// The `reroute` hook maps every path to a page, so the id is only null before the first navigation.
+const requested = $derived<Route>(page.route.id ?? '/');
 // What is shown: the requested route after the guard. While the state is unknown nothing is shown
 // but the loader (or the bootstrap error), so a reload never flashes the wrong page.
-const shown = $derived(guard(session.state, router.route));
+const shown = $derived(guard(session.state, requested));
 const bootstrapStatus = $derived(
   session.error === null
     ? ({ state: 'loading' } as const)
@@ -175,21 +185,21 @@ const bootstrapStatus = $derived(
 // Leaving login/setup after authenticating goes to returnTo here, in one step, so the dashboard
 // never mounts in between.
 $effect(() => {
-  const wanted = router.route;
+  const wanted = requested;
   if (shown === wanted) return;
-  if (shown === 'login') session.returnTo = wanted === 'setup' ? null : wanted;
-  if (session.state === 'authenticated' && (wanted === 'login' || wanted === 'setup')) {
-    const next = session.returnTo ?? 'dashboard';
+  if (shown === '/login') session.returnTo = wanted === '/setup' ? null : wanted;
+  if (session.state === 'authenticated' && (wanted === '/login' || wanted === '/setup')) {
+    const next = session.returnTo ?? '/';
     session.returnTo = null;
-    navigate(next, { replace: true });
+    void navigate(next, { replace: true });
     return;
   }
-  navigate(shown, { replace: true });
+  void navigate(shown, { replace: true });
 });
 
 // Close the drawer after navigating.
 $effect(() => {
-  void router.route;
+  void requested;
   drawerOpen = false;
 });
 </script>
@@ -284,7 +294,7 @@ $effect(() => {
           {#if navChunk.state === 'error'}
             <Button variant="outline" type="button" onclick={closeDrawer}>{m.nav_close()}</Button>
           {/if}
-          <PageHost
+          <LazyHost
             load={mobileNav}
             onStatus={onNavStatus}
             props={{ children: navigation, close: closeDrawer, returnFocus: menuButton }}
@@ -328,7 +338,7 @@ $effect(() => {
           {/if}
         </Button>
         {#if authenticated}
-          <PageHost
+          <LazyHost
             load={headerMenu}
             props={{ version: dashboardEvents.resources.data?.app.version, mobile: mobile.current, logout }}
           />
@@ -342,15 +352,15 @@ $effect(() => {
           <AlertBanner list={dashboardEvents.alerts.data} />
           <TimezoneMismatchBanner generation={session.generation} />
         {/if}
-        {#key shown}
-          {#if session.state === 'unknown'}
-            <LoadState status={bootstrapStatus} retry={() => session.bootstrap()}>
-              <span></span>
-            </LoadState>
-          {:else}
-            <PageHost load={pages[shown]} props={shown === 'dashboard' ? { events: dashboardEvents } : {}} />
-          {/if}
-        {/key}
+        {#if session.state === 'unknown'}
+          <LoadState status={bootstrapStatus} retry={() => session.bootstrap()}>
+            <span></span>
+          </LoadState>
+        {:else if shown === requested}
+          {@render children()}
+        {:else}
+          <LoadState status={{ state: 'loading' }} retry={() => {}}><span></span></LoadState>
+        {/if}
       </div>
     </main>
   </div>
