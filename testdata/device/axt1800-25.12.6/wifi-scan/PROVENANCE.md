@@ -33,3 +33,14 @@ Observed during the no-sta scans (not stored as files): every call returned rc 0
 
 - `"key"` values in wireless-status.json and `wireless.*.key=` lines: `REDACTED`.
 - SSIDs: home uplink → `HomeUplink`, test AP → `TravelAP`, other visible networks → `Neighbor1`…`Neighbor6` (stable across files). BSSIDs kept.
+
+## security/
+
+Captured on 2026-12-01 over Ethernet on release 0.15.0, for #282 (router `date -u` in `date-open.txt` and `date-sae.txt`). Only reads below.
+
+- security/iwinfo-scan-phy1-ap0-open.json: ubus call iwinfo scan '{"device":"phy1-ap0"}'. A Linux laptop (NetworkManager AP mode, 2.4 GHz ch 6, about 1 m away) ran the open test network `TravoScanOpen`. Its entry reads `"encryption": { "enabled": false }` with no other encryption fields. Layout: STA `wwan` disabled after an uplink disconnect test, APs `default_radio0` and `default_radio1` up.
+- security/iwinfo-scan-phy0-sta0-sae.json and security/iwinfo-scan-phy1-ap0-sae.json: ubus call iwinfo scan '{"device":"phy0-sta0"}' and '{"device":"phy1-ap0"}'. An Android phone hotspot set to WPA3-Personal was visible on both bands (5 GHz ch 149, 2.4 GHz ch 11). Its entries read `"wpa": [ 3 ], "authentication": [ "sae" ]`. Layout: STA `wwan` on radio0 associated, `default_radio0` displaced, `default_radio1` up.
+
+The laptop could not supply the WPA3-only network: its `wpa_supplicant` 2.11 (Ubuntu 26.04) refuses SAE in AP mode ("WPA initialization failed").
+
+Redactions: SSIDs, home uplink → `HomeUplink`, the phone hotspot → `PhoneSAE`, other visible networks → `Neighbor1`…`Neighbor6` (stable across the files in this directory, local to it). The test SSID `TravoScanOpen` and all BSSIDs are kept.
