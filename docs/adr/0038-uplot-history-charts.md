@@ -1,6 +1,6 @@
 # 0038 uPlot for the history and daily usage charts
 
-Status: accepted; amends [0004](0004-frontend-stack.md) ("own SVG charts", "one chunk per route")
+Status: accepted; amends [0004](0004-frontend-stack.md) ("own SVG charts", "one chunk per route"); chunk naming and CSS placement changed by [0042](0042-sveltekit-hash-router.md)
 
 ## Context
 

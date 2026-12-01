@@ -32,7 +32,7 @@ Badge, and the mobile sheet is constrained to the sidebar width. Close labels
 use Paraglide. A disabled anchor Button does not run its click handler.
 The component source is not an npm package, so `package.json` does not carry
 its MIT notice. That notice ships once, as
-`web/public/shadcn-svelte-LICENSE.txt`, which the build copies into `dist`.
+`web/static/shadcn-svelte-LICENSE.txt`, which the build copies into `dist`.
 
 Dialogs load on demand with their routes; the toaster is part of the shell
 (79.7 KB shell gzip after #170). Accessibility remains implemented by
@@ -54,8 +54,8 @@ Wrappers kept, with the registry parts they are built from, so call sites did no
 
 Registry classes adapted to bits-ui 2.22 attributes: `tooltip-content` (`data-[state=instant-open|delayed-open|closed]`), `toggle-group` and its item (`data-[orientation=...]`), `field-label` (`has-data-[state=checked]`), `field-description` (`group-has-data-[orientation=horizontal]`). The `field` and `item` index files import under non-shadowing names (`FieldError`, `FieldSet`) because biome rejects `Error` and `Set`.
 
-Not adopted: the registry `sidebar` (App.svelte and MobileNav stay). It cannot keep the mobile navigation contract of [0004](0004-frontend-stack.md):
+Not adopted: the registry `sidebar` (the shell, now `web/src/routes/+layout.svelte`, and MobileNav stay). It cannot keep the mobile navigation contract of [0004](0004-frontend-stack.md):
 
-- `sidebar-provider.svelte` writes `document.cookie` on every open change (flagged by biome) and registers a window Ctrl+B shortcut; collapse state would live in a cookie, not in `persistedNavState()` (`App.svelte`).
-- `sidebar.svelte` mounts its own `Sheet` in the shell chunk when `isMobile`, so the lazily loaded `MobileNav` chunk, its load-error fallback and the Escape handling before the chunk loads (`App.svelte` `onDrawerKey`) would go. It also exposes no `onOpenAutoFocus` / `onCloseAutoFocus`, so focus cannot be moved to Close and back to Menu, and it hides the sheet's close button (`[&>button]:hidden`).
+- `sidebar-provider.svelte` writes `document.cookie` on every open change (flagged by biome) and registers a window Ctrl+B shortcut; collapse state would live in a cookie, not in `persistedNavState()` (the shell).
+- `sidebar.svelte` mounts its own `Sheet` in the shell chunk when `isMobile`, so the lazily loaded `MobileNav` chunk, its load-error fallback and the Escape handling before the chunk loads (the shell's `onDrawerKey`) would go. It also exposes no `onOpenAutoFocus` / `onCloseAutoFocus`, so focus cannot be moved to Close and back to Menu, and it hides the sheet's close button (`[&>button]:hidden`).
 - Its menu parts (`sidebar-menu-sub*`) model nested groups without the split link and chevron button the nav uses (overview link plus an independent expand toggle).

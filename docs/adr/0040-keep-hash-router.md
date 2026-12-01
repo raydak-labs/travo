@@ -1,6 +1,6 @@
 # 0040 Keep the hash router instead of SvelteKit, for now
 
-Status: accepted
+Status: superseded by [0042](0042-sveltekit-hash-router.md)
 
 ## Context
 
