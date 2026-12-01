@@ -96,10 +96,10 @@ describe('Dashboard Tailscale', () => {
       settings: { exit_node: 'nA', advertise_lan: false, ssh: false },
     };
     const body = dashboard({ state: 'ready' }, []);
-    expect(body).toContain('Tailscale: Connected');
+    expect(body).toContain('Tailscale<span class="sr-only">: Connected</span>');
     const plain = body.replace(/<!--[^>]*-->/g, '');
     expect(plain).toMatch(
-      /<a href="#\/vpn\/tailscale"[^>]*title="Tailscale: Connected"[^>]*data-kind="ok"/,
+      /<a [^>]*data-slot="tooltip-trigger"[^>]*href="#\/vpn\/tailscale"[^>]*data-kind="ok"/,
     );
   });
 });

@@ -24,6 +24,9 @@ describe('OpenWrt updates card', () => {
     const body = render(SystemOpenWrtCard).body;
     expect(body).toContain('25.12.6');
     expect(body).toContain('1 packages can be upgraded');
+    expect(body).toMatch(
+      /data-slot="collapsible-trigger"[\s\S]*?aria-expanded="false"[\s\S]*?1 packages can be upgraded/,
+    );
     expect(body).toContain('dnsmasq');
     expect(body).toContain('Open LuCI attended sysupgrade');
     expect(body).toContain('Check now');

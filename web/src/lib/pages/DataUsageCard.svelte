@@ -4,6 +4,7 @@ import Button from '$lib/components/ui/button/button.svelte';
 import Checkbox from '$lib/components/ui/checkbox/checkbox.svelte';
 import Input from '$lib/components/ui/input/input.svelte';
 import Switch from '$lib/components/ui/switch/switch.svelte';
+import * as ToggleGroup from '$lib/components/ui/toggle-group';
 import {
   clearDataBudget,
   type DataUsageBudget,
@@ -42,6 +43,9 @@ const ALL_UPLINKS = ['wan', 'wwan', 'usbtether'] as const;
 const loader = apiQuery(() => getDataUsageQueryKey(), fetchDataUsage);
 const confirm = createConfirm();
 let range = $state<'today' | 'billing'>('billing');
+const rangeItemClass =
+  'data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:hover:bg-primary/90 data-[state=on]:hover:text-primary-foreground';
+
 let form = $state({
   enabled: false,
   gib: 10,
@@ -161,12 +165,19 @@ const formId = $props.id();
             <Status kind="warn">{m.history_not_saved()}</Status>
           {/if}
         </div>
-        <div class="flex gap-2" role="group" aria-label={m.usage_range_label()}>
+        <ToggleGroup.Root
+          type="single"
+          variant="outline"
+          size="sm"
+          spacing={2}
+          aria-label={m.usage_range_label()}
+          value={range}
+          onValueChange={(next) => next && (range = next as typeof range)}
+        >
           {#each [['today', m.usage_today()], ['billing', m.usage_billing()]] as const as [key, text] (key)}
-            <Button size="sm" type="button" variant={range === key ? 'default' : 'outline'}
-              aria-pressed={range === key} onclick={() => (range = key)}>{text}</Button>
+            <ToggleGroup.Item value={key} class={rangeItemClass}>{text}</ToggleGroup.Item>
           {/each}
-        </div>
+        </ToggleGroup.Root>
         <p class="text-sm text-muted-foreground">{m.usage_period({ start: period.start, end: period.end })}</p>
         {#if period.uplinks.length === 0}
           <EmptyState icon={ChartColumn} title={m.usage_none()} />

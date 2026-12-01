@@ -1,9 +1,10 @@
 <script lang="ts">
+import * as Tooltip from '$lib/components/ui/tooltip';
 import type { StatusKind } from './status';
 
 // A compact square-cornered outline badge for the network map: the colour carries the state
 // (green on, grey off, amber or red only for a problem) and the label stays one word. The state
-// is spelled out for screen readers and in the tooltip, so colour is never the only signal.
+// is spelled out for screen readers and in the tooltip, which opens on focus too, so colour is never the only signal.
 let {
   label,
   state,
@@ -24,10 +25,20 @@ const cls = $derived(
 );
 </script>
 
-{#if href}
-  <a {href} class="{cls} hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none" title="{label}: {state}" data-kind={kind}>
-    {label}<span class="sr-only">: {state}</span>
-  </a>
-{:else}
-  <span class={cls} title="{label}: {state}" data-kind={kind}>{label}<span class="sr-only">: {state}</span></span>
-{/if}
+<Tooltip.Provider>
+  <Tooltip.Root>
+    <Tooltip.Trigger>
+      {#snippet child({ props })}
+        {#if href}
+          <a {...props} {href} class="{cls} hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none" data-kind={kind}>
+            {label}<span class="sr-only">: {state}</span>
+          </a>
+        {:else}
+          <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+          <span {...props} tabindex="0" class="{cls} focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none" data-kind={kind}>{label}<span class="sr-only">: {state}</span></span>
+        {/if}
+      {/snippet}
+    </Tooltip.Trigger>
+    <Tooltip.Content>{label}: {state}</Tooltip.Content>
+  </Tooltip.Root>
+</Tooltip.Provider>

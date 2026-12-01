@@ -100,7 +100,14 @@ describe('CardGrid', () => {
 });
 
 describe('HeaderToggle', () => {
-  const toggle = (props: Partial<{ checked: boolean; disabled: boolean; stale: boolean }> = {}) =>
+  const toggle = (
+    props: Partial<{
+      checked: boolean;
+      disabled: boolean;
+      stale: boolean;
+      title: string | undefined;
+    }> = {},
+  ) =>
     render(HeaderToggle, {
       props: {
         id: 'tunnel',
@@ -116,11 +123,18 @@ describe('HeaderToggle', () => {
 
   it('combines the label, the state chip and the switch in one control', () => {
     const body = toggle();
-    expect(body).toMatch(/<div data-slot="header-toggle"[^>]*title="Last handshake 1m ago"/);
+    expect(body).not.toContain('title=');
     expect(body).toMatch(/<label[^>]*for="tunnel"[^>]*>Tunnel<\/label>/);
     expect(body).toMatch(/status-ok[^>]*>Connected</);
     expect(body).not.toContain('status-stale');
     expect(switchState(body, 'tunnel')).toEqual({ checked: true, disabled: false });
+  });
+
+  it('keeps the hint on the focusable switch as a tooltip, not a title attribute', () => {
+    const body = toggle();
+    expect(body).toMatch(/<button[^>]*data-tooltip-trigger=""[^>]*id="tunnel"[^>]*role="switch"/);
+    expect(switchState(body, 'tunnel')).toEqual({ checked: true, disabled: false });
+    expect(toggle({ title: undefined })).not.toContain('data-tooltip-trigger');
   });
 
   it('marks a stale state and shows an off, disabled switch', () => {
@@ -136,7 +150,7 @@ describe('SettingsRow', () => {
       props: { label: 'Custom MAC', for: 'mac', control: snippet('<input id="mac">') },
     });
     expect(body.replace(/<!--[^>]*-->/g, '')).toMatch(
-      /<label[^>]*for="mac"[^>]*>Custom MAC<\/label>/,
+      /<label data-slot="field-label"[\s\S]*?for="mac"[\s\S]*?>Custom MAC<\/label>/,
     );
     expect(body).toContain('<input id="mac">');
   });

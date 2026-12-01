@@ -1,5 +1,6 @@
 <script lang="ts">
 import Button from '$lib/components/ui/button/button.svelte';
+import * as ToggleGroup from '$lib/components/ui/toggle-group';
 import { getStatsHistoryQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
 import { clearStatsHistory, fetchStatsHistory, type HistoryRange } from '../api/stats-history';
 import type { ChartSeries, ChartTimeAxis } from '../chart';
@@ -21,6 +22,9 @@ const ranges: { hours: HistoryRange; label: () => string }[] = [
 ];
 
 let hours = $state<HistoryRange>(24);
+const rangeItemClass =
+  'data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:hover:bg-primary/90 data-[state=on]:hover:text-primary-foreground';
+
 // One-off load per range: points are 10 min buckets, a poll would add nothing.
 const history = apiQuery(
   () => getStatsHistoryQueryKey({ query: { hours } }),
@@ -91,19 +95,19 @@ async function reset() {
 
 <Section title={m.history_title()}>
   <div class="flex flex-col gap-4">
-    <div class="flex gap-2" role="group" aria-label={m.history_range_label()}>
+    <ToggleGroup.Root
+      type="single"
+      variant="outline"
+      size="sm"
+      spacing={2}
+      aria-label={m.history_range_label()}
+      value={String(hours)}
+      onValueChange={(next) => next && pick(Number(next) as HistoryRange)}
+    >
       {#each ranges as range (range.hours)}
-        <Button
-          size="sm"
-          type="button"
-          variant={hours === range.hours ? 'default' : 'outline'}
-          aria-pressed={hours === range.hours}
-          onclick={() => pick(range.hours)}
-        >
-          {range.label()}
-        </Button>
+        <ToggleGroup.Item value={String(range.hours)} class={rangeItemClass}>{range.label()}</ToggleGroup.Item>
       {/each}
-    </div>
+    </ToggleGroup.Root>
     <LoadState {...loadView(history)}>
       {#if history.data && view}
         {#if history.data.persistence === 'degraded'}

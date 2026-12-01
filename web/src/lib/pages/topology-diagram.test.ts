@@ -124,7 +124,8 @@ describe('TopologyDiagram', () => {
     expect(body).toContain('GL.iNet GL-AXT1800');
     const badges = body.slice(body.indexOf('data-part="router-badges"'));
     // Colour carries the state; the state text is there for screen readers and the tooltip.
-    expect(badges).toMatch(/title="Internet: Online"[^>]*data-kind="ok"/);
+    expect(badges).toMatch(/data-slot="tooltip-trigger"[^>]*data-kind="ok"/);
+    expect(badges).not.toContain('title=');
     expect(badges).toContain('<span class="sr-only">: Online</span>');
     expect(body).not.toContain('Tailscale');
     // IPv6 shows only once its setting is known.
@@ -139,11 +140,13 @@ describe('TopologyDiagram', () => {
     const on = render(TopologyDiagram, {
       props: { model: full, status: allReady, ipv6: true },
     }).body;
-    expect(on).toMatch(/title="IPv6: On"[^>]*data-kind="ok"/);
+    expect(on).toMatch(/IPv6<span class="sr-only">: On<\/span>/);
+    expect(on).toMatch(/data-kind="ok"[^>]*>\s*IPv6/);
     const off = render(TopologyDiagram, {
       props: { model: full, status: allReady, ipv6: false },
     }).body;
-    expect(off).toMatch(/title="IPv6: Off"[^>]*data-kind="neutral"/);
+    expect(off).toMatch(/IPv6<span class="sr-only">: Off<\/span>/);
+    expect(off).toMatch(/data-kind="neutral"[^>]*>\s*IPv6/);
   });
 
   it('lists every part in the hidden summary', () => {

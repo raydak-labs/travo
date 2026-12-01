@@ -70,11 +70,11 @@ describe('VPN overview', () => {
         backend_state: 'Running',
       }),
     );
-    expect(on).toContain('<p class="text-sm text-muted-foreground">Connected</p>');
+    expect(on).toMatch(/data-slot="item-description"[\s\S]*?>Connected<\/p>/);
     expect(on).not.toContain('data-slot="badge"');
     expect(switchState(on, 'vpn-tailscale-switch')).toEqual({ checked: true, disabled: false });
     const off = tailscaleRow(page({ profiles: [], selected_id: null }, 'disabled', installed));
-    expect(off).toContain('>Off</p>');
+    expect(off).toMatch(/data-slot="item-description"[\s\S]*?>Off<\/p>/);
     expect(switchState(off, 'vpn-tailscale-switch')).toEqual({ checked: false, disabled: false });
   });
 });

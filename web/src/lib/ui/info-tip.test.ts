@@ -39,7 +39,7 @@ describe('InfoTip', () => {
         },
       }).body,
     );
-    expect(row).toMatch(/Default DNS<\/span>\s*<button[^>]*More about Default DNS/);
+    expect(row).toMatch(/Default DNS<\/div>\s*<button[^>]*More about Default DNS/);
     expect(html(render(Section, { props: { title: 'Plain' } }).body)).not.toContain(
       'popover-trigger',
     );

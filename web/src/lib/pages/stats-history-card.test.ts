@@ -38,7 +38,13 @@ describe('stats history card', () => {
       }),
     );
     const html = render(StatsHistoryCard).body;
-    expect(html).toContain('aria-pressed="true"');
+    expect(html).toMatch(/aria-label="Time range"[^>]*role="group"/);
+    expect(html).toMatch(
+      /role="radio"[^>]*data-state="on"[^>]*aria-checked="true"[^>]*>(<!---->)?24 hours</,
+    );
+    expect(html).toMatch(
+      /role="radio"[^>]*data-state="off"[^>]*aria-checked="false"[^>]*>(<!---->)?7 days</,
+    );
     expect(html).toContain('Traffic wwan');
     expect(html).toContain('4.0 KB in range');
     expect(html.match(/aria-roledescription="chart"/g)).toHaveLength(3);

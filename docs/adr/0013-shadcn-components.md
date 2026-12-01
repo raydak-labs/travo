@@ -8,7 +8,7 @@ devDependency is 1.8.1. Reapply with
 That writes the registry source into `web/src/lib/components/ui`. The installed
 set is button, input, label, textarea, card, badge, alert, skeleton, table,
 collapsible, dialog, sheet, alert-dialog, and sonner (#170), dropdown-menu and select
-(#330), switch, hover-card and checkbox (UI structure v2), popover (InfoTip). The registry switch and checkbox style their states with
+(#330), switch, hover-card and checkbox (UI structure v2), popover (InfoTip), then empty, field, item, spinner, toggle-group (with toggle for its variants) and tooltip (library-first pass, #318). The registry switch and checkbox style their states with
 `data-checked:` / `data-unchecked:`, which bits-ui 2.21 does not set; the copies use
 `data-[state=checked]:` / `data-[state=unchecked]:` instead, and popover-content uses `data-[state=open]:` / `data-[state=closed]:` for the same reason, so reapply that after a reinstall. Adding a component
 re-offers `button`; keep the app's button (disabled anchor rule below) instead of
@@ -38,3 +38,24 @@ Dialogs load on demand with their routes; the toaster is part of the shell
 (79.7 KB shell gzip after #170). Accessibility remains implemented by
 Bits UI. No router or device behavior changes are part of adoption. The
 inventory lives in [the migration evidence](https://github.com/raydak-labs/travo/blob/v0.2.0/docs/testing/shadcn-migration.md).
+
+## Library-first pass (#318)
+
+Wrappers kept, with the registry parts they are built from, so call sites did not change:
+
+- `EmptyState`: `empty` (Root, Header, Media icon, Title, Description, Content).
+- `SettingsRow`: `field` (horizontal Field, Content, Label or Title, Description). It keeps `data-slot="settings-row"` on the Field because dividers and tests select on it. Without a control id the label is a `FieldTitle`, not a `<label>`.
+- `LinkRow`: `item` (Item, Content, Title, Description, Actions) with the stretched link inside the title.
+- `PasswordField`: `field` (Label, `Field.Error` with `id` for `aria-describedby`; the error is a `role="alert"` div).
+- `HeaderToggle` and `MapBadge`: `tooltip` replaces `title=`. The tooltip opens on hover and focus; its trigger is the switch (`HeaderToggle`, only when a hint is given) or the badge link (`MapBadge`; a badge without `href` gets `tabindex="0"`). `Tooltip.Provider` is mounted inside each wrapper because bits-ui throws without one. Tooltips do not open on touch tap; text a touch user must read stays in `InfoTip`.
+- Range buttons in `StatsHistoryCard` and `DataUsageCard`: `toggle-group` `type="single"` (roving arrow keys, `role="radio"`, `aria-checked`, `data-state=on|off`); a click on the active item is ignored so one range is always selected.
+- `SystemLogs` entries and the `SystemOpenWrtCard` package list: `collapsible` instead of `<details>`. `accordion` was not kept: its trigger wraps every row in a heading, which would add hundreds of headings to the logs page and break the heading-level rule.
+- `TransactionToast`: `spinner` (decorative, `aria-hidden`). The WiFi scan button keeps its spinning `RefreshCw` icon, which is not a loading spinner.
+
+Registry classes adapted to bits-ui 2.22 attributes: `tooltip-content` (`data-[state=instant-open|delayed-open|closed]`), `toggle-group` and its item (`data-[orientation=...]`), `field-label` (`has-data-[state=checked]`), `field-description` (`group-has-data-[orientation=horizontal]`). The `field` and `item` index files import under non-shadowing names (`FieldError`, `FieldSet`) because biome rejects `Error` and `Set`.
+
+Not adopted: the registry `sidebar` (App.svelte and MobileNav stay). It cannot keep the mobile navigation contract of [0004](0004-frontend-stack.md):
+
+- `sidebar-provider.svelte` writes `document.cookie` on every open change (flagged by biome) and registers a window Ctrl+B shortcut; collapse state would live in a cookie, not in `persistedNavState()` (`App.svelte`).
+- `sidebar.svelte` mounts its own `Sheet` in the shell chunk when `isMobile`, so the lazily loaded `MobileNav` chunk, its load-error fallback and the Escape handling before the chunk loads (`App.svelte` `onDrawerKey`) would go. It also exposes no `onOpenAutoFocus` / `onCloseAutoFocus`, so focus cannot be moved to Close and back to Menu, and it hides the sheet's close button (`[&>button]:hidden`).
+- Its menu parts (`sidebar-menu-sub*`) model nested groups without the split link and chevron button the nav uses (overview link plus an independent expand toggle).

@@ -1,6 +1,7 @@
 <script lang="ts">
 import ExternalLink from '@lucide/svelte/icons/external-link';
 import Button from '$lib/components/ui/button/button.svelte';
+import * as Collapsible from '$lib/components/ui/collapsible';
 import type { OpenWrtCheck } from '../api/gen';
 import { getOpenWrtUpdatesQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
 import {
@@ -53,22 +54,24 @@ async function check(refreshLists: boolean) {
         {@render fact(m.osupdate_next_series(), result.next_series || m.osupdate_none())}
         <SettingsRow label={m.osupdate_packages()}>
           {#snippet control()}
-            <span class="text-sm">
+            <div class="text-sm">
               {#if !result?.packages_read}
                 {m.osupdate_packages_unread()}
               {:else if result.packages.length === 0}
                 {result.lists_refreshed ? m.osupdate_packages_none() : m.osupdate_packages_none_stale()}
               {:else}
-                <details>
-                  <summary class="cursor-pointer">{m.osupdate_packages_count({ count: result.packages.length })}</summary>
-                  <ul class="text-sm">
-                    {#each result.packages as p (p.name)}
-                      <li class="break-all"><span class="font-medium">{p.name}</span> <span class="text-muted-foreground">{p.installed} → {p.available}</span></li>
-                    {/each}
-                  </ul>
-                </details>
+                <Collapsible.Root>
+                  <Collapsible.Trigger type="button" class="cursor-pointer rounded-sm underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">{m.osupdate_packages_count({ count: result.packages.length })}</Collapsible.Trigger>
+                  <Collapsible.Content>
+                    <ul class="text-sm">
+                      {#each result.packages as p (p.name)}
+                        <li class="break-all"><span class="font-medium">{p.name}</span> <span class="text-muted-foreground">{p.installed} → {p.available}</span></li>
+                      {/each}
+                    </ul>
+                  </Collapsible.Content>
+                </Collapsible.Root>
               {/if}
-            </span>
+            </div>
           {/snippet}
         </SettingsRow>
         {@render fact(m.osupdate_checked(), new Date(result.checked_at).toLocaleString())}
