@@ -137,6 +137,15 @@ describe('HeaderToggle', () => {
     expect(toggle({ title: undefined })).not.toContain('data-tooltip-trigger');
   });
 
+  it('keeps the hint of a disabled switch on a named, focusable wrapper', () => {
+    const body = toggle({ disabled: true });
+    expect(body).toMatch(
+      /<span [^>]*data-tooltip-trigger=""[^>]*tabindex="0"[^>]*role="group"[^>]*aria-label="Tunnel"/,
+    );
+    expect(body).not.toMatch(/<span [^>]*type="button"/);
+    expect(switchState(body, 'tunnel')).toEqual({ checked: true, disabled: true });
+  });
+
   it('marks a stale state and shows an off, disabled switch', () => {
     const body = toggle({ checked: false, disabled: true, stale: true });
     expect(body).toMatch(/status-stale[^>]*>Last known value</);
