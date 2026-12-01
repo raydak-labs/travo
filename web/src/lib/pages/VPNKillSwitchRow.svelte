@@ -3,20 +3,21 @@ import { onDestroy } from 'svelte';
 import Switch from '$lib/components/ui/switch/switch.svelte';
 import '../api/client';
 import { setVpnKillSwitch, type TunnelStatus } from '../api/gen';
+import { getVpnKillSwitchQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
 import { fetchKillSwitch } from '../api/vpn-status';
 import { m } from '../paraglide/messages.js';
+import { apiQuery, invalidate, loadView } from '../query';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
 import LoadState from '../ui/LoadState.svelte';
-import { createLoader } from '../ui/loader.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
 import { transactionToast } from '../ui/transaction-toast.svelte';
 import { controlPhase, createTunnelControl, killSwitchRefusal } from '../vpn-tunnel.svelte';
 
 let { tunnel }: { tunnel?: TunnelStatus } = $props();
 
-const state = createLoader(fetchKillSwitch, 10000);
-const txn = createTunnelControl(() => state.retry(), {
+const state = apiQuery(() => getVpnKillSwitchQueryKey(), fetchKillSwitch, 10000);
+const txn = createTunnelControl(() => invalidate(getVpnKillSwitchQueryKey()), {
   submit: (enabled, signal) => setVpnKillSwitch({ body: { enabled }, signal }),
   refusal: killSwitchRefusal,
   confirmed: m.vpn_kill_confirmed,
@@ -29,7 +30,6 @@ transactionToast(
   (ok) => void txn.settle(ok),
 );
 onDestroy(() => {
-  state.stop();
   txn.stop();
 });
 const connected = $derived(tunnel?.state === 'connected' && !tunnel.stale);
@@ -59,7 +59,7 @@ async function change(enable: boolean) {
       : m.vpn_kill_off_help()}
 >
   {#snippet control()}
-    <LoadState status={state.status} retry={state.retry} stale={state.data !== undefined}>
+    <LoadState {...loadView(state)}>
       {#if state.data}
         {@const on = state.data.enabled}
         <Switch

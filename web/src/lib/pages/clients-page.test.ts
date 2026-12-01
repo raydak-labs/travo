@@ -1,43 +1,21 @@
 import { render } from 'svelte/server';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { type ClientList, fetchClients, type Reservation } from '../api/clients';
-import type { LoadStatus } from '../ui/loader.svelte';
+import { beforeEach, describe, expect, it } from 'vitest';
+import type { ClientList, Reservation } from '../api/clients';
+import {
+  listClientsQueryKey,
+  listReservationsQueryKey,
+} from '../api/gen/@tanstack/svelte-query.gen';
+import { resetQueries, seedQuery } from '../query.test-helper';
 import Clients from './Clients.svelte';
 
-const { createLoader, clients, reservations } = vi.hoisted(() => {
-  const loader = <T>() => ({
-    status: { state: 'ready' } as LoadStatus,
-    data: undefined as T | undefined,
-    retry: vi.fn(),
-    stop: vi.fn(),
-  });
-  return {
-    createLoader: vi.fn(),
-    clients: loader<ClientList>(),
-    reservations: loader<Reservation[]>(),
-  };
-});
-vi.mock('../ui/loader.svelte', () => ({ createLoader }));
-
 function page(list: ClientList, reserved: Reservation[] = []) {
-  clients.data = list;
-  reservations.data = reserved;
+  seedQuery(listClientsQueryKey(), list);
+  seedQuery(listReservationsQueryKey(), reserved);
   return render(Clients).body;
 }
 
 describe('Clients page', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    createLoader.mockImplementation((fn: unknown) =>
-      fn === fetchClients ? clients : reservations,
-    );
-  });
-
-  it('polls the client list and loads reservations once', () => {
-    page({ clients: [], partial: false });
-    expect(createLoader).toHaveBeenCalledWith(fetchClients, 10000);
-    expect(createLoader.mock.calls.filter((call) => call[1] === undefined)).toHaveLength(1);
-  });
+  beforeEach(resetQueries);
 
   it('shows names, connection badges and actions per client', () => {
     const html = page(

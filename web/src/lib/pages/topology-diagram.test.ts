@@ -10,7 +10,7 @@ import {
   tunnel,
   uplinks,
 } from '../topology.test-inputs';
-import type { LoadStatus } from '../ui/loader.svelte';
+import type { LoadStatus } from '../ui/load-status';
 import TopologyDiagram from './TopologyDiagram.svelte';
 
 const ready: LoadStatus = { state: 'ready' };

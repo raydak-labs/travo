@@ -8,17 +8,18 @@ import Label from '$lib/components/ui/label/label.svelte';
 import * as Table from '$lib/components/ui/table';
 import Textarea from '$lib/components/ui/textarea/textarea.svelte';
 import type { PublicKey } from '../api/gen';
+import { getSshKeysQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
 import { addSSHKey, fetchSSHKeys, pastedKey, removeSSHKey } from '../api/ssh-keys';
 import { m } from '../paraglide/messages.js';
+import { apiQuery, invalidate, loadView } from '../query';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
 import EmptyState from '../ui/EmptyState.svelte';
 import LoadState from '../ui/LoadState.svelte';
-import { createLoader } from '../ui/loader.svelte';
 import { notify } from '../ui/notify';
 import Section from '../ui/Section.svelte';
 
-const keys = createLoader(fetchSSHKeys);
+const keys = apiQuery(() => getSshKeysQueryKey(), fetchSSHKeys);
 const confirm = createConfirm();
 let text = $state('');
 let busy = $state(false);
@@ -44,7 +45,7 @@ async function add(event: SubmitEvent) {
   text = '';
   adding = false;
   notify.success(m.ssh_added({ name: label(result.key) }));
-  void keys.retry();
+  void invalidate(getSshKeysQueryKey());
 }
 
 async function remove(key: PublicKey) {
@@ -60,7 +61,7 @@ async function remove(key: PublicKey) {
   busy = false;
   if ('error' in result) notify.error(result.error);
   else notify.success(m.ssh_removed({ name: label(key) }));
-  void keys.retry();
+  void invalidate(getSshKeysQueryKey());
 }
 const formId = $props.id();
 let adding = $state(false);
@@ -70,7 +71,7 @@ let adding = $state(false);
   {#snippet actions()}
     <Button variant="outline" size="sm" type="button" disabled={busy} onclick={() => { text = ''; invalid = false; adding = true; }}><Plus aria-hidden="true" />{m.ssh_add()}</Button>
   {/snippet}
-  <LoadState status={keys.status} retry={keys.retry} stale={keys.data !== undefined}>
+  <LoadState {...loadView(keys)}>
     {#if keys.data}
       {#if keys.data.keys.length === 0}
         <EmptyState icon={KeySquare} title={m.ssh_empty()} />

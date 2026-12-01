@@ -4,6 +4,7 @@ import Button from '$lib/components/ui/button/button.svelte';
 import Input from '$lib/components/ui/input/input.svelte';
 
 import { setWanSettings } from '../api/gen';
+import { getWanSettingsQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
 import {
   fetchWAN,
   formFrom,
@@ -13,17 +14,17 @@ import {
   wanRefusal,
 } from '../api/wan';
 import { m } from '../paraglide/messages.js';
+import { apiQuery, invalidate, loadView } from '../query';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
 import LoadState from '../ui/LoadState.svelte';
-import { createLoader } from '../ui/loader.svelte';
 import Section from '../ui/Section.svelte';
 import SelectField from '../ui/SelectField.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
 import { transactionToast } from '../ui/transaction-toast.svelte';
 import { controlPhase, createTunnelControl } from '../vpn-tunnel.svelte';
 
-const loader = createLoader(fetchWAN);
+const wan = apiQuery(() => getWanSettingsQueryKey(), fetchWAN);
 let form = $state<WanForm>({
   proto: 'dhcp',
   ipaddr: '',
@@ -33,7 +34,7 @@ let form = $state<WanForm>({
   password: '',
 });
 let filled = false;
-const txn = createTunnelControl(() => loader.retry(), {
+const txn = createTunnelControl(() => invalidate(getWanSettingsQueryKey()), {
   submit: (_enabled, signal) => setWanSettings({ body: requestFrom(form), signal }),
   refusal: wanRefusal,
   confirmed: m.wan_confirmed,
@@ -61,7 +62,7 @@ $effect(() => {
 
 // Fill the form once per load cycle; a later reload must not wipe edits.
 $effect(() => {
-  const data = loader.data;
+  const data = wan.data;
   if (!data || filled) return;
   filled = true;
   form = formFrom(data);
@@ -93,10 +94,10 @@ const formId = $props.id();
 {/snippet}
 
 <Section title={m.wan_title()} description={m.wan_intro()}>
-  <LoadState status={loader.status} retry={loader.retry} stale={loader.data !== undefined}>
-    {#if loader.data}
+  <LoadState {...loadView(wan)}>
+    {#if wan.data}
       <form id={formId} onsubmit={save}>
-        <SettingsRow label={m.wan_proto()} description={m.wan_device({ device: loader.data.device })}>
+        <SettingsRow label={m.wan_proto()} description={m.wan_device({ device: wan.data.device })}>
           {#snippet control()}
             <SelectField bind:value={form.proto} class="w-64" disabled={txn.busy}
               options={protos.map(([value, label]) => ({ value, label: label() }))} />
@@ -111,7 +112,7 @@ const formId = $props.id();
           {@render field(`${formId}-dns`, m.wan_dns(), dns)}
         {:else if form.proto === 'pppoe'}
           {#snippet user(id: string)}<Input {id} class="w-64" bind:value={form.username} required maxlength={128} autocomplete="off" spellcheck={false} disabled={txn.busy} />{/snippet}
-          {#snippet pass(id: string)}<Input {id} class="w-64" type="password" bind:value={form.password} maxlength={128} autocomplete="new-password" required={!loader.data?.password_set} disabled={txn.busy} placeholder={loader.data?.password_set ? m.wan_password_keep() : ''} />{/snippet}
+          {#snippet pass(id: string)}<Input {id} class="w-64" type="password" bind:value={form.password} maxlength={128} autocomplete="new-password" required={!wan.data?.password_set} disabled={txn.busy} placeholder={wan.data?.password_set ? m.wan_password_keep() : ''} />{/snippet}
           {@render field(`${formId}-user`, m.wan_username(), user)}
           {@render field(`${formId}-pass`, m.wan_password(), pass)}
         {/if}
@@ -119,7 +120,7 @@ const formId = $props.id();
     {/if}
   </LoadState>
   {#snippet footer()}
-    <Button variant="default" type="submit" form={formId} disabled={txn.busy || !loader.data}>
+    <Button variant="default" type="submit" form={formId} disabled={txn.busy || !wan.data}>
       {txn.applying ? m.wan_applying() : m.wan_apply()}
     </Button>
   {/snippet}

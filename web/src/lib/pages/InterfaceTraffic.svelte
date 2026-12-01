@@ -4,7 +4,7 @@ import type { ThroughputBody } from '../api/gen';
 import { formatBytes } from '../format';
 import { m } from '../paraglide/messages.js';
 import LoadState from '../ui/LoadState.svelte';
-import type { LoadStatus } from '../ui/loader.svelte';
+import type { LoadStatus } from '../ui/load-status';
 
 // Per-interface rates; uplink rates are on the topology diagram, this lists every interface.
 let {

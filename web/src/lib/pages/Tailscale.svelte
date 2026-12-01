@@ -5,14 +5,15 @@ import LogIn from '@lucide/svelte/icons/log-in';
 import LogOut from '@lucide/svelte/icons/log-out';
 import { onDestroy } from 'svelte';
 import Button from '$lib/components/ui/button/button.svelte';
+import { getTailscaleQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
 import { fetchTailscale, tailscalePhase } from '../api/tailscale';
 import { m } from '../paraglide/messages.js';
+import { apiQuery, invalidate, loadView } from '../query';
 import { createTailscaleControl } from '../tailscale-control.svelte';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
 import HeaderToggle from '../ui/HeaderToggle.svelte';
 import LoadState from '../ui/LoadState.svelte';
-import { createLoader } from '../ui/loader.svelte';
 import Notice from '../ui/Notice.svelte';
 import PageHeader from '../ui/PageHeader.svelte';
 import Section from '../ui/Section.svelte';
@@ -20,12 +21,11 @@ import SettingsRow from '../ui/SettingsRow.svelte';
 import TailscaleOptions from './TailscaleOptions.svelte';
 import { tailscaleStates } from './tailscale-states';
 
-const ts = createLoader(fetchTailscale, 10000);
+const ts = apiQuery(() => getTailscaleQueryKey(), fetchTailscale, 10000);
 const confirm = createConfirm();
-const control = createTailscaleControl(() => ts.retry());
+const control = createTailscaleControl(() => invalidate(getTailscaleQueryKey()));
 const { change } = control;
 onDestroy(() => {
-  ts.stop();
   control.stop();
 });
 
@@ -66,7 +66,7 @@ const phaseStatus = tailscaleStates;
     {/snippet}
   </PageHeader>
 
-  <LoadState status={ts.status} retry={ts.retry} stale={ts.data !== undefined}>
+  <LoadState {...loadView(ts)}>
     {#if ts.data}
       {@const st = ts.data}
       {@const phase = tailscalePhase(st)}
@@ -104,7 +104,7 @@ const phaseStatus = tailscaleStates;
   </LoadState>
 
   {#if ts.data && tailscalePhase(ts.data) === 'connected'}
-    <TailscaleOptions status={ts.data} disabled={control.pending !== undefined || ts.data.busy} {confirm} onchange={(settings) => change('settings', settings)} refresh={() => ts.retry()} />
+    <TailscaleOptions status={ts.data} disabled={control.pending !== undefined || ts.data.busy} {confirm} onchange={(settings) => change('settings', settings)} refresh={() => invalidate(getTailscaleQueryKey())} />
   {/if}
 </div>
 

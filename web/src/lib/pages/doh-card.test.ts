@@ -1,22 +1,17 @@
 import { render } from 'svelte/server';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { dohError, validDoH } from '../api/doh';
-import type { DoHView } from '../api/gen';
-import type { LoadStatus } from '../ui/loader.svelte';
+import { getAdGuardDohQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import { resetQueries, seedQuery } from '../query.test-helper';
 import DoHCard from './DoHCard.svelte';
 
-const { loader } = vi.hoisted(() => ({
-  loader: {
-    status: { state: 'ready' } as LoadStatus,
-    data: undefined as DoHView | undefined,
-    retry: vi.fn(),
-  },
-}));
-vi.mock('../ui/loader.svelte', () => ({ createLoader: () => loader }));
-
 describe('DoH card', () => {
+  beforeEach(resetQueries);
   it('shows whether the upstream is encrypted', () => {
-    loader.data = { upstreams: ['https://dns10.quad9.net/dns-query'], encrypted: true };
+    seedQuery(getAdGuardDohQueryKey(), {
+      upstreams: ['https://dns10.quad9.net/dns-query'],
+      encrypted: true,
+    });
     const body = render(DoHCard).body;
     expect(body).toContain('Encrypted upstream');
     expect(body).toContain('Cloudflare');

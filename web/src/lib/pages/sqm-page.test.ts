@@ -1,37 +1,31 @@
 import { render } from 'svelte/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fetchSQM } from '../api/sqm';
-import type { LoadStatus } from '../ui/loader.svelte';
+import {
+  getSqmQueryKey,
+  listNetworkInterfacesQueryKey,
+} from '../api/gen/@tanstack/svelte-query.gen';
+import { resetQueries, seedQuery } from '../query.test-helper';
 import SQM from './SQM.svelte';
 
-const ready: LoadStatus = { state: 'ready' };
-const { createLoader } = vi.hoisted(() => ({ createLoader: vi.fn() }));
-vi.mock('../ui/loader.svelte', () => ({ createLoader }));
-
-const loader = (data: unknown) => ({ status: ready, data, retry: vi.fn(), stop: vi.fn() });
-
 describe('SQM page', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(resetQueries);
 
   it('renders essential settings form and secondary LuCI link', () => {
     vi.stubGlobal('window', { location: { protocol: 'http:', hostname: '192.168.1.1' } });
-    createLoader.mockImplementation((fn: unknown) =>
-      fn === fetchSQM
-        ? loader({
-            enabled: false,
-            interface: 'eth1',
-            download: 85000,
-            upload: 10000,
-            qdisc: 'cake',
-            script: 'piece_of_cake.qos',
-            linklayer: 'none',
-            overhead: 0,
-          })
-        : loader({
-            partial: false,
-            interfaces: [{ name: 'wan', device: 'eth1', uplink: true }],
-          }),
-    );
+    seedQuery(getSqmQueryKey(), {
+      enabled: false,
+      interface: 'eth1',
+      download: 85000,
+      upload: 10000,
+      qdisc: 'cake',
+      script: 'piece_of_cake.qos',
+      linklayer: 'none',
+      overhead: 0,
+    });
+    seedQuery(listNetworkInterfacesQueryKey(), {
+      partial: false,
+      interfaces: [{ name: 'wan', device: 'eth1', uplink: true }],
+    });
     const body = render(SQM).body;
     vi.unstubAllGlobals();
 

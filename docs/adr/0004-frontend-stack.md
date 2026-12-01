@@ -1,6 +1,6 @@
 # 0004 Frontend stack
 
-Status: accepted; UI size limits removed by [0036](0036-no-ui-size-limits.md); own SVG charts and one chunk per route amended by [0038](0038-uplot-history-charts.md)
+Status: accepted; UI size limits removed by [0036](0036-no-ui-size-limits.md); own SVG charts and one chunk per route amended by [0038](0038-uplot-history-charts.md); server state amended by [0041](0041-tanstack-query.md)
 
 Svelte 5 + plain Vite static SPA, shadcn-svelte (only used components), hash routing, pre-gzipped assets, split gzip size budgets, system font stack, own SVG charts. Follows agent-presets `stack/embedded-ui.md`.
 

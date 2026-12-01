@@ -1,25 +1,22 @@
 import { render } from 'svelte/server';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ScanResult, WiFiProfileList, WiFiReconnectStatus, WiFiSummary } from '../api/gen';
-import type { LoadStatus } from '../ui/loader.svelte';
+import {
+  getWiFiProfilesQueryKey,
+  getWiFiQueryKey,
+  getWiFiReconnectQueryKey,
+} from '../api/gen/@tanstack/svelte-query.gen';
+import { resetQueries, seedQuery, seedQueryError } from '../query.test-helper';
 import WiFi from './WiFi.svelte';
 
-const {
-  createLoader,
-  disconnectWifiUplink,
-  fetchWifi,
-  fetchWifiProfiles,
-  fetchWifiReconnect,
-  fetchWifiScan,
-} = vi.hoisted(() => ({
-  createLoader: vi.fn(),
-  disconnectWifiUplink: vi.fn(),
-  fetchWifi: vi.fn(),
-  fetchWifiProfiles: vi.fn(),
-  fetchWifiReconnect: vi.fn(),
-  fetchWifiScan: vi.fn(),
-}));
-vi.mock('../ui/loader.svelte', () => ({ createLoader }));
+const { disconnectWifiUplink, fetchWifi, fetchWifiProfiles, fetchWifiReconnect, fetchWifiScan } =
+  vi.hoisted(() => ({
+    disconnectWifiUplink: vi.fn(),
+    fetchWifi: vi.fn(),
+    fetchWifiProfiles: vi.fn(),
+    fetchWifiReconnect: vi.fn(),
+    fetchWifiScan: vi.fn(),
+  }));
 vi.mock('../api/wifi', () => ({
   disconnectWifiUplink,
   fetchWifi,
@@ -49,7 +46,7 @@ const uplink: WiFiSummary = {
   ],
 };
 let summary: WiFiSummary | undefined = empty;
-let summaryStatus: LoadStatus = { state: 'ready' };
+let summaryError: string | undefined;
 // HomeUplink and Neighbor2 are the mock device's scan fixtures.
 let saved: WiFiProfileList = { profiles: [], connected_id: null };
 let reconnect: WiFiReconnectStatus = { state: 'idle', attempts: 0, max_attempts: 5 };
@@ -84,24 +81,25 @@ describe('WiFi page', () => {
     saved = { profiles: [], connected_id: null };
     reconnect = { state: 'idle', attempts: 0, max_attempts: 5 };
     summary = empty;
-    summaryStatus = { state: 'ready' };
-    // Lazy panels (PageHost) stay loading; summary, saved uplinks and reconnect have data.
-    createLoader.mockImplementation((fn) =>
-      fn === fetchWifi || fn === fetchWifiProfiles || fn === fetchWifiReconnect
-        ? {
-            status: fn === fetchWifi ? summaryStatus : { state: 'ready' },
-            data:
-              fn === fetchWifiProfiles ? saved : fn === fetchWifiReconnect ? reconnect : summary,
-            retry: vi.fn(),
-            stop: vi.fn(),
-          }
-        : { status: { state: 'loading' }, data: undefined, retry: vi.fn() },
-    );
+    summaryError = undefined;
+    resetQueries();
+    // Lazy panels (PageHost) stay loading: nothing else is seeded and no request leaves.
+    vi.stubGlobal('fetch', () => new Promise(() => {}));
   });
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  function renderWiFi(options?: Parameters<typeof render<typeof WiFi>>[1]) {
+    if (summaryError) seedQueryError(getWiFiQueryKey(), summaryError, summary);
+    else seedQuery(getWiFiQueryKey(), summary);
+    seedQuery(getWiFiProfilesQueryKey(), saved);
+    seedQuery(getWiFiReconnectQueryKey(), reconnect);
+    return render(WiFi, options);
+  }
 
   it('offers Disconnect beside each active uplink STA, above the saved uplinks', () => {
     summary = uplink;
-    const body = render(WiFi, { props: { part: 'uplink' } }).body.replace(/<!--[^>]*-->/g, '');
+    const body = renderWiFi({ props: { part: 'uplink' } }).body.replace(/<!--[^>]*-->/g, '');
     const section = body.slice(body.indexOf('Current uplink'), body.indexOf('Saved uplinks'));
     expect(section).toContain('HomeUplink');
     expect(section).toContain('Connected');
@@ -115,7 +113,7 @@ describe('WiFi page', () => {
   });
 
   it('shows no Disconnect when no uplink STA is active', () => {
-    const body = render(WiFi, { props: { part: 'uplink' } }).body;
+    const body = renderWiFi({ props: { part: 'uplink' } }).body;
     expect(body).toContain('Current uplink');
     expect(body).toContain('No uplink configured');
     expect(body).not.toContain('>Disconnect<');
@@ -123,8 +121,8 @@ describe('WiFi page', () => {
 
   it('shows a failed WiFi read as an error with Retry, never as no uplink', () => {
     summary = undefined;
-    summaryStatus = { state: 'error', message: 'WiFi status is unavailable.' };
-    const body = render(WiFi, { props: { part: 'uplink' } }).body;
+    summaryError = 'WiFi status is unavailable.';
+    const body = renderWiFi({ props: { part: 'uplink' } }).body;
     const section = body.slice(body.indexOf('Current uplink'), body.indexOf('Saved uplinks'));
     expect(section).toContain('WiFi status is unavailable.');
     expect(section).toContain('Retry');
@@ -134,7 +132,7 @@ describe('WiFi page', () => {
 
   it('keeps Disconnect off the WiFi page', () => {
     summary = uplink;
-    const body = render(WiFi).body;
+    const body = renderWiFi().body;
     expect(body).toContain('HomeUplink');
     expect(body).not.toContain('Current uplink');
     expect(body).not.toContain('>Disconnect<');
@@ -148,7 +146,7 @@ describe('WiFi page', () => {
       ],
       connected_id: 'b'.repeat(32),
     };
-    const body = render(WiFi, { props: { part: 'uplink' } }).body;
+    const body = renderWiFi({ props: { part: 'uplink' } }).body;
     expect(body).toContain('Saved uplinks');
     expect(body.indexOf('Neighbor2')).toBeLessThan(body.indexOf('HomeUplink'));
     expect(body).toContain('BSSID 94:83:c4:1f:28:3a');
@@ -160,27 +158,25 @@ describe('WiFi page', () => {
       /disabled[^>]*aria-label="Move HomeUplink down"|aria-label="Move HomeUplink down"[^>]*disabled/,
     );
     expect(body).not.toContain('sentinel');
-    expect(createLoader).toHaveBeenCalledWith(fetchWifiProfiles);
   });
 
   it('shows an empty saved list as empty, not absent', () => {
-    expect(render(WiFi, { props: { part: 'uplink' } }).body).toContain(
+    expect(renderWiFi({ props: { part: 'uplink' } }).body).toContain(
       'No saved uplinks. Save one from a nearby network.',
     );
   });
 
   it('keeps the Connect to WiFi dialog closed and does not scan until it opens', () => {
-    const body = render(WiFi, { props: { part: 'uplink' } }).body;
+    const body = renderWiFi({ props: { part: 'uplink' } }).body;
     expect(body).not.toContain('Connect to WiFi');
     expect(fetchWifiScan).not.toHaveBeenCalled();
-    expect(createLoader).toHaveBeenCalledWith(fetchWifi);
     // Access points live on the WiFi page, not in the Internet page's uplink part.
     expect(body).not.toContain('Access point settings');
-    expect(render(WiFi).body).toContain('Access point settings');
+    expect(renderWiFi().body).toContain('Access point settings');
   });
 
   it('announces a slow scan and spins the Scan button without changing its label', () => {
-    const body = render(WiFi, {
+    const body = renderWiFi({
       props: { part: 'uplink', connectOpen: true, initialScanStatus: { state: 'loading' } },
     }).body.replace(/<!--[^>]*-->/g, '');
     const button = body.match(/<button[^>]*aria-busy="true"[^>]*>[\s\S]*?<\/button>/)?.[0] ?? '';
@@ -191,7 +187,7 @@ describe('WiFi page', () => {
   });
 
   it('labels the idle Scan button "Scan" without a spinner', () => {
-    const body = render(WiFi, {
+    const body = renderWiFi({
       props: {
         part: 'uplink',
         connectOpen: true,
@@ -206,7 +202,7 @@ describe('WiFi page', () => {
   });
 
   it('keeps prior scan data dimmed and stale on error with Retry', () => {
-    const body = render(WiFi, {
+    const body = renderWiFi({
       props: {
         part: 'uplink',
         connectOpen: true,
@@ -225,10 +221,9 @@ describe('WiFi page', () => {
 
   it('shows reconnect attempts while retrying', () => {
     reconnect = { state: 'retrying', attempts: 2, max_attempts: 5 };
-    expect(render(WiFi, { props: { part: 'uplink' } }).body).toContain(
+    expect(renderWiFi({ props: { part: 'uplink' } }).body).toContain(
       'Uplink lost. Reconnecting, attempt 2 of 5.',
     );
-    expect(createLoader).toHaveBeenCalledWith(fetchWifiReconnect, 30_000);
   });
 
   it('offers the highest-priority saved uplink in range once the cap is reached', () => {
@@ -240,7 +235,7 @@ describe('WiFi page', () => {
       ],
       connected_id: null,
     };
-    const body = render(WiFi, { props: { part: 'uplink', initialScanData: scan } }).body;
+    const body = renderWiFi({ props: { part: 'uplink', initialScanData: scan } }).body;
     expect(body).toContain('Automatic reconnect stopped after 5 attempts.');
     expect(body).toContain('HomeUplink is a saved uplink in range.');
     expect(body).not.toContain('Hotel is a saved uplink in range.');
@@ -248,12 +243,12 @@ describe('WiFi page', () => {
 
   it('asks for a scan when the cap is reached and nothing was scanned', () => {
     reconnect = { state: 'exhausted', attempts: 5, max_attempts: 5 };
-    expect(render(WiFi, { props: { part: 'uplink' } }).body).toContain(
+    expect(renderWiFi({ props: { part: 'uplink' } }).body).toContain(
       'Scan to find a saved uplink in range.',
     );
   });
 
   it('shows no reconnect notice while idle', () => {
-    expect(render(WiFi, { props: { part: 'uplink' } }).body).not.toContain('Uplink lost');
+    expect(renderWiFi({ props: { part: 'uplink' } }).body).not.toContain('Uplink lost');
   });
 });

@@ -3,15 +3,16 @@ import Button from '$lib/components/ui/button/button.svelte';
 import Input from '$lib/components/ui/input/input.svelte';
 import Switch from '$lib/components/ui/switch/switch.svelte';
 import Textarea from '$lib/components/ui/textarea/textarea.svelte';
+import { getSystemSettingsQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
 import { fetchDeviceSettings, saveDeviceSettings, validHostname } from '../api/system-settings';
 import { m } from '../paraglide/messages.js';
+import { apiQuery, invalidate, loadView } from '../query';
 import LoadState from '../ui/LoadState.svelte';
-import { createLoader } from '../ui/loader.svelte';
 import { notify } from '../ui/notify';
 import Section from '../ui/Section.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
 
-const loader = createLoader(fetchDeviceSettings);
+const loader = apiQuery(() => getSystemSettingsQueryKey(), fetchDeviceSettings);
 let hostname = $state('');
 let zonename = $state('');
 let ntpEnabled = $state(true);
@@ -53,13 +54,13 @@ async function save(event: SubmitEvent) {
   }
   filled = false;
   notify.success(m.settings_saved());
-  void loader.retry();
+  void invalidate(getSystemSettingsQueryKey());
 }
 const formId = $props.id();
 </script>
 
 <Section title={m.settings_title()}>
-  <LoadState status={loader.status} retry={loader.retry} stale={loader.data !== undefined}>
+  <LoadState {...loadView(loader)}>
     {#if loader.data}
       <form id={formId} onsubmit={save}>
         <SettingsRow label={m.settings_hostname()} for="{formId}-hostname">

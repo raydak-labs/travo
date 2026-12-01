@@ -4,7 +4,7 @@ import type { Snippet } from 'svelte';
 import Button from '$lib/components/ui/button/button.svelte';
 import Skeleton from '$lib/components/ui/skeleton/skeleton.svelte';
 import { m } from '../paraglide/messages.js';
-import type { LoadStatus } from './loader.svelte';
+import type { LoadStatus } from './load-status';
 import Status from './Status.svelte';
 
 // stale: a value is already known, so a failed refresh dims it instead of blanking it.

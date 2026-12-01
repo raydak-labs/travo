@@ -6,6 +6,7 @@ import X from '@lucide/svelte/icons/x';
 import { onDestroy } from 'svelte';
 import Button from '$lib/components/ui/button/button.svelte';
 import { enableFailover } from '../api/gen';
+import { getFailoverQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
 import {
   failoverRefusal,
   failoverRolledBack,
@@ -18,10 +19,10 @@ import {
   warningText,
 } from '../failover';
 import { m } from '../paraglide/messages.js';
+import { apiQuery, invalidate, loadView } from '../query';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
 import LoadState from '../ui/LoadState.svelte';
-import { createLoader } from '../ui/loader.svelte';
 import { notify } from '../ui/notify';
 import Section from '../ui/Section.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
@@ -29,14 +30,14 @@ import Status from '../ui/Status.svelte';
 import { transactionToast } from '../ui/transaction-toast.svelte';
 import { controlPhase, createTunnelControl } from '../vpn-tunnel.svelte';
 
-const fo = createLoader(fetchFailover, 5000);
+const fo = apiQuery(() => getFailoverQueryKey(), fetchFailover, 5000);
 // The draft priority list; undefined follows the saved settings.
 let draft = $state<Uplink[]>();
 const order = $derived(draft ?? ((fo.data?.uplinks ?? []) as Uplink[]));
 const txn = createTunnelControl(
   () => {
     draft = undefined;
-    return fo.retry();
+    return invalidate(getFailoverQueryKey());
   },
   {
     submit: (_enabled, signal) => enableFailover({ body: { uplinks: order }, signal }),
@@ -55,7 +56,6 @@ const confirm = createConfirm();
 const request = new AbortController();
 let stopping = $state(false);
 onDestroy(() => {
-  fo.stop();
   txn.stop();
   request.abort();
 });
@@ -89,7 +89,7 @@ async function stop() {
   stopping = false;
   if ('error' in result) notify.error(result.error);
   else notify.success(result.message);
-  await fo.retry();
+  await invalidate(getFailoverQueryKey());
 }
 </script>
 
@@ -113,7 +113,7 @@ async function stop() {
       <Button variant="outline" size="sm" type="button" disabled={order.length < 2} onclick={apply}>{fo.data.enabled ? m.failover_apply() : m.failover_enable()}</Button>
     {/if}
   {/snippet}
-  <LoadState status={fo.status} retry={fo.retry} stale={fo.data !== undefined}>
+  <LoadState {...loadView(fo)}>
     {#if fo.data}
       {@const st = fo.data}
       <ol>

@@ -11,6 +11,7 @@ import {
   fetchDataUsage,
   saveDataBudget,
 } from '../api/data-usage';
+import { getDataUsageQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
 import {
   bytesToGib,
   dailyTraffic,
@@ -23,13 +24,13 @@ import {
 } from '../data-usage';
 import { formatBytes } from '../format';
 import { m } from '../paraglide/messages.js';
+import { apiQuery, invalidate, loadView } from '../query';
 import { summarize } from '../stats-history';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
 import EmptyState from '../ui/EmptyState.svelte';
 import GroupHeading from '../ui/GroupHeading.svelte';
 import LoadState from '../ui/LoadState.svelte';
-import { createLoader } from '../ui/loader.svelte';
 import { notify } from '../ui/notify';
 import Section from '../ui/Section.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
@@ -38,7 +39,7 @@ import type { StatusKind } from '../ui/status';
 import TimeSeriesChart from '../ui/TimeSeriesChart.svelte';
 
 const ALL_UPLINKS = ['wan', 'wwan', 'usbtether'] as const;
-const loader = createLoader(fetchDataUsage);
+const loader = apiQuery(() => getDataUsageQueryKey(), fetchDataUsage);
 const confirm = createConfirm();
 let range = $state<'today' | 'billing'>('billing');
 let form = $state({
@@ -116,7 +117,7 @@ async function finish(
   }
   notify.success(done);
   filled = false;
-  void loader.retry();
+  void invalidate(getDataUsageQueryKey());
 }
 
 function save(event: SubmitEvent) {
@@ -145,7 +146,7 @@ const formId = $props.id();
 </script>
 
 <Section title={m.usage_title()} description={m.usage_intro()}>
-  <LoadState status={loader.status} retry={loader.retry} stale={loader.data !== undefined}>
+  <LoadState {...loadView(loader)}>
     {#if loader.data}
       {@const v = loader.data}
       {@const period = range === 'today' ? v.today : v.billing_period}

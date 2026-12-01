@@ -1,10 +1,13 @@
 <script lang="ts">
 import ExternalLink from '@lucide/svelte/icons/external-link';
-import { onDestroy } from 'svelte';
 import Button from '$lib/components/ui/button/button.svelte';
 import Input from '$lib/components/ui/input/input.svelte';
 import Switch from '$lib/components/ui/switch/switch.svelte';
 import { luciUrl } from '../api/catalog';
+import {
+  getSqmQueryKey,
+  listNetworkInterfacesQueryKey,
+} from '../api/gen/@tanstack/svelte-query.gen';
 import { fetchInterfaces } from '../api/network-view';
 import {
   fetchSQM,
@@ -16,20 +19,16 @@ import {
   sqmInterfaceOptions,
 } from '../api/sqm';
 import { m } from '../paraglide/messages.js';
+import { apiQuery, invalidate, loadView } from '../query';
 import LoadState from '../ui/LoadState.svelte';
-import { createLoader } from '../ui/loader.svelte';
 import { notify } from '../ui/notify';
 import PageHeader from '../ui/PageHeader.svelte';
 import Section from '../ui/Section.svelte';
 import SelectField from '../ui/SelectField.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
 
-const sqm = createLoader(fetchSQM);
-const net = createLoader(fetchInterfaces);
-onDestroy(() => {
-  sqm.stop();
-  net.stop();
-});
+const sqm = apiQuery(() => getSqmQueryKey(), fetchSQM);
+const net = apiQuery(() => listNetworkInterfacesQueryKey(), fetchInterfaces);
 
 let form = $state<SqmSettings>({
   enabled: false,
@@ -73,7 +72,7 @@ async function save(event: SubmitEvent) {
   notify.success(m.sqm_saved(), 'sqm');
   form = { ...result.settings };
   filled = true;
-  void sqm.retry();
+  void invalidate(getSqmQueryKey());
 }
 
 const formId = $props.id();
@@ -90,7 +89,7 @@ const luci = luciUrl(window.location, 'admin/network/sqm');
   </PageHeader>
 
   <Section title={m.sqm_section_title()} description={m.sqm_section_description()}>
-    <LoadState status={sqm.status} retry={sqm.retry} stale={sqm.data !== undefined}>
+    <LoadState {...loadView(sqm)}>
       {#if sqm.data}
         <form id={formId} onsubmit={save}>
           <SettingsRow label={m.sqm_enabled()} for="{formId}-enabled" description={m.sqm_enabled_help()}>

@@ -1,13 +1,13 @@
 import { render } from 'svelte/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Rate } from '../api/gen';
+import { resetQueries } from '../query.test-helper';
 import { tailscale } from '../topology.test-inputs';
-import type { LoadStatus } from '../ui/loader.svelte';
+import type { LoadStatus } from '../ui/load-status';
 import { switchState } from '../ui/switch-html.test-helper';
 import Dashboard from './Dashboard.svelte';
 
-const { createLoader, dashboardEvents } = vi.hoisted(() => ({
-  createLoader: vi.fn(),
+const { dashboardEvents } = vi.hoisted(() => ({
   dashboardEvents: {
     connectivity: { status: { state: 'ready' }, data: undefined, retry: vi.fn() },
     resources: { status: { state: 'ready' }, data: undefined, retry: vi.fn() },
@@ -22,16 +22,9 @@ const { createLoader, dashboardEvents } = vi.hoisted(() => ({
     alerts: { status: { state: 'ready' }, data: undefined, retry: vi.fn() },
   },
 }));
-vi.mock('../ui/loader.svelte', () => ({ createLoader }));
 vi.mock('../dashboard-events.svelte', () => ({ dashboardEvents }));
 
 function dashboard(status: LoadStatus, interfaces?: Rate[]) {
-  createLoader.mockReturnValue({
-    status: { state: 'ready' },
-    data: undefined,
-    retry: vi.fn(),
-    stop: vi.fn(),
-  });
   dashboardEvents.throughput.status = status;
   dashboardEvents.throughput.data = interfaces ? { interfaces } : undefined;
   return render(Dashboard, { props: { events: dashboardEvents as never } }).body;
@@ -44,6 +37,8 @@ const interfaces = [
 
 describe('Dashboard throughput', () => {
   beforeEach(() => {
+    resetQueries();
+    vi.stubGlobal('fetch', () => new Promise(() => {}));
     vi.stubGlobal('document', { documentElement: { getAttribute: () => null } });
   });
   afterEach(() => vi.unstubAllGlobals());

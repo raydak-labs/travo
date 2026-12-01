@@ -7,7 +7,7 @@ import type {
   TailscaleStatus,
   ThroughputBody,
 } from './api/gen';
-import type { LoadStatus } from './ui/loader.svelte';
+import type { LoadStatus } from './ui/load-status';
 
 export const SOURCE_NAMES = [
   'connectivity',

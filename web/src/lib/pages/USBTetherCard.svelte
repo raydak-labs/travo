@@ -3,12 +3,13 @@ import Smartphone from '@lucide/svelte/icons/smartphone';
 import { onDestroy } from 'svelte';
 import Button from '$lib/components/ui/button/button.svelte';
 import { setUsbTether } from '../api/gen';
+import { getUsbTetherQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
 import { m } from '../paraglide/messages.js';
+import { apiQuery, invalidate, loadView } from '../query';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
 import GroupHeading from '../ui/GroupHeading.svelte';
 import LoadState from '../ui/LoadState.svelte';
-import { createLoader } from '../ui/loader.svelte';
 import { notify } from '../ui/notify';
 import Section from '../ui/Section.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
@@ -25,10 +26,10 @@ import {
 } from '../usbtether';
 import { controlPhase, createTunnelControl } from '../vpn-tunnel.svelte';
 
-const usb = createLoader(fetchUsbTether, 5000);
+const usb = apiQuery(() => getUsbTetherQueryKey(), fetchUsbTether, 5000);
 // The link the next enable binds; empty lets the daemon pick the only detected one.
 let chosen = '';
-const txn = createTunnelControl(() => usb.retry(), {
+const txn = createTunnelControl(() => invalidate(getUsbTetherQueryKey()), {
   submit: (enabled, signal) =>
     setUsbTether({ body: enabled && chosen ? { enabled, device: chosen } : { enabled }, signal }),
   refusal: (code) => {
@@ -48,7 +49,6 @@ const confirm = createConfirm();
 const request = new AbortController();
 let installing = $state<Phone>();
 onDestroy(() => {
-  usb.stop();
   txn.stop();
   request.abort();
 });
@@ -69,7 +69,7 @@ async function install(phone: Phone) {
   installing = undefined;
   if ('error' in result) notify.error(result.error, 'usbtether-install');
   else notify.success(result.message, 'usbtether-install');
-  await usb.retry();
+  await invalidate(getUsbTetherQueryKey());
 }
 
 // Both directions change which uplink carries traffic; disabling the only uplink cuts the router off.
@@ -105,7 +105,7 @@ async function change(enable: boolean, device = '', kind = '') {
       {/if}
     {/if}
   {/snippet}
-  <LoadState status={usb.status} retry={usb.retry} stale={usb.data !== undefined}>
+  <LoadState {...loadView(usb)}>
     {#if usb.data}
       {@const st = usb.data}
       {#if boundLinkMissing(st)}

@@ -1,7 +1,8 @@
 import { render } from 'svelte/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { fetchSystemInfo } from '../api/system';
-import type { LoadStatus } from '../ui/loader.svelte';
+import { resetQueries } from '../query.test-helper';
+import type { LoadStatus } from '../ui/load-status';
 import Dashboard from './Dashboard.svelte';
 
 type SystemInfo = Awaited<ReturnType<typeof fetchSystemInfo>>;
@@ -21,8 +22,7 @@ const fixture = {
   app: { version: 'dev', build_time: '' },
 } satisfies SystemInfo;
 
-const { createLoader, dashboardEvents } = vi.hoisted(() => ({
-  createLoader: vi.fn(),
+const { dashboardEvents } = vi.hoisted(() => ({
   dashboardEvents: {
     connectivity: { status: { state: 'ready' }, data: undefined, retry: vi.fn() },
     resources: { status: { state: 'ready' }, data: undefined as unknown, retry: vi.fn() },
@@ -33,16 +33,9 @@ const { createLoader, dashboardEvents } = vi.hoisted(() => ({
     alerts: { status: { state: 'ready' }, data: undefined, retry: vi.fn() },
   },
 }));
-vi.mock('../ui/loader.svelte', () => ({ createLoader }));
 vi.mock('../dashboard-events.svelte', () => ({ dashboardEvents }));
 
 function dashboard(status: LoadStatus, data?: SystemInfo) {
-  createLoader.mockReturnValue({
-    status: { state: 'ready' },
-    data: undefined,
-    retry: vi.fn(),
-    stop: vi.fn(),
-  });
   dashboardEvents.resources.status = status;
   dashboardEvents.resources.data = data;
   return render(Dashboard, { props: { events: dashboardEvents as never } }).body;
@@ -50,6 +43,8 @@ function dashboard(status: LoadStatus, data?: SystemInfo) {
 
 describe('Dashboard resources', () => {
   beforeEach(() => {
+    resetQueries();
+    vi.stubGlobal('fetch', () => new Promise(() => {}));
     vi.stubGlobal('document', { documentElement: { getAttribute: () => null } });
   });
   afterEach(() => vi.unstubAllGlobals());

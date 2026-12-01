@@ -1,27 +1,16 @@
 import { render } from 'svelte/server';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import type { FailoverStatus } from '../api/gen';
+import { getFailoverQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
 import {
   failoverRefusal,
   failoverRolledBack,
-  fetchFailover,
   moveUplink,
   toggleUplink,
   warningText,
 } from '../failover';
-import type { LoadStatus } from '../ui/loader.svelte';
+import { resetQueries, seedQuery } from '../query.test-helper';
 import FailoverCard from './FailoverCard.svelte';
-
-const { createLoader, fo } = vi.hoisted(() => ({
-  createLoader: vi.fn(),
-  fo: {
-    status: { state: 'ready' } as LoadStatus,
-    data: undefined as FailoverStatus | undefined,
-    retry: vi.fn(),
-    stop: vi.fn(),
-  },
-}));
-vi.mock('../ui/loader.svelte', () => ({ createLoader }));
 
 const base: FailoverStatus = {
   enabled: false,
@@ -39,19 +28,17 @@ const base: FailoverStatus = {
 };
 
 function card(data: Partial<FailoverStatus>) {
-  fo.data = { ...base, ...data };
+  seedQuery(getFailoverQueryKey(), { ...base, ...data });
   return render(FailoverCard).body.replace(/<!--.*?-->/g, '');
 }
 
 describe('Failover card', () => {
   beforeEach(() => {
-    vi.clearAllMocks();
-    createLoader.mockReturnValue(fo);
+    resetQueries();
   });
 
   it('shows the saved order with liveness and offers to enable', () => {
     const body = card({});
-    expect(createLoader).toHaveBeenCalledWith(fetchFailover, 5000);
     expect(body).toContain('Off');
     expect(body.indexOf('Ethernet (wan)')).toBeLessThan(body.indexOf('WiFi uplink (wwan)'));
     expect(body).toContain('Add USB tethering');

@@ -7,6 +7,7 @@ import * as Dialog from '$lib/components/ui/dialog';
 import Input from '$lib/components/ui/input/input.svelte';
 import Label from '$lib/components/ui/label/label.svelte';
 import Switch from '$lib/components/ui/switch/switch.svelte';
+import { getWiFiScheduleQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
 import {
   dayName,
   daysLabel,
@@ -26,16 +27,16 @@ import {
   weekOrder,
 } from '../api/wifi-schedule';
 import { m } from '../paraglide/messages.js';
+import { apiQuery, invalidate, loadView } from '../query';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
 import LoadState from '../ui/LoadState.svelte';
-import { createLoader } from '../ui/loader.svelte';
 import { notify } from '../ui/notify';
 import SelectField from '../ui/SelectField.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
 import Status from '../ui/Status.svelte';
 
-const schedule = createLoader(fetchSchedule);
+const schedule = apiQuery(() => getWiFiScheduleQueryKey(), fetchSchedule);
 const confirm = createConfirm();
 let saving = $state(false);
 let open = $state(false);
@@ -69,7 +70,7 @@ async function save(
       return false;
     }
     notify.success(done);
-    schedule.retry();
+    void invalidate(getWiFiScheduleQueryKey());
     return true;
   } finally {
     saving = false;
@@ -128,7 +129,7 @@ async function remove(rule: WiFiScheduleRule) {
 }
 </script>
 
-<LoadState status={schedule.status} retry={schedule.retry} stale={schedule.data !== undefined}>
+<LoadState {...loadView(schedule)}>
   {#if schedule.data}
     {@const view = schedule.data}
     <p class="text-sm text-muted-foreground">

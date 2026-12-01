@@ -1,21 +1,13 @@
 import { render } from 'svelte/server';
-import { describe, expect, it, vi } from 'vitest';
-import type { DeviceSettings } from '../api/system-settings';
-import type { LoadStatus } from '../ui/loader.svelte';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { getSystemSettingsQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import { resetQueries, seedQuery, seedQueryError } from '../query.test-helper';
 import SystemSettingsCard from './SystemSettingsCard.svelte';
 
-const { loader } = vi.hoisted(() => ({
-  loader: {
-    status: { state: 'ready' } as LoadStatus,
-    data: undefined as DeviceSettings | undefined,
-    retry: vi.fn(),
-  },
-}));
-vi.mock('../ui/loader.svelte', () => ({ createLoader: () => loader }));
-
 describe('Device settings card', () => {
+  beforeEach(resetQueries);
   it('offers the zone list and the NTP fields', () => {
-    loader.data = {
+    seedQuery(getSystemSettingsQueryKey(), {
       settings: {
         hostname: 'OpenWrt',
         zonename: 'UTC',
@@ -23,7 +15,7 @@ describe('Device settings card', () => {
         ntp: { enabled: true, servers: ['0.openwrt.pool.ntp.org'] },
       },
       zonenames: ['UTC', 'Europe/Berlin'],
-    };
+    });
     const body = render(SystemSettingsCard).body;
     expect(body).toContain('Device settings');
     expect(body).toContain('list="travo-zonenames"');
@@ -33,8 +25,7 @@ describe('Device settings card', () => {
   });
 
   it('shows a load error with retry instead of the form', () => {
-    loader.data = undefined;
-    loader.status = { state: 'error', message: 'Device settings are unavailable' };
+    seedQueryError(getSystemSettingsQueryKey(), 'Device settings are unavailable');
     const body = render(SystemSettingsCard).body;
     expect(body).toContain('Device settings are unavailable');
     // The form is gone; its Save in the card footer stays but cannot submit.

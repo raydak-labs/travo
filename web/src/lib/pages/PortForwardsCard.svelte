@@ -12,6 +12,10 @@ import * as Table from '$lib/components/ui/table';
 import { clientName, fetchClients } from '../api/clients';
 import { addPortForward, deletePortForward } from '../api/gen';
 import {
+  listClientsQueryKey,
+  listPortForwardsQueryKey,
+} from '../api/gen/@tanstack/svelte-query.gen';
+import {
   emptyForm,
   type ForwardForm,
   type ForwardProto,
@@ -22,26 +26,26 @@ import {
   targetLabel,
 } from '../api/port-forwards';
 import { m } from '../paraglide/messages.js';
+import { apiQuery, invalidate, loadView } from '../query';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
 import EmptyState from '../ui/EmptyState.svelte';
 import LoadState from '../ui/LoadState.svelte';
-import { createLoader } from '../ui/loader.svelte';
 import Section from '../ui/Section.svelte';
 import SelectField from '../ui/SelectField.svelte';
 import { transactionToast } from '../ui/transaction-toast.svelte';
 import { controlPhase, createTunnelControl } from '../vpn-tunnel.svelte';
 
-const forwards = createLoader(fetchPortForwards);
+const forwards = apiQuery(() => listPortForwardsQueryKey(), fetchPortForwards);
 // LAN clients only feed the target suggestions; the card works without them.
-const lan = createLoader(fetchClients);
+const lan = apiQuery(() => listClientsQueryKey(), fetchClients);
 const confirm = createConfirm();
 let form = $state<ForwardForm>(emptyForm());
 // The forward a guarded remove acts on; empty while adding. `txn.busy` serialises.
 let removing = '';
 
 // set(true) adds the form's forward, set(false) removes `removing`.
-const txn = createTunnelControl(() => forwards.retry(), {
+const txn = createTunnelControl(() => invalidate(listPortForwardsQueryKey()), {
   submit: (add, signal) =>
     add
       ? addPortForward({ body: requestFrom(form), signal })
@@ -113,7 +117,7 @@ let adding = $state(false);
   {#snippet actions()}
     <Button variant="outline" size="sm" type="button" disabled={txn.busy} onclick={() => { adding = true; }}><Plus aria-hidden="true" />{m.port_forwards_add()}</Button>
   {/snippet}
-  <LoadState status={forwards.status} retry={forwards.retry} stale={forwards.data !== undefined}>
+  <LoadState {...loadView(forwards)}>
     {#if forwards.data}
       {#if forwards.data.length === 0}
         <EmptyState icon={ArrowRightLeft} title={m.port_forwards_empty()} />

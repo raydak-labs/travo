@@ -1,14 +1,12 @@
 import { render } from 'svelte/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fetchAdGuard } from '../api/adguard';
-import type { LoadStatus } from '../ui/loader.svelte';
+import {
+  getAdGuardQueryKey,
+  getServicesCatalogQueryKey,
+} from '../api/gen/@tanstack/svelte-query.gen';
+import { resetQueries, seedQuery } from '../query.test-helper';
 import Services from './Services.svelte';
 
-const ready: LoadStatus = { state: 'ready' };
-const { createLoader } = vi.hoisted(() => ({ createLoader: vi.fn() }));
-vi.mock('../ui/loader.svelte', () => ({ createLoader }));
-
-const loader = (data: unknown) => ({ status: ready, data, retry: vi.fn(), stop: vi.fn() });
 const entry = (id: string, installed: boolean) => ({
   id,
   installed,
@@ -25,21 +23,23 @@ const entry = (id: string, installed: boolean) => ({
 
 function page() {
   vi.stubGlobal('window', { location: { protocol: 'http:', hostname: '192.168.1.1' } });
-  createLoader.mockImplementation((fn: unknown) =>
-    fn === fetchAdGuard
-      ? loader({ installed: true, running: true, default_dns: true, topology: 'default' })
-      : loader({
-          busy: false,
-          entries: [entry('sqm', true), entry('watchcat', true), entry('vnstat', false)],
-        }),
-  );
+  seedQuery(getAdGuardQueryKey(), {
+    installed: true,
+    running: true,
+    default_dns: true,
+    topology: 'default',
+  });
+  seedQuery(getServicesCatalogQueryKey(), {
+    busy: false,
+    entries: [entry('sqm', true), entry('watchcat', true), entry('vnstat', false)],
+  });
   const body = render(Services).body;
   vi.unstubAllGlobals();
   return body;
 }
 
 describe('Services overview', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(resetQueries);
 
   it('shows installed services before available ones', () => {
     const body = page();

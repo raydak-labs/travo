@@ -10,20 +10,21 @@ import {
   positionLabel,
   saveButtonAction,
 } from '../api/buttons';
+import { getButtonsQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
 import { runTime } from '../api/wifi-schedule';
 import { m } from '../paraglide/messages.js';
+import { apiQuery, invalidate, loadView } from '../query';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
 import EmptyState from '../ui/EmptyState.svelte';
 import LoadState from '../ui/LoadState.svelte';
-import { createLoader } from '../ui/loader.svelte';
 import { notify } from '../ui/notify';
 import Section from '../ui/Section.svelte';
 import SelectField from '../ui/SelectField.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
 import Status from '../ui/Status.svelte';
 
-const loader = createLoader(fetchButtons);
+const loader = apiQuery(() => getButtonsQueryKey(), fetchButtons);
 const confirm = createConfirm();
 let busy = $state(false);
 // Edited action per switch; a switch without an entry shows its saved action.
@@ -48,14 +49,14 @@ async function save(name: string, action: ButtonAction) {
     return;
   }
   notify.success(m.buttons_saved());
-  void loader.retry();
+  void invalidate(getButtonsQueryKey());
 }
 // Device-tree labels are lowercase kernel names (`reset`, `switch`); show them as words.
 const buttonName = (name: string) => name.charAt(0).toUpperCase() + name.slice(1);
 </script>
 
 <Section title={m.buttons_title()}>
-  <LoadState status={loader.status} retry={loader.retry} stale={loader.data !== undefined}>
+  <LoadState {...loadView(loader)}>
     {#if loader.data}
       {#if loader.data.buttons.length === 0}
         <EmptyState icon={ToggleLeft} title={m.buttons_none()} />

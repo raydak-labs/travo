@@ -1,22 +1,17 @@
 import { render } from 'svelte/server';
-import { describe, expect, it, vi } from 'vitest';
-import type { DhcpView, DnsNamesOutputBody } from '../api/gen';
-import type { LoadStatus } from '../ui/loader.svelte';
+import { beforeEach, describe, expect, it } from 'vitest';
+import {
+  getDhcpSettingsQueryKey,
+  listDnsNamesQueryKey,
+} from '../api/gen/@tanstack/svelte-query.gen';
+import { resetQueries, seedQuery } from '../query.test-helper';
 import DHCPServerCard from './DHCPServerCard.svelte';
 import DNSNamesCard from './DNSNamesCard.svelte';
 
-const { loader } = vi.hoisted(() => ({
-  loader: {
-    status: { state: 'ready' } as LoadStatus,
-    data: undefined as DhcpView | DnsNamesOutputBody | undefined,
-    retry: vi.fn(),
-  },
-}));
-vi.mock('../ui/loader.svelte', () => ({ createLoader: () => loader }));
-
 describe('DHCP server card', () => {
+  beforeEach(resetQueries);
   it('shows the pool on the committed subnet', () => {
-    loader.data = {
+    seedQuery(getDhcpSettingsQueryKey(), {
       enabled: true,
       start: 100,
       limit: 150,
@@ -25,7 +20,7 @@ describe('DHCP server card', () => {
       first: '192.168.1.100',
       last: '192.168.1.249',
       callerLease: true,
-    };
+    });
     const body = render(DHCPServerCard).body;
     expect(body).toContain('Pool 192.168.1.100 – 192.168.1.249 in 192.168.1.0/24');
     expect(body).toContain('Save DHCP settings');
@@ -33,7 +28,13 @@ describe('DHCP server card', () => {
   });
 
   it('warns while the server is off', () => {
-    loader.data = { enabled: false, start: 100, limit: 150, leasetime: '12h', callerLease: false };
+    seedQuery(getDhcpSettingsQueryKey(), {
+      enabled: false,
+      start: 100,
+      limit: 150,
+      leasetime: '12h',
+      callerLease: false,
+    });
     const body = render(DHCPServerCard).body;
     expect(body).toContain('The DHCP server is off');
     expect(body).not.toContain('Pool 192');
@@ -41,13 +42,14 @@ describe('DHCP server card', () => {
 });
 
 describe('local DNS names card', () => {
+  beforeEach(resetQueries);
   it('lists entries; only Travo entries are removable', () => {
-    loader.data = {
+    seedQuery(listDnsNamesQueryKey(), {
       names: [
         { id: 'travo_dns_1', names: ['nas'], ip: '192.168.1.20', owned: true },
         { id: 'cfg0ab', names: ['router', 'gw'], ip: '192.168.1.1', owned: false },
       ],
-    };
+    });
     const body = render(DNSNamesCard).body;
     expect(body).toContain('aria-label="Remove nas"');
     expect(body).not.toContain('aria-label="Remove router gw"');
@@ -56,7 +58,7 @@ describe('local DNS names card', () => {
   });
 
   it('empty: says so', () => {
-    loader.data = { names: [] };
+    seedQuery(listDnsNamesQueryKey(), { names: [] });
     expect(render(DNSNamesCard).body).toContain('No local DNS names yet.');
   });
 });

@@ -3,16 +3,17 @@ import Button from '$lib/components/ui/button/button.svelte';
 import Input from '$lib/components/ui/input/input.svelte';
 import Switch from '$lib/components/ui/switch/switch.svelte';
 import { type DhcpView, fetchDHCP, saveDHCP, turnsOff, validLeaseTime } from '../api/dhcp';
+import { getDhcpSettingsQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
 import { m } from '../paraglide/messages.js';
+import { apiQuery, invalidate, loadView } from '../query';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
 import LoadState from '../ui/LoadState.svelte';
-import { createLoader } from '../ui/loader.svelte';
 import { notify } from '../ui/notify';
 import Section from '../ui/Section.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
 
-const loader = createLoader(fetchDHCP);
+const loader = apiQuery(() => getDhcpSettingsQueryKey(), fetchDHCP);
 const confirm = createConfirm();
 let enabled = $state(true);
 let start = $state(100);
@@ -70,13 +71,13 @@ async function save(event: SubmitEvent) {
   saved = result.view;
   filled = false;
   notify.success(m.dhcp_saved());
-  void loader.retry();
+  void invalidate(getDhcpSettingsQueryKey());
 }
 const formId = $props.id();
 </script>
 
 <Section title={m.dhcp_title()} description={m.dhcp_intro()}>
-  <LoadState status={loader.status} retry={loader.retry} stale={loader.data !== undefined}>
+  <LoadState {...loadView(loader)}>
     {#if loader.data}
       {#if !loader.data.enabled}
         <p class="text-sm text-warn" role="status">{m.dhcp_off()}</p>
