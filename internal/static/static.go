@@ -1,5 +1,6 @@
 // Package static serves the built web UI (web/dist) from a directory: pre-gzipped assets,
-// per-class caching and a strict Content-Security-Policy.
+// per-class caching and a strict Content-Security-Policy. Besides top-level files it serves only
+// SvelteKit's app/version.json and content-hashed app/immutable tree (docs/adr/0042).
 package static
 
 import (
@@ -13,13 +14,18 @@ import (
 	"strings"
 )
 
-const cspFile = "csp.json"
+const (
+	cspFile = "csp.json"
+	// versionFile is where SvelteKit polls for a new build (appDir "app" in web/vite.config.ts).
+	versionFile = "app/version.json"
+)
 
 var (
-	// servable is one flat segment without a leading dot: no traversal, no hidden files.
-	servable = regexp.MustCompile(`^/[A-Za-z0-9][A-Za-z0-9._-]*$`)
-	// hashed matches Vite's content-hashed names (assets/foo-AbCd1234.js, flat layout).
-	hashed = regexp.MustCompile(`-[A-Za-z0-9_-]{8}\.[a-z0-9]+$`)
+	// flat is one top-level segment without a leading dot: no traversal, no hidden files.
+	flat = regexp.MustCompile(`^/[A-Za-z0-9][A-Za-z0-9._-]*$`)
+	// immutable is SvelteKit's content-hashed output: one known folder, then `[hash].ext` or
+	// `name.[hash].ext`. No segment can start with a dot, so `..` and hidden files never match.
+	immutable = regexp.MustCompile(`^/app/immutable/(?:entry|chunks|nodes|assets)/(?:[A-Za-z0-9_-][A-Za-z0-9_-]*\.)?[A-Za-z0-9_-]{8}\.[a-z0-9]+$`)
 )
 
 // CSP builds the policy; scriptHashes are 'sha256-...' source values for inline scripts.
@@ -33,7 +39,7 @@ func CSP(scriptHashes []string) string {
 }
 
 // LoadHashes reads dir/csp.json written by the web build. The caller logs an error and
-// continues with no hashes: the inline script is then blocked (fails closed).
+// continues with no hashes: the inline scripts are then blocked (fails closed).
 func LoadHashes(dir string) ([]string, error) {
 	b, err := os.ReadFile(filepath.Join(dir, cspFile))
 	if err != nil {
@@ -48,7 +54,7 @@ func LoadHashes(dir string) ([]string, error) {
 	return f.ScriptHashes, nil
 }
 
-// Handler serves regular files that sit directly in dir.
+// Handler serves the regular files of dir that fileName allows.
 func Handler(dir, csp string) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		securityHeaders(w.Header(), csp)
@@ -62,11 +68,18 @@ func Handler(dir, csp string) http.Handler {
 			writeError(w, http.StatusNotFound, "not_found", "not found")
 			return
 		}
-		path, gz := filepath.Join(dir, name), false
-		if acceptsGzip(r) && isRegular(path+".gz") {
+		// Opened per request: an update replaces dir by rename, so a held handle would go stale.
+		root, err := os.OpenRoot(dir)
+		if err != nil {
+			writeError(w, http.StatusNotFound, "not_found", "not found")
+			return
+		}
+		defer root.Close() //nolint:errcheck // read-only
+		path, gz := name, false
+		if acceptsGzip(r) && isRegular(root, path+".gz") {
 			path, gz = path+".gz", true
 		}
-		f, st, ok := openRegular(path)
+		f, st, ok := openRegular(root, path)
 		if !ok {
 			writeError(w, http.StatusNotFound, "not_found", "not found")
 			return
@@ -79,7 +92,7 @@ func Handler(dir, csp string) http.Handler {
 		}
 		h.Set("Content-Type", contentType(name))
 		h.Set("Cache-Control", cacheControl(name))
-		http.ServeContent(w, r, name, st.ModTime(), f)
+		http.ServeContent(w, r, filepath.Base(name), st.ModTime(), f)
 	})
 }
 
@@ -89,14 +102,15 @@ func securityHeaders(h http.Header, csp string) {
 	h.Set("Referrer-Policy", "no-referrer")
 }
 
-// openRegular opens path only if it is a regular file, not a symlink, and is still the same
-// file after opening (closes the swap window between Lstat and Open).
-func openRegular(path string) (*os.File, os.FileInfo, bool) {
-	before, err := os.Lstat(path)
+// openRegular opens name only if it is a regular file, not a symlink, and is still the same
+// file after opening (closes the swap window between Lstat and Open). root refuses any name that
+// resolves outside dir, so a symlinked parent directory cannot lead out either.
+func openRegular(root *os.Root, name string) (*os.File, os.FileInfo, bool) {
+	before, err := root.Lstat(name)
 	if err != nil || !before.Mode().IsRegular() {
 		return nil, nil, false
 	}
-	f, err := os.Open(path)
+	f, err := root.Open(name)
 	if err != nil {
 		return nil, nil, false
 	}
@@ -118,12 +132,19 @@ func contentType(name string) string {
 	return "application/octet-stream"
 }
 
-// fileName maps the decoded request path to a file name in dir.
+// IsAppFile reports whether rel, a slash-separated path inside the UI directory, is one of the
+// files SvelteKit writes under app/: version.json or a content-hashed file of app/immutable.
+// The update stager accepts nested UI files only on this rule (docs/adr/0042).
+func IsAppFile(rel string) bool {
+	return rel == versionFile || immutable.MatchString("/"+rel)
+}
+
+// fileName maps the decoded request path to a slash-separated file name in dir.
 func fileName(p string) (string, bool) {
 	if p == "/" {
 		return "index.html", true
 	}
-	if !servable.MatchString(p) {
+	if !IsAppFile(p[1:]) && !flat.MatchString(p) {
 		return "", false
 	}
 	name := p[1:]
@@ -134,8 +155,8 @@ func fileName(p string) (string, bool) {
 }
 
 // isRegular is false for symlinks, directories and missing files (Lstat does not follow).
-func isRegular(path string) bool {
-	st, err := os.Lstat(path)
+func isRegular(root *os.Root, name string) bool {
+	st, err := root.Lstat(name)
 	return err == nil && st.Mode().IsRegular()
 }
 
@@ -145,7 +166,7 @@ func acceptsGzip(r *http.Request) bool {
 
 func cacheControl(name string) string {
 	switch {
-	case hashed.MatchString(name):
+	case immutable.MatchString("/" + name):
 		return "public, max-age=31536000, immutable"
 	case name == "index.html":
 		return "no-store"

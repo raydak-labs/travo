@@ -137,7 +137,8 @@ func flagGiven(name string) bool {
 }
 
 // uiHandler serves dir, or a 503 stub when it is missing. Missing or bad csp.json is logged
-// and the policy then has no script hashes: the inline theme script is blocked (fails closed).
+// and the policy then has no script hashes: the inline scripts, the app's bootstrap among them,
+// are blocked (fails closed).
 func uiHandler(dir string) http.Handler {
 	if st, err := os.Stat(dir); err != nil || !st.IsDir() {
 		slog.Warn("web UI directory missing: UI disabled", "dir", dir, "err", err)
@@ -145,7 +146,7 @@ func uiHandler(dir string) http.Handler {
 	}
 	hashes, err := static.LoadHashes(dir)
 	if err != nil {
-		slog.Warn("csp.json unreadable: inline script will be blocked", "dir", dir, "err", err)
+		slog.Warn("csp.json unreadable: inline scripts will be blocked", "dir", dir, "err", err)
 	}
 	return static.Handler(dir, static.CSP(hashes))
 }
