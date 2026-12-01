@@ -5,6 +5,7 @@ import {
   persistedNavState,
   type StorageWindow,
   serializeNavState,
+  storageWindow,
   withRoute,
 } from './nav-state';
 
@@ -71,7 +72,7 @@ describe('nav state', () => {
     ).toEqual({ ...collapsed, system: true });
   });
 
-  it('keeps the state in memory when storage is unavailable or writes throw', () => {
+  it('survives storage that is unavailable or whose writes throw', () => {
     const broken = windowWith({
       getItem: () => null,
       setItem: () => {
@@ -84,6 +85,21 @@ describe('nav state', () => {
       expect(() => {
         state.current = { ...collapsed, vpn: true };
       }).not.toThrow();
+    }
+  });
+
+  it('treats storage whose reads throw as unavailable', () => {
+    vi.stubGlobal('window', {
+      localStorage: {
+        getItem: () => {
+          throw new Error('blocked');
+        },
+      },
+    });
+    try {
+      expect(storageWindow()).toBeUndefined();
+    } finally {
+      vi.unstubAllGlobals();
     }
   });
 

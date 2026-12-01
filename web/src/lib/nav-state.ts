@@ -44,7 +44,9 @@ export type StorageWindow = typeof globalThis & Window;
 
 export function storageWindow(): StorageWindow | undefined {
   try {
-    return typeof window !== 'undefined' && window.localStorage ? window : undefined;
+    if (typeof window === 'undefined') return undefined;
+    window.localStorage.getItem(NAV_STATE_KEY);
+    return window;
   } catch {
     return undefined;
   }

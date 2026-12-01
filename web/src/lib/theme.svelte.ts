@@ -14,12 +14,16 @@ const stored = new PersistedState<Theme>(
   },
 );
 
+// PersistedState reads back from storage; when the write fails the toggle must still apply.
+let current = $state<Theme>(stored.current);
+
 export const theme = {
   get value(): Theme {
-    return stored.current;
+    return current;
   },
   toggle(): void {
-    stored.current = stored.current === 'dark' ? 'light' : 'dark';
-    document.documentElement.setAttribute('data-theme', stored.current);
+    current = current === 'dark' ? 'light' : 'dark';
+    stored.current = current;
+    document.documentElement.setAttribute('data-theme', current);
   },
 };
