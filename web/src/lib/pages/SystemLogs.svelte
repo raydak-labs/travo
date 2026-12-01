@@ -5,6 +5,7 @@ import ScrollText from '@lucide/svelte/icons/scroll-text';
 import Search from '@lucide/svelte/icons/search';
 import { onDestroy } from 'svelte';
 import Button from '$lib/components/ui/button/button.svelte';
+import * as Collapsible from '$lib/components/ui/collapsible';
 import Input from '$lib/components/ui/input/input.svelte';
 import { getSystemLogQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
 import {
@@ -87,17 +88,20 @@ function download() {
           <ol class="max-h-[60vh] overflow-y-auto rounded-md border border-border font-mono text-xs" aria-label={m.logs_title()}>
             {#each log.data.entries as entry, i (i)}
               <li class="border-b border-border last:border-b-0">
-                <details class="group">
-                  <summary class="flex cursor-pointer list-none flex-wrap items-center gap-x-2 gap-y-0.5 px-3 py-1 sm:flex-nowrap hover:bg-muted/50 [&::-webkit-details-marker]:hidden">
+                <Collapsible.Root class="group/entry">
+                  <Collapsible.Trigger
+                    type="button"
+                    class="flex w-full cursor-pointer flex-wrap items-center gap-x-2 gap-y-0.5 px-3 py-1 text-left hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:flex-nowrap"
+                  >
                     <span class="shrink-0 text-muted-foreground tabular-nums">{shortTime(entry.time)}</span>
                     <span class="w-[4.5rem] shrink-0">{#if entry.level}<Status kind={levelKind(entry.level)}>{entry.level}</Status>{/if}</span>
                     {#if entry.program}<span class="w-28 shrink-0 truncate font-semibold">{entry.program}</span>{/if}
-                    <span class="min-w-0 truncate group-open:hidden max-sm:basis-full sm:flex-1">{entry.message}</span>
-                  </summary>
-                  <div class="px-3 pb-2 break-all whitespace-pre-wrap">
+                    <span class="min-w-0 truncate group-data-[state=open]/entry:hidden max-sm:basis-full sm:flex-1">{entry.message}</span>
+                  </Collapsible.Trigger>
+                  <Collapsible.Content class="px-3 pb-2 break-all whitespace-pre-wrap">
                     {entry.message}
-                  </div>
-                </details>
+                  </Collapsible.Content>
+                </Collapsible.Root>
               </li>
             {/each}
           </ol>

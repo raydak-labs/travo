@@ -1,5 +1,6 @@
 <script lang="ts">
 import type { Component, Snippet } from 'svelte';
+import * as Empty from '$lib/components/ui/empty';
 
 // "Nothing here yet" content. A failed load is never empty: LoadState shows that.
 let {
@@ -15,11 +16,11 @@ let {
 } = $props();
 </script>
 
-<div data-slot="empty-state" class="flex items-start gap-3 py-2">
-  <Icon aria-hidden="true" size={18} class="mt-0.5 shrink-0 text-muted-foreground" />
-  <div class="grid gap-1">
-    <p class="max-w-prose text-sm font-medium">{title}</p>
-    {#if text}<p class="max-w-prose text-sm text-muted-foreground">{text}</p>{/if}
-    {#if action}<div class="mt-1">{@render action()}</div>{/if}
-  </div>
-</div>
+<Empty.Root class="border p-4">
+  <Empty.Header>
+    <Empty.Media variant="icon"><Icon aria-hidden="true" /></Empty.Media>
+    <Empty.Title class="text-base">{title}</Empty.Title>
+    {#if text}<Empty.Description>{text}</Empty.Description>{/if}
+  </Empty.Header>
+  {#if action}<Empty.Content>{@render action()}</Empty.Content>{/if}
+</Empty.Root>

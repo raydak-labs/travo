@@ -34,6 +34,9 @@ describe('System log page', () => {
     expect(body).toContain('status-danger');
     expect(body).toContain('Showing the newest 2 matching lines.');
     expect(body).toMatch(/<h1[^>]*>Logs<\/h1>/);
+    expect(
+      body.match(/data-slot="collapsible-trigger"[\s\S]*?aria-expanded="false"/g),
+    ).toHaveLength(2);
   });
 
   it('says when nothing matches', () => {

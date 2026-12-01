@@ -1,11 +1,11 @@
 <script lang="ts">
 import CircleCheck from '@lucide/svelte/icons/circle-check';
 import Info from '@lucide/svelte/icons/info';
-import LoaderCircle from '@lucide/svelte/icons/loader-circle';
 import OctagonX from '@lucide/svelte/icons/octagon-x';
 import X from '@lucide/svelte/icons/x';
 import { onMount } from 'svelte';
 import Button from '$lib/components/ui/button/button.svelte';
+import { Spinner } from '$lib/components/ui/spinner';
 import { m } from '../paraglide/messages.js';
 import type { TxnPhase } from './transaction-toast.svelte';
 
@@ -37,7 +37,7 @@ const icons = { success: CircleCheck, info: Info, error: OctagonX };
 
 <div class="flex w-full gap-3 rounded-lg border border-border bg-surface p-4 text-sm text-fg shadow-lg">
   {#if phase.phase === 'applying' || phase.phase === 'restoring'}
-    <LoaderCircle aria-hidden="true" class="mt-0.5 size-4 shrink-0 animate-spin" />
+    <Spinner role="presentation" aria-hidden="true" class="mt-0.5 shrink-0" />
     <p>{phase.text}</p>
   {:else if phase.phase === 'pending'}
     <div class="grid w-full gap-2">

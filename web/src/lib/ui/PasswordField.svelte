@@ -1,6 +1,6 @@
 <script lang="ts">
+import * as Field from '$lib/components/ui/field';
 import Input from '$lib/components/ui/input/input.svelte';
-import Label from '$lib/components/ui/label/label.svelte';
 
 let {
   id,
@@ -17,8 +17,8 @@ let {
 } = $props();
 </script>
 
-<div class="flex flex-col gap-1">
-  <Label for={id} class="text-sm font-medium">{label}</Label>
+<Field.Field data-invalid={error ? 'true' : undefined} class="gap-1">
+  <Field.Label for={id}>{label}</Field.Label>
   <Input
     {id}
     type="password"
@@ -28,9 +28,6 @@ let {
     bind:value
     aria-invalid={error ? 'true' : undefined}
     aria-describedby={error ? `${id}-error` : undefined}
-
   />
-  {#if error}
-    <p id="{id}-error" class="text-sm text-(--danger)">{error}</p>
-  {/if}
-</div>
+  {#if error}<Field.Error id="{id}-error">{error}</Field.Error>{/if}
+</Field.Field>

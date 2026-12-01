@@ -1,6 +1,7 @@
 <script lang="ts">
 import ChevronRight from '@lucide/svelte/icons/chevron-right';
 import type { Snippet } from 'svelte';
+import * as Item from '$lib/components/ui/item';
 
 // A settings row that opens another page: the whole row is the link (stretched over the row)
 // and ends in a chevron. A control (switch, value) sits above the link, so using it does not
@@ -13,14 +14,16 @@ let {
 }: { href: string; label: string; description?: string; control?: Snippet } = $props();
 </script>
 
-<div
+<Item.Root
   data-slot="settings-row"
-  class="relative flex items-center gap-4 py-3 hover:bg-muted/40 [[data-slot=settings-row]+&]:border-t [[data-slot=settings-row]+&]:border-border"
+  class="relative flex-nowrap gap-4 rounded-none border-0 px-0 py-3 hover:bg-muted/40 [[data-slot=settings-row]+&]:border-t [[data-slot=settings-row]+&]:border-border"
 >
-  <div class="grid min-w-0 flex-1 gap-1">
-    <a {href} class="text-sm leading-none font-medium break-words after:absolute after:inset-0 after:rounded-md focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring">{label}</a>
-    {#if description}<p class="text-sm text-muted-foreground">{description}</p>{/if}
-  </div>
-  {#if control}<div class="relative z-10 flex shrink-0 items-center gap-2">{@render control()}</div>{/if}
+  <Item.Content class="min-w-0">
+    <Item.Title class="line-clamp-none">
+      <a {href} class="break-words after:absolute after:inset-0 after:rounded-md focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring">{label}</a>
+    </Item.Title>
+    {#if description}<Item.Description class="line-clamp-none">{description}</Item.Description>{/if}
+  </Item.Content>
+  {#if control}<Item.Actions class="relative z-10 shrink-0">{@render control()}</Item.Actions>{/if}
   <ChevronRight aria-hidden="true" size={16} class="shrink-0 text-muted-foreground" />
-</div>
+</Item.Root>

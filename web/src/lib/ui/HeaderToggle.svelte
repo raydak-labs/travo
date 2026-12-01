@@ -1,6 +1,7 @@
 <script lang="ts">
 import Label from '$lib/components/ui/label/label.svelte';
 import Switch from '$lib/components/ui/switch/switch.svelte';
+import * as Tooltip from '$lib/components/ui/tooltip';
 import { m } from '../paraglide/messages.js';
 import Status from './Status.svelte';
 import type { StatusKind } from './status';
@@ -28,9 +29,22 @@ let {
 } = $props();
 </script>
 
-<div data-slot="header-toggle" class="inline-flex min-h-8 max-w-full flex-wrap items-center gap-2 rounded-md border border-border bg-card px-2.5 py-1 text-sm shadow-xs" {title}>
+<div data-slot="header-toggle" class="inline-flex min-h-8 max-w-full flex-wrap items-center gap-2 rounded-md border border-border bg-card px-2.5 py-1 text-sm shadow-xs">
   <Label for={id} class={disabled ? 'cursor-not-allowed opacity-70' : 'cursor-pointer'}>{label}</Label>
   <Status {kind}>{status}</Status>
   {#if stale}<Status kind="stale">{m.load_stale()}</Status>{/if}
-  <Switch {id} {disabled} bind:checked={() => checked, (on) => onchange(on)} />
+  {#if title}
+    <Tooltip.Provider>
+      <Tooltip.Root>
+        <Tooltip.Trigger>
+          {#snippet child({ props })}
+            <Switch {...props} data-slot="switch" {id} {disabled} bind:checked={() => checked, (on) => onchange(on)} />
+          {/snippet}
+        </Tooltip.Trigger>
+        <Tooltip.Content>{title}</Tooltip.Content>
+      </Tooltip.Root>
+    </Tooltip.Provider>
+  {:else}
+    <Switch {id} {disabled} bind:checked={() => checked, (on) => onchange(on)} />
+  {/if}
 </div>

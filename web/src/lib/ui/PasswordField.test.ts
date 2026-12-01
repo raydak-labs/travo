@@ -12,13 +12,15 @@ describe('PasswordField contract', () => {
         error: 'Too short',
       },
     });
-    expect(body).toMatch(/<label[^>]*for="new-password"/);
+    expect(body).toMatch(/<label data-slot="field-label"[\s\S]*?for="new-password"/);
     expect(body).toMatch(/<input[^>]*type="password"[^>]*name="new-password"/);
     expect(body).toContain('autocomplete="new-password"');
     expect(body).toContain('required=');
     expect(body).toContain('aria-invalid="true"');
     expect(body).toContain('aria-describedby="new-password-error"');
-    expect(body).toMatch(/<p[^>]*id="new-password-error"[^>]*>Too short<\/p>/);
+    expect(body).toMatch(
+      /data-slot="field-error"[\s\S]*?id="new-password-error"[\s\S]*?>Too short</,
+    );
   });
 
   it('does not expose an error relationship when no field error exists', () => {
