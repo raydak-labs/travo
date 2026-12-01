@@ -22,6 +22,9 @@ export function setupMessage(code: string): AuthMessage {
   switch (code) {
     case 'already_set':
       return { text: m.setup_already_set(), field: null, action: 'login' };
+    // Shown on the login page: the password is set, so the guard has moved on there.
+    case 'session_not_kept':
+      return { text: m.setup_session_not_kept(), field: null };
     case 'invalid_password':
     case 'invalid_request':
       return { text: m.password_rules(), field: 'password' };
@@ -36,6 +39,8 @@ export function loginMessage(code: string): AuthMessage {
   switch (code) {
     case 'invalid_credentials':
       return { text: m.login_wrong_password(), field: 'password' };
+    case 'session_not_kept':
+      return { text: m.login_session_not_kept(), field: null };
     case 'setup_required':
       return { text: m.setup_title(), field: null, action: 'setup' };
     case 'rate_limited':

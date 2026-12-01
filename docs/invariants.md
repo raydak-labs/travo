@@ -45,7 +45,7 @@ Paths: guards in `/etc/travo-guards/`, state in `/etc/travo/`, settings in UCI `
 - No fallback signing secret; entropy failure is fatal.
 - Rate-limit login and pre-login endpoints; periodically sweep per-IP state.
 - Optional IP allowlist (CIDR); health/login/time-sync bypass it.
-- HTTPS (self-signed, [adr/0016](adr/0016-self-signed-https.md)) serves the SAME handler as HTTP: no route, check or exemption may depend on the scheme except the cookie's `Secure` flag. TLS never redirects or sets HSTS. A TLS listen failure is never fatal.
+- HTTPS (self-signed, [adr/0016](adr/0016-self-signed-https.md)) serves the SAME handler as HTTP: no route, check or exemption may depend on the scheme except the session cookie's `Secure` flag and name ([adr/0039](adr/0039-session-cookie-name-by-scheme.md): `__Host-tg_session` over HTTPS, `tg_session` over HTTP; one function picks the name). TLS never redirects or sets HSTS. A TLS listen failure is never fatal.
 - Pre-login time-sync only while the router clock is implausible; sticky once plausible; bounded window; rate-limited. Authenticated callers unbounded.
 - Root SSH keys: write only dropbear `authorized_keys`; append exactly one validated line; reject `\n`/`\r`; strict key-type format; no options field (`command=`, `from=`); list/add/delete behind auth; add and delete are session-only (no API token: a key is a root shell); unparseable lines are kept verbatim and never deleted; not revoked by redeploy or password change.
 - Tailscale is off after install: the install flow pins DNS off, then stops tailscaled and removes its boot link. `PUT /tailscale/running` switches it on (boot link, start) or off (stop, no boot link); off is not a logout, the state file keeps the node key.

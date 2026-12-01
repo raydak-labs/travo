@@ -1,6 +1,6 @@
 # 0006 AdGuard Home: package, topology, proxy, fail-open
 
-Status: accepted; S1, S2, S5 verified on GL-AXT1800 25.12.6 (testdata/device/axt1800-25.12.6/SPIKES.md)
+Status: accepted; S1, S2, S5 verified on GL-AXT1800 25.12.6 (testdata/device/axt1800-25.12.6/SPIKES.md); session cookie name by scheme changed by [0039](0039-session-cookie-name-by-scheme.md)
 
 - **Install source**: OpenWrt `adguardhome` package via the PackageManager port. OpenWrt owns binary and conffile (survives sysupgrade); Travo supervises and configures. Rejected: upstream binary in `/opt` (no conffile tracking, schema downgrade crash loop).
 - **Topology**: dnsmasq stays on :53 and forwards to AGH on `127.0.0.1:5353`. dnsmasq remains the single DNS authority for router self-resolution, DHCP names, hotel DNS, VPN DNS and Tailscale (`--accept-dns=false`, resolver as a layer). Cost: AGH sees queries from 127.0.0.1 (no per-client stats). Expert option: AGH on :53 in front of dnsmasq, designed in [0021](0021-adguard-expert-topology.md).

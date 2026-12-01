@@ -61,7 +61,7 @@ The router's address is now `192.168.50.1`. Unplug and replug the cable (or join
 - To get online, press **Connect to WiFi** on the dashboard and pick the hotel's network.
 
 - After `--port N`, open `http://<router>:N/` instead; LuCI stays on port 80.
-- `https://<router>/` serves the same UI with a certificate the router made itself. Its fingerprint is in `logread -e travo`.
+- `https://<router>/` serves the same UI with a certificate the router made itself. Its fingerprint is in `logread -e travo`. HTTP and HTTPS have separate sign-ins: signing in or out on one leaves the other as it was.
 - Settings live in `/etc/config/travo`, so a normal OpenWrt backup or sysupgrade keeps them.
 
 ## Updating

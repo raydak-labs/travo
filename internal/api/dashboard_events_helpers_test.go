@@ -33,7 +33,7 @@ func waitProducers(t *testing.T, run *dashboardProducerRun) {
 func openEventStream(t *testing.T, base, cookie string) *http.Response {
 	t.Helper()
 	req, _ := http.NewRequest(http.MethodGet, base+"/api/v1/dashboard/events", nil)
-	req.AddCookie(&http.Cookie{Name: cookieName, Value: cookie})
+	req.AddCookie(&http.Cookie{Name: plainCookieName, Value: cookie})
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		t.Fatal(err)

@@ -8,9 +8,14 @@ import {
   postSetupPassword,
   type SessionBody,
 } from './api/gen';
+import { scopedAPIClient } from './api/scoped-client';
 import type { AuthState, Route } from './router';
 
-/** Result of a mutating auth call; `code` is the daemon's stable error code, or `network`. */
+/**
+ * Result of a mutating auth call; `code` is the daemon's stable error code, `network`, or
+ * `session_not_kept` (client-only: login or first-run setup worked but the browser refused
+ * the cookie).
+ */
 export type AuthResult = { ok: true } | { ok: false; code: string };
 
 // setTimeout stores its delay in 32 bits: longer delays fire immediately.
@@ -21,6 +26,8 @@ let generation = $state(0);
 let error = $state<string | null>(null);
 let timer: ReturnType<typeof setTimeout> | undefined;
 let returnTo: Route | null = null;
+// Reactive: the guard can mount login before setup's call returns.
+let setupNotice = $state<string | null>(null);
 
 type Outcome = { response?: Response; error?: unknown };
 
@@ -61,9 +68,24 @@ function expire() {
 // Codes that mean the client's idea of the setup state is wrong: re-learn it so the guard moves on.
 const STALE_STATE = new Set(['setup_required', 'already_set']);
 
-async function finish(call: Promise<Outcome & { data?: SessionBody }>): Promise<AuthResult> {
+/**
+ * `verifyCookie` asks the daemon whether the browser kept the session cookie before the
+ * session starts: a browser can refuse it silently (ADR 0039). Only a clear 401 means
+ * refused; any other answer must not fail a login or setup that worked. The check bypasses
+ * the global 401 interceptor: the state changes only once the check has fully answered.
+ */
+async function finish(
+  call: Promise<Outcome & { data?: SessionBody }>,
+  verifyCookie = false,
+): Promise<AuthResult> {
   const out = await call;
   if (out.data) {
+    const check = verifyCookie ? await getSession({ client: scopedAPIClient() }) : undefined;
+    if (check?.response?.status === 401) {
+      // The password was accepted, so the user is anonymous now, also after setup.
+      expire();
+      return { ok: false, code: 'session_not_kept' };
+    }
     start(out.data);
     return { ok: true };
   }
@@ -90,6 +112,13 @@ export const session = {
   set returnTo(route: Route | null) {
     returnTo = route;
   },
+  /**
+   * A setup failure the login page shows: setup set the password, so the guard moved on to
+   * login. Cleared by the next login attempt.
+   */
+  get setupNotice(): string | null {
+    return setupNotice;
+  },
 
   /** Learns the state from the daemon. Anything but a clear answer leaves `unknown` with `error`. */
   async bootstrap(): Promise<void> {
@@ -111,9 +140,16 @@ export const session = {
     } else error = describe(current);
   },
 
-  login: (password: string): Promise<AuthResult> => finish(postLogin({ body: { password } })),
-  setup: (password: string): Promise<AuthResult> =>
-    finish(postSetupPassword({ body: { password } })),
+  login: (password: string): Promise<AuthResult> => {
+    setupNotice = null;
+    return finish(postLogin({ body: { password } }), true);
+  },
+  async setup(password: string): Promise<AuthResult> {
+    const result = await finish(postSetupPassword({ body: { password } }), true);
+    // The guard has moved on to login, which shows the notice.
+    if (!result.ok && result.code === 'session_not_kept') setupNotice = result.code;
+    return result;
+  },
   changePassword: (current: string, next: string): Promise<AuthResult> =>
     finish(postPassword({ body: { current, new: next } })),
 

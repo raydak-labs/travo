@@ -340,7 +340,7 @@ func TestDashboardEventsCapacity(t *testing.T) {
 		defer stream.Body.Close()
 	}
 	req, _ := http.NewRequest(http.MethodGet, ts.URL+"/api/v1/dashboard/events", nil)
-	req.AddCookie(&http.Cookie{Name: cookieName, Value: cookie})
+	req.AddCookie(&http.Cookie{Name: plainCookieName, Value: cookie})
 	ninth, err := http.DefaultClient.Do(req)
 	if err != nil {
 		t.Fatal(err)

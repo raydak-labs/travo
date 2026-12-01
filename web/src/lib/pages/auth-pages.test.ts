@@ -1,5 +1,8 @@
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
+import { client } from '../api/gen/client.gen';
+import { m } from '../paraglide/messages.js';
+import { session } from '../session.svelte';
 import Login from './Login.svelte';
 import Setup from './Setup.svelte';
 
@@ -27,5 +30,18 @@ describe('auth pages', () => {
     expect(body).toContain('for="password-current"');
     expect(body).toContain('autocomplete="current-password"');
     expect(body.match(/autocomplete="new-password"/g)).toHaveLength(2);
+  });
+
+  // A setup whose session the browser refused: the guard moves on to login, which says why.
+  it('Login: shows the notice of a setup whose session was not kept', async () => {
+    const fetchFn = async (request: Request) =>
+      new URL(request.url).pathname === '/api/v1/setup/password'
+        ? Response.json({ expires_in: 100, csrf_token: 't' })
+        : Response.json({ error: 'x', code: 'unauthenticated' }, { status: 401 });
+    client.setConfig({ baseUrl: 'http://daemon.test', fetch: fetchFn as unknown as typeof fetch });
+    expect(await session.setup('password-1')).toEqual({ ok: false, code: 'session_not_kept' });
+    const { body } = render(Login);
+    expect(body).toContain('role="alert"');
+    expect(body).toContain(m.setup_session_not_kept());
   });
 });
