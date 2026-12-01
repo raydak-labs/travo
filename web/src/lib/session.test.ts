@@ -91,6 +91,17 @@ describe('session.bootstrap', () => {
 });
 
 describe('session expiry', () => {
+  it('start and expire drop every cached read of the previous session', async () => {
+    const { queryClient } = await import('./query');
+    serve(loggedIn);
+    queryClient.setQueryData(['cached'], 'before login');
+    await session.login('pw');
+    expect(queryClient.getQueryData(['cached'])).toBeUndefined();
+    queryClient.setQueryData(['cached'], 'old session');
+    session.expire();
+    expect(queryClient.getQueryData(['cached'])).toBeUndefined();
+  });
+
   it('start and expire advance the reactive session generation', async () => {
     expect(session.generation).toBe(0);
     serve(loggedIn);

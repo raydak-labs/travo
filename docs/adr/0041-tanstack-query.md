@@ -11,7 +11,8 @@ Pages read the API through `createLoader` (`web/src/lib/ui/loader.svelte.ts`): o
 Use `@tanstack/svelte-query` 6 with one `QueryClient` (`web/src/lib/query.ts`, `retry: false`):
 
 - Query keys are generated from the spec by the Hey API `@tanstack/svelte-query` plugin (`web/openapi-ts.config.ts`, `api/gen/@tanstack/svelte-query.gen.ts`), so the Go handlers stay the single source.
-- `apiQuery(key, fetch, interval?)` keeps the `api/*.ts` wrapper as the query function, because the wrappers map refusal codes to localized messages, and the generated query functions throw the raw error body. A one-off read aborts after 5 s, a poll after two intervals, as before. A one-off read is not kept after its page unmounts (`gcTime: 0`): forms fill from their first value, and a cached one could be outdated.
+- `apiQuery(key, fetch, interval?)` keeps the `api/*.ts` wrapper as the query function, because the wrappers map refusal codes to localized messages, and the generated query functions throw the raw error body. A one-off read aborts after 5 s, a poll after two intervals, as before. A one-off read is not kept after its page unmounts (`gcTime: 0`): forms fill from their first value, and a cached one could be outdated. Query keeps the longest `gcTime` of all observers of a key, so a form must not read a key that a polling view also reads.
+- Reads never pause offline (`networkMode: 'always'`: the router answers on the LAN whatever the browser reports), and nothing refetches on window focus or reconnect, as with the old loader. Each reload hands out a new object (no structural sharing) so forms refill after a rollback to equal data. Login and expiry clear the cache.
 - `loadView(query)` gives `LoadState` its `status`, `retry` and `stale`; a retry after an error shows the loading state again.
 - A mutation invalidates the keys it changes instead of calling `retry()`.
 - Tests seed the cache (`query.test-helper.ts`) instead of mocking the loader.
