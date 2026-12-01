@@ -1,7 +1,8 @@
-// Compares two screenshot directories and writes, for every changed image, a side-by-side
-// "Before | After" PNG with red boxes around the changed regions, plus index.md listing changed,
-// new and removed shots. With --marks only the shots named in the marks file are written, boxed
-// around the element rects screenshots.mjs recorded; the rest are listed as not attached.
+// Compares two screenshot directories (docs/testing.md "Screenshots").
+// Without --marks: a local triage view for the author, never published: every changed shot as a
+// full-page "Before | After" with the changed regions boxed, and index.md listing what changed.
+// With --marks: the PR images. For each mark, the union of its elements is cropped from the
+// before and after shot and written side by side; index.md lists each image with its caption.
 // The pixel work runs in headless Chrome (canvas), so no npm dependency.
 // Usage: node web/scripts/screenshot-diff.mjs --base DIR --head DIR --out DIR [--match REGEX] [--marks FILE]
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -76,43 +77,54 @@ export function boxes(blocks, gap = 3) {
   return out;
 }
 
-/** Without a marks file every shot is attached; with one, only the shots it names. */
-export function attachable(name, marks) {
-  return marks === undefined || Object.hasOwn(marks, shotKey(name));
+const CROP_PAD = 24;
+
+/**
+ * The region to crop for one mark: the union of its element rects in both shots, padded and
+ * clipped to the image, so before and after show the same area. Null when neither shot shows it.
+ */
+export function cropRect(baseRects, headRects, size, pad = CROP_PAD) {
+  const rects = [...baseRects, ...headRects];
+  if (rects.length === 0) return null;
+  const x0 = Math.max(0, Math.min(...rects.map((r) => r.x)) - pad);
+  const y0 = Math.max(0, Math.min(...rects.map((r) => r.y)) - pad);
+  const x1 = Math.min(size.w, Math.max(...rects.map((r) => r.x + r.w)) + pad);
+  const y1 = Math.min(size.h, Math.max(...rects.map((r) => r.y + r.h)) + pad);
+  return x1 > x0 && y1 > y0 ? { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } : null;
 }
 
-/** index.md: every changed, new and removed shot, so an unintended change stays visible. */
-export function indexLines({ changed, added, removed, unchanged, marked }) {
-  const regions = (n) => `${n} region${n === 1 ? '' : 's'}`;
-  const attached = [...changed, ...added].filter((c) => c.attached).length;
+/** `vpn-1280-light.png`, mark 0 -> `vpn-1280-light--1.png`. */
+export function cropName(shot, index) {
+  return shot.replace(/\.png$/, `--${index + 1}.png`);
+}
+
+/** Triage index: what changed, for the author to pick the marks from. Not published. */
+export function triageLines({ changed, added, removed, unchanged }) {
   return [
-    `# Screenshot changes`,
+    '# Screenshot triage (local, not for the PR)',
     '',
-    `Changed: ${changed.length}, new: ${added.length}, removed: ${removed.length}, unchanged: ${unchanged}.` +
-      (marked ? ` Attached: ${attached} (marked shots only).` : ''),
+    `Changed: ${changed.length}, new: ${added.length}, removed: ${removed.length}, unchanged: ${unchanged}.`,
     '',
-    ...changed.map((c) =>
-      c.attached
-        ? `- changed: ${c.name} (${regions(c.regions)})`
-        : `- changed, not attached: ${c.name}`,
-    ),
-    ...added.map((c) => (c.attached ? `- new: ${c.name}` : `- new, not attached: ${c.name}`)),
+    ...changed.map((n) => `- changed: ${n}`),
+    ...added.map((n) => `- new: ${n}`),
     ...removed.map((n) => `- removed: ${n}`),
     '',
   ];
 }
 
-/** Marks that box nothing: a key no shot has, or an attached shot in which no marked element is visible. */
-export function markWarnings(marks, shotNames, attached) {
-  if (marks === undefined) return [];
+/** PR index: one line per cropped image with its caption, in marks order; publish reads it. */
+export function prLines(images) {
+  return ['# Screenshots', '', ...images.map((i) => `- ${i.file}: ${i.caption}`), ''];
+}
+
+/** Marks that show nothing: a key no shot has, or a mark whose elements are in neither shot. */
+export function markWarnings(marks, shotNames, missing) {
   const keys = new Set(shotNames.map(shotKey));
   return [
     ...Object.keys(marks)
       .filter((key) => !keys.has(key))
       .map((key) => `marks key "${key}" matches no screenshot`),
-    ...attached
-      .filter((c) => c.regions === 0)
-      .map((c) => `${c.name}: no marked element is visible in the head shot`),
+    ...missing.map((m) => `${m}: no marked element is visible in either shot`),
   ];
 }
 
@@ -142,22 +154,43 @@ const changedBlocksJs = (a, b) => `(async () => {
 })()`;
 
 // Runs in the page: draws Before | After, each with its own boxes, at half scale.
-const composeJs = (a, b, w, h, rectsPerImage, labels) => `(async () => {
+const composeJs = (a, b, w, h, rects) => `(async () => {
   const load = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.src = src; });
-  const imgs = await Promise.all(${JSON.stringify([a, b].filter(Boolean))}.map(load));
+  const imgs = await Promise.all([${JSON.stringify(a)}, ${JSON.stringify(b)}].map(load));
   const s = 0.5, head = 56, pad = 24, cw = ${w} * s, ch = ${h} * s;
   const c = document.createElement('canvas');
-  c.width = imgs.length * cw + (imgs.length + 1) * pad; c.height = ch + head + pad;
+  c.width = 2 * cw + 3 * pad; c.height = ch + head + pad;
   const g = c.getContext('2d');
   g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height);
   imgs.forEach((img, k) => {
     const x = pad + k * (cw + pad);
     g.fillStyle = '#111827'; g.font = '600 28px system-ui, sans-serif';
-    g.fillText(${JSON.stringify(labels)}[k], x, 38);
+    g.fillText(['Before', 'After'][k], x, 38);
     g.drawImage(img, x, head, img.width * s, img.height * s);
     g.strokeStyle = '#d1d5db'; g.lineWidth = 1; g.strokeRect(x - 0.5, head - 0.5, cw + 1, ch + 1);
     g.strokeStyle = '#ef4444'; g.lineWidth = 4;
-    for (const r of ${JSON.stringify(rectsPerImage)}[k]) g.strokeRect(x + r.x * s - 4, head + r.y * s - 4, r.w * s + 8, r.h * s + 8);
+    for (const r of ${JSON.stringify(rects)}) g.strokeRect(x + r.x * s - 4, head + r.y * s - 4, r.w * s + 8, r.h * s + 8);
+  });
+  return c.toDataURL('image/png').split(',')[1];
+})()`;
+
+// Runs in the page: the same region of both shots side by side, scaled down only when wide.
+// A missing before shot (a new screen) leaves that side empty with "New" as the label.
+const cropJs = (a, b, crop) => `(async () => {
+  const load = (src) => src ? new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.src = src; }) : null;
+  const imgs = await Promise.all([${JSON.stringify(a)}, ${JSON.stringify(b)}].map(load));
+  const r = ${JSON.stringify(crop)};
+  const s = Math.min(1, 1200 / r.w), head = 56, pad = 24, cw = r.w * s, ch = r.h * s;
+  const c = document.createElement('canvas');
+  c.width = 2 * cw + 3 * pad; c.height = ch + head + pad;
+  const g = c.getContext('2d');
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height);
+  imgs.forEach((img, k) => {
+    const x = pad + k * (cw + pad);
+    g.fillStyle = '#111827'; g.font = '600 28px system-ui, sans-serif';
+    g.fillText(img ? ['Before', 'After'][k] : 'New', x, 38);
+    if (img) g.drawImage(img, r.x, r.y, r.w, r.h, x, head, cw, ch);
+    g.strokeStyle = '#d1d5db'; g.lineWidth = 1; g.strokeRect(x - 0.5, head - 0.5, cw + 1, ch + 1);
   });
   return c.toDataURL('image/png').split(',')[1];
 })()`;
@@ -167,72 +200,80 @@ const markedRects = (dir, name) => {
   const path = rectsPath(join(dir, name));
   return existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : [];
 };
+const pixelBoxes = (blocks) =>
+  boxes(blocks).map((r) => ({
+    x: r.x0 * BLOCK,
+    y: r.y0 * BLOCK,
+    w: (r.x1 - r.x0 + 1) * BLOCK,
+    h: (r.y1 - r.y0 + 1) * BLOCK,
+  }));
 
-async function main() {
-  const args = parseArgs(process.argv.slice(2));
-  const marks = readMarks(args.marks);
+async function triage(chrome, args) {
   const { both, added, removed } = pairUp(
     readdirSync(args.base),
     readdirSync(args.head),
     args.match,
   );
+  const changed = [];
+  for (const name of both) {
+    const a = dataUrl(join(args.base, name));
+    const b = dataUrl(join(args.head, name));
+    const { w, h, blocks } = await chrome.evaluate(changedBlocksJs(a, b));
+    if (blocks.length === 0) continue;
+    const png = await chrome.evaluate(composeJs(a, b, w, h, pixelBoxes(blocks)));
+    writeFileSync(join(args.out, name), Buffer.from(png, 'base64'));
+    changed.push(name);
+  }
+  return triageLines({ changed, added, removed, unchanged: both.length - changed.length });
+}
+
+async function crops(chrome, args, marks) {
+  const headNames = readdirSync(args.head).filter(
+    (n) => n.endsWith('.png') && new RegExp(args.match).test(n) && Object.hasOwn(marks, shotKey(n)),
+  );
+  const images = [];
+  const missing = [];
+  for (const key of Object.keys(marks)) {
+    for (const name of headNames.filter((n) => shotKey(n) === key).sort()) {
+      const basePath = join(args.base, name);
+      const a = existsSync(basePath) ? dataUrl(basePath) : null;
+      const b = dataUrl(join(args.head, name));
+      const { w, h } = await chrome.evaluate(changedBlocksJs(b, b));
+      const baseRects = a ? markedRects(args.base, name) : [];
+      const headRects = markedRects(args.head, name);
+      for (const [i, entry] of marks[key].entries()) {
+        const crop = cropRect(baseRects[i] ?? [], headRects[i] ?? [], { w, h });
+        if (!crop) {
+          missing.push(`${name} mark ${i + 1}`);
+          continue;
+        }
+        const file = cropName(name, i);
+        const png = await chrome.evaluate(cropJs(a, b, crop));
+        writeFileSync(join(args.out, file), Buffer.from(png, 'base64'));
+        images.push({ file, caption: entry.caption });
+      }
+    }
+  }
+  for (const warning of markWarnings(marks, readdirSync(args.head), missing))
+    console.warn(`warning: ${warning}`);
+  return prLines(images);
+}
+
+async function main() {
+  const args = parseArgs(process.argv.slice(2));
+  const marks = readMarks(args.marks);
   if (existsSync(args.out)) rmSync(args.out, { recursive: true });
   mkdirSync(args.out, { recursive: true });
   const chrome = await launchChrome();
-  const changed = [];
-  const fresh = [];
+  let lines;
   try {
     await chrome.send('Page.navigate', { url: 'about:blank' });
-    for (const name of both) {
-      const a = dataUrl(join(args.base, name));
-      const b = dataUrl(join(args.head, name));
-      const { w, h, blocks } = await chrome.evaluate(changedBlocksJs(a, b));
-      if (blocks.length === 0) continue;
-      if (!attachable(name, marks)) {
-        changed.push({ name, attached: false });
-        continue;
-      }
-      const rects = marks
-        ? [markedRects(args.base, name), markedRects(args.head, name)]
-        : Array(2).fill(
-            boxes(blocks).map((r) => ({
-              x: r.x0 * BLOCK,
-              y: r.y0 * BLOCK,
-              w: (r.x1 - r.x0 + 1) * BLOCK,
-              h: (r.y1 - r.y0 + 1) * BLOCK,
-            })),
-          );
-      const png = await chrome.evaluate(composeJs(a, b, w, h, rects, ['Before', 'After']));
-      writeFileSync(join(args.out, name), Buffer.from(png, 'base64'));
-      changed.push({ name, attached: true, regions: rects[1].length });
-    }
-    for (const name of added) {
-      if (!attachable(name, marks)) {
-        fresh.push({ name, attached: false });
-        continue;
-      }
-      const a = dataUrl(join(args.head, name));
-      const { w, h } = await chrome.evaluate(changedBlocksJs(a, a));
-      const rects = [marks ? markedRects(args.head, name) : []];
-      const png = await chrome.evaluate(composeJs(a, null, w, h, rects, ['New']));
-      writeFileSync(join(args.out, name), Buffer.from(png, 'base64'));
-      fresh.push({ name, attached: true, regions: rects[0].length });
-    }
+    lines = marks ? await crops(chrome, args, marks) : await triage(chrome, args);
   } finally {
     chrome.close();
   }
-  const lines = indexLines({
-    changed,
-    added: fresh,
-    removed,
-    unchanged: both.length - changed.length,
-    marked: marks !== undefined,
-  });
   writeFileSync(join(args.out, 'index.md'), lines.join('\n'));
-  console.log(lines[2]);
-  const attached = [...changed, ...fresh].filter((c) => c.attached);
-  for (const warning of markWarnings(marks, readdirSync(args.head), attached))
-    console.warn(`warning: ${warning}`);
+  console.log(marks ? `${lines.length - 3} images for the PR` : lines[2]);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

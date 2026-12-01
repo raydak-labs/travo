@@ -1,6 +1,6 @@
-// Marks file for screenshot diffs (docs/testing.md "Screenshots"): which shots a PR means to
-// change and which elements to box in them. Shared by screenshots.mjs (records the rects at
-// capture time) and screenshot-diff.mjs (attaches only marked shots and draws those rects).
+// Marks file for screenshot diffs (docs/testing.md "Screenshots"): the key elements a PR shows,
+// each with a caption saying what changed. Shared by screenshots.mjs (records the rects at
+// capture time) and screenshot-diff.mjs (crops those elements from the before and after shots).
 import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
 
@@ -14,14 +14,30 @@ export function rectsPath(pngPath) {
   return pngPath.replace(/\.png$/, '.marks.json');
 }
 
-/** Validates `{ "<shot>": ["<selector>", ...] }`; a malformed file is an error, not "no marks". */
+const nonEmptyString = (s) => typeof s === 'string' && s.trim() !== '';
+
+/**
+ * Validates `{ "<shot>": [{ "caption": "...", "selectors": ["<css>", ...] }, ...] }`; a malformed
+ * file is an error, not "no marks". Every entry needs a caption: an image without one does not
+ * tell the reviewer what to look at.
+ */
 export function parseMarks(text) {
   const marks = JSON.parse(text);
   if (marks === null || typeof marks !== 'object' || Array.isArray(marks))
-    throw new Error('marks file must be an object of shot name -> selector list');
-  for (const [shot, selectors] of Object.entries(marks)) {
-    if (!Array.isArray(selectors) || !selectors.every((s) => typeof s === 'string' && s !== ''))
-      throw new Error(`marks for ${shot} must be a list of CSS selectors`);
+    throw new Error('marks file must be an object of shot name -> list of entries');
+  for (const [shot, entries] of Object.entries(marks)) {
+    if (!Array.isArray(entries) || entries.length === 0)
+      throw new Error(`marks for ${shot} must be a non-empty list of entries`);
+    for (const entry of entries) {
+      if (!nonEmptyString(entry?.caption))
+        throw new Error(`every mark for ${shot} needs a caption`);
+      if (
+        !Array.isArray(entry.selectors) ||
+        entry.selectors.length === 0 ||
+        !entry.selectors.every(nonEmptyString)
+      )
+        throw new Error(`every mark for ${shot} needs a list of CSS selectors`);
+    }
   }
   return marks;
 }
@@ -52,10 +68,13 @@ export function toShotRects(rects, viewport, scale) {
   return out;
 }
 
-/** Page expression: every match of each selector, as CSS-pixel rects plus viewport and scale. */
+/**
+ * Page expression: the first match of each selector, as CSS-pixel rects plus viewport and scale.
+ * First match only, so a broad selector cannot silently widen the crop to the whole page.
+ */
 export function measureJs(selectors) {
   return `(() => ({
-    rects: ${JSON.stringify(selectors)}.flatMap((s) => [...document.querySelectorAll(s)])
+    rects: ${JSON.stringify(selectors)}.map((s) => document.querySelector(s)).filter(Boolean)
       .map((el) => el.getBoundingClientRect())
       .map((r) => ({ x: r.x, y: r.y, width: r.width, height: r.height })),
     viewport: { width: innerWidth, height: innerHeight },

@@ -60,7 +60,7 @@ Same PR, only what the change touches:
 - tests for the changed behaviour; fixtures are verbatim device payloads with provenance, never invented fields
 - docs that describe it (invariants, ADR when a decision changes)
 - README when a user-visible feature changes
-- screenshots after visual changes: before/after of only the views the PR means to change, boxes by selector on what to emphasise; explain or fix every "not attached" change in `index.md` (`docs/testing.md` "Screenshots")
+- screenshots after visual changes: you pick the few key elements the PR changes and caption each; the PR shows those crops before/after, nothing else (`docs/testing.md` "Screenshots")
 
 ## Code style
 
