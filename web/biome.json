@@ -4,6 +4,7 @@
     "includes": [
       "**",
       "!dist",
+      "!.svelte-kit",
       "!stats",
       "!node_modules",
       "!openapi.json",

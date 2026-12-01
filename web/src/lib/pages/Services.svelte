@@ -131,7 +131,7 @@ async function run(it: CatalogItem, action: CatalogAction) {
           </LoadState>
         {/snippet}
         {#snippet actions()}
-          <Button variant="outline" size="sm" href={href('services-adguard')}>{adguard.data && !adguard.data.installed ? m.adguard_install() : m.services_configure()}</Button>
+          <Button variant="outline" size="sm" href={href('/services/adguard')}>{adguard.data && !adguard.data.installed ? m.adguard_install() : m.services_configure()}</Button>
         {/snippet}
       </ServiceTile>
       {#each installed as it (it.id)}
@@ -139,7 +139,7 @@ async function run(it: CatalogItem, action: CatalogAction) {
           {#snippet status()}{@render catalogStatus(it)}{/snippet}
           {#snippet actions()}
             {#if it.id === 'sqm'}
-              <Button variant="outline" size="sm" href={href('services-sqm')}>{m.services_configure()}</Button>
+              <Button variant="outline" size="sm" href={href('/services/sqm')}>{m.services_configure()}</Button>
             {:else if it.luci_path}
               <Button variant="outline" size="sm" href={luciUrl(window.location, it.luci_path)} target="_blank" rel="noopener">{m.catalog_luci()}<ExternalLink aria-hidden="true" /></Button>
             {/if}

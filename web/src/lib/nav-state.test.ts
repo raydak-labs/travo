@@ -34,16 +34,16 @@ describe('nav state', () => {
   });
 
   it('opens the group of a child route and leaves everyday routes alone', () => {
-    expect(withRoute(collapsed, 'network-port-forwards')).toEqual({ ...collapsed, network: true });
-    expect(withRoute(collapsed, 'system-access')).toEqual({ ...collapsed, system: true });
-    expect(withRoute(collapsed, 'vpn-tailscale')).toEqual({ ...collapsed, vpn: true });
-    expect(withRoute(collapsed, 'services')).toEqual({ ...collapsed, services: true });
-    expect(withRoute(collapsed, 'wifi')).toBe(collapsed);
+    expect(withRoute(collapsed, '/network/port-forwards')).toEqual({ ...collapsed, network: true });
+    expect(withRoute(collapsed, '/system/access')).toEqual({ ...collapsed, system: true });
+    expect(withRoute(collapsed, '/vpn/tailscale')).toEqual({ ...collapsed, vpn: true });
+    expect(withRoute(collapsed, '/services')).toEqual({ ...collapsed, services: true });
+    expect(withRoute(collapsed, '/wifi')).toBe(collapsed);
   });
 
   it('returns the same state when the group is already open', () => {
     const open = { ...collapsed, network: true };
-    expect(withRoute(open, 'network-lan')).toBe(open);
+    expect(withRoute(open, '/network/lan')).toBe(open);
   });
 
   it('restores the stored state', () => {

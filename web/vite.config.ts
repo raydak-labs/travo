@@ -1,4 +1,5 @@
-import { svelte } from '@sveltejs/vite-plugin-svelte';
+import adapter from '@sveltejs/adapter-static';
+import { sveltekit } from '@sveltejs/kit/vite';
 import tailwindcss from '@tailwindcss/vite';
 import { visualizer } from 'rollup-plugin-visualizer';
 import { loadEnv, type Plugin } from 'vite';
@@ -12,23 +13,27 @@ function bundleReport(): Plugin[] {
   return reports.map((report) => visualizer({ ...report, gzipSize: true }) as Plugin);
 }
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(async ({ mode }) => {
   // Daemon for local dev: `travo --mock` (default :8081); override with DAEMON_URL.
   const env = loadEnv(mode, '.', '');
   const target = env.DAEMON_URL || 'http://127.0.0.1:8081';
   const proxy = { '/api': target };
   return {
-    plugins: [tailwindcss(), svelte(), ...(env.ANALYZE === '1' ? bundleReport() : [])],
-    // pathname leaves %20 intact, so a checkout path with spaces misses $lib.
-    resolve: {
-      alias: { $lib: decodeURIComponent(new URL('./src/lib', import.meta.url).pathname) },
-    },
-    build: {
-      // Flat output: the device server serves dist/ as-is, with the *.gz written by scripts/gzip-dist.mjs.
-      assetsDir: '',
-      cssCodeSplit: false,
-      modulePreload: { polyfill: false },
-    },
+    plugins: [
+      tailwindcss(),
+      ...(await sveltekit({
+        adapter: adapter({ pages: 'dist', assets: 'dist' }),
+        // Kit 3 prefers `#lib` subpath imports; the copied shadcn-svelte components import `$lib`.
+        alias: { $lib: 'src/lib' },
+        // No leading underscore: internal/static serves only this nested tree (ADR 0042).
+        appDir: 'app',
+        router: { type: 'hash' },
+        // The default is a build timestamp, which would break reproducible release tarballs. A tab
+        // left open across a self-update sees the new name in app/version.json and reloads.
+        version: { name: env.VERSION || 'dev' },
+      })),
+      ...(env.ANALYZE === '1' ? bundleReport() : []),
+    ],
     server: { proxy },
     preview: { proxy },
     test: {

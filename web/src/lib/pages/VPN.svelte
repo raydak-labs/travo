@@ -1,5 +1,6 @@
 <script lang="ts">
 import { onDestroy } from 'svelte';
+import { href } from '../router';
 import '../api/client';
 import { getVpnProfiles } from '../api/gen';
 import {
@@ -12,7 +13,6 @@ import { fetchVpnStatus } from '../api/vpn-status';
 import { formatUptime } from '../format';
 import { m } from '../paraglide/messages.js';
 import { apiQuery, invalidate, loadView } from '../query';
-import { href } from '../router';
 import { createTailscaleControl } from '../tailscale-control.svelte';
 import CardGrid from '../ui/CardGrid.svelte';
 import LinkRow from '../ui/LinkRow.svelte';
@@ -73,7 +73,7 @@ const tailscaleHint = $derived.by(() => {
   <CardGrid cols={2}>
   <Section title={m.vpn_connections()}>
     <div>
-      <LinkRow href={href('vpn-wireguard')} label={m.nav_vpn_wireguard()} description={wireguardHint}>
+      <LinkRow href={href('/vpn/wireguard')} label={m.nav_vpn_wireguard()} description={wireguardHint}>
         {#snippet control()}
           <LoadState {...loadView(status)}>
             {#if status.data}
@@ -82,7 +82,7 @@ const tailscaleHint = $derived.by(() => {
           </LoadState>
         {/snippet}
       </LinkRow>
-      <LinkRow href={href('vpn-tailscale')} label={m.nav_vpn_tailscale()} description={tailscaleHint}>
+      <LinkRow href={href('/vpn/tailscale')} label={m.nav_vpn_tailscale()} description={tailscaleHint}>
         {#snippet control()}
           <LoadState {...loadView(tailscale)}>
             {#if tailscale.data}

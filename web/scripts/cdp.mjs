@@ -41,6 +41,10 @@ async function waitForPageTarget(timeoutMs) {
   }
 }
 
+// SvelteKit starts the app from an async import that can finish after the load event; until then
+// #app holds only its bootstrap script, with no busy marker to wait on.
+const MOUNTED = `!!document.querySelector('#app > :not(script)')`;
+
 /** Starts headless Chrome and connects to its first page. Call close() when done. */
 export async function launchChrome({ userDataDir, reducedMotion = false } = {}) {
   const binary = findChrome();
@@ -149,13 +153,16 @@ export async function launchChrome({ userDataDir, reducedMotion = false } = {}) 
       source: `try{localStorage.setItem('theme',${JSON.stringify(scheme)})}catch(e){}`,
     }));
     // A hash-only change does not reload, and the theme is applied at boot: leave the page first.
+    // Page.navigate can answer before about:blank commits; a navigation sent in that window was
+    // seen to hang when the app's unload handlers ran.
     await send('Page.navigate', { url: 'about:blank' });
+    while ((await evaluate('location.href')) !== 'about:blank') await sleep(20);
     await send('Page.navigate', { url });
 
     const deadline = Date.now() + 10_000;
     for (;;) {
       const settled = await evaluate(
-        `location.href === ${JSON.stringify(url)} && document.readyState === 'complete' && !document.querySelector('[aria-busy="true"]')`,
+        `location.href === ${JSON.stringify(url)} && document.readyState === 'complete' && ${MOUNTED} && !document.querySelector('[aria-busy="true"]')`,
       );
       if (settled) return;
       if (Date.now() > deadline) throw new Error(`${url} did not settle within 10 s`);

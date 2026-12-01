@@ -1,19 +1,14 @@
 {
+  "extends": "$app/tsconfig",
   "compilerOptions": {
     "target": "ES2023",
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
-    "module": "ESNext",
-    "moduleResolution": "bundler",
-    "types": ["vite/client"],
+    "types": ["$app/types", "vite/client"],
     "strict": true,
-    "verbatimModuleSyntax": true,
-    "isolatedModules": true,
     "noEmit": true,
+    "checkJs": false,
     "skipLibCheck": true,
-    "noUncheckedIndexedAccess": true,
-    "paths": {
-      "$lib/*": ["./src/lib/*"]
-    }
+    "noUncheckedIndexedAccess": true
   },
-  "include": ["src/**/*.ts", "src/**/*.svelte", "vite.config.ts", "openapi-ts.config.ts"]
+  "include": ["src", "vite.config.ts", "openapi-ts.config.ts"]
 }

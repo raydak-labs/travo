@@ -1,81 +1,66 @@
-export type Route =
-  | 'dashboard'
-  | 'login'
-  | 'setup'
-  | 'internet'
-  | 'wifi'
-  | 'vpn'
-  | 'vpn-wireguard'
-  | 'vpn-tailscale'
-  | 'clients'
-  | 'services'
-  | 'services-adguard'
-  | 'services-sqm'
-  | 'network-lan'
-  | 'network-port-forwards'
-  | 'network-ipv6'
-  | 'network-diagnostics'
-  | 'system'
-  | 'system-hardware'
-  | 'system-logs'
-  | 'system-firmware'
-  | 'system-access';
+import type { RouteId } from '$app/types';
 
-/** Canonical path of every route; `href` builds these and `parseHash` reads them back. */
-const PATHS: Record<Route, string> = {
-  dashboard: '/',
-  login: '/login',
-  setup: '/setup',
-  internet: '/internet',
-  wifi: '/wifi',
-  vpn: '/vpn',
-  'vpn-wireguard': '/vpn/wireguard',
-  'vpn-tailscale': '/vpn/tailscale',
-  clients: '/clients',
-  services: '/services',
-  'services-adguard': '/services/adguard',
-  'services-sqm': '/services/sqm',
-  'network-lan': '/network/lan',
-  'network-port-forwards': '/network/port-forwards',
-  'network-ipv6': '/network/ipv6',
-  'network-diagnostics': '/network/diagnostics',
-  system: '/system',
-  'system-hardware': '/system/hardware',
-  'system-logs': '/system/logs',
-  'system-firmware': '/system/firmware',
-  'system-access': '/system/access',
-};
+/** A page of the app: the id of its folder under `src/routes`. */
+export type Route = RouteId;
+
+/** Every page; the type check below fails when a route folder is missing here. */
+export const ROUTE_LIST = [
+  '/',
+  '/login',
+  '/setup',
+  '/internet',
+  '/wifi',
+  '/vpn',
+  '/vpn/wireguard',
+  '/vpn/tailscale',
+  '/clients',
+  '/services',
+  '/services/adguard',
+  '/services/sqm',
+  '/network/lan',
+  '/network/port-forwards',
+  '/network/ipv6',
+  '/network/diagnostics',
+  '/system',
+  '/system/hardware',
+  '/system/logs',
+  '/system/firmware',
+  '/system/access',
+] as const satisfies readonly Route[];
+
+type Unlisted = Exclude<Route, (typeof ROUTE_LIST)[number]>;
+const everyRouteListed: [Unlisted] extends [never] ? true : Unlisted = true;
+void everyRouteListed;
+
+const KNOWN = new Set<string>(ROUTE_LIST);
 
 // `#/network` has no page of its own: it opens the group's first page. Old paths keep working.
-const ROUTES: Record<string, Route> = {
-  ...Object.fromEntries(Object.entries(PATHS).map(([route, path]) => [path, route as Route])),
-  '/network': 'network-lan',
-  '/network/wan': 'internet',
-  '/network/dhcp': 'network-lan',
-  '/system/leds': 'system-hardware',
-  '/system/tokens': 'system-access',
-  '/system/updates': 'system-firmware',
-  '/system/reset': 'system-firmware',
+const LEGACY: Record<string, Route> = {
+  '/network': '/network/lan',
+  '/network/wan': '/internet',
+  '/network/dhcp': '/network/lan',
+  '/system/leds': '/system/hardware',
+  '/system/tokens': '/system/access',
+  '/system/updates': '/system/firmware',
+  '/system/reset': '/system/firmware',
 };
-
-export const ROUTE_LIST = Object.keys(PATHS) as Route[];
 
 export type NavGroup = 'vpn' | 'services' | 'network' | 'system';
 
 /** Children of each collapsible nav group, in nav order. */
 export const NAV_GROUPS: Record<NavGroup, readonly Route[]> = {
-  vpn: ['vpn-wireguard', 'vpn-tailscale'],
-  services: ['services-adguard', 'services-sqm'],
-  network: ['network-lan', 'network-port-forwards', 'network-ipv6', 'network-diagnostics'],
-  system: ['system-hardware', 'system-logs', 'system-firmware', 'system-access'],
+  vpn: ['/vpn/wireguard', '/vpn/tailscale'],
+  services: ['/services/adguard', '/services/sqm'],
+  network: ['/network/lan', '/network/port-forwards', '/network/ipv6', '/network/diagnostics'],
+  system: ['/system/hardware', '/system/logs', '/system/firmware', '/system/access'],
 };
 
 /** The page a group label opens; a group without one (Network) only expands. */
 export const GROUP_OVERVIEW: Record<NavGroup, Route | null> = {
-  vpn: 'vpn',
-  services: 'services',
+  vpn: '/vpn',
+  services: '/services',
   network: null,
-  system: 'system',
+  system: '/system',
 };
 
 /** The nav group a route belongs to (its overview or a child), or null for an everyday page. */
@@ -86,19 +71,19 @@ export function navGroup(route: Route): NavGroup | null {
   return null;
 }
 
-/** Maps a location hash (`#/wifi`) to a route; anything unknown is the dashboard. */
-export function parseHash(hash: string): Route {
-  const path = hash.replace(/^#/, '').split('?')[0] ?? '';
-  return ROUTES[path === '' ? '/' : path] ?? 'dashboard';
+/**
+ * The page a path shows (the `reroute` hook): a legacy path its new page, anything unknown the
+ * dashboard. The address bar keeps the path as typed.
+ */
+export function routeFor(path: string): Route {
+  if (path === '') return '/';
+  if (KNOWN.has(path)) return path as Route;
+  return LEGACY[path] ?? '/';
 }
 
-export function href(route: Route): string {
-  return `#${PATHS[route]}`;
-}
-
-/** The Internet page with its Connect to WiFi dialog open (one entry point from anywhere). */
-export function connectHref(): string {
-  return `${href('internet')}?${CONNECT_QUERY}`;
+/** The path part of a location hash (`#/wifi?x` → `/wifi`). */
+export function hashPath(hash: string): string {
+  return hash.replace(/^#/, '').split('?')[0] ?? '';
 }
 
 export const CONNECT_QUERY = 'connect';
@@ -120,10 +105,18 @@ export function guard(state: AuthState, route: Route): Route {
     case 'unknown':
       return route;
     case 'setup_required':
-      return 'setup';
+      return '/setup';
     case 'anonymous':
-      return route === 'login' ? route : 'login';
+      return route === '/login' ? route : '/login';
     case 'authenticated':
-      return route === 'login' || route === 'setup' ? 'dashboard' : route;
+      return route === '/login' || route === '/setup' ? '/' : route;
   }
+}
+
+/**
+ * The link to a page. Kit's `resolve` gives the same `#/path` in the browser, but renders
+ * without the `#` on the server, where the page tests run.
+ */
+export function href(route: Route): `#${Route}` {
+  return `#${route}`;
 }

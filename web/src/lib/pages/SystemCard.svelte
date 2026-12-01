@@ -32,7 +32,7 @@ const memoryWarning = $derived(alerts.find((a) => a.code === 'memory_low'));
 
 <Section title={m.dashboard_resources()}>
   {#snippet actions()}
-    <Button variant="ghost" size="sm" href={href('system')}>{m.dashboard_system_open()}<ChevronRight aria-hidden="true" /></Button>
+    <Button variant="ghost" size="sm" href={href('/system')}>{m.dashboard_system_open()}<ChevronRight aria-hidden="true" /></Button>
   {/snippet}
   <LoadState status={resources.status} retry={resources.retry} stale={resources.data !== undefined}>
     {#if resources.data}

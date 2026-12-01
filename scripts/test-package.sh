@@ -103,11 +103,27 @@ else
   git archive "$prev" | tar -x -C "$tmp/prev"
   (cd "$tmp/prev" && CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go test -tags integration -c -o "$tmp/stage-prev.test" ./internal/updatestage)
   docker cp "$tmp/stage-prev.test" "$NAME:/tmp/stage-prev.test"
-  docker exec -e TRAVO_STAGE_PACKAGE_FIXTURE=/tmp/stage-fixture -e TRAVO_STAGE_PACKAGE_VERSION="$VERSION" \
-    "$NAME" /tmp/stage-prev.test -test.run '^TestRealReleasePackage$' -test.v ||
-    fail "$prev cannot stage this package: self-update from $prev would break"
+  stage_prev() {
+    docker exec -e TRAVO_STAGE_PACKAGE_FIXTURE=/tmp/stage-fixture -e TRAVO_STAGE_PACKAGE_VERSION="$VERSION" \
+      "$NAME" /tmp/stage-prev.test -test.run '^TestRealReleasePackage$' -test.v
+  }
+  # Known one-time breaks, by previous release, with their ADR: that release's stager refuses this
+  # package by design and its installs re-run install.sh once. Drop an entry once the previous
+  # release no longer matches it, so later releases are checked normally again.
+  known_break=
+  case "$prev" in
+    v0.15.*) known_break=0042 ;;
+  esac
+  if [ -n "$known_break" ]; then
+    if stage_prev >/dev/null 2>&1; then
+      fail "$prev stages this package, but ADR $known_break lists it as a known break: drop the entry"
+    fi
+    echo "ok: $prev refuses this package, the one-time break of ADR $known_break (re-run install.sh)"
+  else
+    stage_prev || fail "$prev cannot stage this package: self-update from $prev would break"
+    echo "ok: $prev stages it"
+  fi
   dx 'rm /tmp/stage-prev.test'
-  echo "ok: $prev stages it"
 fi
 dx 'rm -r /tmp/stage-fixture /tmp/stage.test'
 

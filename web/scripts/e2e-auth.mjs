@@ -1,5 +1,6 @@
 // Browser check of the auth flow against `--mock --mock-firstrun` (see `mise run e2e:auth`):
-// setup -> dashboard -> reload -> log out -> wrong password -> login. Exits non-zero on any failed step.
+// setup -> dashboard -> reload -> log out -> wrong password -> login -> returnTo, then deep links,
+// legacy paths and query flags. Exits non-zero on any failed step.
 import { launchChrome } from './cdp.mjs';
 
 const BASE_URL = process.env.E2E_URL ?? `http://localhost:${process.env.WEB_PORT ?? 18092}`;
@@ -55,9 +56,47 @@ async function logOut() {
     `[...document.querySelectorAll('[role="menuitem"]')].find((e) => e.textContent.trim() === 'Log out')`,
   );
 }
-
 const hashIs = (hash) => `location.hash === ${JSON.stringify(hash)}`;
 const onDashboard = `(location.hash === '#/' || location.hash === '') && !!document.querySelector('dl')`;
+
+const heading = (text) =>
+  `document.querySelector('main h1')?.textContent.trim() === ${JSON.stringify(text)}`;
+const current = (text) =>
+  `document.querySelector('nav a[aria-current="page"]')?.textContent.trim() === ${JSON.stringify(text)}`;
+
+/** Signed in: every URL keeps the page it showed with the own hash router. */
+async function routes() {
+  const visit = (hash) => chrome.send('Page.navigate', { url: `${BASE_URL}/${hash}` });
+  // The sidebar, whose current link is checked, exists only from md up.
+  await chrome.send('Emulation.setDeviceMetricsOverride', {
+    width: 1280,
+    height: 800,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
+  await visit('#/vpn/wireguard');
+  await waitFor('deep link #/vpn/wireguard', `${heading('WireGuard')} && ${current('WireGuard')}`);
+  await chrome.send('Page.reload');
+  await waitFor(
+    'reload keeps #/vpn/wireguard',
+    `${hashIs('#/vpn/wireguard')} && ${heading('WireGuard')}`,
+  );
+  await visit('#/network/wan');
+  await waitFor(
+    'legacy #/network/wan shows Internet and keeps the address',
+    `${hashIs('#/network/wan')} && ${heading('Internet')} && ${current('Internet')}`,
+  );
+  await visit('#/nope');
+  await waitFor(
+    'unknown path shows the dashboard',
+    `${hashIs('#/nope')} && !!document.querySelector('dl')`,
+  );
+  await visit('#/internet?connect');
+  await waitFor(
+    '?connect opens Connect to WiFi and leaves the flag',
+    `${hashIs('#/internet')} && !!document.querySelector('[role="dialog"]')?.textContent.includes('Connect to WiFi')`,
+  );
+}
 
 async function main() {
   // open() waits for the exact URL, which the guard redirect changes: navigate directly.
@@ -102,6 +141,7 @@ async function main() {
   await fill('login-password', PASSWORD);
   await submit();
   await waitFor('login returns to #/system', hashIs('#/system'));
+  await routes();
   console.log('e2e auth: ok');
 }
 

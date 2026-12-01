@@ -1,6 +1,8 @@
 <script lang="ts">
 import Wifi from '@lucide/svelte/icons/wifi';
 import { onMount } from 'svelte';
+import { goto } from '$app/navigation';
+import { page } from '$app/state';
 import Button from '$lib/components/ui/button/button.svelte';
 import { m } from '../paraglide/messages.js';
 import { href, wantsConnect } from '../router';
@@ -19,9 +21,9 @@ import WiFi from './WiFi.svelte';
 let connectOpen = $state(false);
 
 onMount(() => {
-  if (!wantsConnect(location.hash)) return;
+  if (!wantsConnect(page.url.hash)) return;
   connectOpen = true;
-  history.replaceState(history.state, '', href('internet'));
+  void goto(href('/internet'), { replace: true, reset: false });
 });
 </script>
 
