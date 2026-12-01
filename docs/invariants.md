@@ -204,7 +204,7 @@ dnsmasq is the single DNS authority for upstream choice; in expert mode AGH owns
 
 ## 14. Updates and releases
 
-- Travo self-update: signed release (minisign public key embedded), download to `/tmp`, verify, keep previous as `.old`, atomic swap, procd restart, health check, automatic rollback on failure. Guarded. No background phone-home; on-demand and at most daily on page open. Release source configurable. Each release must stage with the previous release's stager ([ADR 0032](adr/0032-self-update-forward-compatibility.md)).
+- Travo self-update: signed release (minisign public key embedded), download to `/tmp`, verify, keep previous as `.old`, atomic swap, procd restart, health check, automatic rollback on failure. Guarded. No background phone-home; on-demand and at most daily on page open. Release source configurable. Each release must stage with the previous release's stager ([ADR 0032](adr/0032-self-update-forward-compatibility.md)); the one named exception is 0.15.x to the first SvelteKit release, which those installs take with `install.sh` once ([ADR 0042](adr/0042-sveltekit-hash-router.md)).
 - After any upgrade verify the RUNNING exe path, not just file existence; restart, not start.
 - Sysupgrade keep-list includes the init script, the boot link `/etc/rc.d/S99travo`, binary, and UCI enable.
 - Build stamps version and build time into the binary; build time is the time-plausibility floor. A missing stamp is a release defect.
@@ -213,7 +213,7 @@ dnsmasq is the single DNS authority for upstream choice; in expert mode AGH owns
 
 - Single self-contained binary per arch, stripped, no runtime deps. Budget ~12.8 MB stripped; measure the delta before adding a dependency. Keep ≥20 MB flash headroom.
 - Cron log level 9 (keep an operator's own setting) so per-minute job starts don't flood the error log.
-- `install.sh` leaves `/www/travo` holding exactly the UI files its manifest lists: asset names change every release, and leftovers make the self-updater refuse (its owned-files check, ADR 0007). It removes nothing outside that directory.
+- `install.sh` leaves `/www/travo` holding exactly the UI files its manifest lists, at any depth (SvelteKit's `app/immutable/...`, ADR 0042), and no emptied folders: asset names change every release, and leftovers make the self-updater refuse (its owned-files check, ADR 0007). It removes nothing outside that directory.
 - Install requires an explicit `--password` or the first-run screen; the installer verifies the service answers on its configured port before reporting success, and refuses to move LuCI otherwise.
 - Contract tests: scripts parse, guard paths under `/etc/travo-guards/`, every route in the spec, auth covers every route (walk the live route table), strict PUT coverage, spec field names match models, no feature writes UCI outside the transaction module.
 - Record a decision with evidence (firmware version + captured payload) for every device finding.

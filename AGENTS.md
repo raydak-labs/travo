@@ -19,7 +19,6 @@ Deviations:
 - No Zod in the daemon path; Zod Mini/Valibot only if a UI boundary outside the generated client needs runtime validation (none so far, docs/adr/0031).
 - Distribution is a release tarball + install script, not a package (docs/adr/0007).
 - No UI size budget (docs/adr/0036): about 66 MB of free overlay, and first loads over slow hotel WiFi. Run `mise run analyze` before arguing about a library's size.
-- Own hash router instead of SvelteKit: adopting Kit needs nested UI paths in the static handler and in self-update (a bridge release first) and a rewrite of every route; deferred, costs listed in docs/adr/0040.
 - Own SSE store for the dashboard instead of the query cache: it owns one stream per session generation and supersedes in-flight reads (docs/adr/0041).
 
 ## Map

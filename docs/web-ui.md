@@ -56,7 +56,7 @@ action shows `notify.progress(text, id)` and finishes with `notify.success/error
 Field validation stays next to its field; long-lived state (a failed load, AdGuard
 fail-open, an update in progress) stays in the card.
 
-The shell mounts the one `Toaster` (svelte-sonner) in `App.svelte`. `mise run screenshots`
+The shell mounts the one `Toaster` (svelte-sonner) in `web/src/routes/+layout.svelte`. `mise run screenshots`
 also captures a dialog, the pending toast and a result toast.
 
 ## Layout
@@ -171,6 +171,15 @@ The chevron is its own 32 px button and only expands or collapses. A child route
 parent. The tree lives in `router.ts` (`NAV_GROUPS`, `GROUP_OVERVIEW`); open groups are stored
 under `nav:v2`.
 
+Routing is SvelteKit's hash router ([ADR 0042](adr/0042-sveltekit-hash-router.md)). A page is a
+folder under `web/src/routes/` whose `+page.svelte` renders its component from
+`web/src/lib/pages/`; add the folder's id to `ROUTE_LIST` (`router.ts`, the type check fails
+otherwise) and, for the nav, to `NAV_GROUPS` or the shell's entries. Links use `href(route)`,
+typed by Kit's route ids. The `reroute` hook (`web/src/hooks.ts`, `routeFor`) shows old paths
+on their new page and unknown paths on the dashboard without changing the address. The shell
+(`+layout.svelte`) runs the auth guard (`guard()`), remembers where a signed-out visit was going
+(`session.returnTo`) and owns the dashboard stream.
+
 - **VPN overview:** a `LinkRow` per VPN with the current state as hint (WireGuard carries the
   tunnel switch; Tailscale its on/off switch when installed, otherwise "Not installed · Open to
   install"), then the traffic rules as rows: kill switch (switch), split tunnel (value
@@ -239,5 +248,5 @@ first. The page header holds Connect to WiFi as an outline action.
 - `stale` shows the last known value dimmed and marked; never blank a known value.
 - One page scroll container. Live charts do not animate on push and state the window they retain. Rates in bits, at most two integer digits, unit per direction.
 - Time-series charts use `TimeSeriesChart` (uPlot, [ADR 0038](adr/0038-uplot-history-charts.md)): labelled time and value axes with units, gridlines, one series per direction, and a hover and keyboard readout.
-- Navigation: see [Navigation](#navigation). The header holds actions only: the theme toggle (desktop) and the menu (`HeaderMenu`, loaded on demand) with the app version, theme on phones, Log out, the GitHub repository (new tab) and Restart router (the shared `restart.svelte.ts` flow). The logo (`web/src/lib/assets/logo.webp`, favicon `web/public/favicon.png`) is the original Travo logo, used with the operator's permission; it is an image asset, not code, so ADR 0001 does not apply to it. It shows in the sidebar, the phone sheet, and above the login and setup card.
+- Navigation: see [Navigation](#navigation). The header holds actions only: the theme toggle (desktop) and the menu (`HeaderMenu`, loaded on demand) with the app version, theme on phones, Log out, the GitHub repository (new tab) and Restart router (the shared `restart.svelte.ts` flow). The logo (`web/src/lib/assets/logo.webp`, favicon `web/static/favicon.png`) is the original Travo logo, used with the operator's permission; it is an image asset, not code, so ADR 0001 does not apply to it. It shows in the sidebar, the phone sheet, and above the login and setup card.
 - Errors name the cause. "Rolled back" is shown only when it is true.

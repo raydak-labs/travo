@@ -1,6 +1,6 @@
 # 0032 Self-update accepts signed additions; CI stages with the previous release
 
-Status: accepted (#287); extends the release staging rules of [0007](0007-distribution-and-self-update.md)
+Status: accepted (#287); extends the release staging rules of [0007](0007-distribution-and-self-update.md); nested UI members, 1024 members and the one known break 0.15.x → SvelteKit release added by [0042](0042-sveltekit-hash-router.md)
 
 ## Context
 
