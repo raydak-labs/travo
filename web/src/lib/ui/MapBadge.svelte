@@ -28,7 +28,7 @@ const cls = $derived(
 <Tooltip.Provider>
   <Tooltip.Root>
     <Tooltip.Trigger>
-      {#snippet child({ props })}
+      {#snippet child({ props: { type: _type, ...props } })}
         {#if href}
           <a {...props} {href} class="{cls} hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none" data-kind={kind}>
             {label}<span class="sr-only">: {state}</span>

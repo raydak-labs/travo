@@ -101,8 +101,12 @@ async function reset() {
       size="sm"
       spacing={2}
       aria-label={m.history_range_label()}
-      value={String(hours)}
-      onValueChange={(next) => next && pick(Number(next) as HistoryRange)}
+      bind:value={
+        () => String(hours),
+        (next) => {
+          if (next) pick(Number(next) as HistoryRange);
+        }
+      }
     >
       {#each ranges as range (range.hours)}
         <ToggleGroup.Item value={String(range.hours)} class={rangeItemClass}>{range.label()}</ToggleGroup.Item>
