@@ -37,7 +37,8 @@ type Read struct {
 type Layers interface {
 	Load() (*dnslayer.Record, error)
 	Status() (dnslayer.Status, error)
-	Push(ctx context.Context, l dnslayer.Layer) error
+	// PushIf pushes l under the dhcp and lockOnly locks if allow, called under them, agrees.
+	PushIf(ctx context.Context, l dnslayer.Layer, lockOnly []string, allow func() (bool, error)) (bool, error)
 	Pop(ctx context.Context, name dnslayer.Name) error
 }
 
@@ -93,7 +94,16 @@ func (s *Service) Reconcile(ctx context.Context) (Action, error) {
 		if unchanged, err := read.noTransactionSince(); err != nil || !unchanged {
 			return Keep, err
 		}
-		err = s.Layers.Push(ctx, Layer(read.DNS))
+		// Checked again under the network lock: a tunnel transaction that begins after
+		// that check stages network only once this push has reloaded dhcp.
+		pushed, err := s.Layers.PushIf(ctx, Layer(read.DNS), []string{"network"}, read.noTransactionSince)
+		if err != nil {
+			return Push, err
+		}
+		if !pushed {
+			return Keep, nil
+		}
+		return Push, nil
 	case Pop:
 		err = s.Layers.Pop(ctx, dnslayer.VPN)
 	}

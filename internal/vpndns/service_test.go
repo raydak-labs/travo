@@ -46,6 +46,10 @@ func (a *commitApplier) Apply(ctx context.Context, configs []string, stage func(
 	return nil
 }
 
+func (a *commitApplier) ApplyWithLocks(ctx context.Context, configs, _ []string, stage func(context.Context) error) error {
+	return a.Apply(ctx, configs, stage)
+}
+
 type tunnel struct {
 	status vpnstatus.TunnelStatus
 	err    error
@@ -350,4 +354,87 @@ func TestReconcileRechecksTransactionsBeforePush(t *testing.T) {
 	}
 	e.profile.transactionSinceRead = false
 	e.reconcile(t, Push)
+}
+
+// #291: a WireGuard transaction that begins after Reconcile's unlocked check takes network
+// before the push does. The push waits for it, sees it under the locks and writes nothing.
+func TestReconcileSkipsPushWhenATransactionBeginsFirst(t *testing.T) {
+	e, m := setupTxn(t, nil)
+	base := e.live(t)
+	pushWaits := contended(m, "network")
+	staged, begun := make(chan struct{}), make(chan error, 1)
+	checks := 0
+	e.svc.Resolvers = settledResolvers(e, m, func(since func() (bool, error)) (bool, error) {
+		checks++
+		unchanged, err := since()
+		if checks == 1 { // the unlocked check passed; the transaction begins right after it
+			go func() {
+				_, err := m.Begin(ctx, "wg", []string{"firewall", "network"}, func(lctx context.Context) error {
+					close(staged)
+					await(t, pushWaits, "the push to wait for network")
+					return e.dev.Set(lctx, "network", "wg0", "travo_dns", "10.8.0.1")
+				}, nil)
+				begun <- err
+			}()
+			await(t, staged, "the transaction to stage")
+		}
+		return unchanged, err
+	})
+	action, err := e.svc.Reconcile(ctx)
+	if berr := awaitErr(t, begun); berr != nil {
+		t.Fatal(berr)
+	}
+	if action != Keep || err != nil {
+		t.Fatalf("reconcile: %v %v, want Keep", action, err)
+	}
+	if checks != 2 {
+		t.Fatalf("NoTransactionSince checked %d times, want the unlocked and the locked check", checks)
+	}
+	if _, err := os.Stat(e.layers.RecordPath); !os.IsNotExist(err) {
+		t.Fatal("pushed resolvers a transaction may be replacing")
+	}
+	if p, _ := e.dev.Pending(ctx, "dhcp"); p || !reflect.DeepEqual(e.live(t), base) {
+		t.Fatal("dhcp changed")
+	}
+	if st, err := e.layers.Status(); err != nil || st.Pending {
+		t.Fatalf("layer guard left: %+v %v", st, err)
+	}
+}
+
+// #291: a WireGuard transaction that begins while the push holds its locks stages network
+// only after the push committed and reloaded dhcp.
+func TestReconcilePushFinishesBeforeATransactionStages(t *testing.T) {
+	hook := &commitHook{}
+	e, m := setupTxn(t, func(d device.Device) device.Device { hook.Device = d; return hook })
+	begun := make(chan error, 1)
+	hook.onCommit = func(cfg string) {
+		if cfg != "dhcp" {
+			return
+		}
+		hook.onCommit = nil
+		beginWaits := contended(m, "network")
+		go func() {
+			_, err := m.Begin(ctx, "wg", []string{"firewall", "network"}, func(lctx context.Context) error {
+				if p, _ := e.dev.Pending(lctx, "dhcp"); p || e.dev.Reloads != 1 {
+					t.Error("transaction staged before the push committed and reloaded dhcp")
+				}
+				return e.dev.Set(lctx, "network", "wg0", "travo_dns", "10.8.0.1")
+			}, nil)
+			begun <- err
+		}()
+		await(t, beginWaits, "the transaction to wait for network")
+	}
+	action, err := e.svc.Reconcile(ctx)
+	if berr := awaitErr(t, begun); berr != nil {
+		t.Fatal(berr)
+	}
+	if action != Push || err != nil {
+		t.Fatalf("reconcile: %v %v, want Push", action, err)
+	}
+	if got := e.live(t).Server.Values; !slices.Equal(got, []string{"10.64.0.1"}) {
+		t.Fatalf("vpn layer not live: %v", got)
+	}
+	if st, err := e.layers.Status(); err != nil || st.Pending {
+		t.Fatalf("layer guard left: %+v %v", st, err)
+	}
 }

@@ -25,8 +25,10 @@ type layerSpy struct{ pops int }
 func (*layerSpy) Load() (*dnslayer.Record, error) {
 	return &dnslayer.Record{Layers: []dnslayer.Layer{{Name: dnslayer.VPN, Servers: []string{"198.18.0.1"}, NoResolv: true}}}, nil
 }
-func (*layerSpy) Status() (dnslayer.Status, error)           { return dnslayer.Status{}, nil }
-func (*layerSpy) Push(context.Context, dnslayer.Layer) error { return nil }
+func (*layerSpy) Status() (dnslayer.Status, error) { return dnslayer.Status{}, nil }
+func (*layerSpy) PushIf(context.Context, dnslayer.Layer, []string, func() (bool, error)) (bool, error) {
+	return true, nil
+}
 func (l *layerSpy) Pop(context.Context, dnslayer.Name) error { l.pops++; return nil }
 
 // The reconciler reads network through the transaction locks, so a staged
