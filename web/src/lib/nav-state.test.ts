@@ -1,19 +1,35 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
-  loadNavState,
   NAV_STATE_KEY,
   parseNavState,
-  saveNavState,
+  persistedNavState,
+  type StorageWindow,
   serializeNavState,
   withRoute,
 } from './nav-state';
+
+function windowWith(storage: Partial<Storage>): StorageWindow {
+  return { localStorage: storage } as unknown as StorageWindow;
+}
+
+function memoryWindow(entries: Record<string, string> = {}) {
+  const writes: [string, string][] = [];
+  const win = windowWith({
+    getItem: (key) => entries[key] ?? null,
+    setItem: (key, value) => {
+      entries[key] = value;
+      writes.push([key, value]);
+    },
+  });
+  return { win, writes };
+}
 
 const collapsed = { vpn: false, services: false, network: false, system: false };
 
 describe('nav state', () => {
   it('starts collapsed on a first visit', () => {
     expect(parseNavState(null)).toEqual(collapsed);
-    expect(loadNavState({ getItem: () => null })).toEqual(collapsed);
+    expect(persistedNavState(memoryWindow().win).current).toEqual(collapsed);
   });
 
   it('opens the group of a child route and leaves everyday routes alone', () => {
@@ -31,7 +47,7 @@ describe('nav state', () => {
 
   it('restores the stored state', () => {
     const stored = serializeNavState({ ...collapsed, vpn: true, system: true });
-    expect(loadNavState({ getItem: (key) => (key === NAV_STATE_KEY ? stored : null) })).toEqual({
+    expect(persistedNavState(memoryWindow({ [NAV_STATE_KEY]: stored }).win).current).toEqual({
       ...collapsed,
       vpn: true,
       system: true,
@@ -55,31 +71,29 @@ describe('nav state', () => {
     ).toEqual({ ...collapsed, system: true });
   });
 
-  it('survives storage that throws', () => {
-    const broken = {
-      getItem: () => {
-        throw new Error('blocked');
-      },
+  it('keeps the state in memory when storage is unavailable or writes throw', () => {
+    const broken = windowWith({
+      getItem: () => null,
       setItem: () => {
         throw new Error('blocked');
       },
-    };
-    expect(loadNavState(broken)).toEqual(collapsed);
-    expect(() => saveNavState(broken, collapsed)).not.toThrow();
-    expect(loadNavState(undefined)).toEqual(collapsed);
+    });
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    for (const state of [persistedNavState(broken), persistedNavState(undefined)]) {
+      expect(state.current).toEqual(collapsed);
+      expect(() => {
+        state.current = { ...collapsed, vpn: true };
+      }).not.toThrow();
+    }
   });
 
   it('writes under the versioned key', () => {
-    const writes: [string, string][] = [];
-    saveNavState(
-      { setItem: (key, value) => writes.push([key, value]) },
-      { ...collapsed, network: true },
-    );
-    expect(writes).toEqual([
-      [
-        'nav:v2',
-        '{"version":2,"open":{"vpn":false,"services":false,"network":true,"system":false}}',
-      ],
+    const { win, writes } = memoryWindow();
+    const state = persistedNavState(win);
+    state.current = { ...collapsed, network: true };
+    expect(writes.at(-1)).toEqual([
+      'nav:v2',
+      '{"version":2,"open":{"vpn":false,"services":false,"network":true,"system":false}}',
     ]);
   });
 });
