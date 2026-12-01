@@ -42,6 +42,11 @@ go run ./cmd/openapi > web/openapi.json
 pnpm -C web gen
 '''
 
+[tasks.analyze]
+description = "Bundle report: web/stats/treemap.html and a per-chunk Markdown table in web/stats/report.md"
+depends = ["web:install"]
+run = "ANALYZE=1 pnpm -C web build"
+
 [tasks."check:gen"]
 description = "Generated client is committed and matches the Go handlers"
 depends = ["gen"]
