@@ -1,6 +1,5 @@
 <script lang="ts">
 import Wifi from '@lucide/svelte/icons/wifi';
-import { onMount } from 'svelte';
 import Button from '#lib/components/ui/button/button.svelte';
 import { goto } from '$app/navigation';
 import { page } from '$app/state';
@@ -17,10 +16,10 @@ import WiFi from './WiFi.svelte';
 
 // Internet: every way the router gets online. WiFi uplinks first (the travel case), then the
 // Ethernet WAN, USB tethering and failover two per row (the WAN form needs the width), then
-// the data usage. Connect to WiFi is a dialog; `#/internet?connect` opens it on arrival.
+// the data usage. Connect to WiFi is a dialog; `#/internet?connect` opens it whenever the URL carries it.
 let connectOpen = $state(false);
 
-onMount(() => {
+$effect(() => {
   if (!wantsConnect(page.url.hash)) return;
   connectOpen = true;
   void goto(href('/internet'), { replace: true, reset: false });

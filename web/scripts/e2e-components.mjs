@@ -276,6 +276,21 @@ async function wifi(width, scheme) {
       `document.activeElement.getAttribute('aria-controls')==='sidebar'`,
       'drawer restores Menu',
     );
+    const drawerLink = (href) => `[data-slot="sheet-content"] a[href="${href}"]`;
+    for (const href of ['#/', '#/internet']) {
+      await click('[aria-controls="sidebar"]');
+      await wait(`!!document.querySelector('${drawerLink(href)}')`);
+      await click(drawerLink(href));
+      await wait(`location.hash === '${href}' && !document.querySelector('[role="dialog"]')`);
+    }
+    await chrome.evaluate(
+      `(() => { const a = document.createElement('a'); a.href = '#/internet?connect'; document.body.append(a); a.click(); a.remove(); })()`,
+    );
+    await wait(`location.hash === '#/internet' && !!document.querySelector('[role="dialog"]')`);
+    await key('Escape');
+    await wait(`!document.querySelector('[role="dialog"]')`);
+    await chrome.evaluate(`location.hash = '#/'`);
+    await wait(`location.hash === '#/'`);
   }
   console.log(`keyboard/Join/Back/drawer ${width} ${scheme}: pass`);
 }
