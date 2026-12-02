@@ -88,6 +88,7 @@ jobs:
             echo "gomod=$(go env GOMODCACHE)"
             echo "gobuild=$(go env GOCACHE)"
             echo "pnpm=$(pnpm -C web store path --silent)"
+            echo "pw_ver=$(node -p "require('./web/package.json').devDependencies['@playwright/test']")"
           } >> "$GITHUB_OUTPUT"
       - id: cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -100,8 +101,18 @@ jobs:
           restore-keys: |
             build-${{ runner.os }}-${{ hashFiles('mise.toml', 'go.sum', 'web/pnpm-lock.yaml') }}-
             build-${{ runner.os }}-
+      - id: pw-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.dirs.outputs.pw_ver }}
       - run: mise run check
       - run: govulncheck ./...
+      - if: steps.pw-cache.outputs.cache-hit != 'true'
+        run: pnpm -C web exec playwright install --with-deps chromium
+      - if: steps.pw-cache.outputs.cache-hit == 'true'
+        run: pnpm -C web exec playwright install-deps chromium
+      - run: mise run e2e
       - if: github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -110,6 +121,11 @@ jobs:
             ${{ steps.dirs.outputs.gobuild }}
             ${{ steps.dirs.outputs.pnpm }}
           key: ${{ steps.cache.outputs.cache-primary-key }}
+      - if: github.ref == 'refs/heads/main' && steps.pw-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ steps.pw-cache.outputs.cache-primary-key }}
 
   # Container layer (docs/testing.md): one matrix job per OpenWrt image, same gate as `app`.
   # arm64 (plus test:package/port80/update) runs on release-please PRs and PRs touching packaging or

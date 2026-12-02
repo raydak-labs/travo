@@ -12,7 +12,9 @@
       "!src/lib/paraglide",
       "!project.inlang/cache",
       "!screenshots",
-      "!screenshots-diff"
+      "!screenshots-diff",
+      "!playwright-report",
+      "!test-results"
     ]
   },
   "formatter": {
@@ -32,11 +34,22 @@
   },
   "linter": {
     "enabled": true,
+    "domains": {
+      "playwright": "none"
+    },
     "rules": {
       "preset": "recommended"
     }
   },
   "overrides": [
+    {
+      "includes": ["e2e/**/*.ts"],
+      "linter": {
+        "domains": {
+          "playwright": "recommended"
+        }
+      }
+    },
     {
       "includes": ["**/*.svelte"],
       "linter": {

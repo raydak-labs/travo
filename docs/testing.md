@@ -220,7 +220,16 @@ Record each check as pass or fail in SPIKES.md ("Captive portal joint session") 
 
 ## Web
 
-`pnpm -C web check`: Biome, svelte-check, Vitest (pure logic and server-rendered components), build, UI size report. Visual and keyboard behaviour (theme, drawer, focus) is checked in headless Chrome at 390 px and 1280 px before a UI PR.
+`pnpm -C web check`: Biome, svelte-check, Vitest (pure logic and server-rendered components), build, UI size report.
+
+**Browser tests and accessibility.** `mise run e2e` builds `web/dist`, starts the mock daemon (both normal and `--mock-firstrun`) from `web/playwright.config.ts`, and runs the Playwright suite in `web/e2e/` locally and in CI (`pnpm -C web exec playwright install chromium` installs Chromium once locally):
+- `auth.spec.ts`: first-run setup, login, logout, `returnTo`, deep links with reload, legacy paths, unknown paths and `?connect` (ADR 0042).
+- `csp.spec.ts`: daemon-served UI with real CSP headers, inline theme bootstrap and zero CSP violations or uncaught exceptions.
+- `charts.spec.ts`: history and daily usage charts (ADR 0038) at 390 px and 1280 px in light and dark, verifying series rendering, hover and keyboard readouts, theme repaints, zero overflow, lazy uPlot chunk loading and zero CSP errors.
+- `wifi-profiles.spec.ts`: saved uplinks (#72) save, duplicate refusal, reorder, rollback and connected-profile forget warning at 390 px in light and dark.
+- `components.spec.ts`: keyboard/focus traps, form validation, confirmations, transaction controls, mobile drawer and `InfoTip` at 390 px and 1280 px in light and dark (ADR 0013).
+- `mutations.spec.ts`: single-request TanStack mutations (DDNS, SSH keys, Clients reservations) and SQM sidebar visibility after install without reload.
+- `a11y.spec.ts`: WCAG 2.1 A/AA checks via `@axe-core/playwright` on every route in `ROUTE_LIST` in light and dark mode.
 
 **Screenshots.** A PR that changes what the UI shows carries a few images of the key elements it changes, chosen by the author, each with a caption a reviewer can check against the diff. Not every changed shot, not full pages, no list of what was left out.
 
@@ -236,15 +245,7 @@ Record each check as pass or fail in SPIKES.md ("Captive portal joint session") 
 3. `mise run screenshots:compare -- origin/main <MATCH> <MARKS>` now writes only the crops: for each entry, the same region of the base and head shot side by side (`<shot>--<n>.png`), and `index.md` with each image and its caption. It warns about a key that names no shot and an entry whose elements are visible in neither shot (an element below the fold is not in the shot: pick a narrower width or another view). Open every crop before publishing.
 4. After the PR is open, `mise run screenshots:publish -- <PR number>` attaches the crops under a "Screenshots" heading at the end of the PR body, each under its caption (GitHub attachments, nothing is pushed); the text above that heading stays. Re-run both after later visual commits: the section is replaced.
 
-`mise run screenshots` writes PNGs for UI PRs to `web/screenshots/`, including the shared overlays (`system-reboot-dialog`, `wifi-ap-disable-dialog`, `wifi-pending-toast`, `vpn-error-toast`; responses stubbed in the page, see `web/scripts/screenshots-overlays.mjs`); `web/scripts/cdp.mjs` is the shared headless-Chrome helper for browser checks. Dialog and toast keyboard flows: build, then `scripts/with-mock.sh -- node web/scripts/e2e-components.mjs`.
-
-Saved uplinks (#72): build, then run `scripts/with-mock.sh -- node web/scripts/e2e-wifi-profiles.mjs`. It saves, reorders, selects (stubbed transaction) and forgets at 390 px in light and dark and writes ignored screenshots to `web/screenshots/wifi-profiles/`. Set `CDP_PORT` to run beside another headless Chrome.
-
-History and daily usage charts (ADR 0038): build, then run `scripts/with-daemon-ui.sh -- node web/scripts/e2e-charts.mjs`. It stubs the history and usage responses (`web/scripts/chart-stubs.mjs`, generated API shapes) and checks at 390 px and 1280 px in light and dark that every chart paints, hover and keyboard (Left, Right, Home, End, Escape) update the readout, a theme switch repaints, nothing overflows, routes without charts never load the uPlot chunk, and no CSP violation or exception occurs. It passed only when it ends with `charts ok: …`; a run that stops early, for example because Chrome exits, or takes longer than two minutes exits non-zero. Set `CDP_PORT` to run beside another headless Chrome.
-
-Routing and auth (ADR 0042): `mise run e2e:auth` runs setup, login, logout, returnTo, a deep link with reload, a legacy path, an unknown path and `?connect` in headless Chrome.
-
-Component migration checks: build, then run `scripts/with-mock.sh -- node web/scripts/e2e-components.mjs`. These check keyboard/focus, form validation, confirmations and transaction controls against mock/HTTP seams. No hardware is required ([ADR 0013](adr/0013-shadcn-components.md)).
+`mise run screenshots` writes PNGs for UI PRs to `web/screenshots/` using Playwright (`web/scripts/screenshots.mjs`, `web/scripts/screenshots-overlays.mjs`), including the shared overlays (`system-reboot-dialog`, `wifi-ap-disable-dialog`, `wifi-pending-toast`, `vpn-error-toast`; responses stubbed via `page.route`). `web/scripts/screenshot-diff.mjs` performs the diff and crop canvas work in Playwright.
 
 ### Signed update hardware acceptance
 

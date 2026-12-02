@@ -14,12 +14,14 @@
     "check": "biome check . && svelte-kit sync && svelte-check --tsconfig ./tsconfig.json && vitest run && pnpm build"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@biomejs/biome": "2.6.9",
     "@hey-api/openapi-ts": "0.99.0",
     "@inlang/paraglide-js": "3.2.2",
     "@inlang/plugin-message-format": "4.6.2",
     "@internationalized/date": "3.12.4",
     "@lucide/svelte": "1.81.0",
+    "@playwright/test": "1.65.1",
     "@sveltejs/adapter-static": "4.0.1",
     "@sveltejs/kit": "3.4.1",
     "@sveltejs/vite-plugin-svelte": "7.3.2",

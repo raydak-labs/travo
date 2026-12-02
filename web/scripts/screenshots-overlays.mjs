@@ -2,8 +2,6 @@
 // transaction toast and a result toast. Only the responses that start a flow are stubbed;
 // nothing writes to the mock daemon.
 
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
 const PENDING_TXN = {
   configs: ['wireless'],
   id: 'screenshot-txn',
@@ -13,161 +11,95 @@ const PENDING_TXN = {
   window_seconds: 60,
 };
 
-/** Replaces the responses of matching requests: [method, path regexp, status, body]. */
-function stubFetch(routes) {
-  return `(() => {
-    const routes = ${JSON.stringify(routes.map(([method, path, status, body]) => [method, path.source, status, body]))};
-    const real = window.fetch;
-    window.fetch = (input, init) => {
-      const request = new Request(input, init);
-      const path = new URL(request.url).pathname;
-      const hit = routes.find(([method, re]) => method === request.method && new RegExp(re).test(path));
-      if (hit) return Promise.resolve(Response.json(hit[3], { status: hit[2] }));
-      return real(input, init);
-    };
-  })()`;
-}
-
-async function waitFor(chrome, expression, what) {
-  for (let i = 0; i < 100; i++) {
-    if (await chrome.evaluate(expression)) return;
-    await sleep(100);
-  }
-  throw new Error(`timed out waiting for ${what}`);
-}
-
-const clickButton = (chrome, scope, text) =>
-  chrome.evaluate(`(() => {
-    const button = [...document.querySelectorAll(${JSON.stringify(`${scope} button`)})]
-      .find((b) => b.textContent.trim() === ${JSON.stringify(text)} && !b.disabled);
-    if (!button) return false;
-    button.click();
-    return true;
-  })()`);
-
-async function clickWhenReady(chrome, scope, text) {
-  for (let i = 0; i < 100; i++) {
-    if (await clickButton(chrome, scope, text)) return;
-    await sleep(100);
-  }
-  throw new Error(`no enabled "${text}" button in ${scope}`);
-}
-
 const DIALOG = '[role="alertdialog"]';
 const TOAST = '[data-sonner-toast]';
 
-/** Restart lives in the header menu; the confirm dialog is the shot. */
-async function rebootDialog(chrome, base, vp, shoot) {
-  await openHeaderMenu(chrome, base, vp);
-  await chrome.evaluate(`(() => {
-    const item = [...document.querySelectorAll('[data-slot="dropdown-menu-item"]')]
-      .find((el) => el.textContent.includes('Restart router'));
-    item?.click();
-  })()`);
-  await waitFor(chrome, `!!document.querySelector('${DIALOG}')`, 'reboot dialog');
-  await sleep(300);
+async function openHeaderMenu(driver, base, vp) {
+  await driver.open(`${base}/#/`, vp);
+  const trigger = driver.page.locator('header button[aria-label="Open menu"]');
+  await trigger.waitFor({ state: 'visible' });
+  await trigger.focus();
+  await driver.page.keyboard.press('Enter');
+  await driver.page.locator('[data-slot="dropdown-menu-content"]').waitFor({ state: 'visible' });
+}
+
+async function rebootDialog(driver, base, vp, shoot) {
+  await openHeaderMenu(driver, base, vp);
+  await driver.page
+    .locator('[data-slot="dropdown-menu-item"]', { hasText: 'Restart router' })
+    .click();
+  await driver.page.locator(DIALOG).waitFor({ state: 'visible' });
   await shoot('system-reboot-dialog');
 }
 
-async function apDisableFlow(chrome, base, vp, shoot) {
-  await chrome.open(`${base}/#/wifi`, vp);
-  // Each access point row has a switch; turning one off asks first.
-  await waitFor(
-    chrome,
-    `!!document.querySelector('main [id^="ap-"][aria-checked="true"]:not([disabled])')`,
-    'AP switch',
-  );
-  await chrome.evaluate(
-    `document.querySelector('main [id^="ap-"][aria-checked="true"]:not([disabled])').click()`,
-  );
-  await waitFor(chrome, `!!document.querySelector('${DIALOG}')`, 'AP dialog');
-  await sleep(300);
+async function apDisableFlow(driver, base, vp, shoot) {
+  await driver.open(`${base}/#/wifi`, vp);
+  const apSwitch = driver.page
+    .locator('main [id^="ap-"][aria-checked="true"]:not([disabled])')
+    .first();
+  await apSwitch.waitFor({ state: 'visible' });
+  await apSwitch.click();
+  await driver.page.locator(DIALOG).waitFor({ state: 'visible' });
   await shoot('wifi-ap-disable-dialog');
-  await clickWhenReady(chrome, DIALOG, 'Disable');
-  await waitFor(chrome, `!!document.querySelector('${TOAST}')`, 'pending toast');
-  await sleep(600);
+  await driver.page.locator(DIALOG).getByRole('button', { name: 'Disable', exact: true }).click();
+  await driver.page.locator(TOAST).first().waitFor({ state: 'visible' });
   await shoot('wifi-pending-toast');
 }
 
-async function scheduleLockout(chrome, base, vp, shoot) {
-  await chrome.open(`${base}/#/wifi`, vp);
-  await clickWhenReady(chrome, 'main', 'Add schedule');
-  await waitFor(chrome, `!!document.querySelector('[role="dialog"]')`, 'schedule dialog');
-  await sleep(300);
+async function scheduleLockout(driver, base, vp, shoot) {
+  await driver.open(`${base}/#/wifi`, vp);
+  await driver.page
+    .locator('main')
+    .getByRole('button', { name: 'Add schedule', exact: true })
+    .click();
+  const dialog = driver.page.locator('[role="dialog"]');
+  await dialog.waitFor({ state: 'visible' });
   await shoot('wifi-schedule-dialog');
-  await clickWhenReady(chrome, '[role="dialog"]', 'Save');
-  await waitFor(chrome, `!!document.querySelector('${DIALOG}')`, 'lockout dialog');
-  await sleep(300);
+  await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+  await driver.page.locator(DIALOG).waitFor({ state: 'visible' });
   await shoot('wifi-schedule-lockout-dialog');
 }
 
-/** The navigation sheet below md, opened on a grouped child page so its group shows expanded. */
-async function navSheet(chrome, base, vp, shoot) {
+async function navSheet(driver, base, vp, shoot) {
   if (!vp.mobile) return;
-  await chrome.open(`${base}/#/network/dhcp`, vp);
-  await waitFor(
-    chrome,
-    `!!document.querySelector('header button[aria-controls="sidebar"]')`,
-    'menu',
-  );
-  await chrome.evaluate(`document.querySelector('header button[aria-controls="sidebar"]').click()`);
-  await waitFor(chrome, `!!document.querySelector('[data-slot="sheet-content"] nav')`, 'nav sheet');
-  await sleep(500);
+  await driver.open(`${base}/#/network/dhcp`, vp);
+  const menu = driver.page.locator('header button[aria-controls="sidebar"]');
+  await menu.waitFor({ state: 'visible' });
+  await menu.click();
+  await driver.page.locator('[data-slot="sheet-content"] nav').waitFor({ state: 'visible' });
   await shoot('nav-sheet');
 }
 
-async function openHeaderMenu(chrome, base, vp) {
-  await chrome.open(`${base}/#/`, vp);
-  await waitFor(
-    chrome,
-    `!!document.querySelector('header button[aria-label="Open menu"]')`,
-    'menu button',
-  );
-  await chrome.evaluate(`(() => {
-    const b = document.querySelector('header button[aria-label="Open menu"]');
-    // bits-ui opens the menu from the keyboard as well as the pointer; Enter is deterministic here.
-    b.focus();
-    b.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-  })()`);
-  await waitFor(chrome, `!!document.querySelector('[data-slot="dropdown-menu-content"]')`, 'menu');
-  await sleep(300);
-}
-
-/** The header menu (version, theme on phones, log out, restart). */
-async function headerMenu(chrome, base, vp, shoot) {
-  await openHeaderMenu(chrome, base, vp);
+async function headerMenu(driver, base, vp, shoot) {
+  await openHeaderMenu(driver, base, vp);
   await shoot('header-menu');
 }
 
-async function resultToast(chrome, base, vp, shoot) {
-  await chrome.open(`${base}/#/vpn/wireguard`, vp);
-  await clickWhenReady(chrome, 'main', 'Add profile');
-  await waitFor(chrome, `!!document.querySelector('[role="dialog"] form')`, 'add profile dialog');
-  await sleep(300);
+async function resultToast(driver, base, vp, shoot) {
+  await driver.open(`${base}/#/vpn/wireguard`, vp);
+  await driver.page
+    .locator('main')
+    .getByRole('button', { name: 'Add profile', exact: true })
+    .click();
+  const form = driver.page.locator('[role="dialog"] form');
+  await form.waitFor({ state: 'visible' });
   await shoot('wireguard-add-dialog');
-  await chrome.evaluate(`(() => {
-    const form = document.querySelector('[role="dialog"] form');
-    const set = (el, value) => { el.value = value; el.dispatchEvent(new Event('input', { bubbles: true })); };
-    set(form.querySelector('input'), 'Office');
-    set(form.querySelector('textarea'), '[Interface]');
-    form.requestSubmit();
-  })()`);
-  await waitFor(chrome, `!!document.querySelector('${TOAST}')`, 'result toast');
-  await sleep(600);
+  await form.locator('input').first().fill('Office');
+  await form.locator('textarea').first().fill('[Interface]');
+  await driver.page.locator('[role="dialog"] button[type="submit"]').click();
+  await driver.page.locator(TOAST).first().waitFor({ state: 'visible' });
   await shoot('vpn-error-toast');
 }
 
-/** Dashboard and Internet open the same dialog; it scans on opening (the mock answers in ~1 s). */
-async function connectDialog(chrome, base, vp, shoot) {
-  // The ?connect deep link drops itself from the URL, which chrome.open would wait for: click.
-  await chrome.open(`${base}/#/internet`, vp);
-  await clickWhenReady(chrome, 'main header', 'Connect to WiFi');
-  await waitFor(
-    chrome,
-    `document.querySelector('[role="dialog"]')?.textContent.includes('HomeUplink') ?? false`,
-    'scan results in the connect dialog',
-  );
-  await sleep(300);
+async function connectDialog(driver, base, vp, shoot) {
+  await driver.open(`${base}/#/internet`, vp);
+  await driver.page
+    .locator('main header')
+    .getByRole('button', { name: 'Connect to WiFi', exact: true })
+    .click();
+  await driver.page
+    .locator('[role="dialog"]', { hasText: 'HomeUplink' })
+    .waitFor({ state: 'visible' });
   await shoot('internet-connect-dialog');
 }
 
@@ -184,51 +116,59 @@ const FACTORY_APS = {
   })),
 };
 
-/** A fresh install: the banner on every page and the setup card first on the WiFi page. */
-async function wifiFirstRun(chrome, base, vp, shoot) {
-  const { identifier } = await chrome.send('Page.addScriptToEvaluateOnNewDocument', {
-    source: stubFetch([
-      ['GET', /^\/api\/v1\/wifi\/aps$/, 200, FACTORY_APS],
-      ['GET', /^\/api\/v1\/wifi$/, 200, { radios: [], stas: [], aps: [] }],
-      // No event stream: the shell falls back to polling, which reads the stubbed alerts.
-      ['GET', /^\/api\/v1\/dashboard\/events$/, 503, { code: 'unavailable' }],
-      [
-        'GET',
-        /^\/api\/v1\/system\/alerts$/,
-        200,
-        {
+async function wifiFirstRun(driver, base, vp, shoot) {
+  const handler = (route) => {
+    const req = route.request();
+    const path = new URL(req.url()).pathname;
+    if (req.method() !== 'GET') return route.continue();
+    if (path === '/api/v1/wifi/aps') return route.fulfill({ json: FACTORY_APS });
+    if (path === '/api/v1/wifi') return route.fulfill({ json: { radios: [], stas: [], aps: [] } });
+    // No event stream: the shell falls back to polling, which reads the stubbed alerts.
+    if (path === '/api/v1/dashboard/events') {
+      return route.fulfill({ status: 503, json: { code: 'unavailable' } });
+    }
+    if (path === '/api/v1/system/alerts') {
+      return route.fulfill({
+        json: {
           alerts: [
             { id: 'wifi_not_set_up', severity: 'danger', code: 'wifi_not_set_up', since: null },
           ],
         },
-      ],
-    ]),
-  });
+      });
+    }
+    return route.continue();
+  };
+  await driver.page.route('**/api/v1/**', handler);
   try {
-    await chrome.open(`${base}/#/wifi`, vp);
-    await waitFor(
-      chrome,
-      `document.querySelector('main')?.textContent.includes('Turn on WiFi') ?? false`,
-      'setup card',
-    );
-    await waitFor(chrome, `document.body.textContent.includes('WiFi is off')`, 'banner');
-    await sleep(300);
+    await driver.open(`${base}/#/wifi`, vp);
+    await driver.page.locator('main', { hasText: 'Turn on WiFi' }).waitFor({ state: 'visible' });
+    await driver.page.locator('body', { hasText: 'WiFi is off' }).waitFor({ state: 'visible' });
     await shoot('wifi-first-run');
   } finally {
-    await chrome.send('Page.removeScriptToEvaluateOnNewDocument', { identifier });
+    await driver.page.unroute('**/api/v1/**', handler);
   }
 }
 
 /** Runs every overlay flow at each viewport and scheme; `out(name, vp, scheme)` names the file. */
-export async function shootOverlays(chrome, base, viewports, schemes, out) {
-  const { identifier } = await chrome.send('Page.addScriptToEvaluateOnNewDocument', {
-    source: stubFetch([
-      ['POST', /^\/api\/v1\/wifi\/aps\/[^/]+$/, 202, PENDING_TXN],
-      ['GET', /^\/api\/v1\/transactions\/screenshot-txn$/, 200, PENDING_TXN],
-      ['POST', /^\/api\/v1\/vpn\/profiles$/, 422, { code: 'invalid_profile' }],
-      ['PUT', /^\/api\/v1\/wifi\/schedule$/, 409, { code: 'wifi_lockout_risk' }],
-    ]),
-  });
+export async function shootOverlays(driver, base, viewports, schemes, out) {
+  const handler = (route) => {
+    const req = route.request();
+    const path = new URL(req.url()).pathname;
+    if (req.method() === 'POST' && /^\/api\/v1\/wifi\/aps\/[^/]+$/.test(path)) {
+      return route.fulfill({ status: 202, json: PENDING_TXN });
+    }
+    if (req.method() === 'GET' && path === '/api/v1/transactions/screenshot-txn') {
+      return route.fulfill({ status: 200, json: PENDING_TXN });
+    }
+    if (req.method() === 'POST' && path === '/api/v1/vpn/profiles') {
+      return route.fulfill({ status: 422, json: { code: 'invalid_profile' } });
+    }
+    if (req.method() === 'PUT' && path === '/api/v1/wifi/schedule') {
+      return route.fulfill({ status: 409, json: { code: 'wifi_lockout_risk' } });
+    }
+    return route.continue();
+  };
+  await driver.page.route('**/api/v1/**', handler);
   try {
     for (const flow of [
       rebootDialog,
@@ -242,15 +182,15 @@ export async function shootOverlays(chrome, base, viewports, schemes, out) {
     ]) {
       for (const viewport of viewports) {
         for (const scheme of schemes) {
-          await flow(chrome, base, { ...viewport, scheme }, async (name) => {
+          await flow(driver, base, { ...viewport, scheme }, async (name) => {
             const path = out(name, viewport.width, scheme);
-            await chrome.screenshot(path);
+            await driver.screenshot(path);
             console.log(`wrote ${path}`);
           });
         }
       }
     }
   } finally {
-    await chrome.send('Page.removeScriptToEvaluateOnNewDocument', { identifier });
+    await driver.page.unroute('**/api/v1/**', handler);
   }
 }

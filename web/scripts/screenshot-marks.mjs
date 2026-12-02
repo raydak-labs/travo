@@ -67,17 +67,3 @@ export function toShotRects(rects, viewport, scale) {
   }
   return out;
 }
-
-/**
- * Page expression: the first match of each selector, as CSS-pixel rects plus viewport and scale.
- * First match only, so a broad selector cannot silently widen the crop to the whole page.
- */
-export function measureJs(selectors) {
-  return `(() => ({
-    rects: ${JSON.stringify(selectors)}.map((s) => document.querySelector(s)).filter(Boolean)
-      .map((el) => el.getBoundingClientRect())
-      .map((r) => ({ x: r.x, y: r.y, width: r.width, height: r.height })),
-    viewport: { width: innerWidth, height: innerHeight },
-    scale: devicePixelRatio,
-  }))()`;
-}

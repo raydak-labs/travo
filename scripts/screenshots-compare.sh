@@ -23,7 +23,7 @@ trap cleanup EXIT INT TERM
 
 git worktree add --detach "$wt" "$base" >/dev/null
 # The base shoots with this tree's capture script, so it records marks in the current format.
-cp web/scripts/screenshots.mjs web/scripts/screenshot-marks.mjs "$wt/web/scripts/"
+cp web/scripts/screenshots.mjs web/scripts/screenshots-overlays.mjs web/scripts/screenshot-marks.mjs "$wt/web/scripts/"
 echo "screenshots of $base"
 (cd "$wt" && pnpm -C web install --frozen-lockfile --prefer-offline >/dev/null &&
   pnpm -C web build >/dev/null && scripts/with-mock.sh -- node web/scripts/screenshots.mjs >/dev/null)

@@ -195,12 +195,7 @@ run = "scripts/screenshots-compare.sh"
 description = "Attach the captioned crops in web/screenshots-diff to PR N (gh pr edit --attach) under its Screenshots heading"
 run = "scripts/screenshots-publish.sh"
 
-[tasks."e2e:csp"]
-description = "Build, let the mock daemon serve web/dist, fail on CSP violations or script errors in headless Chrome"
+[tasks.e2e]
+description = "Build and run Playwright browser tests and WCAG 2.1 A/AA axe checks against the mock daemon"
 depends = ["web:install"]
-run = "pnpm -C web build && scripts/with-daemon-ui.sh -- node web/scripts/e2e-csp.mjs"
-
-[tasks."e2e:auth"]
-description = "Build, run the login/setup flow in headless Chrome against the first-run mock daemon"
-depends = ["web:install"]
-run = "pnpm -C web build && scripts/with-mock.sh --firstrun -- node web/scripts/e2e-auth.mjs"
+run = "pnpm -C web build && pnpm -C web exec playwright test"

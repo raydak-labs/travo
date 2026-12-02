@@ -1,0 +1,138 @@
+import { expect, type Page, test } from '@playwright/test';
+import { expectNoHorizontalOverflow, openRoute, type Scheme } from './helpers';
+
+const VIEWPORT = { width: 390, height: 844 };
+
+async function savedOrder(page: Page): Promise<string> {
+  return page.evaluate(() =>
+    Array.from(document.querySelectorAll('ol[aria-label="Saved uplinks"] > li span.break-all'))
+      .map((el) => el.textContent?.trim() ?? '')
+      .join(','),
+  );
+}
+
+async function openInternet(page: Page, scheme: Scheme) {
+  await openRoute(page, '/internet', { ...VIEWPORT, scheme });
+  await expect(page.locator('main')).toContainText('Saved uplinks');
+}
+
+async function checkBothThemes(page: Page) {
+  for (const scheme of ['light', 'dark'] as const) {
+    await openInternet(page, scheme);
+    await expect
+      .poll(async () => {
+        const order = await savedOrder(page);
+        const empty = await page.locator('main').textContent();
+        return order !== '' || (empty?.includes('No saved uplinks') ?? false);
+      })
+      .toBe(true);
+    await expectNoHorizontalOverflow(page);
+  }
+}
+
+async function saveUplink(page: Page, ssid: string, key: string) {
+  const joinButton = page.locator(`[aria-label="Join ${ssid}"]`);
+  if ((await joinButton.count()) === 0) {
+    await page.getByRole('button', { name: 'Connect to WiFi' }).click();
+  }
+  await joinButton.click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.locator('input')).toBeVisible();
+  await dialog.locator('input').fill(key);
+  await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+}
+
+test('saved uplinks: save, reject duplicate, reorder, select rollback, forget connected warning', async ({
+  page,
+}) => {
+  const calls: { path: string; method: string }[] = [];
+  let connectedSsid: string | null = null;
+
+  await page.route('**/api/v1/**', async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    const method = request.method();
+    calls.push({ path, method });
+
+    if (path.endsWith('/select') || path.startsWith('/api/v1/transactions/')) {
+      const state = path.endsWith('/rollback') ? 'rolled_back' : 'pending';
+      return route.fulfill({
+        status: path.endsWith('/select') ? 202 : 200,
+        json: {
+          id: '1234567890abcdef',
+          configs: ['wireless', 'network', 'firewall'],
+          started: '2026-11-16T10:00:00Z',
+          summary: 'UI test',
+          state,
+          window_seconds: 60,
+        },
+      });
+    }
+
+    if (path === '/api/v1/wifi/profiles' && method === 'GET') {
+      const response = await route.fetch();
+      if (!response.ok()) return route.fulfill({ response });
+      const list = (await response.json()) as {
+        profiles: { id: string; ssid: string }[];
+        connected_id: string | null;
+      };
+      list.connected_id = list.profiles.find((p) => p.ssid === connectedSsid)?.id ?? null;
+      return route.fulfill({ response, json: list });
+    }
+
+    return route.continue();
+  });
+
+  const writes = (suffix: string) =>
+    calls.filter((c) => c.method !== 'GET' && c.path.endsWith(suffix)).length;
+
+  await openInternet(page, 'light');
+  await expect(page.locator('main')).toContainText('No saved uplinks');
+
+  await saveUplink(page, 'HomeUplink', 'test-password-1');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect.poll(() => savedOrder(page)).toBe('HomeUplink');
+
+  await saveUplink(page, 'Neighbor2', 'test-password-2');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect.poll(() => savedOrder(page)).toBe('HomeUplink,Neighbor2');
+  expect(writes('/wifi/join'), 'save never joins').toBe(0);
+  await expect(page.locator('ol[aria-label="Saved uplinks"] .status-ok')).toHaveCount(0);
+
+  // A failed duplicate save keeps the entered key in the open dialog.
+  await saveUplink(page, 'HomeUplink', 'test-password-3');
+  await expect(page.locator('body')).toContainText('This uplink is already saved.');
+  await expect(page.getByRole('dialog').locator('input')).not.toHaveValue('');
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await checkBothThemes(page);
+
+  await openInternet(page, 'light');
+  await expect(page.locator('[aria-label="Move HomeUplink up"]')).toBeDisabled();
+  await expect(page.locator('[aria-label="Move Neighbor2 down"]')).toBeDisabled();
+  await page.locator('[aria-label="Move Neighbor2 up"]').click();
+  await expect.poll(() => savedOrder(page)).toBe('Neighbor2,HomeUplink');
+  await checkBothThemes(page);
+
+  await openInternet(page, 'light');
+  await page.locator('[aria-label="Select HomeUplink"]').click();
+  await expect(page.locator('body')).toContainText('Keep this change?');
+  await page.getByRole('button', { name: 'Roll back', exact: true }).click();
+  await expect(page.locator('body')).toContainText('Rolled back');
+  expect(await savedOrder(page), 'select keeps order').toBe('Neighbor2,HomeUplink');
+
+  connectedSsid = 'Neighbor2';
+  await openInternet(page, 'light');
+  await expect(page.locator('ol[aria-label="Saved uplinks"] .status-ok')).toBeVisible();
+  await page.locator('[aria-label="Forget Neighbor2"]').click();
+  await expect(page.locator('body')).toContainText('keeps the current connection up');
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Forget', exact: true }).click();
+  await expect.poll(() => savedOrder(page)).toBe('HomeUplink');
+  await checkBothThemes(page);
+
+  // Clean up the remaining profile so the mock daemon stays in its initial state.
+  await openInternet(page, 'light');
+  await page.locator('[aria-label="Forget HomeUplink"]').click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Forget', exact: true }).click();
+  await expect(page.locator('main')).toContainText('No saved uplinks');
+});

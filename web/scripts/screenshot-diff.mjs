@@ -3,12 +3,12 @@
 // full-page "Before | After" with the changed regions boxed, and index.md listing what changed.
 // With --marks: the PR images. For each mark, the union of its elements is cropped from the
 // before and after shot and written side by side; index.md lists each image with its caption.
-// The pixel work runs in headless Chrome (canvas), so no npm dependency.
+// The pixel work runs in Playwright Chromium (canvas).
 // Usage: node web/scripts/screenshot-diff.mjs --base DIR --head DIR --out DIR [--match REGEX] [--marks FILE]
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { launchChrome } from './cdp.mjs';
+import { chromium } from '@playwright/test';
 import { readMarks, rectsPath, shotKey } from './screenshot-marks.mjs';
 
 /** Parses `--key value` pairs; unknown keys are an error so a typo never compares everything. */
@@ -131,85 +131,149 @@ export function markWarnings(marks, shotNames, missing) {
 
 const BLOCK = 8;
 
-// Runs in the page: decodes both PNGs, lists changed 8 px blocks.
-const changedBlocksJs = (a, b) => `(async () => {
-  const load = (src) => new Promise((ok, fail) => { const i = new Image(); i.onload = () => ok(i); i.onerror = fail; i.src = src; });
-  const [ia, ib] = await Promise.all([load(${JSON.stringify(a)}), load(${JSON.stringify(b)})]);
-  const w = Math.max(ia.width, ib.width), h = Math.max(ia.height, ib.height);
-  const px = (img) => { const c = new OffscreenCanvas(w, h); const g = c.getContext('2d'); g.drawImage(img, 0, 0); return g.getImageData(0, 0, w, h).data; };
-  const da = px(ia), db = px(ib);
-  const blocks = [];
-  for (let by = 0; by < Math.ceil(h / ${BLOCK}); by++) {
-    for (let bx = 0; bx < Math.ceil(w / ${BLOCK}); bx++) {
-      let hit = false;
-      for (let y = by * ${BLOCK}; y < Math.min(h, (by + 1) * ${BLOCK}) && !hit; y++) {
-        for (let x = bx * ${BLOCK}; x < Math.min(w, (bx + 1) * ${BLOCK}); x++) {
-          const i = (y * w + x) * 4;
-          if (Math.abs(da[i] - db[i]) + Math.abs(da[i + 1] - db[i + 1]) + Math.abs(da[i + 2] - db[i + 2]) > 48) { hit = true; break; }
+async function findChangedBlocks(page, a, b) {
+  return page.evaluate(
+    async ({ aSrc, bSrc, block }) => {
+      const load = (src) =>
+        new Promise((ok, fail) => {
+          const i = new Image();
+          i.onload = () => ok(i);
+          i.onerror = fail;
+          i.src = src;
+        });
+      const [ia, ib] = await Promise.all([load(aSrc), load(bSrc)]);
+      const w = Math.max(ia.width, ib.width);
+      const h = Math.max(ia.height, ib.height);
+      const px = (img) => {
+        const c = new OffscreenCanvas(w, h);
+        const g = c.getContext('2d');
+        g.drawImage(img, 0, 0);
+        return g.getImageData(0, 0, w, h).data;
+      };
+      const da = px(ia);
+      const db = px(ib);
+      const changed = [];
+      for (let by = 0; by < Math.ceil(h / block); by++) {
+        for (let bx = 0; bx < Math.ceil(w / block); bx++) {
+          let hit = false;
+          for (let y = by * block; y < Math.min(h, (by + 1) * block) && !hit; y++) {
+            for (let x = bx * block; x < Math.min(w, (bx + 1) * block); x++) {
+              const i = (y * w + x) * 4;
+              if (
+                Math.abs(da[i] - db[i]) +
+                  Math.abs(da[i + 1] - db[i + 1]) +
+                  Math.abs(da[i + 2] - db[i + 2]) >
+                48
+              ) {
+                hit = true;
+                break;
+              }
+            }
+          }
+          if (hit) changed.push([bx, by]);
         }
       }
-      if (hit) blocks.push([bx, by]);
-    }
-  }
-  return { w, h, blocks };
-})()`;
+      return { w, h, blocks: changed };
+    },
+    { aSrc: a, bSrc: b, block: BLOCK },
+  );
+}
 
-// Runs in the page: draws Before | After, each with its own boxes, at half scale.
-const composeJs = (a, b, w, h, rects) => `(async () => {
-  const load = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.src = src; });
-  const imgs = await Promise.all([${JSON.stringify(a)}, ${JSON.stringify(b)}].map(load));
-  const s = 0.5, head = 56, pad = 24, cw = ${w} * s, ch = ${h} * s;
-  const c = document.createElement('canvas');
-  c.width = 2 * cw + 3 * pad; c.height = ch + head + pad;
-  const g = c.getContext('2d');
-  g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height);
-  imgs.forEach((img, k) => {
-    const x = pad + k * (cw + pad);
-    g.fillStyle = '#111827'; g.font = '600 28px system-ui, sans-serif';
-    g.fillText(['Before', 'After'][k], x, 38);
-    g.drawImage(img, x, head, img.width * s, img.height * s);
-    g.strokeStyle = '#d1d5db'; g.lineWidth = 1; g.strokeRect(x - 0.5, head - 0.5, cw + 1, ch + 1);
-    g.strokeStyle = '#ef4444'; g.lineWidth = 4;
-    for (const r of ${JSON.stringify(rects)}) g.strokeRect(x + r.x * s - 4, head + r.y * s - 4, r.w * s + 8, r.h * s + 8);
-  });
-  return c.toDataURL('image/png').split(',')[1];
-})()`;
+async function composeTriage(page, a, b, w, h, rects) {
+  return page.evaluate(
+    async ({ aSrc, bSrc, width, height, boxRects }) => {
+      const load = (src) =>
+        new Promise((ok) => {
+          const i = new Image();
+          i.onload = () => ok(i);
+          i.src = src;
+        });
+      const imgs = await Promise.all([aSrc, bSrc].map(load));
+      const s = 0.5;
+      const head = 56;
+      const pad = 24;
+      const cw = width * s;
+      const ch = height * s;
+      const c = document.createElement('canvas');
+      c.width = 2 * cw + 3 * pad;
+      c.height = ch + head + pad;
+      const g = c.getContext('2d');
+      g.fillStyle = '#ffffff';
+      g.fillRect(0, 0, c.width, c.height);
+      imgs.forEach((img, k) => {
+        const x = pad + k * (cw + pad);
+        g.fillStyle = '#111827';
+        g.font = '600 28px system-ui, sans-serif';
+        g.fillText(['Before', 'After'][k], x, 38);
+        g.drawImage(img, x, head, img.width * s, img.height * s);
+        g.strokeStyle = '#d1d5db';
+        g.lineWidth = 1;
+        g.strokeRect(x - 0.5, head - 0.5, cw + 1, ch + 1);
+        g.strokeStyle = '#ef4444';
+        g.lineWidth = 4;
+        for (const r of boxRects) {
+          g.strokeRect(x + r.x * s - 4, head + r.y * s - 4, r.w * s + 8, r.h * s + 8);
+        }
+      });
+      return c.toDataURL('image/png').split(',')[1];
+    },
+    { aSrc: a, bSrc: b, width: w, height: h, boxRects: rects },
+  );
+}
 
-// Runs in the page: the same region of both shots side by side, scaled down only when wide.
-// A missing before shot (a new screen) leaves that side empty with "New" as the label.
-const cropJs = (a, b, crop) => `(async () => {
-  const load = (src) => src ? new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.src = src; }) : null;
-  const imgs = await Promise.all([${JSON.stringify(a)}, ${JSON.stringify(b)}].map(load));
-  const r = ${JSON.stringify(crop)};
-  const s = Math.min(1, 1200 / r.w), head = 56, pad = 24, cw = r.w * s, ch = r.h * s;
-  const c = document.createElement('canvas');
-  c.width = 2 * cw + 3 * pad; c.height = ch + head + pad;
-  const g = c.getContext('2d');
-  g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height);
-  imgs.forEach((img, k) => {
-    const x = pad + k * (cw + pad);
-    g.fillStyle = '#111827'; g.font = '600 28px system-ui, sans-serif';
-    g.fillText(img ? ['Before', 'After'][k] : 'New', x, 38);
-    if (img) g.drawImage(img, r.x, r.y, r.w, r.h, x, head, cw, ch);
-    g.strokeStyle = '#d1d5db'; g.lineWidth = 1; g.strokeRect(x - 0.5, head - 0.5, cw + 1, ch + 1);
-  });
-  return c.toDataURL('image/png').split(',')[1];
-})()`;
+async function composeCrop(page, a, b, crop) {
+  return page.evaluate(
+    async ({ aSrc, bSrc, r }) => {
+      const load = (src) =>
+        src
+          ? new Promise((ok) => {
+              const i = new Image();
+              i.onload = () => ok(i);
+              i.src = src;
+            })
+          : null;
+      const imgs = await Promise.all([aSrc, bSrc].map(load));
+      const s = Math.min(1, 1200 / r.w);
+      const head = 56;
+      const pad = 24;
+      const cw = r.w * s;
+      const ch = r.h * s;
+      const c = document.createElement('canvas');
+      c.width = 2 * cw + 3 * pad;
+      c.height = ch + head + pad;
+      const g = c.getContext('2d');
+      g.fillStyle = '#ffffff';
+      g.fillRect(0, 0, c.width, c.height);
+      imgs.forEach((img, k) => {
+        const x = pad + k * (cw + pad);
+        g.fillStyle = '#111827';
+        g.font = '600 28px system-ui, sans-serif';
+        g.fillText(img ? ['Before', 'After'][k] : 'New', x, 38);
+        if (img) g.drawImage(img, r.x, r.y, r.w, r.h, x, head, cw, ch);
+        g.strokeStyle = '#d1d5db';
+        g.lineWidth = 1;
+        g.strokeRect(x - 0.5, head - 0.5, cw + 1, ch + 1);
+      });
+      return c.toDataURL('image/png').split(',')[1];
+    },
+    { aSrc: a, bSrc: b, r: crop },
+  );
+}
 
 const dataUrl = (path) => `data:image/png;base64,${readFileSync(path).toString('base64')}`;
 const markedRects = (dir, name) => {
   const path = rectsPath(join(dir, name));
   return existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : [];
 };
-const pixelBoxes = (blocks) =>
-  boxes(blocks).map((r) => ({
+const pixelBoxes = (changed) =>
+  boxes(changed).map((r) => ({
     x: r.x0 * BLOCK,
     y: r.y0 * BLOCK,
     w: (r.x1 - r.x0 + 1) * BLOCK,
     h: (r.y1 - r.y0 + 1) * BLOCK,
   }));
 
-async function triage(chrome, args) {
+async function triage(page, args) {
   const { both, added, removed } = pairUp(
     readdirSync(args.base),
     readdirSync(args.head),
@@ -219,9 +283,9 @@ async function triage(chrome, args) {
   for (const name of both) {
     const a = dataUrl(join(args.base, name));
     const b = dataUrl(join(args.head, name));
-    const { w, h, blocks } = await chrome.evaluate(changedBlocksJs(a, b));
+    const { w, h, blocks } = await findChangedBlocks(page, a, b);
     if (blocks.length === 0) continue;
-    const png = await chrome.evaluate(composeJs(a, b, w, h, pixelBoxes(blocks)));
+    const png = await composeTriage(page, a, b, w, h, pixelBoxes(blocks));
     writeFileSync(join(args.out, name), Buffer.from(png, 'base64'));
     changed.push(name);
   }
@@ -234,7 +298,7 @@ export function pngSize(path) {
   return { w: header.readUInt32BE(0), h: header.readUInt32BE(4) };
 }
 
-async function crops(chrome, args, marks) {
+async function crops(page, args, marks) {
   const headNames = readdirSync(args.head).filter(
     (n) => n.endsWith('.png') && new RegExp(args.match).test(n) && Object.hasOwn(marks, shotKey(n)),
   );
@@ -255,7 +319,7 @@ async function crops(chrome, args, marks) {
           continue;
         }
         const file = cropName(name, i);
-        const png = await chrome.evaluate(cropJs(a, b, crop));
+        const png = await composeCrop(page, a, b, crop);
         writeFileSync(join(args.out, file), Buffer.from(png, 'base64'));
         images.push({ file, caption: entry.caption });
       }
@@ -271,13 +335,14 @@ async function main() {
   const marks = readMarks(args.marks);
   if (existsSync(args.out)) rmSync(args.out, { recursive: true });
   mkdirSync(args.out, { recursive: true });
-  const chrome = await launchChrome();
+  const browser = await chromium.launch();
   let lines;
   try {
-    await chrome.send('Page.navigate', { url: 'about:blank' });
-    lines = marks ? await crops(chrome, args, marks) : await triage(chrome, args);
+    const page = await browser.newPage();
+    await page.goto('about:blank');
+    lines = marks ? await crops(page, args, marks) : await triage(page, args);
   } finally {
-    chrome.close();
+    await browser.close();
   }
   writeFileSync(join(args.out, 'index.md'), lines.join('\n'));
   console.log(marks ? `${lines.length - 3} images for the PR` : lines[2]);

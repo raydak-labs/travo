@@ -69,5 +69,5 @@ against `main` before it (`de3eda67`):
 - A route without charts never requests the uPlot JavaScript chunk; the shell grows by
   0.61 KB, mostly uPlot's CSS merged into the one stylesheet. The first Dashboard or Internet visit
   loads the uPlot chunk (21.33 KB), once; the browser caches it.
-- Browser checks: `pnpm -C web build && scripts/with-daemon-ui.sh -- node web/scripts/e2e-charts.mjs`
+- Browser checks: `mise run e2e` (`web/e2e/charts.spec.ts`)
   (`docs/testing.md`).
