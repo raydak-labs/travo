@@ -15,6 +15,7 @@ import (
 	"github.com/raydak-labs/travo/internal/failover"
 	"github.com/raydak-labs/travo/internal/ipv6settings"
 	"github.com/raydak-labs/travo/internal/lifecycle"
+	"github.com/raydak-labs/travo/internal/uplinkpriority"
 	"github.com/raydak-labs/travo/internal/usbtether"
 	"github.com/raydak-labs/travo/internal/wansettings"
 )
@@ -103,4 +104,17 @@ func startFailover(deps app.Deps, connection api.ConnectivityReader, workers *li
 		}
 	}))
 	return svc
+}
+
+// newUplinkPriority wires the uplink priority service; nil (503) without transactions.
+func newUplinkPriority(deps app.Deps, fo *failover.Service) api.UplinkPriority {
+	if deps.Txn == nil {
+		return nil
+	}
+	routes, _ := deps.Device.(device.DefaultRouteReader)
+	s := &uplinkpriority.Service{UCI: deps.Device, Routes: routes, Txns: deps.Txn}
+	if fo != nil {
+		s.Failover = fo
+	}
+	return s
 }

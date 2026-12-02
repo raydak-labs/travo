@@ -12,6 +12,7 @@ import (
 	"github.com/raydak-labs/travo/internal/device/facts"
 	"github.com/raydak-labs/travo/internal/lockout"
 	"github.com/raydak-labs/travo/internal/txn"
+	"github.com/raydak-labs/travo/internal/uplinkpriority"
 )
 
 type Beginner interface {
@@ -214,7 +215,11 @@ func (s *Service) prepareJoin(ctx context.Context, req JoinRequest, radios []fac
 		return joinPlan{}, ErrNoFreeRadio
 	}
 	radio := layout.radio
-	writes, before, after, err := planJoin(wireless, network, firewall, req, radio)
+	metric, err := uplinkpriority.LookupMetric(ctx, s.join.UCI, "wwan")
+	if err != nil {
+		return joinPlan{}, ErrUnavailable
+	}
+	writes, before, after, err := planJoin(wireless, network, firewall, req, radio, metric)
 	if err != nil {
 		return joinPlan{}, err
 	}

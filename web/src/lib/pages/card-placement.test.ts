@@ -24,6 +24,7 @@ const sources = import.meta.glob(
 const CARD_COMPONENTS = [
   'WANCard',
   'USBTetherCard',
+  'UplinkPriorityCard',
   'FailoverCard',
   'DataUsageCard',
   'IPv6Card',

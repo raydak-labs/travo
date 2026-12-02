@@ -192,3 +192,23 @@ func TestEnableRereadsTheZoneUnderTheLocks(t *testing.T) {
 		t.Fatalf("wan zone networks = %v; want usbtether once", zone.Lists["network"])
 	}
 }
+
+func TestEnableUsesConfiguredUplinkPriorityMetric(t *testing.T) {
+	d := router(t)
+	if err := d.Load(t.Context(), "travo", []device.Section{{
+		Name: "main", Type: "travo",
+		Lists: map[string][]string{"uplink_priority": {"usbtether", "wan", "wwan"}},
+	}}); err != nil {
+		t.Fatal(err)
+	}
+	d.AddNetLink(device.NetLink{Name: "usb0", Bus: "usb", Driver: "rndis_host"})
+	d.SetUbusReply("network.interface."+Interface, "status", read(t, "interface-wwan-status.json"))
+	s, f := uplinkService(t, d)
+	if st, err := s.Set(t.Context(), Request{Enabled: true}); err != nil || st.State != txn.Pending {
+		t.Fatalf("Set = %+v, %v (probe %v)", st, err, f.probeErr)
+	}
+	iface, ok := section(t, d, "network", Interface)
+	if !ok || iface.Options["metric"] != "10" {
+		t.Fatalf("network.usbtether.metric = %q, want 10 (configured first)", iface.Options["metric"])
+	}
+}

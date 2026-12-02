@@ -167,6 +167,8 @@ type Deps struct {
 	Buttons Buttons
 	// Failover is nil without package and service ports; it answers 503 failover_unavailable.
 	Failover Failover
+	// UplinkPriority reads and updates the uplink priority order; nil answers 503 uplink_priority_unavailable.
+	UplinkPriority UplinkPriority
 	// Clients is the LAN client list and its actions; nil answers 503 clients_unavailable.
 	Clients Clients
 	// NetworkView is the read-only interface and zone view; nil answers 503 network_unavailable.
@@ -329,6 +331,7 @@ func New(d Deps) (http.Handler, huma.API) {
 	s.registerWiFiSchedule(a)
 	s.registerUSBTether(a)
 	s.registerFailover(a)
+	s.registerUplinkPriority(a)
 	s.registerDashboardEvents(a)
 	if d.UI != nil {
 		mux.Handle("/", d.UI)
@@ -364,6 +367,8 @@ func schemaNamer(t reflect.Type, hint string) string {
 		return "Tailscale" + name
 	case "github.com/raydak-labs/travo/internal/failover":
 		return "Failover" + name
+	case "github.com/raydak-labs/travo/internal/uplinkpriority":
+		return "Uplink" + name
 	case "github.com/raydak-labs/travo/internal/uplinkview":
 		return "Dashboard" + name
 	case "github.com/raydak-labs/travo/internal/wansettings":
