@@ -2,7 +2,6 @@ package vpntunnel
 
 import (
 	"context"
-	"encoding/base64"
 	"errors"
 	"net/netip"
 	"path/filepath"
@@ -11,70 +10,9 @@ import (
 	"time"
 
 	"github.com/raydak-labs/travo/internal/device"
-	"github.com/raydak-labs/travo/internal/device/mock"
 	"github.com/raydak-labs/travo/internal/txn"
 	"github.com/raydak-labs/travo/internal/vpnprofiles"
 )
-
-func testKey(b byte) string {
-	var raw [32]byte
-	raw[0] = b
-	return base64.StdEncoding.EncodeToString(raw[:])
-}
-
-// profileText: a WireGuard profile with its own private key; dns "" means no DNS line.
-func profileText(key byte, dns string) string {
-	text := "[Interface]\nPrivateKey=" + testKey(key) + "\nAddress=100.64.41.140/32\n"
-	if dns != "" {
-		text += "DNS=" + dns + "\n"
-	}
-	return text + "[Peer]\nPublicKey=" + testKey(2) + "\nAllowedIPs=0.0.0.0/0\nEndpoint=203.0.113.8:51820\n"
-}
-
-func addrs(in ...string) []netip.Addr {
-	var out []netip.Addr
-	for _, s := range in {
-		out = append(out, netip.MustParseAddr(s))
-	}
-	return out
-}
-
-type tunnelEnv struct {
-	s     *Service
-	d     *mock.Device
-	store *vpnprofiles.Service
-}
-
-func newTunnelEnv(t *testing.T) tunnelEnv {
-	s, d, _ := splitService(t, "disabled")
-	store := vpnprofiles.New(filepath.Join(t.TempDir(), "profiles.json"))
-	s.profiles = store
-	return tunnelEnv{s: s, d: d, store: store}
-}
-
-func (e tunnelEnv) importSelect(t *testing.T, key byte, dns string) {
-	t.Helper()
-	p, err := e.store.Import("p", profileText(key, dns))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := e.store.Select(p.ID); err != nil {
-		t.Fatal(err)
-	}
-}
-
-func (e tunnelEnv) resolvers(t *testing.T) []netip.Addr {
-	t.Helper()
-	network, err := e.d.Show(t.Context(), "network")
-	if err != nil {
-		t.Fatal(err)
-	}
-	dns, err := TunnelResolvers(network, e.store)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return dns
-}
 
 // #289: the resolvers are the ones Enable staged, whatever is selected later.
 func TestTunnelResolversFollowTheAppliedProfile(t *testing.T) {
@@ -207,49 +145,6 @@ func TestRecordedResolversRejectsForeignValues(t *testing.T) {
 	if _, recorded, err := recordedResolvers(nil); err != nil || recorded {
 		t.Fatalf("absent: %v %v", recorded, err)
 	}
-}
-
-func hasSplitRoute(t *testing.T, d *mock.Device, target string) bool {
-	t.Helper()
-	secs, err := d.Show(t.Context(), "network")
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, sec := range secs {
-		if sec.Type == "route" && sec.Options["target"] == target {
-			return true
-		}
-	}
-	return false
-}
-
-// observingUCI reads network after every staged write, as a reconciler tick between two
-// writes of an unlocked read would.
-type observingUCI struct {
-	device.UCI
-	seen func([]device.Section)
-}
-
-func (o observingUCI) look(err error) error {
-	if net, e := o.Show(context.Background(), "network"); e == nil {
-		o.seen(net)
-	}
-	return err
-}
-func (o observingUCI) Set(ctx context.Context, c, s, k, v string) error {
-	return o.look(o.UCI.Set(ctx, c, s, k, v))
-}
-func (o observingUCI) SetType(ctx context.Context, c, s, t string) error {
-	return o.look(o.UCI.SetType(ctx, c, s, t))
-}
-func (o observingUCI) AddToList(ctx context.Context, c, s, k, v string) error {
-	return o.look(o.UCI.AddToList(ctx, c, s, k, v))
-}
-func (o observingUCI) DeleteOption(ctx context.Context, c, s, k string) error {
-	return o.look(o.UCI.DeleteOption(ctx, c, s, k))
-}
-func (o observingUCI) DeleteSection(ctx context.Context, c, s string) error {
-	return o.look(o.UCI.DeleteSection(ctx, c, s))
 }
 
 // Every partly staged wg0, and the reverted one, reads as the old or the new resolvers:
