@@ -2,6 +2,18 @@
 
 Versions 0.1.0 to 0.5.0 below are releases of travo-greenfield, the rewrite that became Travo 0.11.0. Travo 0.10.3 and earlier are described in their [GitHub releases](https://github.com/raydak-labs/travo/releases); their code is on the `legacy` branch.
 
+## [0.18.0](https://github.com/raydak-labs/travo/compare/v0.17.0...v0.18.0) (2026-12-02)
+
+
+### Features
+
+* **adguard:** install only from the OpenWrt feed ([#372](https://github.com/raydak-labs/travo/issues/372)) ([5c11634](https://github.com/raydak-labs/travo/commit/5c11634288924ca781d9eef5db8a290ea03eea6d))
+
+
+### Bug Fixes
+
+* **packaging:** curl when OpenWrt wget is uclient-fetch ([#371](https://github.com/raydak-labs/travo/issues/371)) ([f68794e](https://github.com/raydak-labs/travo/commit/f68794ee7d68dd62f3d046eaf5931ac942056c53))
+
 ## [0.17.0](https://github.com/raydak-labs/travo/compare/v0.16.0...v0.17.0) (2026-12-02)
 
 
