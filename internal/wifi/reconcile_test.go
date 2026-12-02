@@ -83,7 +83,7 @@ func TestReconcileMovesTheAPBeforeTheSTA(t *testing.T) {
 			if sta != "radio1" || target != "radio0" || !slices.Equal(moved, []string{"default_radio1"}) {
 				t.Fatalf("%s %s %v", sta, target, moved)
 			}
-			staWrites, _, _, err := planJoin(wireless, network, firewall, JoinRequest{SSID: "Uplink2G", Security: SecurityOpen}, sta)
+			staWrites, _, _, err := planJoin(wireless, network, firewall, JoinRequest{SSID: "Uplink2G", Security: SecurityOpen}, sta, UplinkMetric)
 			if err != nil {
 				t.Fatal(err)
 			}

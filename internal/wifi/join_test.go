@@ -44,7 +44,7 @@ func TestJoinPlan(t *testing.T) {
 			if tc.create {
 				wireless = slices.DeleteFunc(wireless, func(s device.Section) bool { return s.Name == "wwan" })
 			}
-			writes, before, after, err := planJoin(wireless, network, firewall, req, "radio0")
+			writes, before, after, err := planJoin(wireless, network, firewall, req, "radio0", UplinkMetric)
 			if err != nil || !reflect.DeepEqual(before, after) {
 				t.Fatalf("AP plan changed: %v", err)
 			}
@@ -64,10 +64,10 @@ func TestJoinPlan(t *testing.T) {
 			}
 		})
 	}
-	if _, _, _, err := planJoin(nil, nil, nil, req, "radio0"); !errors.Is(err, ErrFirewallUnavailable) {
+	if _, _, _, err := planJoin(nil, nil, nil, req, "radio0", UplinkMetric); !errors.Is(err, ErrFirewallUnavailable) {
 		t.Fatal(err)
 	}
-	writes, _, _, err := planJoin(nil, nil, firewallWithoutUplink(firewall), req, "radio0")
+	writes, _, _, err := planJoin(nil, nil, firewallWithoutUplink(firewall), req, "radio0", UplinkMetric)
 	if err != nil || !slices.Contains(writes, uciWrite{"set", "network", "wwan", "proto", "dhcp"}) ||
 		!slices.Contains(writes, uciWrite{"set", "network", "wwan", "metric", UplinkMetric}) ||
 		!slices.ContainsFunc(writes, func(w uciWrite) bool { return w.config == "firewall" && w.action == "list" && w.value == "wwan" }) {
@@ -75,7 +75,7 @@ func TestJoinPlan(t *testing.T) {
 	}
 	wpa3Req := JoinRequest{SSID: "PhoneSAE", Key: "example-only", Security: SecurityWPA3}
 	wpa3Wireless := configFixture(t, "wireless", "wifi-scan/no-sta/uci-show-wireless.txt")
-	wpa3Writes, _, _, err := planJoin(wpa3Wireless, network, firewall, wpa3Req, "radio0")
+	wpa3Writes, _, _, err := planJoin(wpa3Wireless, network, firewall, wpa3Req, "radio0", UplinkMetric)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -106,7 +106,7 @@ func TestJoinPlanUplinkMetric(t *testing.T) {
 		{"matching metric", []device.Section{{Name: "wwan", Type: "interface", Options: map[string]string{"proto": "dhcp", "metric": UplinkMetric}}}, false, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			writes, _, _, err := planJoin(nil, tc.network, firewall, req, "radio0")
+			writes, _, _, err := planJoin(nil, tc.network, firewall, req, "radio0", UplinkMetric)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -126,6 +126,10 @@ func TestJoinPlanUplinkMetric(t *testing.T) {
 				t.Fatalf("new section write = %v, want %v; network writes = %#v", got, tc.wantNew, netWrites)
 			}
 		})
+	}
+	if writes, _, _, err := planJoin(nil, []device.Section{{Name: "wwan", Type: "interface", Options: map[string]string{"proto": "dhcp", "metric": "20"}}}, firewall, req, "radio0", "10"); err != nil ||
+		!slices.Contains(writes, uciWrite{"set", "network", "wwan", "metric", "10"}) {
+		t.Fatalf("custom metric 10: writes=%#v err=%v", writes, err)
 	}
 }
 func firewallWithoutUplink(sections []device.Section) []device.Section {

@@ -1,6 +1,6 @@
 # 0018 Multi-WAN failover with mwan3
 
-Status: accepted; amended in place by #277 and #350, see "Failover and Tailscale", "Stale mangle base chains" and "Interface metrics" below (recorded before the one-ADR-per-decision rule in [README](README.md))
+Status: accepted; amended in place by #277, #350 and #356, see "Failover and Tailscale", "Stale mangle base chains", "Interface metrics" and "Configurable uplink priority" below (recorded before the one-ADR-per-decision rule in [README](README.md))
 
 ## Context
 
@@ -181,3 +181,24 @@ confirmed `wireless` + `network` + `firewall` transaction, so `wwan` gets metric
 it is created or re-joined. Keeping failover `Enable` to `/etc/config/mwan3` avoids mutating
 `network` (and bouncing an active uplink) during a failover apply, and avoids an install-time
 config migration.
+
+## Configurable uplink priority (#356)
+
+Users with multiple uplinks (Ethernet, WiFi, USB tethering) want to choose which uplink the
+router prefers even when mwan3 failover is off, and keep mwan3 aligned when failover is on.
+
+Decisions:
+- The 3-uplink priority order is persisted in UCI as the list `travo.main.uplink_priority`,
+  defaulting to Ethernet → WiFi → USB (`wan`, `wwan`, `usbtether`) when absent.
+- Rank 1, 2, 3 map to fixed OpenWrt interface metrics `10`, `20`, `30` (never exposed as raw
+  metric numbers in the UI).
+- `PUT /api/v1/uplinks/priority` stages `travo.main.uplink_priority` and `network.<if>.metric`
+  (set-if-different, only for uplink interfaces that exist in `/etc/config/network`) in one
+  guarded transaction with confirm window and rollback watchdog. When mwan3 failover is enabled
+  and the relative order of its active uplinks changes, `mwan3` member metrics and
+  `travo_failover.use_member` are updated in the same transaction (and `failover.json` is updated
+  once the transaction reaches `pending`). When failover is disabled, `mwan3` is untouched.
+- WiFi Join (`network.wwan.metric`) and USB tethering enable (`network.usbtether.metric`) look
+  up the configured metric for their uplink from `travo.main.uplink_priority` (defaulting to
+  `wan=10`, `wwan=20`, `usbtether=30`). #350's `failover_same_metric` check stays intact to
+  protect against pre-existing or operator-edited shared metrics.

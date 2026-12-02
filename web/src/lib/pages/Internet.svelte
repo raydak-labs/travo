@@ -10,6 +10,7 @@ import GroupHeading from '../ui/GroupHeading.svelte';
 import PageHeader from '../ui/PageHeader.svelte';
 import DataUsageCard from './DataUsageCard.svelte';
 import FailoverCard from './FailoverCard.svelte';
+import UplinkPriorityCard from './UplinkPriorityCard.svelte';
 import USBTetherCard from './USBTetherCard.svelte';
 import WANCard from './WANCard.svelte';
 import WiFi from './WiFi.svelte';
@@ -43,6 +44,7 @@ $effect(() => {
     <CardGrid cols={2}>
       <WANCard />
       <USBTetherCard />
+      <UplinkPriorityCard />
       <FailoverCard />
     </CardGrid>
   </div>

@@ -109,6 +109,7 @@ func buildAPIDeps(w apiWiring) api.Deps {
 		WiFiDisconnect:  w.wifi.disconnect,
 		USBTether:       newUSBTether(w.deps),
 		Failover:        failoverSvc,
+		UplinkPriority:  newUplinkPriority(w.deps, w.fo),
 		Throughput:      w.sampler,
 		Version:         version.Version, Accounts: w.deps.Accounts, Ubus: w.deps.Device, Txns: w.deps.Txn,
 		Sessions: w.sessions, Limiter: w.limiter, Clock: w.clock,

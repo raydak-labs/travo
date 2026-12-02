@@ -316,7 +316,7 @@ func TestDisplaceWritesDisablesExistingSTABeforeAP(t *testing.T) {
 		Name: "wwan", Type: "wifi-iface",
 		Options: map[string]string{"device": "radio0", "mode": "sta", "network": "wwan", "ssid": "Old", "encryption": "none"},
 	})
-	staWrites, _, _, err := planJoin(wireless, network, firewall, JoinRequest{SSID: "New", Security: SecurityOpen}, "radio1")
+	staWrites, _, _, err := planJoin(wireless, network, firewall, JoinRequest{SSID: "New", Security: SecurityOpen}, "radio1", UplinkMetric)
 	if err != nil {
 		t.Fatal(err)
 	}

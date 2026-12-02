@@ -10,11 +10,12 @@ import (
 	"github.com/raydak-labs/travo/internal/device"
 	"github.com/raydak-labs/travo/internal/device/facts"
 	"github.com/raydak-labs/travo/internal/txn"
+	"github.com/raydak-labs/travo/internal/uplinkpriority"
 )
 
-// Metric keeps the USB uplink behind wan/wwan (netifd default metric 0): it carries the
-// kernel default only while they have none. Failover (#34) orders uplinks itself.
-const Metric = "10"
+// Metric is the default interface metric for usbtether when travo.main.uplink_priority
+// is not set (wan=10, wwan=20, usbtether=30; ADR 0018, ADR 0019).
+const Metric = "30"
 
 // ProbeWait bounds the enable probe: phone DHCP after the link comes up (Android hands out
 // a lease in a few seconds; 30 s matches the STA join budget, device-facts §2).
@@ -66,7 +67,11 @@ func (s *Service) Set(ctx context.Context, req Request) (txn.Status, error) {
 	if err != nil {
 		return txn.Status{}, err
 	}
-	if enabledAs(network, zone, dev) {
+	metric, err := uplinkpriority.LookupMetric(ctx, s.UCI, Interface)
+	if err != nil {
+		return txn.Status{}, errors.Join(ErrUnavailable, err)
+	}
+	if enabledAs(network, zone, dev, metric) {
 		return txn.Status{}, txn.ErrNoChanges
 	}
 	return s.Txns.Begin(ctx, "Enable USB tethering uplink on "+dev, uplinkConfigs,
@@ -124,16 +129,19 @@ func (s *Service) pickDevice(ctx context.Context, want string) (string, error) {
 	}
 }
 
-func wantOptions(dev string) map[string]string {
-	return map[string]string{"proto": "dhcp", "device": dev, "metric": Metric}
+func wantOptions(dev, metric string) map[string]string {
+	if metric == "" {
+		metric = Metric
+	}
+	return map[string]string{"proto": "dhcp", "device": dev, "metric": metric}
 }
 
-func enabledAs(network []device.Section, zone device.Section, dev string) bool {
+func enabledAs(network []device.Section, zone device.Section, dev, metric string) bool {
 	i := slices.IndexFunc(network, isUplink)
 	if i < 0 || !slices.Contains(zone.Lists["network"], Interface) {
 		return false
 	}
-	for k, v := range wantOptions(dev) {
+	for k, v := range wantOptions(dev, metric) {
 		if network[i].Options[k] != v {
 			return false
 		}
@@ -152,11 +160,16 @@ func (s *Service) stageEnable(ctx context.Context, dev string) error {
 	if err != nil {
 		return err
 	}
+	metric, err := uplinkpriority.LookupMetric(ctx, s.UCI, Interface)
+	if err != nil {
+		return errors.Join(ErrUnavailable, err)
+	}
 	if err := s.UCI.SetType(ctx, "network", Interface, "interface"); err != nil {
 		return err
 	}
+	opts := wantOptions(dev, metric)
 	for _, k := range []string{"proto", "device", "metric"} {
-		if err := s.UCI.Set(ctx, "network", Interface, k, wantOptions(dev)[k]); err != nil {
+		if err := s.UCI.Set(ctx, "network", Interface, k, opts[k]); err != nil {
 			return err
 		}
 	}

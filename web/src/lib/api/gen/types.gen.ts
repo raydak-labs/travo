@@ -1763,6 +1763,17 @@ export type Upgrade = {
     name: string;
 };
 
+export type UplinkPriority = {
+    /**
+     * Uplinks in priority order (wan, wwan, usbtether)
+     */
+    order: [
+        'wan' | 'wwan' | 'usbtether',
+        'wan' | 'wwan' | 'usbtether',
+        'wan' | 'wwan' | 'usbtether'
+    ];
+};
+
 export type UsbTetherDriversInputBody = {
     phone: 'android' | 'ios';
 };
@@ -5911,6 +5922,76 @@ export type RollbackTransactionResponses = {
 };
 
 export type RollbackTransactionResponse = RollbackTransactionResponses[keyof RollbackTransactionResponses];
+
+export type GetUplinkPriorityData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/uplinks/priority';
+};
+
+export type GetUplinkPriorityErrors = {
+    /**
+     * Internal Server Error
+     */
+    500: ApiError;
+    /**
+     * Service Unavailable
+     */
+    503: ApiError;
+};
+
+export type GetUplinkPriorityError = GetUplinkPriorityErrors[keyof GetUplinkPriorityErrors];
+
+export type GetUplinkPriorityResponses = {
+    /**
+     * OK
+     */
+    200: UplinkPriority;
+};
+
+export type GetUplinkPriorityResponse = GetUplinkPriorityResponses[keyof GetUplinkPriorityResponses];
+
+export type SetUplinkPriorityData = {
+    body: UplinkPriority;
+    path?: never;
+    query?: never;
+    url: '/api/v1/uplinks/priority';
+};
+
+export type SetUplinkPriorityErrors = {
+    /**
+     * Bad Request
+     */
+    400: ApiError;
+    /**
+     * Conflict
+     */
+    409: ApiError;
+    /**
+     * Unprocessable Entity
+     */
+    422: ApiError;
+    /**
+     * Internal Server Error
+     */
+    500: ApiError;
+    /**
+     * Service Unavailable
+     */
+    503: ApiError;
+};
+
+export type SetUplinkPriorityError = SetUplinkPriorityErrors[keyof SetUplinkPriorityErrors];
+
+export type SetUplinkPriorityResponses = {
+    /**
+     * Accepted
+     */
+    202: TxnBody;
+};
+
+export type SetUplinkPriorityResponse = SetUplinkPriorityResponses[keyof SetUplinkPriorityResponses];
 
 export type GetUsbTetherData = {
     body?: never;
