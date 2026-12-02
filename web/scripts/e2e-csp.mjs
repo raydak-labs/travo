@@ -1,5 +1,7 @@
 // Loads the UI from the daemon (which sets the CSP header) and fails on any script exception
 // or Content Security Policy violation. Run via `mise run e2e:csp`.
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { launchChrome } from './cdp.mjs';
 
 const DEBUG_PORT = 9333; // cdp.mjs's fixed port; a second client on the page target sees the events
@@ -69,7 +71,7 @@ async function main() {
   console.log(`no CSP violations or exceptions on ${BASE_URL}`);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   main().catch((err) => {
     console.error(err.message);
     process.exitCode = 1;

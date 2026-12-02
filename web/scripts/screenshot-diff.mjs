@@ -6,7 +6,8 @@
 // The pixel work runs in headless Chrome (canvas), so no npm dependency.
 // Usage: node web/scripts/screenshot-diff.mjs --base DIR --head DIR --out DIR [--match REGEX] [--marks FILE]
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { launchChrome } from './cdp.mjs';
 import { readMarks, rectsPath, shotKey } from './screenshot-marks.mjs';
 
@@ -227,6 +228,12 @@ async function triage(chrome, args) {
   return triageLines({ changed, added, removed, unchanged: both.length - changed.length });
 }
 
+/** Width and height from a PNG's IHDR chunk. */
+export function pngSize(path) {
+  const header = readFileSync(path).subarray(16, 24);
+  return { w: header.readUInt32BE(0), h: header.readUInt32BE(4) };
+}
+
 async function crops(chrome, args, marks) {
   const headNames = readdirSync(args.head).filter(
     (n) => n.endsWith('.png') && new RegExp(args.match).test(n) && Object.hasOwn(marks, shotKey(n)),
@@ -238,7 +245,7 @@ async function crops(chrome, args, marks) {
       const basePath = join(args.base, name);
       const a = existsSync(basePath) ? dataUrl(basePath) : null;
       const b = dataUrl(join(args.head, name));
-      const { w, h } = await chrome.evaluate(changedBlocksJs(b, b));
+      const { w, h } = pngSize(join(args.head, name));
       const baseRects = a ? markedRects(args.base, name) : [];
       const headRects = markedRects(args.head, name);
       for (const [i, entry] of marks[key].entries()) {
@@ -276,7 +283,7 @@ async function main() {
   console.log(marks ? `${lines.length - 3} images for the PR` : lines[2]);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   main().catch((err) => {
     console.error(err.message);
     process.exit(1);

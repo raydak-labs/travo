@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   boxes,
@@ -6,6 +9,7 @@ import {
   markWarnings,
   pairUp,
   parseArgs,
+  pngSize,
   prLines,
   triageLines,
 } from './screenshot-diff.mjs';
@@ -147,5 +151,20 @@ describe('screenshot diff', () => {
     expect(triage[0]).toBe('# Screenshot triage (local, not for the PR)');
     expect(triage[2]).toBe('Changed: 1, new: 1, removed: 1, unchanged: 3.');
     expect(triage).toContain('- changed: dashboard-1280-light.png');
+  });
+
+  it('reads the image size from the PNG header', () => {
+    const png = Buffer.alloc(24);
+    png.write('\x89PNG\r\n\x1a\n', 0, 'latin1');
+    png.writeUInt32BE(1280, 16);
+    png.writeUInt32BE(720, 20);
+    const dir = mkdtempSync(join(tmpdir(), 'png-'));
+    try {
+      const file = join(dir, 'a.png');
+      writeFileSync(file, png);
+      expect(pngSize(file)).toEqual({ w: 1280, h: 720 });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
