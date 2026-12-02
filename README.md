@@ -92,7 +92,7 @@ Travo checks GitHub for a new release at most once a day, or when you press **Ch
 
 Coming from 0.15.x or older? **Verify package** says "Could not verify the release package." for the first release after 0.15.x, because its web UI is laid out in folders that older versions cannot install. Run the [install steps](#install) once with the new release; your settings stay. Later updates work from the UI again ([ADR 0042](docs/adr/0042-sveltekit-hash-router.md)).
 
-OpenWrt itself: **System → Firmware** shows whether a newer OpenWrt release exists and can flash an image you upload, after checking that it fits your router.
+OpenWrt itself: **System → Firmware** shows whether a newer OpenWrt release exists and can flash an image you upload, after checking that it fits your router. On a first install, if OpenWrt's Attended Sysupgrade package is installed, Travo also enables its built-in automatic update check on LuCI login (you can disable it in LuCI under **System → Attended Sysupgrade**).
 
 ## Uninstall
 

@@ -368,4 +368,26 @@ dx 'ubus call session login '\''{"username":"root","password":"TestPassword123!"
 dx 'sh /tmp/tg/install.sh --uninstall --purge'
 echo "ok: root password and timezone applied and verified via rpcd"
 
+step "attendedsysupgrade: enabled on first install, preserved on reinstall, skipped when absent"
+dx 'rm -f /etc/config/attendedsysupgrade'
+dx 'sh /tmp/tg/install.sh --keep-lan --keep-hostname'
+dx '[ ! -e /etc/config/attendedsysupgrade ]' || fail "install created /etc/config/attendedsysupgrade when absent"
+dx 'uci changes' | grep -q . && fail "install without attendedsysupgrade left uncommitted UCI changes"
+dx 'sh /tmp/tg/install.sh --uninstall --purge'
+dx 'printf "config server '\''server'\''\n\toption url '\''https://sysupgrade.openwrt.org'\''\n\nconfig client '\''client'\''\n\toption upgrade_packages '\''1'\''\n" > /etc/config/attendedsysupgrade'
+out=$(dx 'sh /tmp/tg/install.sh --keep-lan --keep-hostname')
+echo "$out" | grep -q 'OpenWrt updates: automatic check on LuCI login enabled' ||
+  fail "install did not log attendedsysupgrade enablement: $out"
+[ "$(dx 'uci -q get attendedsysupgrade.client.login_check_for_upgrades')" = 1 ] ||
+  fail "first install did not enable attendedsysupgrade.client.login_check_for_upgrades"
+dx 'uci changes' | grep -q . && fail "attendedsysupgrade first install left uncommitted UCI changes"
+dx 'uci set attendedsysupgrade.client.login_check_for_upgrades=0 && uci commit attendedsysupgrade'
+dx 'sh /tmp/tg/install.sh --keep-lan --keep-hostname'
+[ "$(dx 'uci -q get attendedsysupgrade.client.login_check_for_upgrades')" = 0 ] ||
+  fail "reinstall overwrote attendedsysupgrade.client.login_check_for_upgrades=0"
+dx 'uci changes' | grep -q . && fail "reinstall after disabling attendedsysupgrade left uncommitted UCI changes"
+dx 'sh /tmp/tg/install.sh --uninstall --purge'
+dx 'rm -f /etc/config/attendedsysupgrade'
+echo "ok: attendedsysupgrade enabled on first install, kept at 0 on reinstall, skipped when absent"
+
 step "package test passed"
