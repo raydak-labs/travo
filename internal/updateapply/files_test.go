@@ -101,6 +101,9 @@ func TestTreeRefusesUnexpectedEntries(t *testing.T) {
 		"hidden folder": func(dir string) error {
 			return os.MkdirAll(filepath.Join(dir, "app", ".git"), 0o755)
 		},
+		"double dot": func(dir string) error {
+			return os.WriteFile(filepath.Join(dir, "a..b.js"), nil, 0o644)
+		},
 		"line break": func(dir string) error {
 			return os.WriteFile(filepath.Join(dir, "app", "a\nb.js"), nil, 0o644)
 		},

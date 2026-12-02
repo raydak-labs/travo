@@ -1,6 +1,7 @@
 package updateapply
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"io"
@@ -57,7 +58,8 @@ func regular(path string) (os.FileInfo, error) {
 
 // tree lists the regular files under path as slash-separated relative names, sorted. The UI is
 // a tree of plain directories and regular files (SvelteKit's app/immutable/..., docs/adr/0042):
-// a symlink, special file, or name with a leading dot or line break is refused.
+// a symlink, special file, or name with a leading dot, ".." (install.sh never removes such a
+// path) or a line break is refused.
 func tree(path string) ([]string, error) {
 	st, err := os.Lstat(path)
 	if err != nil {
@@ -76,7 +78,7 @@ func tree(path string) ([]string, error) {
 			return err
 		}
 		rel = filepath.ToSlash(rel)
-		if strings.HasPrefix(d.Name(), ".") || strings.ContainsAny(d.Name(), "\r\n") {
+		if strings.HasPrefix(d.Name(), ".") || strings.Contains(d.Name(), "..") || strings.ContainsAny(d.Name(), "\r\n") {
 			return fmt.Errorf("unexpected UI file: %s", rel)
 		}
 		switch {
@@ -105,7 +107,9 @@ func dirs(files []string) []string {
 			out = append(out, d)
 		}
 	}
-	slices.SortFunc(out, func(a, b string) int { return strings.Count(a, "/") - strings.Count(b, "/") })
+	slices.SortFunc(out, func(a, b string) int {
+		return cmp.Or(cmp.Compare(strings.Count(a, "/"), strings.Count(b, "/")), strings.Compare(a, b))
+	})
 	return out
 }
 
