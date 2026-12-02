@@ -8,8 +8,8 @@ import (
 	"testing"
 
 	"github.com/raydak-labs/travo/internal/device"
-	"github.com/raydak-labs/travo/internal/device/mock"
 	"github.com/raydak-labs/travo/internal/device/facts"
+	"github.com/raydak-labs/travo/internal/device/mock"
 )
 
 func TestSummaryUplinkAgreesWithDisconnect(t *testing.T) {
