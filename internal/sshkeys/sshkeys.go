@@ -8,11 +8,12 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/base64"
-	"encoding/binary"
 	"encoding/hex"
 	"errors"
 	"strings"
 	"sync"
+
+	"golang.org/x/crypto/ssh"
 )
 
 // MaxKeys bounds the managed keys; foreign lines do not count.
@@ -50,7 +51,7 @@ type PublicKey struct {
 }
 
 // Parse validates one `type base64 [comment]` line. Options (`command=`, `from=`, ...)
-// are refused: the line would not start with a key type.
+// are refused: the line must start with a supported key type and carry no authorized_keys options.
 func Parse(line string) (PublicKey, error) {
 	if len(line) > maxLine || strings.ContainsAny(line, "\n\r\x00") {
 		return PublicKey{}, ErrInvalid
@@ -59,36 +60,28 @@ func Parse(line string) (PublicKey, error) {
 	if len(fields) < 2 || !types[fields[0]] {
 		return PublicKey{}, ErrInvalid
 	}
-	blob, err := base64.StdEncoding.Strict().DecodeString(fields[1])
-	if err != nil || embeddedType(blob) != fields[0] {
+	// Reject non-canonical base64 padding that ParseAuthorizedKey tolerates.
+	if _, err := base64.StdEncoding.Strict().DecodeString(fields[1]); err != nil {
 		return PublicKey{}, ErrInvalid
 	}
-	comment := strings.Join(fields[2:], " ")
+	pub, comment, options, rest, err := ssh.ParseAuthorizedKey([]byte(line))
+	if err != nil || len(options) != 0 || len(bytes.TrimSpace(rest)) != 0 || pub.Type() != fields[0] {
+		return PublicKey{}, ErrInvalid
+	}
 	for _, r := range comment {
 		if r < 0x20 || r == 0x7f {
 			return PublicKey{}, ErrInvalid
 		}
 	}
+	blob := pub.Marshal()
 	sum := sha256.Sum256(blob)
 	return PublicKey{
 		ID:          hex.EncodeToString(sum[:]),
-		Type:        fields[0],
+		Type:        pub.Type(),
 		Comment:     comment,
-		Fingerprint: "SHA256:" + base64.RawStdEncoding.EncodeToString(sum[:]),
+		Fingerprint: ssh.FingerprintSHA256(pub),
 		blob:        blob,
 	}, nil
-}
-
-// embeddedType reads the SSH wire string at the start of the blob: it must repeat the type.
-func embeddedType(blob []byte) string {
-	if len(blob) < 4 {
-		return ""
-	}
-	n := binary.BigEndian.Uint32(blob)
-	if n == 0 || uint64(n) > uint64(len(blob)-4) {
-		return ""
-	}
-	return string(blob[4 : 4+n])
 }
 
 // line is the canonical text written for a key: type, base64, comment.
