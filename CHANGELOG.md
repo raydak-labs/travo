@@ -2,6 +2,67 @@
 
 Versions 0.1.0 to 0.5.0 below are releases of travo-greenfield, the rewrite that became Travo 0.11.0. Travo 0.10.3 and earlier are described in their [GitHub releases](https://github.com/raydak-labs/travo/releases); their code is on the `legacy` branch.
 
+## [0.16.0](https://github.com/raydak-labs/travo/compare/v0.15.0...v0.16.0) (2026-12-02)
+
+
+### ⚠ BREAKING CHANGES
+
+* **web:** installs on 0.15.x or older cannot self-update to this
+
+### Features
+
+* **static:** serve SvelteKit's app/version.json and app/immutable tree ([51b3f62](https://github.com/raydak-labs/travo/commit/51b3f6250ab9bba228f2162c60179c31cb2383af))
+* **update:** stage, install and prune a nested UI tree ([880793d](https://github.com/raydak-labs/travo/commit/880793d5193fd6d9b68ebeba1c716668f30e237f))
+
+
+### Bug Fixes
+
+* **mkpkg:** write file modes git can record and fail on non-USTAR names ([089398d](https://github.com/raydak-labs/travo/commit/089398da3be16979d4c668bd13c012ef76f22c18)), closes [#357](https://github.com/raydak-labs/travo/issues/357)
+* **static:** refuse request paths without a leading slash ([6e2aad9](https://github.com/raydak-labs/travo/commit/6e2aad90ae42dc7a430b6896298fb4e3407b0cdd))
+* **update:** refuse UI names with ".." and order folders deterministically ([985eebd](https://github.com/raydak-labs/travo/commit/985eebd93c7719034c95e867aac23ac511c20f53))
+* **web:** add accessible names to SelectField comboboxes ([52ade31](https://github.com/raydak-labs/travo/commit/52ade31ee1c55d0cfcb753dda77b5d25eab7c9e3)), closes [#357](https://github.com/raydak-labs/travo/issues/357)
+* **web:** close the drawer and open Connect to WiFi after every navigation ([98a67fe](https://github.com/raydak-labs/travo/commit/98a67fe818ad153aa11cda9fec93936130bf6c65))
+* **web:** disable WiFi refresh while the summary reloads ([cecc98b](https://github.com/raydak-labs/travo/commit/cecc98b405f877db157fa78677bc2e7599d1d069))
+* **web:** find script entry points by file URL, read PNG sizes from the header ([408e933](https://github.com/raydak-labs/travo/commit/408e933b93d7f72034508aa96d9282f19aaaf8fe))
+* **web:** keep one range selected and show hints on disabled toggles ([4bfb8cb](https://github.com/raydak-labs/travo/commit/4bfb8cb055b68a66fd7912735390ea71b62b3c67))
+* **web:** keep the loader's refresh contract under TanStack Query ([520ba46](https://github.com/raydak-labs/travo/commit/520ba46512d87a56e1450ca7adc480e50b95e713))
+* **web:** name the disabled toggle hint, restore disclosure cues ([dd3dcbf](https://github.com/raydak-labs/travo/commit/dd3dcbf2e1a79f775dd5a91f0fe89e3867d2063b))
+* **web:** never pause reads offline and drop the cache with the session ([b1ed6d0](https://github.com/raydak-labs/travo/commit/b1ed6d0b6a10e7e6a9c1cf15f34e4dfdae27db4f))
+* **web:** reset seeded query defaults between tests ([d4e4872](https://github.com/raydak-labs/travo/commit/d4e48728febc0025aa0452fd3d2c07edf08a964d))
+* **web:** resolve dist/ by file path in gzip-dist ([2d67a5d](https://github.com/raydak-labs/travo/commit/2d67a5dd7f73a6bdc9004f4672ec7dce102bc40c))
+* **web:** skip the saved-uplink reads on the WiFi page ([2e2fa51](https://github.com/raydak-labs/travo/commit/2e2fa51d9e3b90bb1b20e25c0745a5fb46ed6612))
+* **web:** store only toggled nav groups ([7a694b7](https://github.com/raydak-labs/travo/commit/7a694b74247dd3459293ca6f496ca763146983b0))
+* **web:** style the separator by the orientation bits-ui sets ([c718be1](https://github.com/raydak-labs/travo/commit/c718be1990a8840941887cac055c53f92dc0f4c2))
+* **web:** toggle the theme when storage is blocked ([a0d0fb3](https://github.com/raydak-labs/travo/commit/a0d0fb3fbd304c7548fa27223c45095b4dcf942f))
+
+
+### Refactoring
+
+* **auth:** use golang.org/x/time/rate for the login rate limiter ([fe1f503](https://github.com/raydak-labs/travo/commit/fe1f5031cb5b8975879d6b17aba701afc91383ec))
+* **go:** modernize sorting and min, use t.Context, and migrate timer tests to synctest ([18b2156](https://github.com/raydak-labs/travo/commit/18b2156c4a3896bd3d1f0cbd90645cb19cdd0109)), closes [#357](https://github.com/raydak-labs/travo/issues/357)
+* **update:** move the UI tree helpers into tree.go ([89b01f9](https://github.com/raydak-labs/travo/commit/89b01f9e703edf26a5d5543bb60e41155a7d7adf))
+* **updater:** use os.Root and x/sys/unix for staging, copying and locks ([4eb4d84](https://github.com/raydak-labs/travo/commit/4eb4d845a256de01b9b30625074baec91c2ef7ab)), closes [#357](https://github.com/raydak-labs/travo/issues/357)
+* **web:** build UI wrappers from shadcn-svelte registry parts ([f75f9a2](https://github.com/raydak-labs/travo/commit/f75f9a272afe24ddb109ccd73a3ddaabd6418261))
+* **web:** import src/lib through the #lib subpath import ([1293468](https://github.com/raydak-labs/travo/commit/1293468bdf1618a3b47a12608208ee3bd6606789))
+* **web:** load API reads through TanStack Query ([dafe26b](https://github.com/raydak-labs/travo/commit/dafe26b7f2fef6eaf9153578d9ccc255dfe7180d))
+* **web:** move single-request saves to TanStack mutations and formFrom ([2451e4f](https://github.com/raydak-labs/travo/commit/2451e4fecb8e3865ea4be1802b22c32ea5684f08)), closes [#357](https://github.com/raydak-labs/travo/issues/357)
+* **web:** persist nav and theme with runed, read the viewport with MediaQuery ([902f8e0](https://github.com/raydak-labs/travo/commit/902f8e017e0cc1828e90a2234fd7f670a11fe8da))
+* **web:** read shell nav AdGuard and SQM availability through TanStack Query ([9cb1921](https://github.com/raydak-labs/travo/commit/9cb192131bb94c43c9e8fb60dc28d5d4303dffc2)), closes [#357](https://github.com/raydak-labs/travo/issues/357)
+* **web:** route with SvelteKit's hash router ([ea98b94](https://github.com/raydak-labs/travo/commit/ea98b94b0c744c7b5f9e84a6e645fc3567e898d6))
+
+
+### Documentation
+
+* **adr:** adopt SvelteKit's hash router in ADR 0042, superseding 0040 ([7c0d327](https://github.com/raydak-labs/travo/commit/7c0d327374fce5824e77c8a6bbc6825d694152d2))
+* **adr:** correct the SvelteKit evaluation in ADR 0040 ([198733e](https://github.com/raydak-labs/travo/commit/198733e3a6fea4973f497fead05c125b338bd789))
+* **adr:** keep the hash router instead of SvelteKit ([56d8703](https://github.com/raydak-labs/travo/commit/56d8703890a8dca80ed8c1104b553e84ac720f76))
+* **adr:** record the self-update blocker for a nested UI in ADR 0040 ([f9e225b](https://github.com/raydak-labs/travo/commit/f9e225b8bbfeb0ede94ea2ecf88e42d3b74dd8e4))
+* **agents:** adopt the library-first rule and record the UI headroom ([cfa59c6](https://github.com/raydak-labs/travo/commit/cfa59c6cd6f7fa5ea7c0966cce88fd04ef15a957))
+* describe the per-LED switches, renumber the playbook, drop ESLint comments ([0641dac](https://github.com/raydak-labs/travo/commit/0641dac58a8e3cfb2a99d70288d57c5c640380f2)), closes [#357](https://github.com/raydak-labs/travo/issues/357)
+* **spikes:** complete the factory reset refusal checks ([81d5c50](https://github.com/raydak-labs/travo/commit/81d5c502cc6c7377e445756e6aabdd5b686c357e))
+* **spikes:** record the 2026-12-01 hardware playbook run ([d4e8aeb](https://github.com/raydak-labs/travo/commit/d4e8aebe28148764028fca3ab1102adf97da955a))
+* **spikes:** record the factory reset and Tailscale iptables-mode runs ([5dbea94](https://github.com/raydak-labs/travo/commit/5dbea94ee222864a3d93c49b8e1605cc8d31a711))
+
 ## [0.15.0](https://github.com/raydak-labs/travo/compare/v0.14.0...v0.15.0) (2026-12-01)
 
 
