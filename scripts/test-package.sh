@@ -6,7 +6,9 @@
 set -eu
 cd "$(dirname "$0")/.."
 
-IMAGE=openwrt/rootfs:aarch64_generic-25.12.6@sha256:22f13387da208c0fb4150c41f3ec12e34cc5994a0717a49e50aa9f9ae6cb5e7b
+# shellcheck source=scripts/lib/openwrt-images.sh
+. scripts/lib/openwrt-images.sh
+IMAGE=$OPENWRT_ARM64_IMAGE
 PLATFORM=linux/aarch64_generic
 NAME=${CONTAINER_NAME:-travo-pkgtest-$$}
 VERSION=${VERSION:-0.0.0-dev}

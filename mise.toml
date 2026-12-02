@@ -114,7 +114,8 @@ usage = 'arg "[arch]" help="arm64 or amd64; both when omitted"'
 run = '''
 case "${usage_arch:-}" in ""|arm64|amd64) ;; *) echo "unknown arch: ${usage_arch}" >&2; exit 2 ;; esac
 mkdir -p dist
-for spec in "linux/aarch64_generic arm64 openwrt/rootfs:aarch64_generic-25.12.6@sha256:22f13387da208c0fb4150c41f3ec12e34cc5994a0717a49e50aa9f9ae6cb5e7b" "linux/amd64 amd64 openwrt/rootfs:x86-64-24.10.8@sha256:9972a4b4747cd136abd597475d7b88c51a49fd849d0d53f069a2f4bf446061b9"; do
+. scripts/lib/openwrt-images.sh
+for spec in "linux/aarch64_generic arm64 $OPENWRT_ARM64_IMAGE" "linux/amd64 amd64 $OPENWRT_AMD64_IMAGE"; do
   set -- $spec
   [ -z "${usage_arch:-}" ] || [ "$2" = "$usage_arch" ] || continue
   CGO_ENABLED=0 GOOS=linux GOARCH=$2 go test -tags integration -c -o dist/cli-$2.test ./internal/device/cli
