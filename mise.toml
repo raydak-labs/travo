@@ -1,4 +1,5 @@
 [tools]
+actionlint = "1.7.12"
 go = "1.27.4"
 minisign = "0.12"
 node = "26.13.1"
