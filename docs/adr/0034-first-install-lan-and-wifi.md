@@ -41,6 +41,11 @@ the same subnet; an uplink inside the LAN's subnet breaks routing. The guarded L
     never argv or logs) sets the root/admin password; `--timezone TZ` resolves the OpenWrt POSIX
     TZ string from the verified binary (`travo --posix-timezone`) and writes
     `system.@system[0].zonename` and `system.@system[0].timezone`.
+  - When `/etc/config/attendedsysupgrade` is present (with a `client` section), sets
+    `attendedsysupgrade.client.login_check_for_upgrades='1'` and commits `attendedsysupgrade`,
+    enabling OpenWrt's built-in automatic update check on LuCI login (#360). Because it runs on
+    first install only, disabling it later in LuCI (`'0'`) survives Travo upgrades; routers without
+    `attendedsysupgrade` are untouched.
   - UCI is committed after the install is healthy and LuCI has moved. When LAN or WiFi changed,
     `reload_config` then runs detached after the installer exits, since it drops an SSH session on
     the LAN, followed by one restart of Travo so its self-signed certificate and host allowlist
@@ -55,5 +60,7 @@ the same subnet; an uplink inside the LAN's subnet breaks routing. The guarded L
   keeps its old lease until it reconnects; the installer says so.
 - The UI path stays fully guarded; only the installer is exempt.
 - `mise run test:package` checks the LAN move, the factory hostname change and custom-hostname
-  preservation, the staged WiFi on both radios, the quoted key and that nothing is left
-  uncommitted. The live AP and the reload are hardware-only (`docs/testing.md`, hardware playbook).
+  preservation, the staged WiFi on both radios, the quoted key, the `attendedsysupgrade` login
+  check (enabled on first install, preserved on reinstall, skipped when absent) and that nothing is
+  left uncommitted. The live AP and the reload are hardware-only (`docs/testing.md`, hardware
+  playbook).

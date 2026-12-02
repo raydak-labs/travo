@@ -14,7 +14,8 @@
 # First install on a factory router (docs/adr/0034): the LAN moves off OpenWrt's 192.168.1.1/24,
 # which hotel and home networks often use too, the hostname moves off OpenWrt to travo, and with
 # --wifi or TRAVO_WIFI_PASSWORD the WiFi comes up as one WPA2/WPA3 network on every band.
-# All three only replace OpenWrt's factory values.
+# All three only replace OpenWrt's factory values. When /etc/config/attendedsysupgrade is present,
+# first install also enables OpenWrt's built-in login upgrade check (disable in LuCI).
 # Before installing it verifies $here/checksums.txt.sig over checksums.txt with usign (docs/adr/0007).
 # Test hooks: TRAVO_TEST_STOP_AFTER_SWAP=1 exits after moving LuCI.
 # TRAVO_TEST_HOLD_80=1 starts a listener that blocks travo from taking port 80.
@@ -370,9 +371,25 @@ apply_root_password() {
   echo "Root password updated."
 }
 
-# Apply Travo defaults over factory LAN, hostname and WiFi on first install, plus explicit
-# timezone setup. LAN/WiFi reloads run detached so SSH isn't dropped mid-script; Travo
-# restarts after to refresh its TLS cert and host_allow.
+# First-install only so disabling it in LuCI ('0') survives upgrades; non-fatal so LAN/WiFi setup still finishes.
+enable_attended_sysupgrade_check() {
+  [ -f /etc/config/attendedsysupgrade ] || return 0
+  uci -q get attendedsysupgrade.client >/dev/null 2>&1 || return 0
+  if [ "$(uci -q get attendedsysupgrade.client.login_check_for_upgrades || true)" = 1 ]; then
+    return 0
+  fi
+  if ! uci set attendedsysupgrade.client.login_check_for_upgrades='1' ||
+     ! uci commit attendedsysupgrade; then
+    uci revert attendedsysupgrade 2>/dev/null || true
+    echo "install.sh: warning: could not enable attendedsysupgrade login check" >&2
+    return 0
+  fi
+  echo "OpenWrt updates: automatic check on LuCI login enabled (disable in LuCI Attended Sysupgrade)."
+}
+
+# Apply Travo defaults over factory LAN, hostname, WiFi and Attended Sysupgrade on first install,
+# plus explicit timezone setup. LAN/WiFi reloads run detached so SSH isn't dropped mid-script;
+# Travo restarts after to refresh its TLS cert and host_allow.
 first_run() {
   new_lan=
   new_hostname=
@@ -409,6 +426,7 @@ first_run() {
         echo "install.sh: the WiFi is not as OpenWrt ships it (or has no access point); it stays as it is" >&2
       fi
     fi
+    enable_attended_sysupgrade_check
   fi
   new_timezone=
   if [ -n "$timezone_target" ]; then
