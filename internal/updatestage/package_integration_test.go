@@ -3,7 +3,6 @@
 package updatestage
 
 import (
-	"context"
 	"os"
 	"path/filepath"
 	"testing"
@@ -18,7 +17,7 @@ func TestRealReleasePackage(t *testing.T) {
 	if input == "" {
 		t.Skip("requires booted package suite")
 	}
-	ctx := context.Background()
+	ctx := t.Context()
 	manifest := filepath.Join(input, "checksums.txt")
 	signature := filepath.Join(input, "checksums.txt.sig")
 	key := filepath.Join(input, "minisign.pub")

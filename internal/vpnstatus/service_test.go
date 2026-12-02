@@ -134,7 +134,7 @@ func fixtureObservation(t *testing.T, state string) (Observation, time.Time) {
 	d, _ := fixtureCLI(t, state)
 	observation := Observation{Selected: true, Section: fixtureSection(t, state)}
 	if state != "disabled" {
-		raw, err := d.Call(context.Background(), "network.interface.wg0", "status", nil)
+		raw, err := d.Call(t.Context(), "network.interface.wg0", "status", nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -145,7 +145,7 @@ func fixtureObservation(t *testing.T, state string) (Observation, time.Time) {
 			t.Fatal(err)
 		}
 		observation.NetifdUp = reply.Up
-		observation.Handshakes, err = d.LatestHandshakes(context.Background(), Interface)
+		observation.Handshakes, err = d.LatestHandshakes(t.Context(), Interface)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -174,7 +174,7 @@ func TestServiceFixtureStates(t *testing.T) {
 			d, calls := fixtureCLI(t, tc.fixture)
 			now := fixtureTime(t, tc.fixture)
 			service := New(cfg, d, d, selectionResult{selected: tc.selected}, func() time.Time { return now }, zeroElapsed)
-			got, err := service.Status(context.Background())
+			got, err := service.Status(t.Context())
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -201,7 +201,7 @@ func TestServiceMissingNetworkConfig(t *testing.T) {
 	} {
 		d, calls := fixtureCLI(t, "disabled")
 		service := New(&configResult{err: device.ErrNotFound}, d, d, selectionResult{selected: tc.selected}, func() time.Time { return fixtureTime(t, "disabled") }, zeroElapsed)
-		got, err := service.Status(context.Background())
+		got, err := service.Status(t.Context())
 		if err != nil || got.State != tc.state {
 			t.Fatalf("got %+v, %v", got, err)
 		}
@@ -219,7 +219,7 @@ func TestServiceConfigReadFailureIsUnavailable(t *testing.T) {
 		return "", 1, errors.New("uci export network: exit status 1: uci: I/O error")
 	}}
 	service := New(d, d, d, selectionResult{}, func() time.Time { return fixtureTime(t, "connected") }, zeroElapsed)
-	got, err := service.Status(context.Background())
+	got, err := service.Status(t.Context())
 	if !errors.Is(err, ErrUnavailable) || got.State != "" {
 		t.Fatalf("transient config failure produced %+v, %v", got, err)
 	}
@@ -235,7 +235,7 @@ func TestServiceMissingNetifdObject(t *testing.T) {
 		return nil, nil
 	})
 	service := New(cfg, ubus, wg, selectionResult{selected: true}, func() time.Time { return fixtureTime(t, "no-handshake") }, zeroElapsed)
-	got, err := service.Status(context.Background())
+	got, err := service.Status(t.Context())
 	if err != nil || got.State != EnabledNotUp {
 		t.Fatalf("got %+v, %v", got, err)
 	}
@@ -250,7 +250,7 @@ func TestServiceMissingWireGuardDevice(t *testing.T) {
 		return nil, device.ErrNotFound
 	})
 	service := New(cfg, ubus, wg, selectionResult{selected: true}, func() time.Time { return fixtureTime(t, "connected") }, zeroElapsed)
-	got, err := service.Status(context.Background())
+	got, err := service.Status(t.Context())
 	if err != nil || got.State != EnabledNotUp {
 		t.Fatalf("got %+v, %v", got, err)
 	}
@@ -288,12 +288,12 @@ func TestServiceKeepsLastGoodUntilStaleExpires(t *testing.T) {
 	cfg := &configResult{sections: fixtureSections(t, "connected")}
 	d, _ := fixtureCLI(t, "connected")
 	service := New(cfg, d, d, selectionResult{selected: true}, func() time.Time { return now }, func() time.Duration { return elapsed })
-	good, err := service.Status(context.Background())
+	good, err := service.Status(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
 	cfg.err = errors.New("read failed")
-	stale, err := service.Status(context.Background())
+	stale, err := service.Status(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -301,7 +301,7 @@ func TestServiceKeepsLastGoodUntilStaleExpires(t *testing.T) {
 		t.Fatalf("good %+v stale %+v", good, stale)
 	}
 	elapsed = MaxStale + time.Second
-	if _, err := service.Status(context.Background()); !errors.Is(err, ErrUnavailable) {
+	if _, err := service.Status(t.Context()); !errors.Is(err, ErrUnavailable) {
 		t.Fatalf("got %v", err)
 	}
 }
@@ -309,7 +309,7 @@ func TestServiceKeepsLastGoodUntilStaleExpires(t *testing.T) {
 func TestServiceFirstReadFailureIsUnavailable(t *testing.T) {
 	d, _ := fixtureCLI(t, "connected")
 	service := New(&configResult{err: errors.New("read failed")}, d, d, selectionResult{}, func() time.Time { return fixtureTime(t, "connected") }, zeroElapsed)
-	if got, err := service.Status(context.Background()); !errors.Is(err, ErrUnavailable) || got.State != "" || got.Stale {
+	if got, err := service.Status(t.Context()); !errors.Is(err, ErrUnavailable) || got.State != "" || got.Stale {
 		t.Fatalf("got %+v, %v", got, err)
 	}
 }
@@ -320,7 +320,7 @@ func TestServiceClockRollbackDoesNotExtendStaleCache(t *testing.T) {
 	cfg := &configResult{sections: fixtureSections(t, "connected")}
 	d, _ := fixtureCLI(t, "connected")
 	service := New(cfg, d, d, selectionResult{selected: true}, func() time.Time { return now }, func() time.Duration { return elapsed })
-	good, err := service.Status(context.Background())
+	good, err := service.Status(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -328,14 +328,14 @@ func TestServiceClockRollbackDoesNotExtendStaleCache(t *testing.T) {
 
 	elapsed = MaxStale - time.Second
 	now = now.Add(-time.Hour)
-	stale, err := service.Status(context.Background())
+	stale, err := service.Status(t.Context())
 	if err != nil || !stale.Stale || !stale.ObservedAt.Equal(good.ObservedAt) {
 		t.Fatalf("fresh stale observation changed: got %+v, %v", stale, err)
 	}
 
 	// The router clock is still behind the observation after the monotonic expiry.
 	elapsed = MaxStale + time.Second
-	if got, err := service.Status(context.Background()); !errors.Is(err, ErrUnavailable) || got.State != "" {
+	if got, err := service.Status(t.Context()); !errors.Is(err, ErrUnavailable) || got.State != "" {
 		t.Fatalf("clock rollback extended stale cache: got %+v, %v", got, err)
 	}
 }

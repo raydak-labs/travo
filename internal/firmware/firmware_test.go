@@ -116,11 +116,11 @@ func setup(t *testing.T) (*Service, *device) {
 
 func staged(t *testing.T, s *Service) Image {
 	t.Helper()
-	if err := s.Prepare(context.Background(), 1024); err != nil {
+	if err := s.Prepare(t.Context(), 1024); err != nil {
 		t.Fatal(err)
 	}
 	defer s.FinishUpload()
-	img, err := s.Upload(context.Background(), strings.NewReader("image"))
+	img, err := s.Upload(t.Context(), strings.NewReader("image"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -178,7 +178,7 @@ func TestUploadDescribesTheImage(t *testing.T) {
 	if img.Size != 5 || img.Board != "glinet,gl-axt1800" || !img.Validation.Valid || !img.PackagesKnown || len(img.Dropped) != 0 {
 		t.Fatalf("%+v", img)
 	}
-	st, err := s.Status(context.Background())
+	st, err := s.Status(t.Context())
 	if err != nil || st.Staged == nil || st.Staged.SHA256 != img.SHA256 || st.Pending || st.MaxImageBytes != MaxImageBytes {
 		t.Fatalf("%+v %v", st, err)
 	}
@@ -188,21 +188,21 @@ func TestUploadRemovesAnImageTheValidatorCannotDescribe(t *testing.T) {
 	s, d := setup(t)
 	first := staged(t, s)
 	d.validation = []byte(`{}`)
-	if _, err := s.Upload(context.Background(), strings.NewReader("x")); err == nil {
+	if _, err := s.Upload(t.Context(), strings.NewReader("x")); err == nil {
 		t.Fatal("unparsable validation accepted")
 	}
 	if d.stored {
 		t.Fatal("image kept")
 	}
 	// The earlier image's file is gone too: Apply must not flash it.
-	if err := s.Apply(context.Background(), first.SHA256, true, Phrase); !errors.Is(err, ErrNotStaged) || len(d.upgrades) != 0 {
+	if err := s.Apply(t.Context(), first.SHA256, true, Phrase); !errors.Is(err, ErrNotStaged) || len(d.upgrades) != 0 {
 		t.Fatalf("stale image: %v", err)
 	}
 }
 
 func TestPrepareHoldsOneUploadSlotUntilFinished(t *testing.T) {
 	s, _ := setup(t)
-	ctx := context.Background()
+	ctx := t.Context()
 	if err := s.Prepare(ctx, 1024); err != nil {
 		t.Fatal(err)
 	}
@@ -217,17 +217,17 @@ func TestPrepareHoldsOneUploadSlotUntilFinished(t *testing.T) {
 
 func TestPrepareRefusesWhatCannotFit(t *testing.T) {
 	s, d := setup(t)
-	if err := s.Prepare(context.Background(), MaxRequestBytes+1); !errors.Is(err, ErrTooLarge) {
+	if err := s.Prepare(t.Context(), MaxRequestBytes+1); !errors.Is(err, ErrTooLarge) {
 		t.Fatalf("%v", err)
 	}
 	// Verbatim capture: 149 MB RAM, 207 MB /tmp available; a full 64 MiB image with its
 	// multipart envelope plus headroom fits.
-	if err := s.Prepare(context.Background(), MaxRequestBytes); err != nil {
+	if err := s.Prepare(t.Context(), MaxRequestBytes); err != nil {
 		t.Fatal(err)
 	}
 	s.FinishUpload()
 	d.info = []byte(`{"uptime":1,"load":[1,2,3],"memory":{"total":100000000,"available":50000000},"root":{"total":8,"avail":4},"tmp":{"avail":200000}}`)
-	if err := s.Prepare(context.Background(), 20<<20); !errors.Is(err, ErrNoRoom) {
+	if err := s.Prepare(t.Context(), 20<<20); !errors.Is(err, ErrNoRoom) {
 		t.Fatalf("%v", err)
 	}
 }
@@ -235,7 +235,7 @@ func TestPrepareRefusesWhatCannotFit(t *testing.T) {
 func TestApplyWritesTheGuardFirstAndNeverRemovesIt(t *testing.T) {
 	s, d := setup(t)
 	img := staged(t, s)
-	if err := s.Apply(context.Background(), img.SHA256, true, Phrase); err != nil {
+	if err := s.Apply(t.Context(), img.SHA256, true, Phrase); err != nil {
 		t.Fatal(err)
 	}
 	if !reflect.DeepEqual(d.upgrades, []bool{true}) || !d.sawGuard {
@@ -244,14 +244,14 @@ func TestApplyWritesTheGuardFirstAndNeverRemovesIt(t *testing.T) {
 	if got := heldNames(t, s); !reflect.DeepEqual(got, []string{GuardName}) {
 		t.Fatalf("guards after success %v", got)
 	}
-	if err := s.Apply(context.Background(), img.SHA256, true, Phrase); !errors.Is(err, ErrPending) || len(d.upgrades) != 1 {
+	if err := s.Apply(t.Context(), img.SHA256, true, Phrase); !errors.Is(err, ErrPending) || len(d.upgrades) != 1 {
 		t.Fatalf("second: %v", err)
 	}
 	// A pending flash also blocks replacing the image it reads.
-	if err := s.Prepare(context.Background(), 1); !errors.Is(err, ErrPending) {
+	if err := s.Prepare(t.Context(), 1); !errors.Is(err, ErrPending) {
 		t.Fatalf("prepare: %v", err)
 	}
-	if st, _ := s.Status(context.Background()); !st.Pending {
+	if st, _ := s.Status(t.Context()); !st.Pending {
 		t.Fatal("status not pending")
 	}
 }
@@ -260,7 +260,7 @@ func TestApplyKeepsTheGuardWhenSchedulingFails(t *testing.T) {
 	s, d := setup(t)
 	img := staged(t, s)
 	d.upgradeErr = errors.New("setsid: exit 1")
-	if err := s.Apply(context.Background(), img.SHA256, false, Phrase); !errors.Is(err, ErrFailed) {
+	if err := s.Apply(t.Context(), img.SHA256, false, Phrase); !errors.Is(err, ErrFailed) {
 		t.Fatalf("%v", err)
 	}
 	if got := heldNames(t, s); len(got) != 1 {
@@ -287,7 +287,7 @@ func TestApplyRacingAnotherGuardedOperationHasOneWinner(t *testing.T) {
 		go func() {
 			defer wg.Done()
 			<-start
-			applyErr = s.Apply(context.Background(), img.SHA256, true, Phrase)
+			applyErr = s.Apply(t.Context(), img.SHA256, true, Phrase)
 		}()
 		go func() {
 			defer wg.Done()
@@ -309,7 +309,7 @@ func TestApplyAbortsWhenTheGuardCannotBeWritten(t *testing.T) {
 	s, d := setup(t)
 	img := staged(t, s)
 	s.Guards = failingGuards{d.guards}
-	if err := s.Apply(context.Background(), img.SHA256, true, Phrase); !errors.Is(err, ErrFailed) {
+	if err := s.Apply(t.Context(), img.SHA256, true, Phrase); !errors.Is(err, ErrFailed) {
 		t.Fatalf("%v", err)
 	}
 	if len(d.upgrades) != 0 {
@@ -320,7 +320,7 @@ func TestApplyAbortsWhenTheGuardCannotBeWritten(t *testing.T) {
 func TestApplyRefusals(t *testing.T) {
 	s, d := setup(t)
 	img := staged(t, s)
-	ctx := context.Background()
+	ctx := t.Context()
 	for _, p := range []string{"", "Upgrade Firmware", "upgrade firmware ", "yes"} {
 		if err := s.Apply(ctx, img.SHA256, true, p); !errors.Is(err, ErrConfirm) {
 			t.Fatalf("%q: %v", p, err)

@@ -1,7 +1,6 @@
 package system
 
 import (
-	"context"
 	"strings"
 	"testing"
 
@@ -11,7 +10,7 @@ import (
 func TestReadSeededMock(t *testing.T) {
 	d := mock.New()
 	mock.SeedSystem(d)
-	b, i, err := Read(context.Background(), d)
+	b, i, err := Read(t.Context(), d)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -22,15 +21,15 @@ func TestReadSeededMock(t *testing.T) {
 
 func TestReadNamesTheFailingCall(t *testing.T) {
 	d := mock.New()
-	if _, _, err := Read(context.Background(), d); err == nil || !strings.Contains(err.Error(), "system board") {
+	if _, _, err := Read(t.Context(), d); err == nil || !strings.Contains(err.Error(), "system board") {
 		t.Fatalf("board: %v", err)
 	}
 	d.SetUbusReply("system", "board", []byte(`{"model":"m","kernel":"k","release":{"version":"1"}}`))
-	if _, _, err := Read(context.Background(), d); err == nil || !strings.Contains(err.Error(), "system info") {
+	if _, _, err := Read(t.Context(), d); err == nil || !strings.Contains(err.Error(), "system info") {
 		t.Fatalf("info: %v", err)
 	}
 	d.SetUbusReply("system", "info", []byte(`{}`))
-	_, _, err := Read(context.Background(), d)
+	_, _, err := Read(t.Context(), d)
 	if err == nil || !strings.Contains(err.Error(), "system info") {
 		t.Fatalf("parse: %v", err)
 	}

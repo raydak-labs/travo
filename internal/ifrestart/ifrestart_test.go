@@ -97,7 +97,7 @@ func TestRestartWaitsForAFreshUptime(t *testing.T) {
 	down := read(t, "wwan-down/interface-wwan-status-down.json")
 	s, e := newEnv(t, up, up, down, withUptime(t, up, 1))
 	caller := netip.MustParseAddr("192.168.1.2")
-	res, err := s.Restart(context.Background(), Request{Name: "wwan", Caller: caller})
+	res, err := s.Restart(t.Context(), Request{Name: "wwan", Caller: caller})
 	if err != nil || !res.Up || res.ElapsedSeconds != 2 {
 		t.Fatalf("%+v %v", res, err)
 	}
@@ -111,7 +111,7 @@ func TestRestartWaitsForAFreshUptime(t *testing.T) {
 
 func TestRestartReportsNotUpAfterTheWait(t *testing.T) {
 	s, e := newEnv(t, read(t, "wwan-down/interface-wwan-status-down.json"))
-	res, err := s.Restart(context.Background(), Request{Name: "wwan"})
+	res, err := s.Restart(t.Context(), Request{Name: "wwan"})
 	if err != nil || res.Up || res.ElapsedSeconds != 30 {
 		t.Fatalf("%+v %v", res, err)
 	}
@@ -141,7 +141,7 @@ func TestRestartRefusals(t *testing.T) {
 			if tc.setup != nil {
 				tc.setup(s, e)
 			}
-			if _, err := s.Restart(context.Background(), tc.req); !errors.Is(err, tc.want) {
+			if _, err := s.Restart(t.Context(), tc.req); !errors.Is(err, tc.want) {
 				t.Fatalf("got %v, want %v", err, tc.want)
 			}
 			if len(e.dev.Restarts) != 0 {
@@ -155,14 +155,14 @@ func TestFailedIfupKeepsTheGuardUntilTheNextRestart(t *testing.T) {
 	up := read(t, "interface-wwan-status.json")
 	s, e := newEnv(t, up, withUptime(t, up, 0))
 	e.dev.RestartErr = errors.New("ifup: exit 1")
-	if _, err := s.Restart(context.Background(), Request{Name: "wwan"}); !errors.Is(err, ErrFailed) {
+	if _, err := s.Restart(t.Context(), Request{Name: "wwan"}); !errors.Is(err, ErrFailed) {
 		t.Fatal(err)
 	}
 	if got := held(t, e); len(got) != 1 || got[0] != GuardName {
 		t.Fatalf("guard after failure: %v", got)
 	}
 	e.dev.RestartErr = nil
-	if res, err := s.Restart(context.Background(), Request{Name: "wwan"}); err != nil || !res.Up {
+	if res, err := s.Restart(t.Context(), Request{Name: "wwan"}); err != nil || !res.Up {
 		t.Fatalf("retry: %+v %v", res, err)
 	}
 	if len(held(t, e)) != 0 {
@@ -174,7 +174,7 @@ func TestWANRestartSkipsTheSTALockout(t *testing.T) {
 	s, e := newEnv(t)
 	e.lockout.err = lockout.ErrLockoutRisk
 	s.Ubus = &statusFor{name: "wan", raw: read(t, "interface-wan-status.json")}
-	if _, err := s.Restart(context.Background(), Request{Name: "wan"}); err != nil {
+	if _, err := s.Restart(t.Context(), Request{Name: "wan"}); err != nil {
 		t.Fatal(err)
 	}
 }

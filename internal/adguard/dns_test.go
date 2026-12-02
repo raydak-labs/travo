@@ -52,7 +52,7 @@ func newDNSRig(t *testing.T) *dnsRig {
 		t.Fatal(err)
 	}
 	dev := mock.New()
-	if err := dev.Load(context.Background(), "dhcp", secs); err != nil {
+	if err := dev.Load(t.Context(), "dhcp", secs); err != nil {
 		t.Fatal(err)
 	}
 	dir := t.TempDir()
@@ -70,7 +70,7 @@ func newDNSRig(t *testing.T) *dnsRig {
 
 func (r *dnsRig) tick(t *testing.T) DNSStatus {
 	t.Helper()
-	if err := r.d.Tick(context.Background()); err != nil {
+	if err := r.d.Tick(t.Context()); err != nil {
 		t.Fatal(err)
 	}
 	r.now = r.now.Add(15 * time.Second)
@@ -83,7 +83,7 @@ func (r *dnsRig) tick(t *testing.T) DNSStatus {
 
 func (r *dnsRig) servers(t *testing.T) []string {
 	t.Helper()
-	_, st, err := dnslayer.ReadState(context.Background(), r.dev)
+	_, st, err := dnslayer.ReadState(t.Context(), r.dev)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -141,17 +141,17 @@ func TestUserConfirmReenablesImmediatelyAndUserOffSticks(t *testing.T) {
 	for range FailThreshold {
 		r.tick(t)
 	}
-	if err := r.d.SetDefault(context.Background(), true); !errors.Is(err, ErrNotAnswering) {
+	if err := r.d.SetDefault(t.Context(), true); !errors.Is(err, ErrNotAnswering) {
 		t.Fatalf("on while AGH is down must be refused: %v", err)
 	}
 	r.probe = nil
-	if err := r.d.SetDefault(context.Background(), true); err != nil {
+	if err := r.d.SetDefault(t.Context(), true); err != nil {
 		t.Fatal(err)
 	}
 	if st, _ := r.d.Status(); !st.DefaultDNS || st.FailOpenSince != nil {
 		t.Fatalf("%+v", st)
 	}
-	if err := r.d.SetDefault(context.Background(), false); err != nil {
+	if err := r.d.SetDefault(t.Context(), false); err != nil {
 		t.Fatal(err)
 	}
 	for range 3 {
@@ -178,7 +178,7 @@ func TestTickSkipsWithoutRouteAndUnderCaptive(t *testing.T) {
 		}
 	}
 	r.route = true
-	if err := r.layers.Push(context.Background(), dnslayer.Layer{Name: dnslayer.Captive, Servers: []string{"10.0.0.1"}, DisableRebind: true}); err != nil {
+	if err := r.layers.Push(t.Context(), dnslayer.Layer{Name: dnslayer.Captive, Servers: []string{"10.0.0.1"}, DisableRebind: true}); err != nil {
 		t.Fatal(err)
 	}
 	for range FailThreshold + 1 {
@@ -190,7 +190,7 @@ func TestTickSkipsWithoutRouteAndUnderCaptive(t *testing.T) {
 
 func TestFreshInstallTurnsDefaultDNSOnOnlyOnceAGHResolves(t *testing.T) {
 	r := newDNSRig(t)
-	if err := r.d.SetDefault(context.Background(), false); err != nil { // base without AGH
+	if err := r.d.SetDefault(t.Context(), false); err != nil { // base without AGH
 		t.Fatal(err)
 	}
 	if err := r.d.Allow(); err != nil {
@@ -212,7 +212,7 @@ func TestServiceOffPopsTheLayerBeforeStoppingAGH(t *testing.T) {
 	g.installed(t, Seed)
 	g.svc.DNS = r.d
 	r.tick(t)
-	if err := g.svc.SetEnabled(context.Background(), false); err != nil {
+	if err := g.svc.SetEnabled(t.Context(), false); err != nil {
 		t.Fatal(err)
 	}
 	if s := r.servers(t); s != nil {
@@ -224,7 +224,7 @@ func TestServiceOffPopsTheLayerBeforeStoppingAGH(t *testing.T) {
 	if st := r.tick(t); st.DefaultDNS {
 		t.Fatal("off must stick")
 	}
-	if err := g.svc.SetEnabled(context.Background(), true); err != nil {
+	if err := g.svc.SetEnabled(t.Context(), true); err != nil {
 		t.Fatal(err)
 	}
 	if st := r.tick(t); !st.DefaultDNS {

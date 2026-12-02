@@ -33,7 +33,7 @@ func resolves(name string) bool {
 }
 
 func TestHWBypassUsesUplinkDNSAndRestoresBase(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	d := cli.New()
 	_, before, err := dnslayer.ReadState(ctx, d)
 	if err != nil {
@@ -75,7 +75,7 @@ func (offline) Status(context.Context) connectivity.Status {
 func (offline) Invalidate() {}
 
 func TestHWRenewWWANProvesRoute(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	d := cli.New()
 	g := guard.Dir{Path: filepath.Join(t.TempDir(), "g"), Now: time.Now}
 	r := NewRenewer(g, d, d, d, offline{}, time.Now, Sleep)

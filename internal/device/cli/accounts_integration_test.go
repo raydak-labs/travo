@@ -3,7 +3,6 @@
 package cli
 
 import (
-	"context"
 	"testing"
 )
 
@@ -11,7 +10,7 @@ import (
 // With an empty shadow field rpcd accepts ANY password, so RootPasswordSet must be
 // read first; that is why first-run never tries a login.
 func TestRealRootAccount(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	d := New()
 	const pw = "s3cret-pass"
 

@@ -71,7 +71,7 @@ func TestInheritedAcknowledgement(t *testing.T) {
 	}
 	defer func() { _ = read.Close() }()
 	defer func() { _ = write.Close() }()
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestInheritedAcknowledgement$")
 	cmd.Env = append(os.Environ(), "TRAVO_TEST_ACK_CHILD=yes")
@@ -98,7 +98,7 @@ func TestWaitsForOriginalProcess(t *testing.T) {
 	if err != nil || process.PID == 0 {
 		t.Fatal(process, err)
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 150*time.Millisecond)
+	ctx, cancel := context.WithTimeout(t.Context(), 150*time.Millisecond)
 	defer cancel()
 	if err := waitProcess(ctx, process); !errors.Is(err, context.DeadlineExceeded) {
 		t.Fatal(err)
@@ -129,7 +129,7 @@ func (r *exitRouter) UpdatePID(context.Context) (int, error) {
 
 func TestAwaitInstanceExitAcceptsStaleListing(t *testing.T) {
 	router := &exitRouter{pids: []int{9, 9, 0}}
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Second)
 	defer cancel()
 	err := awaitInstanceExit(ctx, router, processIdentity{PID: 9, Start: "1"}, func(int) (processIdentity, error) {
 		return processIdentity{}, nil
@@ -142,7 +142,7 @@ func TestAwaitInstanceExitAcceptsStaleListing(t *testing.T) {
 func TestAwaitInstanceExitStopsRespawn(t *testing.T) {
 	const respawned = 1 << 30 // not a live pid; waitProcess must observe it as gone
 	router := &exitRouter{pids: []int{respawned, 0}}
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Second)
 	defer cancel()
 	err := awaitInstanceExit(ctx, router, processIdentity{PID: 1, Start: "1"}, func(pid int) (processIdentity, error) {
 		return processIdentity{PID: pid, Start: "2"}, nil
@@ -154,7 +154,7 @@ func TestAwaitInstanceExitStopsRespawn(t *testing.T) {
 
 func TestAwaitInstanceExitTimesOutWhileListed(t *testing.T) {
 	router := &exitRouter{pids: []int{4}}
-	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
+	ctx, cancel := context.WithTimeout(t.Context(), 200*time.Millisecond)
 	defer cancel()
 	err := awaitInstanceExit(ctx, router, processIdentity{PID: 4, Start: "1"}, func(int) (processIdentity, error) {
 		return processIdentity{}, nil

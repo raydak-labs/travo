@@ -118,7 +118,7 @@ func TestWiFiScanMutatedFixture(t *testing.T) {
 		device := mock.New()
 		device.SetUbusReply("network.wireless", "status", status)
 		scanner := &recordingScanner{}
-		e := wifiEnv(t, wifi.New(context.Background(), device, scanner))
+		e := wifiEnv(t, wifi.New(t.Context(), device, scanner))
 		cookie, _ := e.login()
 		got := e.do(req{method: http.MethodGet, path: "/api/v1/wifi/scan", cookie: cookie})
 		assertWiFiJSON(t, got, `{

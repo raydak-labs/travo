@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"context"
 	"os"
 	"path/filepath"
 	"strings"
@@ -39,7 +38,7 @@ func TestLEDsFromAXT1800Capture(t *testing.T) {
 		t.Fatal(err)
 	}
 	d := &Device{SysLEDs: ledSysfsFromCapture(t, string(b))}
-	got, err := d.LEDs(context.Background())
+	got, err := d.LEDs(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -58,7 +57,7 @@ func TestLEDsFromAXT1800Capture(t *testing.T) {
 
 func TestLEDsMissingRootIsAnError(t *testing.T) {
 	d := &Device{SysLEDs: filepath.Join(t.TempDir(), "absent")}
-	if _, err := d.LEDs(context.Background()); err == nil {
+	if _, err := d.LEDs(t.Context()); err == nil {
 		t.Fatal("want error")
 	}
 }

@@ -7,7 +7,7 @@ import (
 )
 
 func TestStopCancelsAndWaits(t *testing.T) {
-	g := New(context.Background())
+	g := New(t.Context())
 	var done atomic.Int32
 	for range 3 {
 		g.Go("w", func(ctx context.Context) { <-ctx.Done(); done.Add(1) })
@@ -19,7 +19,7 @@ func TestStopCancelsAndWaits(t *testing.T) {
 }
 
 func TestPanicIsContainedAndLateWorkersRefused(t *testing.T) {
-	g := New(context.Background())
+	g := New(t.Context())
 	g.Go("boom", func(context.Context) { panic("x") })
 	g.Stop()
 	ran := false

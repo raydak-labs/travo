@@ -36,7 +36,7 @@ func TestOfflineFirstInstallUsesTheVerifiedBundle(t *testing.T) {
 	var seenAtInstall []byte
 	r.svc.Packages = &recordingPkgs{Mock: r.pkgs, onInstall: func() { seenAtInstall, _ = os.ReadFile(r.svc.Config) }}
 	withBundle(t, r, []byte("apk bytes"), []byte("apk bytes"))
-	if err := r.svc.Reconcile(context.Background()); err != nil {
+	if err := r.svc.Reconcile(t.Context()); err != nil {
 		t.Fatal(err)
 	}
 	if !slices.Equal(r.pkgs.Files, []string{r.svc.Bundle.Path}) {
@@ -57,7 +57,7 @@ func TestMismatchedBundleIsNeverInstalled(t *testing.T) {
 	r := newRig(t)
 	r.svc.Online = func(context.Context) bool { return false }
 	withBundle(t, r, []byte("tampered"), []byte("apk bytes"))
-	if err := r.svc.Reconcile(context.Background()); !errors.Is(err, ErrOffline) {
+	if err := r.svc.Reconcile(t.Context()); !errors.Is(err, ErrOffline) {
 		t.Fatalf("err = %v, want the online gate", err)
 	}
 	if len(r.pkgs.Files) != 0 {
@@ -65,13 +65,13 @@ func TestMismatchedBundleIsNeverInstalled(t *testing.T) {
 	}
 	// Online, the feed package is used instead.
 	r.svc.Online = func(context.Context) bool { return true }
-	if err := r.svc.Reconcile(context.Background()); err != nil {
+	if err := r.svc.Reconcile(t.Context()); err != nil {
 		t.Fatal(err)
 	}
 	if len(r.pkgs.Files) != 0 {
 		t.Fatalf("installed %v from a mismatched bundle", r.pkgs.Files)
 	}
-	if _, err := r.pkgs.Version(context.Background(), Package); err != nil {
+	if _, err := r.pkgs.Version(t.Context(), Package); err != nil {
 		t.Fatal("online install did not run")
 	}
 }

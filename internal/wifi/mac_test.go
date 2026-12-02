@@ -1,7 +1,6 @@
 package wifi
 
 import (
-	"context"
 	"errors"
 	"net/netip"
 	"os"
@@ -86,27 +85,27 @@ func macService(t *testing.T, links joinLinks) (*Service, *mock.Device, *fakeUbu
 func TestMACProbe(t *testing.T) {
 	s, _, _ := macService(t, fixedJoinLinks(3))
 	old := map[int]struct{}{1: {}, 2: {}}
-	if !s.macProven(context.Background(), "wifinet3", macCheck(""), old) {
+	if !s.macProven(t.Context(), "wifinet3", macCheck(""), old) {
 		t.Fatal("factory MAC on a fresh link not proven")
 	}
-	if s.macProven(context.Background(), "wifinet3", macCheck("random"), old) {
+	if s.macProven(t.Context(), "wifinet3", macCheck("random"), old) {
 		t.Fatal("factory MAC proved random")
 	}
-	if s.macProven(context.Background(), "wifinet3", macCheck(""), map[int]struct{}{3: {}}) {
+	if s.macProven(t.Context(), "wifinet3", macCheck(""), map[int]struct{}{3: {}}) {
 		t.Fatal("stale link proved the policy")
 	}
 }
 
 func TestUplinkMACReportsEffective(t *testing.T) {
 	s, _, _ := macService(t, fixedJoinLinks(3))
-	got, err := s.UplinkMAC(context.Background())
+	got, err := s.UplinkMAC(t.Context())
 	if err != nil || got.Mode != MACDefault || got.Effective == nil || *got.Effective != "94:83:c4:1f:28:3a" {
 		t.Fatalf("%+v %v", got, err)
 	}
 }
 
 func TestSetUplinkMACFailingProbeRollsBack(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	ubus := apUbus(t)
 	ubus.replies[ubusKey{"network.device", "status", "phy0-sta0"}] = fixture(t, "device-status-phy0-sta0.json")
 	base := mock.New()
@@ -127,10 +126,10 @@ func TestSetUplinkMACFailingProbeRollsBack(t *testing.T) {
 
 func TestSetUplinkMACWithoutUplink(t *testing.T) {
 	s, d, _ := macService(t, fixedJoinLinks(3))
-	if err := d.Set(context.Background(), "wireless", "wifinet3", "disabled", "1"); err != nil {
+	if err := d.Set(t.Context(), "wireless", "wifinet3", "disabled", "1"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.SetUplinkMAC(context.Background(), MACRequest{Mode: MACRandom}); !errors.Is(err, ErrNoUplink) {
+	if _, err := s.SetUplinkMAC(t.Context(), MACRequest{Mode: MACRandom}); !errors.Is(err, ErrNoUplink) {
 		t.Fatal(err)
 	}
 }

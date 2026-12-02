@@ -14,7 +14,7 @@ func TestExclusiveSerialisesConcurrentOperations(t *testing.T) {
 	var wg sync.WaitGroup
 	for range 8 {
 		wg.Go(func() {
-			release, err := Exclusive(context.Background())
+			release, err := Exclusive(t.Context())
 			if err != nil {
 				t.Error(err)
 				return
@@ -38,12 +38,12 @@ func TestExclusiveSerialisesConcurrentOperations(t *testing.T) {
 }
 
 func TestExclusiveGivesUpWithTheContext(t *testing.T) {
-	release, err := Exclusive(context.Background())
+	release, err := Exclusive(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer release()
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Millisecond)
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Millisecond)
 	defer cancel()
 	if _, err := Exclusive(ctx); !errors.Is(err, context.DeadlineExceeded) {
 		t.Fatalf("got %v", err)

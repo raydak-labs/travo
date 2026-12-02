@@ -94,7 +94,7 @@ func (h *harness) ticks(n int) {
 
 func (h *harness) status(t *testing.T) Status {
 	t.Helper()
-	st, err := h.svc.Status(context.Background())
+	st, err := h.svc.Status(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -155,20 +155,20 @@ func TestCounterSurvivesRestartAndClearsOnlyOnAddress(t *testing.T) {
 	h.ticks(2 * MaxAttempts)
 	restarted := New(h.path, h.uplink, h.ubus, h.guards, h.reconnect, time.Now)
 	for range 4 {
-		restarted.Tick(context.Background())
+		restarted.Tick(t.Context())
 	}
 	if h.reconnect.calls != MaxAttempts {
 		t.Fatalf("restart reset the cap: %d", h.reconnect.calls)
 	}
 	// Association alone (no DHCP address yet) keeps the counter.
 	h.uplink.assoc = wifi.Association{SSID: "HomeUplink", BSSID: "94:83:c4:1f:28:3a"}
-	restarted.Tick(context.Background())
-	if st, _ := restarted.Status(context.Background()); st.State != StateExhausted {
+	restarted.Tick(t.Context())
+	if st, _ := restarted.Status(t.Context()); st.State != StateExhausted {
 		t.Fatalf("cleared without an address: %+v", st)
 	}
 	h.connect(t)
-	restarted.Tick(context.Background())
-	if st, _ := restarted.Status(context.Background()); st != (Status{State: StateIdle, MaxAttempts: MaxAttempts}) {
+	restarted.Tick(t.Context())
+	if st, _ := restarted.Status(t.Context()); st != (Status{State: StateIdle, MaxAttempts: MaxAttempts}) {
 		t.Fatalf("status after address %+v", st)
 	}
 }
@@ -248,7 +248,7 @@ func TestTornCounterIsUnavailableNotEmpty(t *testing.T) {
 	if err := os.WriteFile(h.path, []byte(`{"attempts":-1}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := h.svc.Status(context.Background()); !errors.Is(err, ErrUnavailable) {
+	if _, err := h.svc.Status(t.Context()); !errors.Is(err, ErrUnavailable) {
 		t.Fatalf("err = %v", err)
 	}
 }
@@ -277,7 +277,7 @@ func TestCounterWriteFailureSkipsRecovery(t *testing.T) {
 
 func TestStoppedContextDoesNothing(t *testing.T) {
 	h := newHarness(t)
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 	for range 4 {
 		h.svc.Tick(ctx)

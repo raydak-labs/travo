@@ -14,10 +14,10 @@ func loggedIn(t *testing.T) *rig {
 	t.Helper()
 	r := newRig(t)
 	r.installed(t)
-	if _, err := r.svc.Login(context.Background()); err != nil {
+	if _, err := r.svc.Login(t.Context()); err != nil {
 		t.Fatal(err)
 	}
-	if st, _ := r.svc.Status(context.Background()); st.State != StateRunning {
+	if st, _ := r.svc.Status(t.Context()); st.State != StateRunning {
 		t.Fatalf("mock login did not complete: %q", st.State)
 	}
 	return r
@@ -27,7 +27,7 @@ func lastCall(r *rig) []string { return r.cli.Calls[len(r.cli.Calls)-1] }
 
 func TestSetSettingsWritesFullPrefSet(t *testing.T) {
 	r := loggedIn(t)
-	st, err := r.svc.SetSettings(context.Background(), Settings{ExitNode: "nMock1CNTRL", AdvertiseLAN: true, SSH: true})
+	st, err := r.svc.SetSettings(t.Context(), Settings{ExitNode: "nMock1CNTRL", AdvertiseLAN: true, SSH: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -38,7 +38,7 @@ func TestSetSettingsWritesFullPrefSet(t *testing.T) {
 	if st.Settings != (Settings{ExitNode: "nMock1CNTRL", AdvertiseLAN: true, SSH: true}) || r.held(t, ChangeGuard) {
 		t.Fatalf("settings %+v", st.Settings)
 	}
-	if _, err := r.svc.SetSettings(context.Background(), Settings{}); err != nil {
+	if _, err := r.svc.SetSettings(t.Context(), Settings{}); err != nil {
 		t.Fatal(err)
 	}
 	if !slices.Equal(lastCall(r), append([]string{"set"}, Flags(Desired{})...)) {
@@ -62,7 +62,7 @@ func TestSetSettingsRefusesBeforeAnyWrite(t *testing.T) {
 			r := loggedIn(t)
 			r.svc.Tunnel = fakeTunnel{state: tc.tunnel}
 			calls := len(r.cli.Calls)
-			_, err := r.svc.SetSettings(context.Background(), tc.in)
+			_, err := r.svc.SetSettings(t.Context(), tc.in)
 			if !errors.Is(err, tc.want) {
 				t.Fatalf("got %v", err)
 			}
@@ -73,19 +73,19 @@ func TestSetSettingsRefusesBeforeAnyWrite(t *testing.T) {
 	}
 	r := loggedIn(t)
 	r.svc.Tunnel = fakeTunnel{err: errors.New("ubus timeout")}
-	if _, err := r.svc.SetSettings(context.Background(), Settings{ExitNode: "nMock1CNTRL"}); !errors.Is(err, ErrUnavailable) {
+	if _, err := r.svc.SetSettings(t.Context(), Settings{ExitNode: "nMock1CNTRL"}); !errors.Is(err, ErrUnavailable) {
 		t.Fatalf("unreadable tunnel must fail closed: %v", err)
 	}
 }
 
 func TestExitNodeWithoutInternetRestoresPrefs(t *testing.T) {
 	r := loggedIn(t)
-	if _, err := r.svc.SetSettings(context.Background(), Settings{SSH: true}); err != nil {
+	if _, err := r.svc.SetSettings(t.Context(), Settings{SSH: true}); err != nil {
 		t.Fatal(err)
 	}
 	r.svc.Online = func(context.Context) bool { return false }
 	r.svc.ProbeWait = 5 * r.svc.Every
-	_, err := r.svc.SetSettings(context.Background(), Settings{ExitNode: "nMock1CNTRL", SSH: true})
+	_, err := r.svc.SetSettings(t.Context(), Settings{ExitNode: "nMock1CNTRL", SSH: true})
 	if !errors.Is(err, ErrExitNodeOffline) {
 		t.Fatalf("got %v", err)
 	}
@@ -101,10 +101,10 @@ func TestExitNodeWithoutInternetRestoresPrefs(t *testing.T) {
 // probe must not reuse a cached result from before the route change (#201 review).
 func TestExitNodeRestoreSurvivesCancelAndProbeIsFresh(t *testing.T) {
 	r := loggedIn(t)
-	if _, err := r.svc.SetSettings(context.Background(), Settings{SSH: true}); err != nil {
+	if _, err := r.svc.SetSettings(t.Context(), Settings{SSH: true}); err != nil {
 		t.Fatal(err)
 	}
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(t.Context())
 	invalidated := false
 	r.svc.Invalidate = func() { invalidated = true }
 	r.svc.Online = func(context.Context) bool {
@@ -128,7 +128,7 @@ func TestApplyFirewallRefusesWhileStopped(t *testing.T) {
 	r := loggedIn(t)
 	r.svc.Txns = &stageNow{}
 	r.dev.SetService(Package, true, false)
-	if _, err := r.svc.ApplyFirewall(context.Background()); !errors.Is(err, ErrNotRunning) {
+	if _, err := r.svc.ApplyFirewall(t.Context()); !errors.Is(err, ErrNotRunning) {
 		t.Fatalf("got %v", err)
 	}
 }
@@ -158,29 +158,29 @@ func TestApplyFirewallStagesZoneOnce(t *testing.T) {
 	r := loggedIn(t)
 	tx := &stageNow{}
 	r.svc.Txns = tx
-	st, _ := r.svc.Status(context.Background())
+	st, _ := r.svc.Status(t.Context())
 	if st.FirewallInSync {
 		t.Fatal("captured firewall has no travo_ts")
 	}
-	if got, err := r.svc.ApplyFirewall(context.Background()); err != nil || got.State != txn.Pending {
+	if got, err := r.svc.ApplyFirewall(t.Context()); err != nil || got.State != txn.Pending {
 		t.Fatalf("%+v %v", got, err)
 	}
-	if st, _ = r.svc.Status(context.Background()); !st.FirewallInSync {
+	if st, _ = r.svc.Status(t.Context()); !st.FirewallInSync {
 		t.Fatal("zone not in sync after staging")
 	}
-	if _, err := r.svc.ApplyFirewall(context.Background()); !errors.Is(err, txn.ErrNoChanges) {
+	if _, err := r.svc.ApplyFirewall(t.Context()); !errors.Is(err, txn.ErrNoChanges) {
 		t.Fatalf("re-apply: %v", err)
 	}
-	if _, err := r.svc.SetSettings(context.Background(), Settings{AdvertiseLAN: true}); err != nil {
+	if _, err := r.svc.SetSettings(t.Context(), Settings{AdvertiseLAN: true}); err != nil {
 		t.Fatal(err)
 	}
-	if st, _ = r.svc.Status(context.Background()); st.FirewallInSync {
+	if st, _ = r.svc.Status(t.Context()); st.FirewallInSync {
 		t.Fatal("advertising the lan needs the inbound forwarding")
 	}
-	if _, err := r.svc.ApplyFirewall(context.Background()); err != nil {
+	if _, err := r.svc.ApplyFirewall(t.Context()); err != nil {
 		t.Fatal(err)
 	}
-	fw, _ := r.dev.Show(context.Background(), "firewall")
+	fw, _ := r.dev.Show(t.Context(), "firewall")
 	if !FirewallInSync(fw, FirewallSections(true)) {
 		t.Fatal("inbound forwarding missing")
 	}
@@ -189,7 +189,7 @@ func TestApplyFirewallStagesZoneOnce(t *testing.T) {
 func TestApplyFirewallRefusesForeignSections(t *testing.T) {
 	r := loggedIn(t)
 	r.svc.Txns = &stageNow{}
-	ctx := context.Background()
+	ctx := t.Context()
 	if err := r.dev.SetType(ctx, "firewall", LANForward, "rule"); err != nil {
 		t.Fatal(err)
 	}

@@ -1,7 +1,6 @@
 package wifi
 
 import (
-	"context"
 	"errors"
 	"slices"
 	"strings"
@@ -15,7 +14,7 @@ import (
 // writeSections stages sections the way vpnkill writes them, then commits.
 func writeSections(t *testing.T, d *mock.Device, sections []device.Section) {
 	t.Helper()
-	ctx := context.Background()
+	ctx := t.Context()
 	for _, x := range sections {
 		if err := d.SetType(ctx, "firewall", x.Name, x.Type); err != nil {
 			t.Fatal(err)
@@ -128,7 +127,7 @@ func TestPlanGuestRefusedWhileAdGuardOwnsPort53(t *testing.T) {
 // After the guest transaction stages, the firewall matches what the kill switch and the
 // tunnel enable want, so neither finds anything left to change.
 func TestGuestWithKillSwitchMatchesVPNDesired(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	d := mock.New()
 	seedConfigs(t, d, "uci-show-wireless.txt", nil)
 	base, err := d.Show(ctx, "firewall")

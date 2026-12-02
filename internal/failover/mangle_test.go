@@ -59,11 +59,11 @@ func leftoverRig(t *testing.T) *rig {
 
 func TestDisableRemovesMWAN3LeftoversAndKeepsForeignRules(t *testing.T) {
 	r := leftoverRig(t)
-	if err := r.s.Disable(context.Background()); err != nil {
+	if err := r.s.Disable(t.Context()); err != nil {
 		t.Fatal(err)
 	}
 	for _, family := range MangleFamilies {
-		raw, _ := r.d.NftRuleset(context.Background(), family)
+		raw, _ := r.d.NftRuleset(t.Context(), family)
 		if strings.Contains(raw, "mwan3_") || !strings.Contains(raw, `"target":"ts-probe"`) || !strings.Contains(raw, `"name":"ts-probe"`) {
 			t.Fatalf("%s after disable: %s", family, raw)
 		}
@@ -71,15 +71,15 @@ func TestDisableRemovesMWAN3LeftoversAndKeepsForeignRules(t *testing.T) {
 	if r.d.MangleDeletes != 2 {
 		t.Fatalf("deletes = %d", r.d.MangleDeletes)
 	}
-	if err := r.s.Disable(context.Background()); err != nil || r.d.MangleDeletes != 2 {
+	if err := r.s.Disable(t.Context()); err != nil || r.d.MangleDeletes != 2 {
 		t.Fatalf("second disable: %v, deletes %d", err, r.d.MangleDeletes)
 	}
 }
 
 func TestDisableCleansWithoutTheMWAN3Package(t *testing.T) {
 	r := leftoverRig(t)
-	_ = r.pm.Remove(context.Background(), Package)
-	if err := r.s.Disable(context.Background()); err != nil || r.d.MangleDeletes != 2 {
+	_ = r.pm.Remove(t.Context(), Package)
+	if err := r.s.Disable(t.Context()); err != nil || r.d.MangleDeletes != 2 {
 		t.Fatalf("disable: %v, deletes %d", err, r.d.MangleDeletes)
 	}
 }
@@ -87,10 +87,10 @@ func TestDisableCleansWithoutTheMWAN3Package(t *testing.T) {
 func TestDisableReportsAFailedCleanup(t *testing.T) {
 	r := leftoverRig(t)
 	r.d.DeleteMangleErr = errors.New("nft: Error: Could not process rule")
-	if err := r.s.Disable(context.Background()); err == nil {
+	if err := r.s.Disable(t.Context()); err == nil {
 		t.Fatal("want error")
 	}
-	st, err := r.s.Status(context.Background())
+	st, err := r.s.Status(t.Context())
 	if err != nil || st.Enabled || st.Blocked {
 		t.Fatalf("status = %+v, %v (mwan3 stopped, the guard released; disabling again retries)", st, err)
 	}
@@ -98,20 +98,20 @@ func TestDisableReportsAFailedCleanup(t *testing.T) {
 
 func TestEnableRefusesWhileTailscaleRunsOrAutostarts(t *testing.T) {
 	r := newRig(t, true)
-	_ = r.pm.Install(context.Background(), TailscalePackage)
+	_ = r.pm.Install(t.Context(), TailscalePackage)
 	r.d.SetService(TailscalePackage, true, true)
-	if _, err := r.s.Enable(context.Background(), []string{"wan", "wwan"}); !errors.Is(err, ErrTailscale) {
+	if _, err := r.s.Enable(t.Context(), []string{"wan", "wwan"}); !errors.Is(err, ErrTailscale) {
 		t.Fatalf("err = %v", err)
 	}
 	if on, _ := r.s.Enabled(); on || len(r.d.ServiceActions) != 0 {
 		t.Fatalf("refusal changed state: enabled %v, actions %v", on, r.d.ServiceActions)
 	}
 	r.d.SetService(TailscalePackage, true, false) // stopped, but starts again at boot
-	if _, err := r.s.Enable(context.Background(), []string{"wan", "wwan"}); !errors.Is(err, ErrTailscale) {
+	if _, err := r.s.Enable(t.Context(), []string{"wan", "wwan"}); !errors.Is(err, ErrTailscale) {
 		t.Fatalf("boot-enabled: err = %v", err)
 	}
 	r.d.SetService(TailscalePackage, false, false) // stopped, autostart disabled
-	if _, err := r.s.Enable(context.Background(), []string{"wan", "wwan"}); err != nil {
+	if _, err := r.s.Enable(t.Context(), []string{"wan", "wwan"}); err != nil {
 		t.Fatal(err)
 	}
 	if on, err := r.s.Enabled(); !on || err != nil {
@@ -135,7 +135,7 @@ func (f failingQuery) Version(ctx context.Context, pkg string) (string, error) {
 func TestEnableTreatsAFailedTailscaleQueryAsAnError(t *testing.T) {
 	r := newRig(t, true)
 	r.s.Packages = failingQuery{Mock: r.pm, pkg: TailscalePackage}
-	if _, err := r.s.Enable(context.Background(), []string{"wan", "wwan"}); err == nil || errors.Is(err, ErrTailscale) {
+	if _, err := r.s.Enable(t.Context(), []string{"wan", "wwan"}); err == nil || errors.Is(err, ErrTailscale) {
 		t.Fatalf("err = %v", err)
 	}
 	if on, _ := r.s.Enabled(); on {

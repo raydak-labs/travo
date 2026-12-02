@@ -16,7 +16,7 @@ func TestWirelessKeyFailureKeepsSecretOutOfDiagnostics(t *testing.T) {
 		}
 		return key, 1, errors.New(key)
 	}}
-	if err := d.SetWirelessKey(context.Background(), "wwan", key); !errors.Is(err, errStageWirelessKey) {
+	if err := d.SetWirelessKey(t.Context(), "wwan", key); !errors.Is(err, errStageWirelessKey) {
 		t.Fatal("expected a generic staging error")
 	}
 }

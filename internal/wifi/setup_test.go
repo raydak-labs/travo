@@ -1,7 +1,6 @@
 package wifi
 
 import (
-	"context"
 	"errors"
 	"slices"
 	"testing"
@@ -84,7 +83,7 @@ func TestSetupValidation(t *testing.T) {
 	s, _, begin := apService(t, apUbus(t))
 	for _, req := range []SetupRequest{{SSID: "", Key: "example-only"}, {SSID: "Travo", Key: "short"}, {SSID: "Travo"}} {
 		var v ValidationError
-		if _, err := s.SetupAPs(context.Background(), req); !errors.As(err, &v) {
+		if _, err := s.SetupAPs(t.Context(), req); !errors.As(err, &v) {
 			t.Fatalf("%+v: %v", req, err)
 		}
 	}
@@ -115,8 +114,8 @@ func TestNotSetUp(t *testing.T) {
 func TestNotSetUpOnTheFactoryConfig(t *testing.T) {
 	d := mock.New()
 	seedConfigs(t, d, "factory-default/uci-show-wireless.txt", nil)
-	s := New(context.Background(), apUbus(t), nil).WithJoin(JoinDeps{UCI: d})
-	aps, err := s.AccessPoints(context.Background())
+	s := New(t.Context(), apUbus(t), nil).WithJoin(JoinDeps{UCI: d})
+	aps, err := s.AccessPoints(t.Context())
 	if err != nil || !NotSetUp(aps) {
 		t.Fatalf("%+v %v", aps, err)
 	}

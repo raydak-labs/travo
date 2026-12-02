@@ -3,7 +3,6 @@
 package cli
 
 import (
-	"context"
 	"errors"
 	"os"
 	"path/filepath"
@@ -23,7 +22,7 @@ func TestRealRebootReturnsBeforeDelay(t *testing.T) {
 	t.Setenv("PATH", dir+":"+os.Getenv("PATH"))
 
 	start := time.Now()
-	if err := New().Reboot(context.Background()); err != nil {
+	if err := New().Reboot(t.Context()); err != nil {
 		t.Fatal(err)
 	}
 	if elapsed := time.Since(start); elapsed >= time.Second {

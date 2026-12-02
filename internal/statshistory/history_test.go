@@ -140,7 +140,7 @@ func TestObserveFromCaptures(t *testing.T) {
 		Counters:   fakeCounters{"phy0-sta0": {RXBytes: 7, TXBytes: 3}, "br-lan": {RXBytes: 1, TXBytes: 1}},
 		Neighbours: fakeNeigh(read(t, "with-ap-client/ip-neigh.json")),
 	}
-	o, err := Observe(context.Background(), src, t0)
+	o, err := Observe(t.Context(), src, t0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -162,11 +162,11 @@ func TestObserveWithoutNeighboursLeavesClientsNull(t *testing.T) {
 		Ubus:     fakeUbus{"system info": read(t, "system-info.json"), "network.interface dump": read(t, "interface-dump.json")},
 		Counters: fakeCounters{},
 	}
-	o, err := Observe(context.Background(), src, t0)
+	o, err := Observe(t.Context(), src, t0)
 	if err != nil || o.Clients != nil {
 		t.Fatalf("o = %+v, err = %v", o, err)
 	}
-	if _, err := Observe(context.Background(), Sources{Ubus: fakeUbus{}, Counters: fakeCounters{}}, t0); err == nil {
+	if _, err := Observe(t.Context(), Sources{Ubus: fakeUbus{}, Counters: fakeCounters{}}, t0); err == nil {
 		t.Fatal("unreadable system info must fail the sample")
 	}
 }

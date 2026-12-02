@@ -80,7 +80,7 @@ func service(t *testing.T) (*Service, *showUCI) {
 
 func TestInterfacesJoinZonesAndMarkUplinks(t *testing.T) {
 	s, _ := service(t)
-	got, err := s.Interfaces(context.Background())
+	got, err := s.Interfaces(t.Context())
 	if err != nil || got.Partial {
 		t.Fatal(err, got.Partial)
 	}
@@ -113,18 +113,18 @@ func TestInterfacesJoinZonesAndMarkUplinks(t *testing.T) {
 func TestInterfacesWithoutFirewallArePartial(t *testing.T) {
 	s, u := service(t)
 	u.err = errors.New("uci down")
-	got, err := s.Interfaces(context.Background())
+	got, err := s.Interfaces(t.Context())
 	if err != nil || !got.Partial || got.Interfaces[0].Zone != "" {
 		t.Fatal(err, got)
 	}
-	if _, err := s.Zones(context.Background()); !errors.Is(err, ErrUnavailable) {
+	if _, err := s.Zones(t.Context()); !errors.Is(err, ErrUnavailable) {
 		t.Fatal(err)
 	}
 }
 
 func TestInterfacesWithoutDumpFail(t *testing.T) {
 	s := &Service{UCI: mock.New(), Ubus: mock.New()}
-	if _, err := s.Interfaces(context.Background()); !errors.Is(err, ErrUnavailable) {
+	if _, err := s.Interfaces(t.Context()); !errors.Is(err, ErrUnavailable) {
 		t.Fatal(err)
 	}
 }

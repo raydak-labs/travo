@@ -2,7 +2,6 @@ package adguard
 
 import (
 	"bytes"
-	"context"
 	"errors"
 	"net"
 	"testing"
@@ -77,17 +76,17 @@ func fakeDNS(t *testing.T, rcode byte) string {
 }
 
 func TestUDPProbeAgainstLocalServer(t *testing.T) {
-	if err := UDPProbe(fakeDNS(t, 3), time.Second)(context.Background()); err != nil {
+	if err := UDPProbe(fakeDNS(t, 3), time.Second)(t.Context()); err != nil {
 		t.Fatal("NXDOMAIN for a fresh name is alive:", err)
 	}
-	if err := UDPProbe(fakeDNS(t, 5), time.Second)(context.Background()); !errors.Is(err, ErrProbe) {
+	if err := UDPProbe(fakeDNS(t, 5), time.Second)(t.Context()); !errors.Is(err, ErrProbe) {
 		t.Fatal("REFUSED is a failure:", err)
 	}
 	// nothing listening: AGH stopped
 	pc, _ := net.ListenPacket("udp", "127.0.0.1:0")
 	addr := pc.LocalAddr().String()
 	_ = pc.Close()
-	if err := UDPProbe(addr, 200*time.Millisecond)(context.Background()); !errors.Is(err, ErrProbe) {
+	if err := UDPProbe(addr, 200*time.Millisecond)(t.Context()); !errors.Is(err, ErrProbe) {
 		t.Fatal("no listener is a failure:", err)
 	}
 }

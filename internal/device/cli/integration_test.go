@@ -14,7 +14,7 @@ import (
 )
 
 func TestRealUCIWirelessKey(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	d := New()
 	const config = "/etc/config/wireless"
 	if _, err := os.Stat(config); errors.Is(err, os.ErrNotExist) {
@@ -27,7 +27,7 @@ func TestRealUCIWirelessKey(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		if err := d.Revert(ctx, "wireless"); err != nil {
+		if err := d.Revert(context.WithoutCancel(ctx), "wireless"); err != nil {
 			t.Error(err)
 		}
 	})
@@ -42,13 +42,13 @@ func TestRealUCIWirelessKey(t *testing.T) {
 
 // Runs against the real uci inside an OpenWrt container (see mise task test:integration).
 func TestRealUCIMissingConfig(t *testing.T) {
-	if _, err := New().Show(context.Background(), "nosuch"); !errors.Is(err, device.ErrNotFound) {
+	if _, err := New().Show(t.Context(), "nosuch"); !errors.Is(err, device.ErrNotFound) {
 		t.Fatalf("Show on missing config: %v", err)
 	}
 }
 
 func TestRealUCIRoundTrip(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	d := New()
 
 	if err := d.Set(ctx, "dhcp", "nosuch", "x", "1"); !errors.Is(err, device.ErrNotFound) {
@@ -158,7 +158,7 @@ func TestRealUCIRoundTrip(t *testing.T) {
 // committedOption reads one option through Show (`uci export`) while nothing is staged.
 func committedOption(t *testing.T, d *Device, config, section, option string) (string, bool) {
 	t.Helper()
-	secs, err := d.Show(context.Background(), config)
+	secs, err := d.Show(t.Context(), config)
 	if err != nil {
 		t.Fatal(err)
 	}

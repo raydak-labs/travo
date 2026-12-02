@@ -24,7 +24,7 @@ func newService(t *testing.T, loglevel string) (*Service, *mock.Device, *directA
 	if loglevel != "" {
 		opts["cronloglevel"] = loglevel
 	}
-	if err := dev.Load(context.Background(), "system", []device.Section{{Name: "cfg01e48a", Type: "system", Options: opts}}); err != nil {
+	if err := dev.Load(t.Context(), "system", []device.Section{{Name: "cfg01e48a", Type: "system", Options: opts}}); err != nil {
 		t.Fatal(err)
 	}
 	dev.SetService("cron", true, false)
@@ -33,7 +33,7 @@ func newService(t *testing.T, loglevel string) (*Service, *mock.Device, *directA
 }
 
 func TestSetWritesBlockLogLevelAndRestartsCron(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	s, dev, apply := newService(t, "")
 	_ = dev.WriteCrontab(ctx, foreign)
 	if err := s.Set(ctx, "leds", []string{"0 23 * * * a"}); err != nil {
@@ -60,7 +60,7 @@ func TestSetWritesBlockLogLevelAndRestartsCron(t *testing.T) {
 
 func TestSetKeepsTheOperatorsLogLevel(t *testing.T) {
 	s, _, apply := newService(t, "5")
-	if err := s.Set(context.Background(), "leds", []string{"0 23 * * * a"}); err != nil {
+	if err := s.Set(t.Context(), "leds", []string{"0 23 * * * a"}); err != nil {
 		t.Fatal(err)
 	}
 	if apply.calls != 0 {
@@ -71,7 +71,7 @@ func TestSetKeepsTheOperatorsLogLevel(t *testing.T) {
 func TestSetFailsOnUnreadableCrontab(t *testing.T) {
 	s, dev, _ := newService(t, "9")
 	dev.CrontabErr = errors.New("eio")
-	if err := s.Set(context.Background(), "leds", []string{"0 23 * * * a"}); err == nil {
+	if err := s.Set(t.Context(), "leds", []string{"0 23 * * * a"}); err == nil {
 		t.Fatal("no error")
 	}
 	if len(dev.ServiceActions) != 0 {

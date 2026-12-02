@@ -145,7 +145,7 @@ func newService(t *testing.T) (*Service, *fakeCron, *fakeAPs, *fakeTxns, hooks) 
 
 func TestPutLockoutAndIDs(t *testing.T) {
 	s, cron, _, _, registered := newService(t)
-	ctx := context.Background()
+	ctx := t.Context()
 	// Only non-guest AP: refused without acknowledgement, no write.
 	if _, err := s.Put(ctx, Rules{Rules: []Rule{rule("")}}); !errors.Is(err, lockout.ErrLockoutRisk) || cron.sets != 0 {
 		t.Fatalf("lockout: %v, sets %d", err, cron.sets)
@@ -185,7 +185,7 @@ func TestPutRestoresCrontabWhenRuleFileFails(t *testing.T) {
 	s.writeJSON = func(string, any, os.FileMode) error { return errors.New("no space") }
 	r := rule("")
 	r.AcknowledgeLockout = true
-	if _, err := s.Put(context.Background(), Rules{Rules: []Rule{r}}); !errors.Is(err, ErrUnavailable) {
+	if _, err := s.Put(t.Context(), Rules{Rules: []Rule{r}}); !errors.Is(err, ErrUnavailable) {
 		t.Fatalf("err = %v", err)
 	}
 	if !slices.Equal(cron.lines, []string{"0 1 * * * old"}) {
@@ -198,15 +198,15 @@ func TestTornRuleFileFailsClosed(t *testing.T) {
 	if err := os.WriteFile(s.Path, []byte(`{"rules":[`), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.Get(context.Background()); !errors.Is(err, ErrUnavailable) {
+	if _, err := s.Get(t.Context()); !errors.Is(err, ErrUnavailable) {
 		t.Fatal("torn file read as rules")
 	}
 	r := rule("")
 	r.AcknowledgeLockout = true
-	if _, err := s.Put(context.Background(), Rules{Rules: []Rule{r}}); !errors.Is(err, ErrUnavailable) || cron.sets != 0 {
+	if _, err := s.Put(t.Context(), Rules{Rules: []Rule{r}}); !errors.Is(err, ErrUnavailable) || cron.sets != 0 {
 		t.Fatal("torn file overwritten")
 	}
-	if err := s.Sync(context.Background()); !errors.Is(err, ErrUnavailable) || cron.sets != 0 {
+	if err := s.Sync(t.Context()); !errors.Is(err, ErrUnavailable) || cron.sets != 0 {
 		t.Fatal("sync touched the crontab with an unreadable rule file")
 	}
 }
@@ -214,19 +214,19 @@ func TestTornRuleFileFailsClosed(t *testing.T) {
 // saveAndFire stores r and runs the hook action its cron line would call.
 func saveAndFire(t *testing.T, s *Service, registered hooks, r Rule, name string) error {
 	t.Helper()
-	if _, err := s.Put(context.Background(), Rules{Rules: []Rule{r}}); err != nil {
+	if _, err := s.Put(t.Context(), Rules{Rules: []Rule{r}}); err != nil {
 		t.Fatal(err)
 	}
 	a := registered[name]
 	if a == nil {
 		t.Fatalf("no hook %s", name)
 	}
-	return a(context.Background())
+	return a(t.Context())
 }
 
 func lastOutcome(t *testing.T, s *Service) Outcome {
 	t.Helper()
-	runs := s.Status(context.Background()).Runs
+	runs := s.Status(t.Context()).Runs
 	if len(runs) != 1 {
 		t.Fatalf("runs = %+v", runs)
 	}
@@ -275,11 +275,11 @@ func TestFireOutcomes(t *testing.T) {
 			s, _, aps, txns, registered := newService(t)
 			r := rule("0a0b0c0d")
 			r.AcknowledgeLockout = true
-			if _, err := s.Put(context.Background(), Rules{Rules: []Rule{r}}); err != nil {
+			if _, err := s.Put(t.Context(), Rules{Rules: []Rule{r}}); err != nil {
 				t.Fatal(err)
 			}
 			c.setup(s, aps)
-			err := registered["wifi-schedule-0a0b0c0d-"+c.hook](context.Background())
+			err := registered["wifi-schedule-0a0b0c0d-"+c.hook](t.Context())
 			if got := lastOutcome(t, s); got != c.want {
 				t.Fatalf("outcome = %s, want %s", got, c.want)
 			}
@@ -297,7 +297,7 @@ func pauseAll(t *testing.T, s *Service) {
 	t.Helper()
 	r := rule("0a0b0c0d")
 	r.Enabled = false
-	if _, err := s.Put(context.Background(), Rules{Rules: []Rule{r}}); err != nil {
+	if _, err := s.Put(t.Context(), Rules{Rules: []Rule{r}}); err != nil {
 		t.Fatal(err)
 	}
 }

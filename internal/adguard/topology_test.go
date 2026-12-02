@@ -73,7 +73,7 @@ type topoRig struct {
 
 func newTopoRig(t *testing.T) *topoRig {
 	t.Helper()
-	ctx := context.Background()
+	ctx := t.Context()
 	r := &topoRig{dnsRig: newDNSRig(t), probes: map[string]error{}}
 	r.txns = &fakeTxns{r: r.dnsRig}
 	if err := r.dev.Load(ctx, "network", fixtureSections(t, "network", false, "uci-show-network.txt")); err != nil {
@@ -128,7 +128,7 @@ func (r *topoRig) config(t *testing.T) []byte {
 
 func (r *topoRig) option(t *testing.T, config, section, option string) (string, bool) {
 	t.Helper()
-	secs, err := r.dev.Show(context.Background(), config)
+	secs, err := r.dev.Show(t.Context(), config)
 	if err != nil && !errors.Is(err, device.ErrNotFound) {
 		t.Fatal(err)
 	}
@@ -143,7 +143,7 @@ func (r *topoRig) option(t *testing.T, config, section, option string) (string, 
 
 func (r *topoRig) status(t *testing.T) Status {
 	t.Helper()
-	st, err := r.svc.Status(context.Background())
+	st, err := r.svc.Status(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -153,7 +153,7 @@ func (r *topoRig) status(t *testing.T) Status {
 // expert switches and confirms.
 func (r *topoRig) expert(t *testing.T) {
 	t.Helper()
-	ctx := context.Background()
+	ctx := t.Context()
 	if st, err := r.svc.SetTopology(ctx, TopologyExpert); err != nil || st.State != txn.Pending {
 		t.Fatalf("%+v %v", st, err)
 	}
@@ -167,7 +167,7 @@ func (r *topoRig) expert(t *testing.T) {
 
 func TestTopologyExpertConfirmed(t *testing.T) {
 	r := newTopoRig(t)
-	ctx := context.Background()
+	ctx := t.Context()
 	st, err := r.svc.SetTopology(ctx, TopologyExpert)
 	if err != nil || st.State != txn.Pending || st.ID != topoTxnID {
 		t.Fatalf("%+v %v", st, err)
@@ -221,7 +221,7 @@ func TestTopologyExpertConfirmed(t *testing.T) {
 
 func TestTopologyExpertProbeFailureRestoresBoth(t *testing.T) {
 	r := newTopoRig(t)
-	ctx := context.Background()
+	ctx := t.Context()
 	r.probes["192.168.1.1:53"] = ErrProbe
 	r.dev.ServiceActions = nil
 	st, err := r.svc.SetTopology(ctx, TopologyExpert)
@@ -246,7 +246,7 @@ func TestTopologyExpertProbeFailureRestoresBoth(t *testing.T) {
 
 func TestTopologyExpertNotConfirmedRestoresBoth(t *testing.T) {
 	r := newTopoRig(t)
-	ctx := context.Background()
+	ctx := t.Context()
 	if _, err := r.svc.SetTopology(ctx, TopologyExpert); err != nil {
 		t.Fatal(err)
 	}
@@ -268,7 +268,7 @@ func TestTopologyExpertNotConfirmedRestoresBoth(t *testing.T) {
 
 func TestTopologyExpertFailsOpenToDnsmasq(t *testing.T) {
 	r := newTopoRig(t)
-	ctx := context.Background()
+	ctx := t.Context()
 	r.expert(t)
 	r.probes[ExpertProbeAddr] = ErrProbe
 	r.txns.applyErr = errors.New("uci: locked")
@@ -299,7 +299,7 @@ func TestTopologyExpertFailsOpenToDnsmasq(t *testing.T) {
 
 func TestTopologyBackToDefault(t *testing.T) {
 	r := newTopoRig(t)
-	ctx := context.Background()
+	ctx := t.Context()
 	r.expert(t)
 	r.asked, r.dev.ServiceActions = nil, nil
 	st, err := r.svc.SetTopology(ctx, TopologyDefault)
@@ -329,7 +329,7 @@ func TestTopologyBackToDefault(t *testing.T) {
 
 func TestTopologyRefusals(t *testing.T) {
 	r := newTopoRig(t)
-	ctx := context.Background()
+	ctx := t.Context()
 	if _, err := r.svc.SetTopology(ctx, "auto"); !errors.Is(err, ErrTopologyInvalid) {
 		t.Fatal(err)
 	}

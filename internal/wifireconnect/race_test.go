@@ -1,7 +1,6 @@
 package wifireconnect
 
 import (
-	"context"
 	"errors"
 	"os"
 	"sync"
@@ -20,7 +19,7 @@ func TestAttemptRacingAnotherGuardedOperationHasOneWinner(t *testing.T) {
 		var wg sync.WaitGroup
 		start := make(chan struct{})
 		wg.Add(2)
-		go func() { defer wg.Done(); <-start; h.svc.attempt(context.Background(), record{}) }()
+		go func() { defer wg.Done(); <-start; h.svc.attempt(t.Context(), record{}) }()
 		go func() {
 			defer wg.Done()
 			<-start
@@ -37,7 +36,7 @@ func TestAttemptRacingAnotherGuardedOperationHasOneWinner(t *testing.T) {
 func TestAttemptReleasesItsGuardWhenTheCounterCannotBePersisted(t *testing.T) {
 	h := newHarness(t)
 	h.svc.writeJSON = func(string, any, os.FileMode) error { return errors.New("flash full") }
-	h.svc.attempt(context.Background(), record{})
+	h.svc.attempt(t.Context(), record{})
 	if active, _ := h.guards.Stale(); len(active) != 0 || h.reconnect.calls != 0 {
 		t.Fatalf("guards %v, attempts %d", active, h.reconnect.calls)
 	}

@@ -3,7 +3,6 @@
 package wifi
 
 import (
-	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
@@ -42,7 +41,7 @@ func hwService(t *testing.T) (*Service, *txn.Manager) {
 		NewID:   func() string { b := make([]byte, 8); _, _ = rand.Read(b); return hex.EncodeToString(b) },
 		Window:  txn.MinWindow, ArmLimit: 90 * time.Second, ApplyBudget: 75 * time.Second, Settle: 90 * time.Second,
 	}
-	s := New(context.Background(), d, d).WithJoin(JoinDeps{UCI: d, Ubus: d, Routes: d, Links: d, Keys: d, Neighbours: d, Txns: m})
+	s := New(t.Context(), d, d).WithJoin(JoinDeps{UCI: d, Ubus: d, Routes: d, Links: d, Keys: d, Neighbours: d, Txns: m})
 	return s, m
 }
 
@@ -70,7 +69,7 @@ func rollback(t *testing.T, m *txn.Manager, st txn.Status) {
 
 func TestHWAPRenameProvesNewSSIDThenRollsBack(t *testing.T) {
 	s, m := hwService(t)
-	ctx := context.Background()
+	ctx := t.Context()
 	aps, err := s.AccessPoints(ctx)
 	if err != nil {
 		t.Fatal(err)
@@ -98,7 +97,7 @@ func TestHWAPRenameProvesNewSSIDThenRollsBack(t *testing.T) {
 
 func TestHWAPDisableRefusesUnknownCaller(t *testing.T) {
 	s, _ := hwService(t)
-	ctx := context.Background()
+	ctx := t.Context()
 	aps, err := s.AccessPoints(ctx)
 	if err != nil {
 		t.Fatal(err)
@@ -122,7 +121,7 @@ func TestHWAPDisableRefusesUnknownCaller(t *testing.T) {
 
 func TestHWGuestSetupThenRollsBack(t *testing.T) {
 	s, m := hwService(t)
-	ctx := context.Background()
+	ctx := t.Context()
 	if uciGet("wireless.guest") != "" {
 		t.Skip("guest already configured")
 	}

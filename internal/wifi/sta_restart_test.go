@@ -1,7 +1,6 @@
 package wifi
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"net/netip"
@@ -14,7 +13,7 @@ import (
 // not even for a caller that cannot be classified.
 func TestSTARestartWithAPOnOtherRadioIsAllowed(t *testing.T) {
 	s, _, _ := apService(t, apUbus(t))
-	if err := s.CheckSTARestart(context.Background(), netip.MustParseAddr("192.168.1.250"), false); err != nil {
+	if err := s.CheckSTARestart(t.Context(), netip.MustParseAddr("192.168.1.250"), false); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -41,7 +40,7 @@ func sharedRadioUbus(t *testing.T) *fakeUbus {
 
 func TestSTARestartWithAPOnSTARadio(t *testing.T) {
 	s, _, _ := apService(t, sharedRadioUbus(t))
-	ctx := context.Background()
+	ctx := t.Context()
 	// The captured AP client: its only AP drops during the restart.
 	station := netip.MustParseAddr("192.168.1.151")
 	if err := s.CheckSTARestart(ctx, station, false); !errors.Is(err, lockout.ErrLockoutRisk) {
@@ -64,7 +63,7 @@ func TestSTARestartUnreadableIsUnavailable(t *testing.T) {
 	u := apUbus(t)
 	delete(u.replies, ubusKey{object: "network.wireless", method: "status"})
 	s, _, _ := apService(t, u)
-	if err := s.CheckSTARestart(context.Background(), netip.Addr{}, false); !errors.Is(err, ErrUnavailable) {
+	if err := s.CheckSTARestart(t.Context(), netip.Addr{}, false); !errors.Is(err, ErrUnavailable) {
 		t.Fatal(err)
 	}
 }

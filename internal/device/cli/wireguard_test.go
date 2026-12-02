@@ -34,7 +34,7 @@ func TestLatestHandshakesFromFixtures(t *testing.T) {
 			d := &Device{Run: fake(&calls, map[string]string{
 				"wg show wg0 latest-handshakes": wireGuardFixture(t, tc.state, "wg-latest-handshakes.txt"),
 			}, "")}
-			got, err := d.LatestHandshakes(context.Background(), "wg0")
+			got, err := d.LatestHandshakes(t.Context(), "wg0")
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -53,7 +53,7 @@ func TestLatestHandshakesMapsMissingDevice(t *testing.T) {
 	d := &Device{Run: func(context.Context, string, ...string) (string, int, error) {
 		return "", 1, failedCommand("wg", message)
 	}}
-	_, err := d.LatestHandshakes(context.Background(), "wg0")
+	_, err := d.LatestHandshakes(t.Context(), "wg0")
 	if !errors.Is(err, device.ErrNotFound) {
 		t.Fatalf("got %v", err)
 	}
@@ -63,7 +63,7 @@ func TestLatestHandshakesDoesNotMapDifferentDiagnosticContainingNoSuchDevice(t *
 	d := &Device{Run: func(context.Context, string, ...string) (string, int, error) {
 		return "", 1, failedCommand("wg", "Unable to access interface: No such device or address")
 	}}
-	_, err := d.LatestHandshakes(context.Background(), "wg0")
+	_, err := d.LatestHandshakes(t.Context(), "wg0")
 	if errors.Is(err, device.ErrNotFound) {
 		t.Fatalf("unrecognized diagnostic mapped to ErrNotFound: %v", err)
 	}
@@ -77,7 +77,7 @@ func TestLatestHandshakesRejectsInvalidInterfaceWithoutRunning(t *testing.T) {
 				runs++
 				return "", 0, nil
 			}}
-			if _, err := d.LatestHandshakes(context.Background(), iface); err == nil {
+			if _, err := d.LatestHandshakes(t.Context(), iface); err == nil {
 				t.Fatal("accepted invalid interface")
 			}
 			if runs != 0 {
@@ -92,7 +92,7 @@ func TestLatestHandshakesRejectsMalformedLine(t *testing.T) {
 	d := &Device{Run: fake(&calls, map[string]string{
 		"wg show wg0 latest-handshakes": wireGuardFixture(t, "connected", "date.txt"),
 	}, "")}
-	if _, err := d.LatestHandshakes(context.Background(), "wg0"); err == nil {
+	if _, err := d.LatestHandshakes(t.Context(), "wg0"); err == nil {
 		t.Fatal("accepted malformed handshake output")
 	}
 }
@@ -102,7 +102,7 @@ func TestCallMapsMissingUbusObject(t *testing.T) {
 	d := &Device{Run: func(context.Context, string, ...string) (string, int, error) {
 		return "", 1, failedCommand("ubus", message)
 	}}
-	_, err := d.Call(context.Background(), "network.interface.wg0", "status", nil)
+	_, err := d.Call(t.Context(), "network.interface.wg0", "status", nil)
 	if !errors.Is(err, device.ErrNotFound) {
 		t.Fatalf("got %v", err)
 	}

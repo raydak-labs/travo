@@ -48,7 +48,7 @@ func newRig(t *testing.T) *rig {
 
 func (r *rig) installed(t *testing.T, yaml []byte) {
 	t.Helper()
-	if err := r.pkgs.Install(context.Background(), Package); err != nil {
+	if err := r.pkgs.Install(t.Context(), Package); err != nil {
 		t.Fatal(err)
 	}
 	r.dev.SetService(Package, true, true)
@@ -75,7 +75,7 @@ func (r *rig) guards(t *testing.T) []string {
 
 func TestStatusAbsentPresentAndQueryFailure(t *testing.T) {
 	r := newRig(t)
-	ctx := context.Background()
+	ctx := t.Context()
 	st, err := r.svc.Status(ctx)
 	if err != nil || st.Installed || st.Running {
 		t.Fatalf("absent: %+v %v", st, err)
@@ -101,7 +101,7 @@ func TestAutoInstallSeedsLoopbackConfigBeforeThePackage(t *testing.T) {
 	r := newRig(t)
 	var seenAtInstall []byte
 	r.svc.Packages = &recordingPkgs{Mock: r.pkgs, onInstall: func() { seenAtInstall, _ = os.ReadFile(r.svc.Config) }}
-	if err := r.svc.Reconcile(context.Background()); err != nil {
+	if err := r.svc.Reconcile(t.Context()); err != nil {
 		t.Fatal(err)
 	}
 	if !bytes.Equal(seenAtInstall, Seed) {
@@ -126,7 +126,7 @@ func (p *recordingPkgs) Install(ctx context.Context, pkg string) error {
 }
 
 func TestAutoInstallGates(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	t.Run("offline", func(t *testing.T) {
 		r := newRig(t)
 		r.svc.Online = func(context.Context) bool { return false }
@@ -189,7 +189,7 @@ func (brokenInstall) Install(context.Context, string) error { return errors.New(
 func TestReconcileMigratesALanBoundConfig(t *testing.T) {
 	r := newRig(t)
 	r.installed(t, readFixture(t))
-	if err := r.svc.Reconcile(context.Background()); err != nil {
+	if err := r.svc.Reconcile(t.Context()); err != nil {
 		t.Fatal(err)
 	}
 	got, _ := os.ReadFile(r.svc.Config)
@@ -215,7 +215,7 @@ func TestReconcileSeedsAPreinstalledPackageWithoutConfig(t *testing.T) {
 	if err := os.Remove(r.svc.Config); err != nil {
 		t.Fatal(err)
 	}
-	if err := r.svc.Reconcile(context.Background()); err != nil {
+	if err := r.svc.Reconcile(t.Context()); err != nil {
 		t.Fatal(err)
 	}
 	got, _ := os.ReadFile(r.svc.Config)
@@ -237,7 +237,7 @@ func TestSeedMissingKeepsGuardWhenAGHDoesNotAnswer(t *testing.T) {
 		t.Fatal(err)
 	}
 	r.svc.Ready = func(context.Context) error { return errors.New("connection refused") }
-	if err := r.svc.Reconcile(context.Background()); err == nil {
+	if err := r.svc.Reconcile(t.Context()); err == nil {
 		t.Fatal("want an error")
 	}
 	if g := r.guards(t); len(g) != 1 {
@@ -250,7 +250,7 @@ func TestMigrationRestoresWhenAGHDoesNotAnswer(t *testing.T) {
 	old := readFixture(t)
 	r.installed(t, old)
 	r.svc.Ready = func(context.Context) error { return errors.New("connection refused") }
-	err := r.svc.Migrate(context.Background())
+	err := r.svc.Migrate(t.Context())
 	if err == nil || !strings.Contains(err.Error(), "connection refused") {
 		t.Fatalf("err = %v", err)
 	}
@@ -270,18 +270,18 @@ func TestMigrationKeepsGuardWhenRestoreFails(t *testing.T) {
 	r := newRig(t)
 	r.installed(t, readFixture(t))
 	r.dev.ServiceErr = errors.New("procd: timeout")
-	if err := r.svc.Migrate(context.Background()); err == nil {
+	if err := r.svc.Migrate(t.Context()); err == nil {
 		t.Fatal("want error")
 	}
 	if g := r.guards(t); !slices.Equal(g, []string{ConfigGuard}) {
 		t.Fatalf("guards = %v", g)
 	}
-	if err := r.svc.Migrate(context.Background()); !errors.Is(err, ErrBusy) {
+	if err := r.svc.Migrate(t.Context()); !errors.Is(err, ErrBusy) {
 		t.Fatalf("a guarded migration must skip: %v", err)
 	}
 	// Next daemon start: Recover puts the kept file back and releases the guard.
 	r.dev.ServiceErr = nil
-	if err := r.svc.Recover(context.Background()); err != nil {
+	if err := r.svc.Recover(t.Context()); err != nil {
 		t.Fatal(err)
 	}
 	got, _ := os.ReadFile(r.svc.Config)
@@ -302,14 +302,14 @@ func TestRecoverRestartsAGHAfterInterruptedSeed(t *testing.T) {
 		t.Fatal(err)
 	}
 	r.svc.Ready = func(context.Context) error { return errors.New("connection refused") }
-	if err := r.svc.Recover(context.Background()); err == nil {
+	if err := r.svc.Recover(t.Context()); err == nil {
 		t.Fatal("want an error while AGH does not answer")
 	}
 	if g := r.guards(t); !slices.Equal(g, []string{ConfigGuard}) {
 		t.Fatalf("guards = %v, want kept", g)
 	}
 	r.svc.Ready = func(context.Context) error { return nil }
-	if err := r.svc.Recover(context.Background()); err != nil {
+	if err := r.svc.Recover(t.Context()); err != nil {
 		t.Fatal(err)
 	}
 	if !slices.Equal(r.dev.ServiceActions, []string{"adguardhome restart", "adguardhome restart"}) {
@@ -324,14 +324,14 @@ func TestMigrationRefusesUnknownShapeWithoutWriting(t *testing.T) {
 	r := newRig(t)
 	odd := []byte("http:\n  address: \"0.0.0.0:3000\"\n")
 	r.installed(t, odd)
-	if err := r.svc.Migrate(context.Background()); !errors.Is(err, ErrUnknownShape) {
+	if err := r.svc.Migrate(t.Context()); !errors.Is(err, ErrUnknownShape) {
 		t.Fatal(err)
 	}
-	st, err := r.svc.Status(context.Background())
+	st, err := r.svc.Status(t.Context())
 	if err != nil || st.ConfigError == "" || st.Loopback {
 		t.Fatalf("%+v %v", st, err)
 	}
-	if err := r.svc.Reconcile(context.Background()); err != nil {
+	if err := r.svc.Reconcile(t.Context()); err != nil {
 		t.Fatal("reconcile must not retry an unknown shape:", err)
 	}
 	if len(r.dev.ServiceActions) != 0 {

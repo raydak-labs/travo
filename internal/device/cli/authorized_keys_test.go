@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"context"
 	"os"
 	"path/filepath"
 	"testing"
@@ -10,7 +9,7 @@ import (
 func TestAuthorizedKeysFileModes(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "dropbear", "authorized_keys")
 	d := &Device{AuthorizedKeysPath: path}
-	ctx := context.Background()
+	ctx := t.Context()
 	if b, err := d.ReadAuthorizedKeys(ctx); err != nil || b != nil {
 		t.Fatalf("absent file: %q %v", b, err)
 	}

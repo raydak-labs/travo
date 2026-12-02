@@ -31,7 +31,7 @@ func TestWireGuardKeyStagingUsesStdinAndVerifiesReadback(t *testing.T) {
 				}
 				return tc.out, tc.code, tc.err
 			}}
-			err := d.SetWireGuardKey(context.Background(), "wg0", "private_key", key)
+			err := d.SetWireGuardKey(t.Context(), "wg0", "private_key", key)
 			if (err == nil) != tc.want {
 				t.Fatal("unexpected staging result")
 			}

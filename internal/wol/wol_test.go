@@ -1,7 +1,6 @@
 package wol
 
 import (
-	"context"
 	"errors"
 	"net/netip"
 	"os"
@@ -110,17 +109,17 @@ func seeded() *mock.Device {
 func TestWakeSendsOnTheLANBridge(t *testing.T) {
 	d := seeded()
 	s := &Service{Ubus: d, Sender: d}
-	res, err := s.Wake(context.Background(), "AA-BB-CC-DD-EE-FF", "")
+	res, err := s.Wake(t.Context(), "AA-BB-CC-DD-EE-FF", "")
 	if err != nil || res.MAC != "aa:bb:cc:dd:ee:ff" || !slices.Equal(res.Interfaces, []string{"lan"}) {
 		t.Fatalf("%+v %v", res, err)
 	}
 	if len(d.Wakes) != 1 || d.Wakes[0].Bridge != "br-lan" || d.Wakes[0].Broadcast.String() != "192.168.1.255" || !device.IsMagicPacket(d.Wakes[0].Packet) {
 		t.Fatalf("%+v", d.Wakes)
 	}
-	if _, err := s.Wake(context.Background(), "aa:bb:cc:dd:ee:ff", "wwan"); !errors.Is(err, ErrInvalidInterface) {
+	if _, err := s.Wake(t.Context(), "aa:bb:cc:dd:ee:ff", "wwan"); !errors.Is(err, ErrInvalidInterface) {
 		t.Fatalf("uplink: %v", err)
 	}
-	if _, err := s.Wake(context.Background(), "ff:ff:ff:ff:ff:ff", ""); !errors.Is(err, ErrInvalidMAC) {
+	if _, err := s.Wake(t.Context(), "ff:ff:ff:ff:ff:ff", ""); !errors.Is(err, ErrInvalidMAC) {
 		t.Fatalf("broadcast mac: %v", err)
 	}
 	if len(d.Wakes) != 1 {
@@ -132,16 +131,16 @@ func TestWakeFailures(t *testing.T) {
 	d := seeded()
 	d.WakeErr = errors.New("sendto: network is down")
 	s := &Service{Ubus: d, Sender: d}
-	if _, err := s.Wake(context.Background(), "aa:bb:cc:dd:ee:ff", ""); !errors.Is(err, ErrUnavailable) {
+	if _, err := s.Wake(t.Context(), "aa:bb:cc:dd:ee:ff", ""); !errors.Is(err, ErrUnavailable) {
 		t.Fatalf("send failure: %v", err)
 	}
 	s = &Service{Ubus: mock.New(), Sender: d}
-	if _, err := s.Wake(context.Background(), "aa:bb:cc:dd:ee:ff", ""); !errors.Is(err, ErrUnavailable) {
+	if _, err := s.Wake(t.Context(), "aa:bb:cc:dd:ee:ff", ""); !errors.Is(err, ErrUnavailable) {
 		t.Fatalf("no dump: %v", err)
 	}
 	s = &Service{Ubus: seeded(), Sender: d}
 	s.mu.Lock()
-	if _, err := s.Wake(context.Background(), "aa:bb:cc:dd:ee:ff", ""); !errors.Is(err, ErrBusy) {
+	if _, err := s.Wake(t.Context(), "aa:bb:cc:dd:ee:ff", ""); !errors.Is(err, ErrBusy) {
 		t.Fatalf("busy: %v", err)
 	}
 }

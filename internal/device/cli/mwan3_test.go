@@ -14,10 +14,10 @@ func TestMWAN3ReadersRunReadOnlyCommands(t *testing.T) {
 		"mwan3 interfaces":         "Interface status:\n",
 		"iptables -t mangle -w -S": "-P PREROUTING ACCEPT\n",
 	}, "")}
-	if out, err := d.MWAN3Interfaces(context.Background()); err != nil || out != "Interface status:\n" {
+	if out, err := d.MWAN3Interfaces(t.Context()); err != nil || out != "Interface status:\n" {
 		t.Fatalf("interfaces = %q, %v", out, err)
 	}
-	if out, err := d.MangleRules(context.Background()); err != nil || out != "-P PREROUTING ACCEPT\n" {
+	if out, err := d.MangleRules(t.Context()); err != nil || out != "-P PREROUTING ACCEPT\n" {
 		t.Fatalf("mangle = %q, %v", out, err)
 	}
 	if len(calls) != 2 {
@@ -28,10 +28,10 @@ func TestMWAN3ReadersRunReadOnlyCommands(t *testing.T) {
 func TestNftRulesetListsOneFamily(t *testing.T) {
 	var calls []call
 	d := &Device{Run: fake(&calls, map[string]string{"nft -j list ruleset ip6": "{}"}, "")}
-	if out, err := d.NftRuleset(context.Background(), "ip6"); err != nil || out != "{}" {
+	if out, err := d.NftRuleset(t.Context(), "ip6"); err != nil || out != "{}" {
 		t.Fatalf("ruleset = %q, %v", out, err)
 	}
-	if _, err := d.NftRuleset(context.Background(), "inet"); err == nil {
+	if _, err := d.NftRuleset(t.Context(), "inet"); err == nil {
 		t.Fatal("inet listed: only the iptables-nft families are read")
 	}
 	if len(calls) != 1 {
@@ -49,7 +49,7 @@ func TestDeleteMangleIsOneNftTransaction(t *testing.T) {
 		return "", 0, nil
 	}}
 	rules := []device.NftRule{{Chain: "PREROUTING", Handle: 21}, {Chain: "OUTPUT", Handle: 23}}
-	if err := d.DeleteMangle(context.Background(), "ip", rules, []string{"mwan3_hook", "mwan3_rules"}); err != nil {
+	if err := d.DeleteMangle(t.Context(), "ip", rules, []string{"mwan3_hook", "mwan3_rules"}); err != nil {
 		t.Fatal(err)
 	}
 	want := "delete rule ip mangle PREROUTING handle 21\ndelete rule ip mangle OUTPUT handle 23\n" +

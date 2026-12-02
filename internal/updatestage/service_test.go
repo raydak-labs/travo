@@ -55,19 +55,19 @@ func TestStageLifecycle(t *testing.T) {
 	})
 	client := &http.Client{Transport: transport}
 	eligible := func() (string, bool) { return version, true }
-	s, err := Open(context.Background(), root, "owner/repo", "test key", client, verifier, eligible, func() time.Time { return now })
+	s, err := Open(t.Context(), root, "owner/repo", "test key", client, verifier, eligible, func() time.Time { return now })
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer func() { _ = s.Close() }()
-	if rival, err := Open(context.Background(), root, "owner/repo", "test key", client, verifier, eligible, time.Now); err == nil {
+	if rival, err := Open(t.Context(), root, "owner/repo", "test key", client, verifier, eligible, time.Now); err == nil {
 		_ = rival.Close()
 		t.Fatal("second service locked active staging root")
 	}
-	if _, err := s.Stage(context.Background(), "1.2.2"); !errors.Is(err, ErrChanged) {
+	if _, err := s.Stage(t.Context(), "1.2.2"); !errors.Is(err, ErrChanged) {
 		t.Fatalf("ineligible: %v", err)
 	}
-	if _, err := s.Stage(context.Background(), version); err != nil {
+	if _, err := s.Stage(t.Context(), version); err != nil {
 		t.Fatal(err)
 	}
 	if st := s.Status(); st.Status != "verified" || *st.Version != version {
@@ -76,14 +76,14 @@ func TestStageLifecycle(t *testing.T) {
 	old := s.active.dir
 	version = "1.2.4"
 	pending = make(chan struct{})
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(t.Context())
 	done := make(chan error, 1)
 	go func() { _, err := s.Stage(ctx, version); done <- err }()
 	<-pending
 	if st := s.Status(); st.Status != "verifying" || *st.Version != version {
 		t.Fatalf("status: %+v", st)
 	}
-	if _, err := s.Stage(context.Background(), version); !errors.Is(err, ErrBusy) {
+	if _, err := s.Stage(t.Context(), version); !errors.Is(err, ErrBusy) {
 		t.Fatalf("concurrent: %v", err)
 	}
 	cancel()
@@ -97,7 +97,7 @@ func TestStageLifecycle(t *testing.T) {
 		t.Fatalf("partial stage remained: %v, %v", entries, err)
 	}
 	pending = nil
-	if _, err := s.Stage(context.Background(), version); err != nil {
+	if _, err := s.Stage(t.Context(), version); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(old); !os.IsNotExist(err) {
@@ -125,10 +125,10 @@ func TestAssetBoundsAndRedirects(t *testing.T) {
 		}
 	})}
 	dir := t.TempDir()
-	if err := download(context.Background(), client, "https://github.com/redirect", filepath.Join(dir, "redirect"), 4); err == nil || calls != 1 {
+	if err := download(t.Context(), client, "https://github.com/redirect", filepath.Join(dir, "redirect"), 4); err == nil || calls != 1 {
 		t.Fatalf("redirect: %v (%d calls)", err, calls)
 	}
-	if err := download(context.Background(), client, "https://github.com/asset", filepath.Join(dir, "asset"), 4); err == nil {
+	if err := download(t.Context(), client, "https://github.com/asset", filepath.Join(dir, "asset"), 4); err == nil {
 		t.Fatal("streaming limit ignored")
 	}
 	req, _ := http.NewRequest("GET", "https://release-assets.githubusercontent.com/asset", nil)

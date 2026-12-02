@@ -2,7 +2,7 @@ package syssettings
 
 import (
 	_ "embed"
-	"sort"
+	"slices"
 	"strings"
 	"sync"
 )
@@ -44,6 +44,6 @@ func Zonenames() []string {
 			names = append(names, n)
 		}
 	}
-	sort.Strings(names)
+	slices.Sort(names)
 	return append([]string{UTC}, names...)
 }

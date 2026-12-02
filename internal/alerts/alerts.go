@@ -6,10 +6,10 @@
 package alerts
 
 import (
+	"cmp"
 	"context"
 	"log/slog"
 	"slices"
-	"sort"
 	"strings"
 	"time"
 
@@ -127,11 +127,11 @@ func Derive(in Inputs) []Alert {
 	if in.FirmwareCompleted != nil {
 		out = append(out, Alert{ID: CodeFirmwareCompleted, Severity: Info, Code: CodeFirmwareCompleted, Since: timePtr(*in.FirmwareCompleted)})
 	}
-	sort.SliceStable(out, func(i, j int) bool {
-		if ri, rj := rank(out[i].Severity), rank(out[j].Severity); ri != rj {
-			return ri < rj
+	slices.SortStableFunc(out, func(a, b Alert) int {
+		if c := cmp.Compare(rank(a.Severity), rank(b.Severity)); c != 0 {
+			return c
 		}
-		return out[i].ID < out[j].ID
+		return cmp.Compare(a.ID, b.ID)
 	})
 	return out
 }

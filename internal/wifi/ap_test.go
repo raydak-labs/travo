@@ -96,7 +96,7 @@ func apService(t *testing.T, ubus *fakeUbus) (*Service, *mock.Device, *recording
 	seedConfigs(t, d, "uci-show-wireless.txt", nil)
 	d.SetNeighbours(fixture(t, "with-ap-client/ip-neigh.json"))
 	begin := &recordingBegin{}
-	s := New(context.Background(), ubus, nil).WithJoin(JoinDeps{UCI: d, Ubus: ubus, Keys: d, Neighbours: d, Txns: begin, ProbeBudget: 20 * time.Millisecond, ProbeEvery: time.Millisecond})
+	s := New(t.Context(), ubus, nil).WithJoin(JoinDeps{UCI: d, Ubus: ubus, Keys: d, Neighbours: d, Txns: begin, ProbeBudget: 20 * time.Millisecond, ProbeEvery: time.Millisecond})
 	return s, d, begin
 }
 
@@ -129,11 +129,11 @@ func TestUpdateAPLockout(t *testing.T) {
 			if tc.ssid != "" {
 				req.SSID, req.Enabled = tc.ssid, true
 			}
-			_, err := s.UpdateAP(context.Background(), req)
+			_, err := s.UpdateAP(t.Context(), req)
 			if errors.Is(err, lockout.ErrLockoutRisk) != tc.refused {
 				t.Fatalf("err %v", err)
 			}
-			pending, _ := d.Pending(context.Background(), "wireless")
+			pending, _ := d.Pending(t.Context(), "wireless")
 			if tc.refused && (begin.calls != 0 || pending) {
 				t.Fatal("refusal wrote")
 			}
@@ -146,8 +146,8 @@ func TestUpdateAPLockout(t *testing.T) {
 
 func TestUpdateAPRefusesTheSTARadio(t *testing.T) {
 	s, d, begin := apService(t, apUbus(t))
-	_, err := s.UpdateAP(context.Background(), APRequest{Section: "default_radio0", SSID: "TravelAP", Enabled: true, Caller: netip.MustParseAddr("192.168.1.2")})
-	pending, _ := d.Pending(context.Background(), "wireless")
+	_, err := s.UpdateAP(t.Context(), APRequest{Section: "default_radio0", SSID: "TravelAP", Enabled: true, Caller: netip.MustParseAddr("192.168.1.2")})
+	pending, _ := d.Pending(t.Context(), "wireless")
 	if !errors.Is(err, ErrRadioInUse) || begin.calls != 0 || pending {
 		t.Fatal(err)
 	}
@@ -195,7 +195,7 @@ func TestAPProbeChecksEachInterface(t *testing.T) {
 				tc.mutate(u)
 			}
 			s, _, _ := apService(t, u)
-			if got := s.apsProven(context.Background(), tc.expect); got != tc.pass {
+			if got := s.apsProven(t.Context(), tc.expect); got != tc.pass {
 				t.Fatalf("proven=%v", got)
 			}
 		})
@@ -203,7 +203,7 @@ func TestAPProbeChecksEachInterface(t *testing.T) {
 }
 
 func TestUpdateAPFailingProbeRollsBack(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	ubus := apUbus(t)
 	base := mock.New()
 	seedConfigs(t, base, "uci-show-wireless.txt", nil)
@@ -226,7 +226,7 @@ func TestUpdateAPFailingProbeRollsBack(t *testing.T) {
 
 func TestAccessPointsListsDisabledAPs(t *testing.T) {
 	s, _, _ := apService(t, apUbus(t))
-	aps, err := s.AccessPoints(context.Background())
+	aps, err := s.AccessPoints(t.Context())
 	want := []APConfig{
 		{Section: "default_radio0", Radio: "radio0", Band: "5g", SSID: "TravelAP", Enabled: false, Security: "protected"},
 		{Section: "default_radio1", Radio: "radio1", Band: "2g", SSID: "TravelAP", Enabled: true, Security: "protected"},

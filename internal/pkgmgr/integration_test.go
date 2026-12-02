@@ -3,7 +3,6 @@
 package pkgmgr
 
 import (
-	"context"
 	"errors"
 	"testing"
 
@@ -12,7 +11,7 @@ import (
 
 // Runs inside an OpenWrt container: Detect must pick the right manager and read real output.
 func TestRealManager(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	pm, err := DetectSystem(runner.Exec)
 	if err != nil {
 		t.Fatal(err)

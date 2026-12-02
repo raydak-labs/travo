@@ -3,7 +3,6 @@
 package dnslayer
 
 import (
-	"context"
 	"encoding/json"
 	"fmt"
 	"os/exec"
@@ -38,7 +37,7 @@ func resolve(t *testing.T, server string) (string, bool) {
 }
 
 func dnsmasqServers(t *testing.T) []string {
-	_, st, err := ReadState(context.Background(), cli.New())
+	_, st, err := ReadState(t.Context(), cli.New())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -54,7 +53,7 @@ func svc(dir string) *Service {
 // Captive layer over the existing AdGuard forwarding, then pop: base (scalar server,
 // noresolv=1) must come back byte-for-byte and DNS must keep working throughout.
 func TestHWCaptiveOverAdGuardRestoresBase(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	d := cli.New()
 	_, before, err := ReadState(ctx, d)
 	if err != nil {
@@ -89,7 +88,7 @@ func TestHWCaptiveOverAdGuardRestoresBase(t *testing.T) {
 // AdGuard down while dnsmasq forwards to it: LAN DNS dies (device-facts §11). Popping the
 // adguard layer to the uplink resolver must make DNS work again (fail open).
 func TestHWAdGuardDownFailOpen(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	d := cli.New()
 	_, before, _ := ReadState(ctx, d)
 	if err := exec.Command("/etc/init.d/adguardhome", "stop").Run(); err != nil {

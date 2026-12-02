@@ -32,7 +32,7 @@ func newRig(t *testing.T) *rig {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err := dev.Load(context.Background(), c, secs); err != nil {
+		if err := dev.Load(t.Context(), c, secs); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -50,7 +50,7 @@ func newRig(t *testing.T) *rig {
 
 func (r *rig) installed(t *testing.T) {
 	t.Helper()
-	if err := r.pkgs.Install(context.Background(), Package); err != nil {
+	if err := r.pkgs.Install(t.Context(), Package); err != nil {
 		t.Fatal(err)
 	}
 	r.dev.SetService(Package, true, true)
@@ -67,7 +67,7 @@ func (r *rig) held(t *testing.T, name string) bool {
 
 func TestStatusAbsentPackageIsNotAnError(t *testing.T) {
 	r := newRig(t)
-	st, err := r.svc.Status(context.Background())
+	st, err := r.svc.Status(t.Context())
 	if err != nil || st.Installed || st.Running {
 		t.Fatalf("%+v %v", st, err)
 	}
@@ -78,7 +78,7 @@ func TestStatusAbsentPackageIsNotAnError(t *testing.T) {
 
 func TestInstallPinsDNSOffAndReleasesGuard(t *testing.T) {
 	r := newRig(t)
-	if err := r.svc.Install(context.Background()); err != nil {
+	if err := r.svc.Install(t.Context()); err != nil {
 		t.Fatal(err)
 	}
 	// DNS is pinned off while it runs, then Tailscale stays off until the user switches it on.
@@ -89,7 +89,7 @@ func TestInstallPinsDNSOffAndReleasesGuard(t *testing.T) {
 	if len(r.cli.Calls) != 1 || !slices.Equal(r.cli.Calls[0], []string{"set", "--accept-dns=false"}) {
 		t.Fatalf("calls %v", r.cli.Calls)
 	}
-	st, err := r.svc.Status(context.Background())
+	st, err := r.svc.Status(t.Context())
 	if err != nil || !st.Installed || st.Running || st.Busy {
 		t.Fatalf("%+v %v", st, err)
 	}
@@ -98,7 +98,7 @@ func TestInstallPinsDNSOffAndReleasesGuard(t *testing.T) {
 func TestSetRunningSwitchesTheDaemonAndKeepsTheLogin(t *testing.T) {
 	r := newRig(t)
 	r.installed(t)
-	st, err := r.svc.SetRunning(context.Background(), false)
+	st, err := r.svc.SetRunning(t.Context(), false)
 	if err != nil || st.Running {
 		t.Fatalf("off: %+v %v", st, err)
 	}
@@ -106,7 +106,7 @@ func TestSetRunningSwitchesTheDaemonAndKeepsTheLogin(t *testing.T) {
 		t.Fatalf("off actions %v", r.dev.ServiceActions)
 	}
 	r.dev.ServiceActions = nil
-	st, err = r.svc.SetRunning(context.Background(), true)
+	st, err = r.svc.SetRunning(t.Context(), true)
 	if err != nil || !st.Running {
 		t.Fatalf("on: %+v %v", st, err)
 	}
@@ -126,14 +126,14 @@ func TestSetRunningSwitchesTheDaemonAndKeepsTheLogin(t *testing.T) {
 
 func TestSetRunningRefusesWhenAbsentOrInstalling(t *testing.T) {
 	r := newRig(t)
-	if _, err := r.svc.SetRunning(context.Background(), true); !errors.Is(err, pkgmgr.ErrNotInstalled) {
+	if _, err := r.svc.SetRunning(t.Context(), true); !errors.Is(err, pkgmgr.ErrNotInstalled) {
 		t.Fatalf("absent: %v", err)
 	}
 	r.installed(t)
 	if err := r.svc.Guards.Acquire(InstallGuard); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := r.svc.SetRunning(context.Background(), true); !errors.Is(err, ErrBusy) {
+	if _, err := r.svc.SetRunning(t.Context(), true); !errors.Is(err, ErrBusy) {
 		t.Fatalf("installing: %v", err)
 	}
 	if len(r.dev.ServiceActions) != 0 {
@@ -145,14 +145,14 @@ func TestSetRunningFailureKeepsTheChangeGuard(t *testing.T) {
 	r := newRig(t)
 	r.installed(t)
 	r.dev.ServiceErr = errors.New("procd down")
-	if _, err := r.svc.SetRunning(context.Background(), false); err == nil {
+	if _, err := r.svc.SetRunning(t.Context(), false); err == nil {
 		t.Fatal("want error")
 	}
 	if !r.held(t, ChangeGuard) {
 		t.Fatal("a failed switch must keep the change guard")
 	}
 	r.dev.ServiceErr = nil
-	if _, err := r.svc.SetRunning(context.Background(), false); err != nil || r.held(t, ChangeGuard) {
+	if _, err := r.svc.SetRunning(t.Context(), false); err != nil || r.held(t, ChangeGuard) {
 		t.Fatalf("retry: %v held=%v", err, r.held(t, ChangeGuard))
 	}
 }
@@ -168,10 +168,10 @@ func TestInstallRefusesBeforeAnyWrite(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			r := newRig(t)
 			tc.mod(r.svc)
-			if err := r.svc.Install(context.Background()); !errors.Is(err, tc.want) {
+			if err := r.svc.Install(t.Context()); !errors.Is(err, tc.want) {
 				t.Fatalf("got %v", err)
 			}
-			if _, err := r.pkgs.Version(context.Background(), Package); !errors.Is(err, pkgmgr.ErrNotInstalled) {
+			if _, err := r.pkgs.Version(t.Context(), Package); !errors.Is(err, pkgmgr.ErrNotInstalled) {
 				t.Fatal("package installed")
 			}
 			if r.held(t, InstallGuard) {
@@ -184,15 +184,15 @@ func TestInstallRefusesBeforeAnyWrite(t *testing.T) {
 func TestInstallFailureKeepsGuardAndRetryClearsIt(t *testing.T) {
 	r := newRig(t)
 	r.dev.ServiceErr = errors.New("procd down")
-	if err := r.svc.Install(context.Background()); err == nil || !r.held(t, InstallGuard) {
+	if err := r.svc.Install(t.Context()); err == nil || !r.held(t, InstallGuard) {
 		t.Fatalf("err %v, guard held %v", err, r.held(t, InstallGuard))
 	}
-	st, _ := r.svc.Status(context.Background())
+	st, _ := r.svc.Status(t.Context())
 	if !st.Busy {
 		t.Fatal("kept guard not reported busy")
 	}
 	r.dev.ServiceErr = nil
-	if err := r.svc.Install(context.Background()); err != nil {
+	if err := r.svc.Install(t.Context()); err != nil {
 		t.Fatal(err) // already installed: the retry clears the guard and is done
 	}
 	if r.held(t, InstallGuard) {
@@ -203,7 +203,7 @@ func TestInstallFailureKeepsGuardAndRetryClearsIt(t *testing.T) {
 func TestLoginReturnsAuthURLThenRuns(t *testing.T) {
 	r := newRig(t)
 	r.installed(t)
-	st, err := r.svc.Login(context.Background())
+	st, err := r.svc.Login(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -214,11 +214,11 @@ func TestLoginReturnsAuthURLThenRuns(t *testing.T) {
 	if up[0] != "up" || up[1] != "--reset" || !slices.Contains(up, "--accept-dns=false") {
 		t.Fatalf("up %v", up)
 	}
-	st, _ = r.svc.Status(context.Background())
+	st, _ = r.svc.Status(t.Context())
 	if st.State != StateRunning || !st.MagicDNS.Enabled {
 		t.Fatalf("%+v", st)
 	}
-	if st, err = r.svc.Logout(context.Background()); err != nil || st.State != StateNeedsLogin {
+	if st, err = r.svc.Logout(t.Context()); err != nil || st.State != StateNeedsLogin {
 		t.Fatalf("%+v %v", st, err)
 	}
 }
@@ -226,10 +226,10 @@ func TestLoginReturnsAuthURLThenRuns(t *testing.T) {
 func TestLoginKeepsTravoPrefs(t *testing.T) {
 	r := newRig(t)
 	r.installed(t)
-	if err := r.cli.Set(context.Background(), []string{"--ssh=true", "--advertise-routes=192.168.8.0/24"}); err != nil {
+	if err := r.cli.Set(t.Context(), []string{"--ssh=true", "--advertise-routes=192.168.8.0/24"}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := r.svc.Login(context.Background()); err != nil {
+	if _, err := r.svc.Login(t.Context()); err != nil {
 		t.Fatal(err)
 	}
 	up := r.cli.Calls[len(r.cli.Calls)-1]
@@ -240,12 +240,12 @@ func TestLoginKeepsTravoPrefs(t *testing.T) {
 
 func TestChangeNeedsPackageAndDaemon(t *testing.T) {
 	r := newRig(t)
-	if _, err := r.svc.Login(context.Background()); !errors.Is(err, pkgmgr.ErrNotInstalled) {
+	if _, err := r.svc.Login(t.Context()); !errors.Is(err, pkgmgr.ErrNotInstalled) {
 		t.Fatalf("got %v", err)
 	}
 	r.installed(t)
 	r.dev.SetService(Package, true, false)
-	if _, err := r.svc.Logout(context.Background()); !errors.Is(err, ErrNotRunning) {
+	if _, err := r.svc.Logout(t.Context()); !errors.Is(err, ErrNotRunning) {
 		t.Fatalf("got %v", err)
 	}
 	if len(r.cli.Calls) != 0 {
@@ -261,11 +261,11 @@ func TestFailedLoginKeepsGuardUntilRetry(t *testing.T) {
 	r := newRig(t)
 	r.installed(t)
 	r.svc.CLI = failingUp{r.cli}
-	if _, err := r.svc.Login(context.Background()); err == nil || !r.held(t, ChangeGuard) {
+	if _, err := r.svc.Login(t.Context()); err == nil || !r.held(t, ChangeGuard) {
 		t.Fatalf("err %v", err)
 	}
 	r.svc.CLI = r.cli
-	if _, err := r.svc.Login(context.Background()); err != nil || r.held(t, ChangeGuard) {
+	if _, err := r.svc.Login(t.Context()); err != nil || r.held(t, ChangeGuard) {
 		t.Fatalf("retry: %v", err)
 	}
 }
@@ -275,7 +275,7 @@ func TestInstallRefusedDuringChange(t *testing.T) {
 	if err := r.svc.Guards.Acquire(ChangeGuard); err != nil {
 		t.Fatal(err)
 	}
-	if err := r.svc.Install(context.Background()); !errors.Is(err, ErrBusy) {
+	if err := r.svc.Install(t.Context()); !errors.Is(err, ErrBusy) {
 		t.Fatalf("got %v", err)
 	}
 }
@@ -287,7 +287,7 @@ func TestCommandMapsUpTimeout(t *testing.T) {
 		return "", 1, &runner.CommandError{Name: name, Args: args, Err: errors.New("exit status 1"),
 			Stderr: strings.TrimSpace(string(fixture(t, "up-timeout.err")))}
 	}
-	err := Command{Run: run}.Up(context.Background(), []string{"--reset"})
+	err := Command{Run: run}.Up(t.Context(), []string{"--reset"})
 	if !errors.Is(err, ErrUpTimeout) {
 		t.Fatalf("got %v", err)
 	}
@@ -297,7 +297,7 @@ func TestCommandMapsUpTimeout(t *testing.T) {
 	other := func(_ context.Context, name string, args ...string) (string, int, error) {
 		return "", 1, &runner.CommandError{Name: name, Args: args, Err: errors.New("exit status 1"), Stderr: string(fixture(t, "up-revert.txt"))}
 	}
-	if err := (Command{Run: other}).Up(context.Background(), nil); err == nil || errors.Is(err, ErrUpTimeout) {
+	if err := (Command{Run: other}).Up(t.Context(), nil); err == nil || errors.Is(err, ErrUpTimeout) {
 		t.Fatalf("revert error mapped to %v", err)
 	}
 }

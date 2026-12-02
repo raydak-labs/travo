@@ -1,7 +1,6 @@
 package uplinkview
 
 import (
-	"context"
 	"errors"
 	"net/netip"
 	"strconv"
@@ -42,7 +41,7 @@ func captured(t *testing.T) *mock.Device {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := d.Load(context.Background(), failover.Config, secs); err != nil {
+	if err := d.Load(t.Context(), failover.Config, secs); err != nil {
 		t.Fatal(err)
 	}
 	return d
@@ -52,7 +51,7 @@ func TestUplinksFromCaptures(t *testing.T) {
 	d := captured(t)
 	mock.SeedConnectivity(d) // captured default route: via 192.168.90.2 dev phy0-sta0
 	s := &Service{Ubus: d, UCI: d, Links: d, Routes: d, Failover: settings{set: failover.Settings{Uplinks: []string{"wan", "wwan"}}}}
-	got, err := s.Uplinks(context.Background())
+	got, err := s.Uplinks(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -106,7 +105,7 @@ func TestUplinksOptionalReadsLeaveNull(t *testing.T) {
 	d := mock.New()
 	mock.SeedClients(d) // interface dump only: no wireless status, no mwan3 config
 	s := &Service{Ubus: d, UCI: d, Failover: settings{}}
-	got, err := s.Uplinks(context.Background())
+	got, err := s.Uplinks(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -117,19 +116,19 @@ func TestUplinksOptionalReadsLeaveNull(t *testing.T) {
 	mock.SeedConnectivity(d)
 	d.SetUbusDeviceReply("iwinfo", "info", "phy0-sta0", []byte("not json"))
 	s = &Service{Ubus: d, UCI: d}
-	if got, _ = s.Uplinks(context.Background()); got.Uplinks[1].Gateway != nil || got.Uplinks[1].SignalDBm != nil {
+	if got, _ = s.Uplinks(t.Context()); got.Uplinks[1].Gateway != nil || got.Uplinks[1].SignalDBm != nil {
 		t.Errorf("no route reader and a broken iwinfo reply: gateway %s, signal %s; want null", str(got.Uplinks[1].Gateway), num(got.Uplinks[1].SignalDBm))
 	}
 	d = captured(t)
 	s = &Service{Ubus: d, UCI: d, Failover: settings{err: errors.New("torn failover.json")}}
-	if got, _ = s.Uplinks(context.Background()); got.Failover != nil {
+	if got, _ = s.Uplinks(t.Context()); got.Failover != nil {
 		t.Errorf("unreadable settings: failover = %+v, want null", got.Failover)
 	}
 }
 
 func TestUplinksNeedTheInterfaceDump(t *testing.T) {
 	for name, s := range map[string]*Service{"no port": {}, "no dump": {Ubus: mock.New()}} {
-		if _, err := s.Uplinks(context.Background()); !errors.Is(err, ErrUnavailable) {
+		if _, err := s.Uplinks(t.Context()); !errors.Is(err, ErrUnavailable) {
 			t.Errorf("%s: err = %v", name, err)
 		}
 	}

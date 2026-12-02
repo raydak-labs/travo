@@ -34,7 +34,7 @@ func (l *layerSpy) Pop(context.Context, dnslayer.Name) error { l.pops++; return 
 // The reconciler reads network through the transaction locks, so a staged
 // travo_dns=none that the transaction then reverts never pops the layer.
 func TestVPNDNSReconcileWaitsForStagedNetwork(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	deps, err := app.New(app.Options{Mock: true})
 	if err != nil {
 		t.Fatal(err)

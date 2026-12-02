@@ -30,14 +30,14 @@ func TestServiceActionRunsInitScriptAndRejectsOthers(t *testing.T) {
 		calls = append(calls, append([]string{name}, args...))
 		return "", 0, nil
 	}}
-	if err := d.ServiceAction(context.Background(), "adguardhome", "restart"); err != nil {
+	if err := d.ServiceAction(t.Context(), "adguardhome", "restart"); err != nil {
 		t.Fatal(err)
 	}
 	if !slices.Equal(calls[0], []string{"/etc/init.d/adguardhome", "restart"}) {
 		t.Fatalf("calls = %v", calls)
 	}
 	for _, bad := range [][2]string{{"adguardhome", "reload; rm"}, {"../x", "start"}, {"network", "restart"}, {"adguardhome", "boot"}} {
-		if err := d.ServiceAction(context.Background(), bad[0], bad[1]); err == nil {
+		if err := d.ServiceAction(t.Context(), bad[0], bad[1]); err == nil {
 			t.Fatalf("%v accepted", bad)
 		}
 	}
@@ -57,17 +57,17 @@ func TestServiceEnabledReadsExitCode(t *testing.T) {
 			}
 			return "", 0, nil
 		}}
-		if got, err := d.ServiceEnabled(context.Background(), "sqm"); err != nil || got != want {
+		if got, err := d.ServiceEnabled(t.Context(), "sqm"); err != nil || got != want {
 			t.Fatalf("exit %d: %v, %v", code, got, err)
 		}
 	}
 	d := &Device{Run: func(context.Context, string, ...string) (string, int, error) {
 		return "", -1, errors.New("no such file")
 	}}
-	if _, err := d.ServiceEnabled(context.Background(), "gone"); err == nil {
+	if _, err := d.ServiceEnabled(t.Context(), "gone"); err == nil {
 		t.Fatal("missing script read as disabled")
 	}
-	if _, err := d.ServiceEnabled(context.Background(), "../x"); err == nil {
+	if _, err := d.ServiceEnabled(t.Context(), "../x"); err == nil {
 		t.Fatal("bad name accepted")
 	}
 }

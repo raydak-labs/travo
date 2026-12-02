@@ -1,14 +1,13 @@
 package cli
 
 import (
-	"context"
 	"os"
 	"path/filepath"
 	"testing"
 )
 
 func TestCrontabRoundTrip(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	d := &Device{CrontabPath: filepath.Join(t.TempDir(), "crontabs", "root")}
 	if got, err := d.ReadCrontab(ctx); err != nil || got != "" {
 		t.Fatalf("absent: %q %v", got, err)

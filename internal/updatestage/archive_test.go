@@ -119,7 +119,7 @@ func TestArchiveSignedAdditions(t *testing.T) {
 			if err := os.WriteFile(archive, gzipBytes(t, tarBytes(t, members)), 0600); err != nil {
 				t.Fatal(err)
 			}
-			err := extract(context.Background(), archive, filepath.Join(dir, "payload"), []byte(signed), "1.2.3")
+			err := extract(t.Context(), archive, filepath.Join(dir, "payload"), []byte(signed), "1.2.3")
 			if (err == nil) != tc.ok {
 				t.Fatalf("accepted=%v, want %v: %v", err == nil, tc.ok, err)
 			}
@@ -132,7 +132,7 @@ func TestArchive(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			members, signed := testPackage("1.2.3")
 			version := "1.2.3"
-			ctx, cancel := context.WithCancel(context.Background())
+			ctx, cancel := context.WithCancel(t.Context())
 			defer cancel()
 			switch name {
 			case "wrong version":
@@ -217,7 +217,7 @@ func TestArchiveMemberLimit(t *testing.T) {
 			if err := os.WriteFile(archive, gzipBytes(t, tarBytes(t, members)), 0600); err != nil {
 				t.Fatal(err)
 			}
-			err := extract(context.Background(), archive, filepath.Join(dir, "payload"), []byte(signed), "1.2.3")
+			err := extract(t.Context(), archive, filepath.Join(dir, "payload"), []byte(signed), "1.2.3")
 			if (err == nil) != tc.ok {
 				t.Fatalf("accepted=%v, want %v: %v", err == nil, tc.ok, err)
 			}

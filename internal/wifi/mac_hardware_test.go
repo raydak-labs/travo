@@ -3,7 +3,6 @@
 package wifi
 
 import (
-	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"testing"
@@ -32,8 +31,8 @@ func TestHWUplinkMACRandomThenRollsBack(t *testing.T) {
 		NewID:   func() string { b := make([]byte, 8); _, _ = rand.Read(b); return hex.EncodeToString(b) },
 		Window:  txn.MinWindow, ArmLimit: 90 * time.Second, ApplyBudget: 75 * time.Second, Settle: 90 * time.Second,
 	}
-	s := New(context.Background(), d, d).WithJoin(JoinDeps{UCI: d, Ubus: d, Routes: d, Links: d, Keys: d, Neighbours: d, Txns: m})
-	ctx := context.Background()
+	s := New(t.Context(), d, d).WithJoin(JoinDeps{UCI: d, Ubus: d, Routes: d, Links: d, Keys: d, Neighbours: d, Txns: m})
+	ctx := t.Context()
 	before, err := s.UplinkMAC(ctx)
 	if err != nil || before.Mode != MACDefault || before.Effective == nil {
 		t.Skipf("needs a default-MAC uplink: %+v %v", before, err)

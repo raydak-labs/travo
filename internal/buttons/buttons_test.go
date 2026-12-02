@@ -121,7 +121,7 @@ func newService(t *testing.T) (*Service, *fakeTunnel, *fakeGuest, *fakeTxns) {
 }
 
 func TestSetStoresAndClearsAction(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	s, _, _, _ := newService(t)
 	st, err := s.Set(ctx, "switch", GuestWiFi)
 	if err != nil || st.Buttons[1].Action != GuestWiFi {
@@ -140,7 +140,7 @@ func TestSetStoresAndClearsAction(t *testing.T) {
 }
 
 func TestSetRefusesResetAndUnknown(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	s, _, _, _ := newService(t)
 	if _, err := s.Set(ctx, "reset", VPN); !errors.Is(err, ErrNotConfigurable) {
 		t.Fatal(err)
@@ -155,7 +155,7 @@ func TestSetRefusesResetAndUnknown(t *testing.T) {
 
 func actions(t *testing.T, s *Service) map[string]hook.Action {
 	t.Helper()
-	a, err := s.Actions(context.Background())
+	a, err := s.Actions(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -166,7 +166,7 @@ func actions(t *testing.T, s *Service) map[string]hook.Action {
 }
 
 func TestSwitchRunsVPN(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	s, tun, _, tx := newService(t)
 	a := actions(t, s)
 	if err := a["button-btn-0-pressed"](ctx); err != nil || len(tun.calls) != 0 {
@@ -194,7 +194,7 @@ func TestSwitchRunsVPN(t *testing.T) {
 // A guard written between the fast-path scan and the transaction guard skips the slide:
 // the tunnel's Begin refuses any held guard for the slide's ctx.
 func TestSwitchSkipsAGuardWrittenAfterTheScan(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	s, tun, _, tx := newService(t)
 	if _, err := s.Set(ctx, "switch", VPN); err != nil {
 		t.Fatal(err)
@@ -207,7 +207,7 @@ func TestSwitchSkipsAGuardWrittenAfterTheScan(t *testing.T) {
 }
 
 func TestSwitchGuestFollowsLockoutAndGuards(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	s, _, g, _ := newService(t)
 	if _, err := s.Set(ctx, "switch", GuestWiFi); err != nil {
 		t.Fatal(err)
@@ -229,7 +229,7 @@ func TestSwitchGuestFollowsLockoutAndGuards(t *testing.T) {
 
 // A tunnel refused for IPv6 fails closed: nothing to confirm (ADR 0029).
 func TestSwitchVPNRefusedForIPv6(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	for name, refusal := range map[string]error{"active": vpntunnel.ErrIPv6Enabled, "foreign": ipv6settings.ErrForeign} {
 		t.Run(name, func(t *testing.T) {
 			s, tun, _, tx := newService(t)

@@ -42,7 +42,7 @@ func TestRealApply(t *testing.T) {
 		t.Skip("requires booted package suite")
 	}
 	s := realService(before, integrationStage(next))
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Minute)
 	defer cancel()
 	accepted, err := s.Begin(ctx, "1.2.345")
 	if err != nil {

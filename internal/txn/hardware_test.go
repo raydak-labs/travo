@@ -93,7 +93,7 @@ func uciGet(k string) string {
 // reload_config alone. Measures apply time, AP bring-up after apply and after restore.
 func TestHWAPChangeRestoresViaReloadConfig(t *testing.T) {
 	m := hwManager()
-	ctx := context.Background()
+	ctx := t.Context()
 	orig := uciGet("wireless.default_radio1.ssid")
 	t0 := time.Now()
 	st, err := m.Begin(ctx, "hw: ap ssid", []string{"wireless"}, func(ctx context.Context) error {
@@ -146,7 +146,7 @@ func TestHWAPChangeRestoresViaReloadConfig(t *testing.T) {
 // Confirm keeps the change; then a second transaction puts the original back (confirmed).
 func TestHWConfirmKeepsAP(t *testing.T) {
 	m := hwManager()
-	ctx := context.Background()
+	ctx := t.Context()
 	orig := uciGet("wireless.default_radio1.ssid")
 	st, err := m.Begin(ctx, "hw: confirm", []string{"wireless"}, func(ctx context.Context) error {
 		return m.Device.Set(ctx, "wireless", "default_radio1", "ssid", orig+"-gf")
@@ -183,7 +183,7 @@ func TestHWHelperBeginSTAAndDie(t *testing.T) {
 		t.Skip("helper")
 	}
 	m := hwManager()
-	_, err := m.Begin(context.Background(), "hw: bad sta", []string{"wireless"}, func(ctx context.Context) error {
+	_, err := m.Begin(t.Context(), "hw: bad sta", []string{"wireless"}, func(ctx context.Context) error {
 		return m.Device.Set(ctx, "wireless", "wifinet3", "ssid", "TravoNoSuchNet")
 	}, nil)
 	if err != nil {
@@ -225,7 +225,7 @@ func TestHWBadUplinkDaemonDiesWatchdogRestores(t *testing.T) {
 	emit("default_route_after_restore_s", time.Since(start).Seconds())
 	emit("default_route_after_restore", defaultRoute())
 	m := hwManager()
-	out, err := m.Recover(context.Background(), ProcAlive)
+	out, err := m.Recover(t.Context(), ProcAlive)
 	emit("recover", out)
 	if err != nil || !ok || !defaultRoute() {
 		t.Fatal("uplink not back", err)
@@ -237,7 +237,7 @@ func TestHWRebootPrepare(t *testing.T) {
 	m := hwManager()
 	orig := uciGet("wireless.default_radio1.ssid")
 	_ = os.WriteFile("/etc/travo-hw-orig-ssid", []byte(orig), 0o600)
-	st, err := m.Begin(context.Background(), "hw: reboot", []string{"wireless"}, func(ctx context.Context) error {
+	st, err := m.Begin(t.Context(), "hw: reboot", []string{"wireless"}, func(ctx context.Context) error {
 		return m.Device.Set(ctx, "wireless", "default_radio1", "ssid", orig+"-reboot")
 	}, nil)
 	if err != nil {
@@ -248,7 +248,7 @@ func TestHWRebootPrepare(t *testing.T) {
 
 // Boot hook: what the daemon's startup does. Runs from a temporary init script.
 func TestHWRecoverAtBoot(t *testing.T) {
-	out, err := hwManager().Recover(context.Background(), ProcAlive)
+	out, err := hwManager().Recover(t.Context(), ProcAlive)
 	b, _ := json.Marshal(map[string]any{"recover": out, "err": fmt.Sprint(err), "uptime": uptime()})
 	_ = os.WriteFile("/etc/travo-hw-boot-result.json", b, 0o600)
 }

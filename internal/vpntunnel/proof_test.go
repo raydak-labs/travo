@@ -85,7 +85,7 @@ func TestEnableRequiresFreshHandshakeFromConfiguredPeer(t *testing.T) {
 				d.handshake.At = time.Unix(tc.at, 0)
 			}
 			s := Service{ubus: d, handshakes: d, control: d, now: func() time.Time { return now }}
-			ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
+			ctx, cancel := context.WithTimeout(t.Context(), 20*time.Millisecond)
 			defer cancel()
 			err := s.proveEnabled(ctx, enableProof{started: 99,
 				previous:   map[string]time.Time{"selected": time.Unix(99, 0)},
@@ -101,7 +101,7 @@ func TestEnableRequiresFreshHandshakeFromConfiguredPeer(t *testing.T) {
 func TestDisableRecoversUniqueCapturedUplink(t *testing.T) {
 	d := &proofDevice{}
 	s := Service{ubus: d, control: d, routes: d}
-	if err := s.proveDisabled(context.Background()); err != nil {
+	if err := s.proveDisabled(t.Context()); err != nil {
 		t.Fatal(err)
 	}
 	if d.routeCalls != 2 || !slices.Equal(d.ups, []string{"wwan down", "wwan up"}) {
@@ -112,7 +112,7 @@ func TestDisableRecoversUniqueCapturedUplink(t *testing.T) {
 func TestDisableRequiresLinkAbsenceBeforeRouteProof(t *testing.T) {
 	d := &proofDevice{link: true, routeCalls: 1}
 	s := Service{ubus: d, control: d, routes: d}
-	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
+	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Millisecond)
 	defer cancel()
 	if err := s.proveDisabled(ctx); !errors.Is(err, errProof) || d.routeCalls != 1 || len(d.ups) != 0 {
 		t.Fatalf("error %v, route reads %d, restarted %v", err, d.routeCalls, d.ups)
@@ -122,7 +122,7 @@ func TestDisableRequiresLinkAbsenceBeforeRouteProof(t *testing.T) {
 func TestDisableStopsWhenUplinkCannotBeBroughtDown(t *testing.T) {
 	d := &proofDevice{failDown: true}
 	s := Service{ubus: d, control: d, routes: d}
-	if err := s.proveDisabled(context.Background()); !errors.Is(err, errProof) {
+	if err := s.proveDisabled(t.Context()); !errors.Is(err, errProof) {
 		t.Fatalf("proof result %v, want failure", err)
 	}
 	if d.routeCalls != 1 || !slices.Equal(d.ups, []string{"wwan down"}) {
@@ -134,7 +134,7 @@ func TestEnableWaitsForHandshake(t *testing.T) {
 	now := time.Unix(100, 0)
 	d := &proofDevice{delayHandshake: true, handshake: device.PeerHandshake{PublicKey: "selected", At: now}}
 	s := Service{ubus: d, control: d, handshakes: d, now: func() time.Time { return now }}
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	ctx, cancel := context.WithTimeout(t.Context(), 3*time.Second)
 	defer cancel()
 	if err := s.proveEnabled(ctx, enableProof{started: 99, configured: map[string]struct{}{"selected": {}}}); err != nil || d.handshakeReads != 2 {
 		t.Fatalf("result %v, handshake reads %d", err, d.handshakeReads)
@@ -144,7 +144,7 @@ func TestEnableWaitsForHandshake(t *testing.T) {
 func TestEnableStopsWhenRestartFails(t *testing.T) {
 	d := &proofDevice{failDown: true}
 	s := Service{ubus: d, control: d, handshakes: d}
-	if err := s.proveEnabled(context.Background(), enableProof{wasEnabled: true}); !errors.Is(err, errProof) || d.handshakeReads != 0 || !slices.Equal(d.ups, []string{"wg0 down"}) {
+	if err := s.proveEnabled(t.Context(), enableProof{wasEnabled: true}); !errors.Is(err, errProof) || d.handshakeReads != 0 || !slices.Equal(d.ups, []string{"wg0 down"}) {
 		t.Fatalf("result %v, calls %v", err, d.ups)
 	}
 }
@@ -152,7 +152,7 @@ func TestEnableStopsWhenRestartFails(t *testing.T) {
 func TestDisableRefusesAmbiguousUplink(t *testing.T) {
 	d := &proofDevice{ambiguous: true}
 	s := Service{ubus: d, control: d, routes: d}
-	if err := s.proveDisabled(context.Background()); !errors.Is(err, errProof) || len(d.ups) != 0 {
+	if err := s.proveDisabled(t.Context()); !errors.Is(err, errProof) || len(d.ups) != 0 {
 		t.Fatalf("result %v, restarted %v", err, d.ups)
 	}
 }

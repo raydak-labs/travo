@@ -4,11 +4,12 @@
 package mock
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
 	"maps"
-	"sort"
+	"slices"
 	"sync"
 
 	"github.com/raydak-labs/travo/internal/device"
@@ -154,7 +155,7 @@ func (d *Device) Show(_ context.Context, cfg string) ([]device.Section, error) {
 	for _, s := range clone(c).sections {
 		out = append(out, *s)
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
+	slices.SortFunc(out, func(a, b device.Section) int { return cmp.Compare(a.Name, b.Name) })
 	return out, nil
 }
 

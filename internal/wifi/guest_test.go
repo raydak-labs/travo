@@ -1,7 +1,6 @@
 package wifi
 
 import (
-	"context"
 	"errors"
 	"net/netip"
 	"os"
@@ -64,7 +63,7 @@ func TestPlanGuestCreatesTheFullSurface(t *testing.T) {
 }
 
 func TestPlanGuestReapplyStagesNothing(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	d := mock.New()
 	seedConfigs(t, d, "uci-show-wireless.txt", nil)
 	s, _, _ := apService(t, apUbus(t))
@@ -180,15 +179,15 @@ func TestSetGuestOverlapWritesNothing(t *testing.T) {
 		}
 	})
 	s, d, begin := apService(t, ubus)
-	_, err := s.SetGuest(context.Background(), GuestRequest{SSID: "Guests", Key: "example-only", Enabled: true})
-	pending, _ := d.Pending(context.Background(), "network")
+	_, err := s.SetGuest(t.Context(), GuestRequest{SSID: "Guests", Key: "example-only", Enabled: true})
+	pending, _ := d.Pending(t.Context(), "network")
 	if !errors.Is(err, ErrGuestOverlap) || begin.calls != 0 || pending {
 		t.Fatal(err)
 	}
 }
 
 func TestSetGuestFailingProbeRollsBackEveryConfig(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	ubus := apUbus(t)
 	base := mock.New()
 	seedConfigs(t, base, "uci-show-wireless.txt", nil)

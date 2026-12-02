@@ -126,12 +126,12 @@ func TestJoinProbeRequiresCarrierAndSelectedDefaultRoute(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			ubus := summaryUbus(t, "wifi-scan/connected/wireless-status.json")
 			ubus.replies[ubusKey{"network.device", "status", tc.ifname}] = fixture(t, tc.link)
-			service := New(context.Background(), ubus, nil).WithJoin(JoinDeps{Ubus: ubus, Routes: joinRoute{tc.route}, Links: fixedJoinLinks(2), ProbeBudget: 10 * time.Millisecond, ProbeEvery: time.Millisecond})
+			service := New(t.Context(), ubus, nil).WithJoin(JoinDeps{Ubus: ubus, Routes: joinRoute{tc.route}, Links: fixedJoinLinks(2), ProbeBudget: 10 * time.Millisecond, ProbeEvery: time.Millisecond})
 			radio := "radio0"
 			if tc.ifname == "phy1-ap0" {
 				radio = "radio1"
 			}
-			err := service.probe(joinPlan{radio: radio, section: tc.section}, map[int]struct{}{1: {}})(context.Background())
+			err := service.probe(joinPlan{radio: radio, section: tc.section}, map[int]struct{}{1: {}})(t.Context())
 			if (err == nil) != tc.pass {
 				t.Fatal(err)
 			}
@@ -148,7 +148,7 @@ func (f joinBeginFunc) Begin(ctx context.Context, summary string, sets []string,
 func TestJoinReplansUnderTransactionLock(t *testing.T) {
 	for _, stale := range []bool{false, true} {
 		t.Run(map[bool]string{false: "pending", true: "AP appeared before stage"}[stale], func(t *testing.T) {
-			ctx := context.Background()
+			ctx := t.Context()
 			service, _ := noSTAScanService(t)
 			d := mock.New()
 			seedJoinDevice(t, d)
@@ -192,7 +192,7 @@ func seedJoinDevice(t *testing.T, d *mock.Device) {
 // seedConfigs commits verbatim UCI captures; skip drops sections a case must not have.
 func seedConfigs(t *testing.T, d *mock.Device, wirelessFile string, skip func(device.Section) bool) {
 	t.Helper()
-	ctx := context.Background()
+	ctx := t.Context()
 	for _, cfg := range []string{"wireless", "network", "firewall", "dhcp"} {
 		filename := "uci-show-" + cfg + ".txt"
 		if cfg == "wireless" {
@@ -226,7 +226,7 @@ func seedConfigs(t *testing.T, d *mock.Device, wirelessFile string, skip func(de
 
 func joinFixtureSSID(t *testing.T, service *Service) string {
 	t.Helper()
-	ctx := context.Background()
+	ctx := t.Context()
 	choices, err := service.Scan(ctx)
 	if err != nil {
 		t.Fatal(err)
@@ -301,7 +301,7 @@ func fileTxnManager(t *testing.T, base *mock.Device, afterWirelessCommit func())
 }
 
 func TestJoinWrongPasswordRestoresTransaction(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	service, _ := noSTAScanService(t)
 	base := mock.New()
 	seedJoinDevice(t, base)

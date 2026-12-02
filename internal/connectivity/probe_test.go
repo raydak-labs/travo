@@ -1,7 +1,6 @@
 package connectivity
 
 import (
-	"context"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -34,7 +33,7 @@ func TestHTTPProbe(t *testing.T) {
 			w.WriteHeader(tc.code)
 			_, _ = w.Write([]byte(tc.body))
 		}))
-		got := NewHTTPProbe(server.URL+"/check", time.Second)(context.Background())
+		got := NewHTTPProbe(server.URL+"/check", time.Second)(t.Context())
 		server.Close()
 		portal := tc.portal
 		switch portal {
@@ -64,7 +63,7 @@ func TestHTTPProbeChunkedEmpty200IsOnline(t *testing.T) {
 func TestHTTPProbeTimeout(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) { <-r.Context().Done() }))
 	defer server.Close()
-	if got := NewHTTPProbe(server.URL, 25*time.Millisecond)(context.Background()); got.Internet != Offline {
+	if got := NewHTTPProbe(server.URL, 25*time.Millisecond)(t.Context()); got.Internet != Offline {
 		t.Fatal(got)
 	}
 }

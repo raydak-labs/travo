@@ -50,7 +50,7 @@ func held(t *testing.T, s *Service) []string {
 
 func TestResetWritesTheGuardFirstAndNeverRemovesIt(t *testing.T) {
 	s, d := setup(t)
-	if err := s.Reset(context.Background(), Phrase); err != nil {
+	if err := s.Reset(t.Context(), Phrase); err != nil {
 		t.Fatal(err)
 	}
 	if d.resets != 1 || !d.sawLock {
@@ -59,7 +59,7 @@ func TestResetWritesTheGuardFirstAndNeverRemovesIt(t *testing.T) {
 	if got := held(t, s); len(got) != 1 || got[0] != GuardName {
 		t.Fatalf("guards after success %v", got)
 	}
-	if err := s.Reset(context.Background(), Phrase); !errors.Is(err, ErrPending) || d.resets != 1 {
+	if err := s.Reset(t.Context(), Phrase); !errors.Is(err, ErrPending) || d.resets != 1 {
 		t.Fatalf("second request: %v, resets %d", err, d.resets)
 	}
 }
@@ -67,7 +67,7 @@ func TestResetWritesTheGuardFirstAndNeverRemovesIt(t *testing.T) {
 func TestResetKeepsTheGuardWhenSchedulingFails(t *testing.T) {
 	s, d := setup(t)
 	d.err = errors.New("setsid: exit 1")
-	if err := s.Reset(context.Background(), Phrase); !errors.Is(err, ErrFailed) {
+	if err := s.Reset(t.Context(), Phrase); !errors.Is(err, ErrFailed) {
 		t.Fatalf("err %v", err)
 	}
 	if got := held(t, s); len(got) != 1 {
@@ -78,14 +78,14 @@ func TestResetKeepsTheGuardWhenSchedulingFails(t *testing.T) {
 func TestResetRefusesWrongPhraseAndHeldGuards(t *testing.T) {
 	s, d := setup(t)
 	for _, p := range []string{"", "Factory Reset", "factory reset ", "yes"} {
-		if err := s.Reset(context.Background(), p); !errors.Is(err, ErrConfirm) {
+		if err := s.Reset(t.Context(), p); !errors.Is(err, ErrConfirm) {
 			t.Fatalf("%q: %v", p, err)
 		}
 	}
 	if err := d.guards.Acquire("txn-in-progress"); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.Reset(context.Background(), Phrase); !errors.Is(err, ErrBusy) {
+	if err := s.Reset(t.Context(), Phrase); !errors.Is(err, ErrBusy) {
 		t.Fatalf("held txn guard: %v", err)
 	}
 	if d.resets != 0 || len(held(t, s)) != 1 {
@@ -103,7 +103,7 @@ func (failingGuards) AcquireExclusive(string, func([]guard.Info) error) error {
 func TestGuardWriteFailureAborts(t *testing.T) {
 	s, d := setup(t)
 	s.Guards = failingGuards{guard.Dir{Path: t.TempDir(), Now: time.Now}}
-	if err := s.Reset(context.Background(), Phrase); !errors.Is(err, ErrFailed) || d.resets != 0 {
+	if err := s.Reset(t.Context(), Phrase); !errors.Is(err, ErrFailed) || d.resets != 0 {
 		t.Fatalf("err %v resets %d", err, d.resets)
 	}
 }
@@ -117,7 +117,7 @@ func TestResetRacingAnotherGuardedOperationHasOneWinner(t *testing.T) {
 		var wg sync.WaitGroup
 		start := make(chan struct{})
 		wg.Add(2)
-		go func() { defer wg.Done(); <-start; resetErr = s.Reset(context.Background(), Phrase) }()
+		go func() { defer wg.Done(); <-start; resetErr = s.Reset(t.Context(), Phrase) }()
 		go func() {
 			defer wg.Done()
 			<-start
@@ -137,7 +137,7 @@ func TestResetRacingAnotherGuardedOperationHasOneWinner(t *testing.T) {
 func TestStoppedDaemonRefuses(t *testing.T) {
 	s, d := setup(t)
 	s.Stopped = func() bool { return true }
-	if err := s.Reset(context.Background(), Phrase); !errors.Is(err, ErrUnavailable) || d.resets != 0 {
+	if err := s.Reset(t.Context(), Phrase); !errors.Is(err, ErrUnavailable) || d.resets != 0 {
 		t.Fatalf("err %v", err)
 	}
 }

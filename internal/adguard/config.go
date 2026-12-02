@@ -68,7 +68,7 @@ func Loopback(yaml []byte) (out []byte, changed bool, err error) {
 	var b []string
 	b = append(b, lines[:p.http.start]...)
 	b = append(b, "  address: "+LoopbackHTTP)
-	b = append(b, lines[p.http.end:minInt(p.bindHosts.start, p.port.start)]...)
+	b = append(b, lines[p.http.end:min(p.bindHosts.start, p.port.start)]...)
 	// bind_hosts and port are both inside dns:, in either order
 	first, second := p.bindHosts, p.port
 	if p.port.start < p.bindHosts.start {
@@ -86,13 +86,6 @@ func rewrite(s span, p parsed) []string {
 		return []string{"  port: " + DNSPort}
 	}
 	return []string{"  bind_hosts:", "    - " + LoopbackDNS}
-}
-
-func minInt(a, b int) int {
-	if a < b {
-		return a
-	}
-	return b
 }
 
 func parse(yaml []byte) (parsed, error) {

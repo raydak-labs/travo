@@ -67,7 +67,7 @@ func service(content string) (*Service, *mock.Device) {
 
 func file(t *testing.T, d *mock.Device) string {
 	t.Helper()
-	b, err := d.ReadAuthorizedKeys(context.Background())
+	b, err := d.ReadAuthorizedKeys(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -77,7 +77,7 @@ func file(t *testing.T, d *mock.Device) string {
 func TestAddAppendsOneLineAndKeepsForeignLines(t *testing.T) {
 	foreign := `# managed by hand` + "\n" + `command="uptime" ` + rsa + "\n"
 	s, d := service(foreign)
-	ctx := context.Background()
+	ctx := t.Context()
 	k, err := s.Add(ctx, "  "+ed25519+"  ")
 	if err != nil {
 		t.Fatal(err)
@@ -101,7 +101,7 @@ func TestAddAppendsOneLineAndKeepsForeignLines(t *testing.T) {
 func TestDeleteRemovesOnlyThatKey(t *testing.T) {
 	foreign := `from="10.0.0.0/8" ` + ecdsa + "\n"
 	s, d := service(foreign + ed25519 + "\n" + rsa + "\n")
-	ctx := context.Background()
+	ctx := t.Context()
 	k, _ := Parse(ed25519)
 	if err := s.Delete(ctx, k.ID); err != nil {
 		t.Fatal(err)
@@ -116,7 +116,7 @@ func TestDeleteRemovesOnlyThatKey(t *testing.T) {
 
 func TestEmptyFileAndLimit(t *testing.T) {
 	s, _ := service("")
-	ctx := context.Background()
+	ctx := t.Context()
 	l, err := s.List(ctx)
 	if err != nil || len(l.Keys) != 0 || l.Keys == nil {
 		t.Fatalf("%+v %v", l, err)
@@ -139,10 +139,10 @@ func TestEmptyFileAndLimit(t *testing.T) {
 func TestReadFailureIsAnError(t *testing.T) {
 	s, d := service("")
 	d.AuthorizedKeysErr = errors.New("eio")
-	if _, err := s.List(context.Background()); err == nil {
+	if _, err := s.List(t.Context()); err == nil {
 		t.Fatal("want error")
 	}
-	if _, err := s.Add(context.Background(), ed25519); err == nil {
+	if _, err := s.Add(t.Context(), ed25519); err == nil {
 		t.Fatal("want error")
 	}
 }

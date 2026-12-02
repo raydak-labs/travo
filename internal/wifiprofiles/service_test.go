@@ -58,7 +58,7 @@ func newService(t *testing.T) (*Service, string, *recordingJoiner) {
 
 func mustCreate(t *testing.T, s *Service, req wifi.JoinRequest) Summary {
 	t.Helper()
-	summary, err := s.Create(context.Background(), req)
+	summary, err := s.Create(t.Context(), req)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -75,7 +75,7 @@ func ids(l List) []string {
 
 func TestAbsentStoreIsEmpty(t *testing.T) {
 	s, path, _ := newService(t)
-	list, err := s.List(context.Background())
+	list, err := s.List(t.Context())
 	if err != nil || list.Profiles == nil || len(list.Profiles) != 0 || list.ConnectedID != nil {
 		t.Fatal(list, err)
 	}
@@ -85,7 +85,7 @@ func TestAbsentStoreIsEmpty(t *testing.T) {
 }
 
 func TestRestartPersistsOrderAndMode(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	s, path, _ := newService(t)
 	a := mustCreate(t, s, home)
 	b := mustCreate(t, s, wifi.JoinRequest{SSID: "Neighbor2", BSSID: "02:AB:00:00:00:01", Security: wifi.SecurityWPA2, Key: "neighbor-key-5678"})
@@ -109,7 +109,7 @@ func TestRestartPersistsOrderAndMode(t *testing.T) {
 
 func TestCreateValidation(t *testing.T) {
 	s, path, _ := newService(t)
-	ctx := context.Background()
+	ctx := t.Context()
 	var v wifi.ValidationError
 	if _, err := s.Create(ctx, wifi.JoinRequest{SSID: "Test", Security: wifi.SecurityWPA2, Key: "short"}); !errors.As(err, &v) || v.Code != "wifi_key_invalid" {
 		t.Fatal(err)
@@ -136,7 +136,7 @@ func TestCreateLimit(t *testing.T) {
 	for i := range maxProfiles {
 		mustCreate(t, s, wifi.JoinRequest{SSID: "net" + string(rune('A'+i)), Security: wifi.SecurityOpen})
 	}
-	if _, err := s.Create(context.Background(), neighbor); !errors.Is(err, ErrLimit) {
+	if _, err := s.Create(t.Context(), neighbor); !errors.Is(err, ErrLimit) {
 		t.Fatal(err)
 	}
 }
@@ -147,11 +147,11 @@ func TestIDCollisionExhaustion(t *testing.T) {
 	first := mustCreate(t, s, home)
 	before, _ := os.ReadFile(path)
 	s.random = bytes.NewReader(make([]byte, 16*idDraws))
-	if _, err := s.Create(context.Background(), neighbor); !errors.Is(err, ErrUnavailable) {
+	if _, err := s.Create(t.Context(), neighbor); !errors.Is(err, ErrUnavailable) {
 		t.Fatal("collisions must exhaust", err)
 	}
 	s.random = bytes.NewReader(nil)
-	if _, err := s.Create(context.Background(), neighbor); !errors.Is(err, ErrUnavailable) {
+	if _, err := s.Create(t.Context(), neighbor); !errors.Is(err, ErrUnavailable) {
 		t.Fatal("entropy failure", err)
 	}
 	after, _ := os.ReadFile(path)
@@ -161,7 +161,7 @@ func TestIDCollisionExhaustion(t *testing.T) {
 }
 
 func TestReorderExact(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	s, _, joiner := newService(t)
 	a, b := mustCreate(t, s, home), mustCreate(t, s, neighbor)
 	unknown := strings.Repeat("f", 32)
@@ -186,7 +186,7 @@ func TestReorderExact(t *testing.T) {
 }
 
 func TestDeleteLeavesLiveStateAlone(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	path := filepath.Join(t.TempDir(), "wifi-profiles.json")
 	joiner := &recordingJoiner{}
 	s := New(path, joiner, fixedAssociation{a: wifi.Association{SSID: "HomeUplink", BSSID: "94:83:c4:1f:28:3a"}})
@@ -208,7 +208,7 @@ func TestDeleteLeavesLiveStateAlone(t *testing.T) {
 }
 
 func TestMalformedStorePreserved(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	valid := `{"id":"` + strings.Repeat("a", 32) + `","ssid":"HomeUplink","security":"wpa2","key":"` + secret + `"}`
 	for name, content := range map[string]string{
 		"empty":              "",
@@ -259,7 +259,7 @@ func TestMalformedStorePreserved(t *testing.T) {
 }
 
 func TestFailedWritePreservesStore(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	s, path, _ := newService(t)
 	a, b := mustCreate(t, s, home), mustCreate(t, s, neighbor)
 	before, _ := os.ReadFile(path)
@@ -302,7 +302,7 @@ func TestConnectedPrecedence(t *testing.T) {
 }
 
 func TestSelectSnapshotAndUnchangedStore(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	s, path, joiner := newService(t)
 	a := mustCreate(t, s, home)
 	release := make(chan struct{})
@@ -352,7 +352,7 @@ func TestSelectSnapshotAndUnchangedStore(t *testing.T) {
 func TestPublicShapesHaveNoKey(t *testing.T) {
 	s, _, _ := newService(t)
 	summary := mustCreate(t, s, home)
-	list, _ := s.List(context.Background())
+	list, _ := s.List(t.Context())
 	for _, v := range []any{summary, list} {
 		b, _ := json.Marshal(v)
 		if bytes.Contains(b, []byte(secret)) || bytes.Contains(b, []byte(`"key"`)) {
