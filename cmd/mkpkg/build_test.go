@@ -188,3 +188,30 @@ func TestAssembleWithoutPubkeyHasNoKeyEntry(t *testing.T) {
 		}
 	}
 }
+
+func TestAssembleIgnoresHostPermissions(t *testing.T) {
+	in := func(web, exec, plain fs.FileMode) []File {
+		return Assemble(Inputs{
+			Version: "1", Binary: []byte("ELF"),
+			Web:   []File{{Name: "index.html", Mode: web, Body: []byte("<html>")}},
+			Files: []File{{Name: "etc/init.d/svc", Mode: exec, Body: []byte("rc")}, {Name: "etc/config/x", Mode: plain}},
+		})
+	}
+	var a, b bytes.Buffer
+	if err := Build(&a, in(0o644, 0o755, 0o644), fixedTime); err != nil {
+		t.Fatal(err)
+	}
+	if err := Build(&b, in(0o664, 0o775, 0o600), fixedTime); err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(a.Bytes(), b.Bytes()) {
+		t.Fatal("tarball depends on the build host's file modes")
+	}
+}
+
+func TestBuildRefusesNamesUSTARCannotHold(t *testing.T) {
+	files := []File{{Name: strings.Repeat("a", 101), Mode: 0o644}}
+	if err := Build(io.Discard, files, fixedTime); err == nil {
+		t.Fatal("want error for a name USTAR cannot hold")
+	}
+}
