@@ -3,11 +3,10 @@
 # Usage:
 #   wget -qO- https://raw.githubusercontent.com/raydak-labs/travo/main/packaging/bootstrap.sh | sh
 #   wget -qO /tmp/bootstrap.sh https://raw.githubusercontent.com/raydak-labs/travo/main/packaging/bootstrap.sh && \
-#     sh /tmp/bootstrap.sh [--version vX.Y.Z] [--with-adguard] [-- <install.sh flags...>]
+#     sh /tmp/bootstrap.sh [--version vX.Y.Z] [-- <install.sh flags...>]
 #
 # Flags handled by bootstrap.sh:
 #   --version TAG    install a specific release tag (default: latest GitHub release)
-#   --with-adguard   also download the release's offline AdGuard Home bundle and pass --adguard-bundle
 #   --help, -h       show this usage message
 # All other flags (including --force, --insecure, --rotate-key, --wifi, --password, --timezone, ...)
 # are forwarded verbatim to install.sh.
@@ -29,9 +28,8 @@ die() {
 
 usage() {
   cat >&2 <<'EOF'
-usage: bootstrap.sh [--version TAG] [--with-adguard] [-- <install.sh flags...>]
+usage: bootstrap.sh [--version TAG] [-- <install.sh flags...>]
   --version TAG   release tag to install (e.g. v0.16.0; default: latest release)
-  --with-adguard  download the release's offline AdGuard Home bundle too
   --help, -h      show this help
 Any other options are forwarded to install.sh (e.g. --wifi, --password, --timezone TZ, --lan CIDR).
 EOF
@@ -120,7 +118,6 @@ verify_package() {
 
 version=
 tag=
-with_adguard=0
 force=0
 insecure=0
 rotate=0
@@ -155,7 +152,8 @@ while [ "$n" -gt 0 ]; do
       tag="v$version"
       ;;
     --with-adguard)
-      with_adguard=1
+      usage
+      exit 2
       ;;
     --)
       after_ddash=1
@@ -217,18 +215,5 @@ if [ -f "$tmpdir/checksums.txt.sig" ]; then
 fi
 
 verify_package "$tmpdir/pkg"
-
-if [ "$with_adguard" = 1 ]; then
-  bin=$tmpdir/pkg/root/usr/bin/travo
-  [ -f "$bin" ] && [ ! -L "$bin" ] || die "travo binary missing in $tarball"
-  pin=$("$bin" --adguard-bundle-pin) || die "release $tag has no AdGuard Home bundle pin"
-  bundle_name=${pin#*  }
-  case "$bundle_name" in
-    ""|*/*|*..*) die "invalid AdGuard Home bundle name '$bundle_name'" ;;
-  esac
-  echo "Downloading AdGuard Home bundle ($bundle_name)..."
-  fetch "$download_base/$bundle_name" "$tmpdir/$bundle_name" || die "failed to download $bundle_name from $download_base"
-  set -- "$@" --adguard-bundle "$tmpdir/$bundle_name"
-fi
 
 sh "$tmpdir/pkg/install.sh" "$@"

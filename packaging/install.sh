@@ -5,7 +5,6 @@
 #        | --port N (alternate port, keeps LuCI unchanged)
 #        | --force (skip the OS and architecture checks only)
 #        | --insecure (install without a signature check) | --rotate-key (accept a new signing key)
-#        | --adguard-bundle FILE (offline AdGuard Home package from the same release, docs/adr/0020)
 #        | --lan CIDR (router address on a first install, default 192.168.50.1/24) | --keep-lan
 #        | --hostname NAME (router hostname on a first install, default travo) | --keep-hostname
 #        | --wifi (ask for the WiFi password) | --wifi-name NAME (default Travo)
@@ -35,7 +34,7 @@ die() {
 }
 
 usage() {
-  echo "usage: install.sh [--force] [--insecure] [--rotate-key] [--port N] [--adguard-bundle FILE] [--lan CIDR | --keep-lan] [--hostname NAME | --keep-hostname] [--wifi] [--wifi-name NAME] [--password] [--timezone TZ] | --uninstall [--purge]" >&2
+  echo "usage: install.sh [--force] [--insecure] [--rotate-key] [--port N] [--lan CIDR | --keep-lan] [--hostname NAME | --keep-hostname] [--wifi] [--wifi-name NAME] [--password] [--timezone TZ] | --uninstall [--purge]" >&2
   exit 2
 }
 
@@ -133,24 +132,6 @@ load_port80() {
   . "$here/port80.sh"
 }
 
-# Stages the offline AdGuard Home package for the daemon's first install (docs/adr/0020).
-# Its hash must equal the pin stamped into this release's (verified) binary. RAM only.
-stage_adguard_bundle() {
-  [ -n "$adguard_bundle" ] || return 0
-  [ -f "$adguard_bundle" ] && [ ! -L "$adguard_bundle" ] || die "$adguard_bundle is not a regular file"
-  pin=$("$here/root/usr/bin/$NAME" --adguard-bundle-pin) || die "this release has no AdGuard Home bundle pin"
-  want=${pin%% *}
-  got=$(sha256sum "$adguard_bundle") || die "cannot hash $adguard_bundle"
-  got=${got%% *}
-  [ "$got" = "$want" ] || die "$adguard_bundle does not match this release (want ${pin#*  })"
-  dir=/tmp/$NAME-bundle
-  if ! mkdir -p "$dir" || ! chmod 700 "$dir" || ! cp "$adguard_bundle" "$dir/adguardhome.apk.tmp" ||
-     ! mv "$dir/adguardhome.apk.tmp" "$dir/adguardhome.apk"; then
-    die "cannot stage the AdGuard Home bundle in $dir"
-  fi
-  echo "AdGuard Home bundle staged; it installs on first start without an uplink"
-}
-
 # The UI directory belongs to Travo alone. Asset names carry a content hash, so every release
 # ships new names; drop the files this release does not list, at any depth (SvelteKit writes
 # app/immutable/..., ADR 0042), then the folders left empty. Without this a reinstall leaves the
@@ -187,7 +168,6 @@ install() {
   fi
   rm -f "$here/.on-disk" "$here/.listed"
   version=$(cat VERSION)
-  stage_adguard_bundle
   resolve_timezone
 
   load_port80
@@ -511,7 +491,6 @@ uninstall() {
 
 force=0 purge=0 insecure=0 rotate=0 new_key=0 mode=install keep_lan=0 keep_hostname=0 hostname_set=0 ask_wifi=0 ask_password=0
 alternate_port=
-adguard_bundle=
 lan_target=$DEFAULT_LAN
 hostname_target=$DEFAULT_HOSTNAME
 wifi_name=$DEFAULT_SSID
@@ -533,11 +512,6 @@ while [ "$#" -gt 0 ]; do
       alternate_port=$(printf '%s' "$1" | sed 's/^0*//')
       [ -n "$alternate_port" ] && [ "${#alternate_port}" -le 5 ] &&
         [ "$alternate_port" -le 65535 ] && [ "$alternate_port" -ne 80 ] || usage
-      ;;
-    --adguard-bundle)
-      shift
-      [ "$#" -gt 0 ] && [ -n "$1" ] || usage
-      adguard_bundle=$1
       ;;
     --lan)
       shift
@@ -569,7 +543,7 @@ while [ "$#" -gt 0 ]; do
   shift
 done
 [ "$purge" = 0 ] || [ "$mode" = uninstall ] || usage
-[ "$mode" = install ] || { [ "$insecure" = 0 ] && [ "$rotate" = 0 ] && [ -z "$alternate_port" ] && [ -z "$adguard_bundle" ] && [ "$keep_hostname" = 0 ] && [ "$hostname_set" = 0 ] && [ "$ask_wifi" = 0 ] && [ "$ask_password" = 0 ] && [ -z "$timezone_target" ]; } || usage
+[ "$mode" = install ] || { [ "$insecure" = 0 ] && [ "$rotate" = 0 ] && [ -z "$alternate_port" ] && [ "$keep_hostname" = 0 ] && [ "$hostname_set" = 0 ] && [ "$ask_wifi" = 0 ] && [ "$ask_password" = 0 ] && [ -z "$timezone_target" ]; } || usage
 
 [ "$(id -u)" = 0 ] || die "must run as root"
 mkdir -p /var/lock

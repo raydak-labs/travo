@@ -133,6 +133,15 @@ func TestAutoInstallGates(t *testing.T) {
 		if err := r.svc.Reconcile(ctx); !errors.Is(err, ErrOffline) {
 			t.Fatal(err)
 		}
+		if _, err := r.pkgs.Version(ctx, Package); !errors.Is(err, pkgmgr.ErrNotInstalled) {
+			t.Fatalf("offline install changed the package: %v", err)
+		}
+		if _, err := os.Stat(r.svc.Marker); !os.IsNotExist(err) {
+			t.Fatal("offline attempt wrote the marker")
+		}
+		if _, err := os.Stat(r.svc.Config); !os.IsNotExist(err) {
+			t.Fatal("offline attempt wrote a config")
+		}
 	})
 	t.Run("flash", func(t *testing.T) {
 		r := newRig(t)

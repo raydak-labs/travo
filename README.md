@@ -39,14 +39,14 @@ On an OpenWrt router with internet access, as root:
 wget -qO- https://raw.githubusercontent.com/raydak-labs/travo/main/packaging/bootstrap.sh | sh
 ```
 
-To configure WiFi, root password, timezone, or AdGuard Home in one pass (download first so interactive prompts have a terminal):
+To configure WiFi, root password, or timezone in one pass (download first so interactive prompts have a terminal):
 
 ```sh
 wget -qO /tmp/bootstrap.sh https://raw.githubusercontent.com/raydak-labs/travo/main/packaging/bootstrap.sh
-sh /tmp/bootstrap.sh --with-adguard -- --wifi --password --timezone Europe/Berlin
+sh /tmp/bootstrap.sh -- --wifi --password --timezone Europe/Berlin
 ```
 
-`bootstrap.sh` accepts `--version vX.Y.Z` (default: latest release) and `--with-adguard` (downloads the release's offline AdGuard Home bundle too), verifies the release signature and checksums with `usign` before running `install.sh`, forwards all other options to `install.sh`, and cleans up its temporary directory in `/tmp`.
+`bootstrap.sh` accepts `--version vX.Y.Z` (default: latest release), verifies the release signature and checksums with `usign` before running `install.sh`, forwards all other options to `install.sh`, and cleans up its temporary directory in `/tmp`.
 
 ### Offline (copy from your computer)
 
@@ -70,7 +70,6 @@ The installer checks the release signature with the router's `usign` before it c
 | `--timezone TZ` | Set the router's IANA time zone (e.g. `Europe/Berlin`, `America/New_York`, `UTC`) and its OpenWrt POSIX TZ string |
 | `--lan CIDR` / `--keep-lan` | The router's address. A first install moves OpenWrt's `192.168.1.1/24`, which hotel networks often use too, to `192.168.50.1/24` |
 | `--hostname NAME` / `--keep-hostname` | First-install hostname (default `travo`, replaces factory `OpenWrt` only) |
-| `--adguard-bundle <file>` | Install AdGuard Home offline from the release's `adguardhome-*.apk` |
 | `--rotate-key` | Accept a new signing key once, when the release notes announce one |
 | `--insecure` | Install an unsigned build you made yourself |
 | `--uninstall` | Remove Travo and give port 80 back to LuCI; add `--purge` to delete its settings too |
