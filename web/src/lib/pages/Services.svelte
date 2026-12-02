@@ -1,8 +1,8 @@
 <script lang="ts">
 import EllipsisVertical from '@lucide/svelte/icons/ellipsis-vertical';
 import ExternalLink from '@lucide/svelte/icons/external-link';
-import Button from '$lib/components/ui/button/button.svelte';
-import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
+import Button from '#lib/components/ui/button/button.svelte';
+import * as DropdownMenu from '#lib/components/ui/dropdown-menu';
 import { fetchAdGuard } from '../api/adguard';
 import {
   type CatalogAction,

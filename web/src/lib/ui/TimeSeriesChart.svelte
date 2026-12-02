@@ -2,7 +2,7 @@
 import 'uplot/dist/uPlot.min.css';
 import { untrack } from 'svelte';
 import type uPlot from 'uplot';
-import Button from '$lib/components/ui/button/button.svelte';
+import Button from '#lib/components/ui/button/button.svelte';
 import {
   alignTimeSeries,
   axisTickLabels,

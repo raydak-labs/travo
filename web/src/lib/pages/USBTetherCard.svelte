@@ -1,7 +1,7 @@
 <script lang="ts">
 import Smartphone from '@lucide/svelte/icons/smartphone';
 import { onDestroy } from 'svelte';
-import Button from '$lib/components/ui/button/button.svelte';
+import Button from '#lib/components/ui/button/button.svelte';
 import { setUsbTether } from '../api/gen';
 import { getUsbTetherQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
 import { m } from '../paraglide/messages.js';

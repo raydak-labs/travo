@@ -1,7 +1,7 @@
 <script lang="ts">
-import Label from '$lib/components/ui/label/label.svelte';
-import Switch from '$lib/components/ui/switch/switch.svelte';
-import * as Tooltip from '$lib/components/ui/tooltip';
+import Label from '#lib/components/ui/label/label.svelte';
+import Switch from '#lib/components/ui/switch/switch.svelte';
+import * as Tooltip from '#lib/components/ui/tooltip';
 import { m } from '../paraglide/messages.js';
 import Status from './Status.svelte';
 import type { StatusKind } from './status';

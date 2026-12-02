@@ -4,7 +4,7 @@ import ArrowUp from '@lucide/svelte/icons/arrow-up';
 import Plus from '@lucide/svelte/icons/plus';
 import X from '@lucide/svelte/icons/x';
 import { onDestroy } from 'svelte';
-import Button from '$lib/components/ui/button/button.svelte';
+import Button from '#lib/components/ui/button/button.svelte';
 import { enableFailover } from '../api/gen';
 import { getFailoverQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
 import {

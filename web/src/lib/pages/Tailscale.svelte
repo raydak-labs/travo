@@ -4,7 +4,7 @@ import ExternalLink from '@lucide/svelte/icons/external-link';
 import LogIn from '@lucide/svelte/icons/log-in';
 import LogOut from '@lucide/svelte/icons/log-out';
 import { onDestroy } from 'svelte';
-import Button from '$lib/components/ui/button/button.svelte';
+import Button from '#lib/components/ui/button/button.svelte';
 import { getTailscaleQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
 import { fetchTailscale, tailscalePhase } from '../api/tailscale';
 import { m } from '../paraglide/messages.js';

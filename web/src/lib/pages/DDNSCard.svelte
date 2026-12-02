@@ -1,7 +1,7 @@
 <script lang="ts">
-import Button from '$lib/components/ui/button/button.svelte';
-import Input from '$lib/components/ui/input/input.svelte';
-import Switch from '$lib/components/ui/switch/switch.svelte';
+import Button from '#lib/components/ui/button/button.svelte';
+import Input from '#lib/components/ui/input/input.svelte';
+import Switch from '#lib/components/ui/switch/switch.svelte';
 import { type DdnsRequest, type DdnsView, fetchDDNS, installDDNS, saveDDNS } from '../api/ddns';
 import { getDdnsQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
 import { m } from '../paraglide/messages.js';

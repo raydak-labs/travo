@@ -1,6 +1,6 @@
 <script lang="ts">
-import Button from '$lib/components/ui/button/button.svelte';
-import * as ToggleGroup from '$lib/components/ui/toggle-group';
+import Button from '#lib/components/ui/button/button.svelte';
+import * as ToggleGroup from '#lib/components/ui/toggle-group';
 import { getStatsHistoryQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
 import { clearStatsHistory, fetchStatsHistory, type HistoryRange } from '../api/stats-history';
 import type { ChartSeries, ChartTimeAxis } from '../chart';

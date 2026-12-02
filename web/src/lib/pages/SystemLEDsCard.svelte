@@ -1,8 +1,8 @@
 <script lang="ts">
 import Lightbulb from '@lucide/svelte/icons/lightbulb';
-import Button from '$lib/components/ui/button/button.svelte';
-import Input from '$lib/components/ui/input/input.svelte';
-import Switch from '$lib/components/ui/switch/switch.svelte';
+import Button from '#lib/components/ui/button/button.svelte';
+import Input from '#lib/components/ui/input/input.svelte';
+import Switch from '#lib/components/ui/switch/switch.svelte';
 import type { LedSchedule } from '../api/gen';
 import { getLedsQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
 import {

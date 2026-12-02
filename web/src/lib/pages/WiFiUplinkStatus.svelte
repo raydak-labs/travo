@@ -1,5 +1,5 @@
 <script lang="ts">
-import Button from '$lib/components/ui/button/button.svelte';
+import Button from '#lib/components/ui/button/button.svelte';
 import type { Sta } from '../api/gen';
 import { m } from '../paraglide/messages.js';
 import SettingsRow from '../ui/SettingsRow.svelte';

@@ -4,9 +4,9 @@ import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 import ScrollText from '@lucide/svelte/icons/scroll-text';
 import Search from '@lucide/svelte/icons/search';
 import { onDestroy } from 'svelte';
-import Button from '$lib/components/ui/button/button.svelte';
-import * as Collapsible from '$lib/components/ui/collapsible';
-import Input from '$lib/components/ui/input/input.svelte';
+import Button from '#lib/components/ui/button/button.svelte';
+import * as Collapsible from '#lib/components/ui/collapsible';
+import Input from '#lib/components/ui/input/input.svelte';
 import { getSystemLogQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
 import {
   fetchSystemLog,

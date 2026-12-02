@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { Snippet } from 'svelte';
-import * as Field from '$lib/components/ui/field';
+import * as Field from '#lib/components/ui/field';
 import InfoTip from './InfoTip.svelte';
 
 // Label and description left, control right; a control too wide for the row wraps below it. Consecutive rows get

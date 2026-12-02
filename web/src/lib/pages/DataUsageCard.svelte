@@ -1,10 +1,10 @@
 <script lang="ts">
 import ChartColumn from '@lucide/svelte/icons/chart-column';
-import Button from '$lib/components/ui/button/button.svelte';
-import Checkbox from '$lib/components/ui/checkbox/checkbox.svelte';
-import Input from '$lib/components/ui/input/input.svelte';
-import Switch from '$lib/components/ui/switch/switch.svelte';
-import * as ToggleGroup from '$lib/components/ui/toggle-group';
+import Button from '#lib/components/ui/button/button.svelte';
+import Checkbox from '#lib/components/ui/checkbox/checkbox.svelte';
+import Input from '#lib/components/ui/input/input.svelte';
+import Switch from '#lib/components/ui/switch/switch.svelte';
+import * as ToggleGroup from '#lib/components/ui/toggle-group';
 import {
   clearDataBudget,
   type DataUsageBudget,

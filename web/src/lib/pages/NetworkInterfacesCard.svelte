@@ -1,8 +1,8 @@
 <script lang="ts">
 import RotateCw from '@lucide/svelte/icons/rotate-cw';
 import Shield from '@lucide/svelte/icons/shield';
-import Button from '$lib/components/ui/button/button.svelte';
-import * as Table from '$lib/components/ui/table';
+import Button from '#lib/components/ui/button/button.svelte';
+import * as Table from '#lib/components/ui/table';
 import {
   listFirewallZonesQueryKey,
   listNetworkInterfacesQueryKey,

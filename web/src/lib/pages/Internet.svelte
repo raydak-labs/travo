@@ -1,9 +1,9 @@
 <script lang="ts">
 import Wifi from '@lucide/svelte/icons/wifi';
 import { onMount } from 'svelte';
+import Button from '#lib/components/ui/button/button.svelte';
 import { goto } from '$app/navigation';
 import { page } from '$app/state';
-import Button from '$lib/components/ui/button/button.svelte';
 import { m } from '../paraglide/messages.js';
 import { href, wantsConnect } from '../router';
 import CardGrid from '../ui/CardGrid.svelte';

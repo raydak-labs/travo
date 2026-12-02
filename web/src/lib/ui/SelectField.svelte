@@ -1,5 +1,5 @@
 <script lang="ts">
-import * as Select from '$lib/components/ui/select';
+import * as Select from '#lib/components/ui/select';
 
 // shadcn Select for a plain list of options. bits-ui treats '' as "nothing selected", so an
 // option whose value is '' (e.g. "All levels") travels under a sentinel inside the control.

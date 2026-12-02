@@ -1,5 +1,5 @@
 <script lang="ts">
-import * as AlertDialog from '$lib/components/ui/alert-dialog';
+import * as AlertDialog from '#lib/components/ui/alert-dialog';
 import { m } from '../paraglide/messages.js';
 import type { Confirm, ConfirmRequest } from './confirm.svelte';
 

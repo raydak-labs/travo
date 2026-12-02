@@ -1,7 +1,7 @@
 <script lang="ts">
 import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 import { onMount } from 'svelte';
-import Button from '$lib/components/ui/button/button.svelte';
+import Button from '#lib/components/ui/button/button.svelte';
 import {
   getSystemUpdateApply,
   getSystemUpdateStage,

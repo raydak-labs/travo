@@ -1,5 +1,5 @@
 <script lang="ts">
-import * as Table from '$lib/components/ui/table';
+import * as Table from '#lib/components/ui/table';
 import type { ThroughputBody } from '../api/gen';
 import { formatBytes } from '../format';
 import { m } from '../paraglide/messages.js';

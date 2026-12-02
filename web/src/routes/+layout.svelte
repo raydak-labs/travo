@@ -13,19 +13,19 @@ import Users from '@lucide/svelte/icons/users';
 import Wifi from '@lucide/svelte/icons/wifi';
 import { type Snippet, untrack } from 'svelte';
 import { MediaQuery } from 'svelte/reactivity';
+import Button from '#lib/components/ui/button/button.svelte';
+import * as Collapsible from '#lib/components/ui/collapsible';
+import { Toaster } from '#lib/components/ui/sonner';
 import { goto } from '$app/navigation';
 import { page } from '$app/state';
-import Button from '$lib/components/ui/button/button.svelte';
-import * as Collapsible from '$lib/components/ui/collapsible';
-import { Toaster } from '$lib/components/ui/sonner';
 import '../app.css';
-import '$lib/api/client';
-import { getAdGuard, getSqm } from '$lib/api/gen';
-import { ownDashboardEvents, restoreDashboardEvents } from '$lib/app-dashboard-events';
-import logo from '$lib/assets/logo.webp';
-import { dashboardEvents } from '$lib/dashboard-events.svelte';
-import { persistedNavState, withRoute } from '$lib/nav-state';
-import { m } from '$lib/paraglide/messages.js';
+import '#lib/api/client';
+import { getAdGuard, getSqm } from '#lib/api/gen';
+import { ownDashboardEvents, restoreDashboardEvents } from '#lib/app-dashboard-events';
+import logo from '#lib/assets/logo.webp';
+import { dashboardEvents } from '#lib/dashboard-events.svelte';
+import { persistedNavState, withRoute } from '#lib/nav-state';
+import { m } from '#lib/paraglide/messages.js';
 import {
   GROUP_OVERVIEW,
   guard,
@@ -34,23 +34,23 @@ import {
   type NavGroup,
   navGroup,
   type Route,
-} from '$lib/router';
-import { session } from '$lib/session.svelte';
-import { theme } from '$lib/theme.svelte';
-import AlertBanner from '$lib/ui/AlertBanner.svelte';
-import LazyHost from '$lib/ui/LazyHost.svelte';
-import LoadState from '$lib/ui/LoadState.svelte';
-import { lazyComponent } from '$lib/ui/lazy';
-import type { LoadStatus } from '$lib/ui/load-status';
-import TimezoneMismatchBanner from '$lib/ui/TimezoneMismatchBanner.svelte';
+} from '#lib/router';
+import { session } from '#lib/session.svelte';
+import { theme } from '#lib/theme.svelte';
+import AlertBanner from '#lib/ui/AlertBanner.svelte';
+import LazyHost from '#lib/ui/LazyHost.svelte';
+import LoadState from '#lib/ui/LoadState.svelte';
+import { lazyComponent } from '#lib/ui/lazy';
+import type { LoadStatus } from '#lib/ui/load-status';
+import TimezoneMismatchBanner from '#lib/ui/TimezoneMismatchBanner.svelte';
 
 let { children }: { children: Snippet } = $props();
 
 let drawerOpen = $state(false);
 let navChunk = $state<LoadStatus>({ state: 'loading' });
 let menuButton: HTMLElement | null = $state(null);
-const mobileNav = lazyComponent(() => import('$lib/ui/MobileNav.svelte'));
-const headerMenu = lazyComponent(() => import('$lib/ui/HeaderMenu.svelte'));
+const mobileNav = lazyComponent(() => import('#lib/ui/MobileNav.svelte'));
+const headerMenu = lazyComponent(() => import('#lib/ui/HeaderMenu.svelte'));
 // Below md, mount the modal navigation only while open.
 const mobile = new MediaQuery('max-width: 767.98px', false);
 $effect(() => {

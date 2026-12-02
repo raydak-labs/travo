@@ -1,5 +1,5 @@
 <script lang="ts">
-import * as Tooltip from '$lib/components/ui/tooltip';
+import * as Tooltip from '#lib/components/ui/tooltip';
 import type { StatusKind } from './status';
 
 // A compact square-cornered outline badge for the network map: the colour carries the state

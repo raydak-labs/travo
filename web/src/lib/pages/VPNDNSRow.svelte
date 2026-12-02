@@ -1,6 +1,6 @@
 <script lang="ts">
 import { onDestroy } from 'svelte';
-import Button from '$lib/components/ui/button/button.svelte';
+import Button from '#lib/components/ui/button/button.svelte';
 import '../api/client';
 import { type DnsVerification, verifyVpndns } from '../api/gen';
 import { getVpndnsQueryKey } from '../api/gen/@tanstack/svelte-query.gen';

@@ -20,7 +20,7 @@ export type ItemMediaVariant = VariantProps<typeof itemMediaVariants>['variant']
 </script>
 
 <script lang="ts">
-	import { cn, type WithElementRef } from "$lib/utils.js";
+	import { cn, type WithElementRef } from "#lib/utils.js";
 	import type { HTMLAttributes } from "svelte/elements";
 
 	let {

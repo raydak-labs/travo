@@ -1,7 +1,7 @@
 <script lang="ts">
 import ChevronRight from '@lucide/svelte/icons/chevron-right';
-import Button from '$lib/components/ui/button/button.svelte';
-import Progress from '$lib/components/ui/progress/progress.svelte';
+import Button from '#lib/components/ui/button/button.svelte';
+import Progress from '#lib/components/ui/progress/progress.svelte';
 import { alertMessage } from '../alerts';
 import type { Alert, SystemInfoBody } from '../api/gen';
 import { formatBytes, formatLoad, formatUptime } from '../format';

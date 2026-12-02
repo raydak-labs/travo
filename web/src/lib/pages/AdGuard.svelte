@@ -1,8 +1,8 @@
 <script lang="ts">
 import ExternalLink from '@lucide/svelte/icons/external-link';
 import { onDestroy } from 'svelte';
-import Button from '$lib/components/ui/button/button.svelte';
-import Switch from '$lib/components/ui/switch/switch.svelte';
+import Button from '#lib/components/ui/button/button.svelte';
+import Switch from '#lib/components/ui/switch/switch.svelte';
 import { type AdGuardAction, adguardUrl, changeAdGuard, fetchAdGuard } from '../api/adguard';
 import { getAdGuardQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
 import { m } from '../paraglide/messages.js';

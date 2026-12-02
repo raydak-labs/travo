@@ -1,9 +1,9 @@
 <script lang="ts">
 import { untrack } from 'svelte';
-import Button from '$lib/components/ui/button/button.svelte';
-import * as Dialog from '$lib/components/ui/dialog';
-import Input from '$lib/components/ui/input/input.svelte';
-import Label from '$lib/components/ui/label/label.svelte';
+import Button from '#lib/components/ui/button/button.svelte';
+import * as Dialog from '#lib/components/ui/dialog';
+import Input from '#lib/components/ui/input/input.svelte';
+import Label from '#lib/components/ui/label/label.svelte';
 import { clientName, type LanClient, type Reservation } from '../api/clients';
 import { type ClientEdit, planClientEdit } from '../clients';
 import { m } from '../paraglide/messages.js';

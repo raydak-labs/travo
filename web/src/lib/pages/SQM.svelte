@@ -1,8 +1,8 @@
 <script lang="ts">
 import ExternalLink from '@lucide/svelte/icons/external-link';
-import Button from '$lib/components/ui/button/button.svelte';
-import Input from '$lib/components/ui/input/input.svelte';
-import Switch from '$lib/components/ui/switch/switch.svelte';
+import Button from '#lib/components/ui/button/button.svelte';
+import Input from '#lib/components/ui/input/input.svelte';
+import Switch from '#lib/components/ui/switch/switch.svelte';
 import { luciUrl } from '../api/catalog';
 import {
   getSqmQueryKey,

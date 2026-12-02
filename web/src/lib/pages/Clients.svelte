@@ -4,9 +4,9 @@ import EllipsisVertical from '@lucide/svelte/icons/ellipsis-vertical';
 import Laptop from '@lucide/svelte/icons/laptop';
 import Trash2 from '@lucide/svelte/icons/trash-2';
 import { onDestroy } from 'svelte';
-import Button from '$lib/components/ui/button/button.svelte';
-import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
-import * as Table from '$lib/components/ui/table';
+import Button from '#lib/components/ui/button/button.svelte';
+import * as DropdownMenu from '#lib/components/ui/dropdown-menu';
+import * as Table from '#lib/components/ui/table';
 import {
   blockRefusal,
   clientName,

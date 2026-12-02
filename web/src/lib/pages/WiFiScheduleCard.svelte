@@ -1,12 +1,12 @@
 <script lang="ts">
 import Plus from '@lucide/svelte/icons/plus';
 import Trash2 from '@lucide/svelte/icons/trash-2';
-import Button from '$lib/components/ui/button/button.svelte';
-import Checkbox from '$lib/components/ui/checkbox/checkbox.svelte';
-import * as Dialog from '$lib/components/ui/dialog';
-import Input from '$lib/components/ui/input/input.svelte';
-import Label from '$lib/components/ui/label/label.svelte';
-import Switch from '$lib/components/ui/switch/switch.svelte';
+import Button from '#lib/components/ui/button/button.svelte';
+import Checkbox from '#lib/components/ui/checkbox/checkbox.svelte';
+import * as Dialog from '#lib/components/ui/dialog';
+import Input from '#lib/components/ui/input/input.svelte';
+import Label from '#lib/components/ui/label/label.svelte';
+import Switch from '#lib/components/ui/switch/switch.svelte';
 import { getWiFiScheduleQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
 import {
   dayName,

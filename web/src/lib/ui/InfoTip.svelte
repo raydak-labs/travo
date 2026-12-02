@@ -1,7 +1,7 @@
 <script lang="ts">
 import Info from '@lucide/svelte/icons/info';
-import Button from '$lib/components/ui/button/button.svelte';
-import * as Popover from '$lib/components/ui/popover';
+import Button from '#lib/components/ui/button/button.svelte';
+import * as Popover from '#lib/components/ui/popover';
 import { m } from '../paraglide/messages.js';
 
 let { topic, text }: { topic: string; text: string } = $props();

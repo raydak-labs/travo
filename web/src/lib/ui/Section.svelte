@@ -1,11 +1,11 @@
 <script lang="ts">
 import type { Snippet } from 'svelte';
-import Root from '$lib/components/ui/card/card.svelte';
-import Action from '$lib/components/ui/card/card-action.svelte';
-import Content from '$lib/components/ui/card/card-content.svelte';
-import Description from '$lib/components/ui/card/card-description.svelte';
-import Footer from '$lib/components/ui/card/card-footer.svelte';
-import Header from '$lib/components/ui/card/card-header.svelte';
+import Root from '#lib/components/ui/card/card.svelte';
+import Action from '#lib/components/ui/card/card-action.svelte';
+import Content from '#lib/components/ui/card/card-content.svelte';
+import Description from '#lib/components/ui/card/card-description.svelte';
+import Footer from '#lib/components/ui/card/card-footer.svelte';
+import Header from '#lib/components/ui/card/card-header.svelte';
 import InfoTip from './InfoTip.svelte';
 
 // One card surface per page section; its title is the section's h2 (PageHeader owns the h1).

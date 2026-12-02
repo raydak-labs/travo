@@ -2,11 +2,11 @@
 import KeyRound from '@lucide/svelte/icons/key-round';
 import Plus from '@lucide/svelte/icons/plus';
 import Trash2 from '@lucide/svelte/icons/trash-2';
-import Button from '$lib/components/ui/button/button.svelte';
-import * as Dialog from '$lib/components/ui/dialog';
-import Input from '$lib/components/ui/input/input.svelte';
-import Label from '$lib/components/ui/label/label.svelte';
-import * as Table from '$lib/components/ui/table';
+import Button from '#lib/components/ui/button/button.svelte';
+import * as Dialog from '#lib/components/ui/dialog';
+import Input from '#lib/components/ui/input/input.svelte';
+import Label from '#lib/components/ui/label/label.svelte';
+import * as Table from '#lib/components/ui/table';
 import type { ApiTokenCreated, Token } from '../api/gen';
 import { getApiTokensQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
 import {

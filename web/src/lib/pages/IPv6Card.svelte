@@ -1,6 +1,6 @@
 <script lang="ts">
 import { onDestroy } from 'svelte';
-import Button from '$lib/components/ui/button/button.svelte';
+import Button from '#lib/components/ui/button/button.svelte';
 import { setIpv6Settings } from '../api/gen';
 import { getIpv6SettingsQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
 import { fetchIPv6, ipv6Refusal } from '../api/ipv6';
