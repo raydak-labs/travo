@@ -1,0 +1,160 @@
+import { expect, test } from '@playwright/test';
+import { openRoute } from './helpers';
+
+const TEST_SSH_KEY =
+  'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl e2e@laptop';
+
+test('DDNS save updates via TanStack mutation and refills form', async ({ page }) => {
+  let state = {
+    installed: true,
+    enabled: false,
+    service: 'duckdns.org',
+    services: ['duckdns.org', 'cloudflare.com-v4'],
+    domain: '',
+    username: '',
+    password_set: false,
+    registered_ip: '',
+    last_update: '',
+  };
+  let savedBody: Record<string, unknown> | undefined;
+
+  await page.route('**/api/v1/network/ddns', async (route) => {
+    const req = route.request();
+    if (req.method() === 'GET') {
+      return route.fulfill({ json: state });
+    }
+    if (req.method() === 'PUT') {
+      savedBody = req.postDataJSON() as Record<string, unknown>;
+      state = {
+        ...state,
+        enabled: Boolean(savedBody.enabled),
+        service: String(savedBody.service ?? state.service),
+        domain: String(savedBody.domain ?? ''),
+        username: String(savedBody.username ?? ''),
+        password_set: true,
+      };
+      return route.fulfill({ json: state });
+    }
+    return route.continue();
+  });
+
+  await openRoute(page, '/network/ipv6', { width: 1280, height: 800, scheme: 'light' });
+  await page.getByRole('textbox', { name: 'Host name' }).fill('trip.duckdns.org');
+  await page.getByLabel('Token or password').fill('secret-token');
+  await page.getByRole('button', { name: 'Save dynamic DNS', exact: true }).click();
+
+  await expect(page.locator('[data-sonner-toast]')).toContainText('Dynamic DNS saved');
+  expect(savedBody?.domain).toBe('trip.duckdns.org');
+  await expect(page.getByLabel('Token or password')).toHaveValue('');
+});
+
+test('SSH keys add and remove invalidate query cache cleanly', async ({ page }) => {
+  await openRoute(page, '/system/access', { width: 1280, height: 800, scheme: 'light' });
+
+  await page.getByRole('button', { name: 'Add key', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.locator('textarea').fill(TEST_SSH_KEY);
+  await dialog.getByRole('button', { name: 'Add key', exact: true }).click();
+
+  await expect(dialog).toHaveCount(0);
+  await expect(page.locator('main')).toContainText('e2e@laptop');
+
+  await page.locator('[aria-label="Remove e2e@laptop"]').click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Remove', exact: true }).click();
+  await expect(page.locator('[aria-label="Remove e2e@laptop"]')).toHaveCount(0);
+});
+
+test('Clients reservation save and removal invalidate query cache cleanly', async ({ page }) => {
+  await openRoute(page, '/clients', { width: 1280, height: 800, scheme: 'light' });
+
+  const actionsButton = page.locator('main button[aria-label^="Actions for "]').first();
+  await expect(actionsButton).toBeVisible();
+  await actionsButton.click();
+  await page.getByRole('menuitem', { name: 'Edit' }).click();
+
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await dialog.locator('input[type="checkbox"]').check();
+  await dialog.getByLabel('Host name (optional)').fill('travel-laptop');
+  await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+
+  await expect(dialog).toHaveCount(0);
+  await expect(page.locator('main')).toContainText('travel-laptop');
+
+  // Remove the reservation so the mock daemon stays clean.
+  const removeBtn = page.getByRole('button', { name: 'Remove the reservation for travel-laptop' });
+  await removeBtn.click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Remove', exact: true }).click();
+  await expect(page.locator('main')).not.toContainText('travel-laptop');
+});
+
+test('installing SQM on Services reveals SQM in sidebar nav without page reload', async ({
+  page,
+}) => {
+  let sqmInstalled = false;
+
+  await page.route('**/api/v1/sqm', (route) => {
+    if (route.request().method() !== 'GET') return route.continue();
+    if (!sqmInstalled) {
+      return route.fulfill({
+        status: 503,
+        json: { error: 'SQM is not installed', code: 'sqm_not_installed' },
+      });
+    }
+    return route.fulfill({
+      status: 200,
+      json: {
+        installed: true,
+        enabled: false,
+        interface: 'wan',
+        download: 40000,
+        upload: 10000,
+        qdisc: 'cake',
+        script: 'piece_of_cake.qos',
+        linklayer: 'ethernet',
+        overhead: 44,
+        interfaces: ['wan'],
+      },
+    });
+  });
+
+  await page.route('**/api/v1/services/catalog', (route) => {
+    if (route.request().method() !== 'GET') return route.continue();
+    return route.fulfill({
+      status: 200,
+      json: {
+        entries: [
+          {
+            id: 'sqm',
+            installed: sqmInstalled,
+            built_in: false,
+            autostart: sqmInstalled,
+            autostart_supported: true,
+            running: sqmInstalled,
+            running_supported: false,
+            packages: ['sqm-scripts', 'luci-app-sqm'],
+            size_bytes: 524288,
+            luci_path: 'admin/network/sqm',
+          },
+        ],
+      },
+    });
+  });
+
+  await page.route('**/api/v1/services/catalog/sqm/install', (route) => {
+    sqmInstalled = true;
+    return route.fulfill({ status: 200, json: { ok: true } });
+  });
+
+  await openRoute(page, '/services', { width: 1280, height: 800, scheme: 'light' });
+  await expect(page.locator('aside nav a[href="#/services/sqm"]')).toHaveCount(0);
+
+  await page
+    .locator('main')
+    .getByRole('button', { name: /^Install\b/ })
+    .first()
+    .click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Install', exact: true }).click();
+
+  await expect(page.locator('aside nav a[href="#/services/sqm"]')).toBeVisible();
+});

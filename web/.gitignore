@@ -7,3 +7,5 @@ openapi.json
 screenshots/
 screenshots-diff/
 stats/
+playwright-report/
+test-results/

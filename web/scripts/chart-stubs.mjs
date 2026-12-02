@@ -1,5 +1,5 @@
-// Page scripts that stub the stats history and data usage responses for browser checks and
-// screenshots (`e2e-charts.mjs`, `screenshots.mjs`). Shapes follow the generated API types
+// Stub payloads for the stats history and data usage responses in Playwright tests and
+// screenshots (`e2e/charts.spec.ts`, `screenshots.mjs`). Shapes follow the generated API types
 // (`StatsHistoryBody`, `DataUsageView` in src/lib/api/gen/types.gen.ts); they model API states,
 // not router captures, so no router is involved.
 
@@ -93,27 +93,4 @@ export function usageBody() {
       availability: [{ name: 'wwan', up_samples: 980, samples: 1008 }],
     },
   };
-}
-
-/** A page script answering both requests from the bodies above; everything else goes through. */
-export function chartStubScript() {
-  return `(() => {
-    const historyBody = ${historyBody.toString()};
-    const usageBody = ${usageBody.toString()};
-    const HISTORY_END = ${HISTORY_END};
-    const BUCKET = ${BUCKET};
-    const GIB = ${GIB};
-    const real = window.fetch;
-    window.fetch = (input, init) => {
-      const request = new Request(input, init);
-      const url = new URL(request.url);
-      if (url.pathname === '/api/v1/stats/history' && request.method === 'GET') {
-        return Promise.resolve(Response.json(historyBody(Number(url.searchParams.get('hours') ?? 24))));
-      }
-      if (url.pathname === '/api/v1/network/usage' && request.method === 'GET') {
-        return Promise.resolve(Response.json(usageBody()));
-      }
-      return real(request);
-    };
-  })()`;
 }
