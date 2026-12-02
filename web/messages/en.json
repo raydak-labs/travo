@@ -916,6 +916,7 @@
   "tailscale_err_failed": "The change failed. See the system log.",
   "logs_title": "System log",
   "logs_intro": "The router's log since the last restart (kept in memory, newest first). It may show LAN addresses and device names.",
+  "logs_level": "Log level",
   "logs_level_all": "All levels",
   "logs_level_at_least": "{level} and worse",
   "logs_filter_hint": "For example dropbear or wwan",

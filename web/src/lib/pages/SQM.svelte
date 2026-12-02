@@ -93,9 +93,10 @@ const luci = luciUrl(window.location, 'admin/network/sqm');
               <Switch id="{formId}-enabled" bind:checked={form.enabled} disabled={busy} />
             {/snippet}
           </SettingsRow>
-          <SettingsRow label={m.sqm_interface()} description={m.sqm_interface_help()}>
+          <SettingsRow label={m.sqm_interface()} for="{formId}-interface" description={m.sqm_interface_help()}>
             {#snippet control()}
               <SelectField
+                id="{formId}-interface"
                 bind:value={form.interface}
                 disabled={busy}
                 class="w-64"
@@ -133,9 +134,10 @@ const luci = luciUrl(window.location, 'admin/network/sqm');
               />
             {/snippet}
           </SettingsRow>
-          <SettingsRow label={m.sqm_qdisc()}>
+          <SettingsRow label={m.sqm_qdisc()} for="{formId}-qdisc">
             {#snippet control()}
               <SelectField
+                id="{formId}-qdisc"
                 bind:value={form.qdisc}
                 disabled={busy}
                 class="w-64"
@@ -143,9 +145,10 @@ const luci = luciUrl(window.location, 'admin/network/sqm');
               />
             {/snippet}
           </SettingsRow>
-          <SettingsRow label={m.sqm_script()}>
+          <SettingsRow label={m.sqm_script()} for="{formId}-script">
             {#snippet control()}
               <SelectField
+                id="{formId}-script"
                 bind:value={form.script}
                 disabled={busy}
                 class="w-64"
@@ -153,9 +156,10 @@ const luci = luciUrl(window.location, 'admin/network/sqm');
               />
             {/snippet}
           </SettingsRow>
-          <SettingsRow label={m.sqm_linklayer()}>
+          <SettingsRow label={m.sqm_linklayer()} for="{formId}-linklayer">
             {#snippet control()}
               <SelectField
+                id="{formId}-linklayer"
                 bind:value={form.linklayer}
                 disabled={busy}
                 class="w-64"

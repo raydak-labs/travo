@@ -7,12 +7,16 @@ type Option = { value: string; label: string };
 const EMPTY = '__empty__';
 
 let {
+  id,
+  'aria-label': ariaLabel,
   value = $bindable(''),
   options,
   disabled = false,
   class: className = '',
   onchange,
 }: {
+  id?: string;
+  'aria-label'?: string;
   value?: string;
   options: Option[];
   disabled?: boolean;
@@ -33,7 +37,7 @@ const selected = $derived(options.find((o) => o.value === value));
   }}
   {disabled}
 >
-  <Select.Trigger class={className || 'w-full sm:w-48'}>
+  <Select.Trigger {id} aria-label={ariaLabel} class={className || 'w-full sm:w-48'}>
     <span data-slot="select-value">{selected?.label ?? ''}</span>
   </Select.Trigger>
   <Select.Content>

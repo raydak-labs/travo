@@ -77,9 +77,9 @@ const formId = $props.id();
           description={data.registered_ip ? m.ddns_registered({ ip: data.registered_ip }) : undefined}>
           {#snippet control()}<Switch id="{formId}-on" bind:checked={form.enabled} disabled={busy} />{/snippet}
         </SettingsRow>
-        <SettingsRow label={m.ddns_service()}>
+        <SettingsRow label={m.ddns_service()} for="{formId}-service">
           {#snippet control()}
-            <SelectField bind:value={form.service} disabled={busy} class="w-64"
+            <SelectField id="{formId}-service" bind:value={form.service} disabled={busy} class="w-64"
               options={(data.services ?? []).map((s) => ({ value: s, label: s }))} />
           {/snippet}
         </SettingsRow>

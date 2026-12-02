@@ -70,7 +70,7 @@ function download() {
 
   <Section title={m.logs_title()} description={m.logs_intro()}>
     <div class="flex flex-wrap items-center gap-2">
-      <SelectField bind:value={level} class="w-48" onchange={apply}
+      <SelectField bind:value={level} aria-label={m.logs_level()} class="w-48" onchange={apply}
         options={[{ value: '', label: m.logs_level_all() }, ...LOG_LEVELS.map((option) => ({ value: option, label: m.logs_level_at_least({ level: option }) }))]} />
       <div class="relative min-w-40 flex-1">
         <Search aria-hidden="true" size={16} class="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-muted-foreground" />

@@ -228,4 +228,12 @@ describe('SelectField', () => {
     expect(body).toContain('warn and worse');
     expect(body).not.toContain('All levels');
   });
+
+  it('forwards id and aria-label to the combobox trigger for accessible naming', () => {
+    const { body } = render(SelectField, {
+      props: { id: 'level-select', 'aria-label': 'Log level', value: '', options },
+    });
+    expect(body).toContain('id="level-select"');
+    expect(body).toContain('aria-label="Log level"');
+  });
 });

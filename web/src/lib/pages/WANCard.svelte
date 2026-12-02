@@ -92,9 +92,9 @@ const formId = $props.id();
   <LoadState {...loadView(wan)}>
     {#if wan.data}
       <form id={formId} onsubmit={save}>
-        <SettingsRow label={m.wan_proto()} description={m.wan_device({ device: wan.data.device })}>
+        <SettingsRow label={m.wan_proto()} for="{formId}-proto" description={m.wan_device({ device: wan.data.device })}>
           {#snippet control()}
-            <SelectField bind:value={form.proto} class="w-64" disabled={txn.busy}
+            <SelectField id="{formId}-proto" bind:value={form.proto} class="w-64" disabled={txn.busy}
               options={protos.map(([value, label]) => ({ value, label: label() }))} />
           {/snippet}
         </SettingsRow>
