@@ -33,7 +33,7 @@ concurrency:
 
 env:
   # renovate: datasource=npm depName=renovate
-  RENOVATE_VERSION: "44.264.1"
+  RENOVATE_VERSION: "45.1.0"
 
 jobs:
   changes:
