@@ -3,7 +3,7 @@
 Status: accepted; gzip budgets removed by [0036](0036-no-ui-size-limits.md)
 
 Use the shadcn-svelte CLI to install the components the SPA renders. The pinned
-devDependency is 1.8.1. Reapply with
+devDependency is 1.8.2. Reapply with
 `pnpm -C web exec shadcn-svelte add --overwrite --yes` and the component names.
 That writes the registry source into `web/src/lib/components/ui`. The installed
 set is button, input, label, textarea, card, badge, alert, skeleton, table,
