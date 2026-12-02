@@ -55,8 +55,12 @@ func writeBounded(destination string, source io.Reader, limit int64) error {
 	if err != nil {
 		return err
 	}
+	return writeBoundedFile(file, source, limit)
+}
+
+func writeBoundedFile(file *os.File, source io.Reader, limit int64) error {
 	n, copyErr := io.Copy(file, io.LimitReader(source, limit+1))
-	err = errors.Join(copyErr, file.Close())
+	err := errors.Join(copyErr, file.Close())
 	if n > limit {
 		return errors.New("release asset exceeds size limit")
 	}

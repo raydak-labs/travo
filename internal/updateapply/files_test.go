@@ -244,3 +244,64 @@ func TestReplacementManifestRefusesStrayNestedFile(t *testing.T) {
 		t.Fatal("accepted a UI file the manifest does not list")
 	}
 }
+
+func TestCopyListedTreeRefusesSymlinkSwappedAfterListing(t *testing.T) {
+	outside := filepath.Join(t.TempDir(), "secret")
+	if err := os.WriteFile(outside, []byte("outside"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for name, swap := range map[string]func(src string) error{
+		"file swapped for outside symlink": func(src string) error {
+			target := filepath.Join(src, "app", "immutable", "chunks", "-NZQC4Ay.js")
+			if err := os.Remove(target); err != nil {
+				return err
+			}
+			return os.Symlink(outside, target)
+		},
+		"file swapped for inside symlink": func(src string) error {
+			target := filepath.Join(src, "app", "immutable", "chunks", "-NZQC4Ay.js")
+			if err := os.Remove(target); err != nil {
+				return err
+			}
+			return os.Symlink("../../../index.html", target)
+		},
+		"dir swapped for outside symlink": func(src string) error {
+			outsideDir := t.TempDir()
+			if err := os.WriteFile(filepath.Join(outsideDir, "-NZQC4Ay.js"), []byte("evil"), 0o644); err != nil {
+				return err
+			}
+			target := filepath.Join(src, "app", "immutable", "chunks")
+			if err := os.RemoveAll(target); err != nil {
+				return err
+			}
+			return os.Symlink(outsideDir, target)
+		},
+		"dir swapped for inside symlink": func(src string) error {
+			target := filepath.Join(src, "app", "immutable", "chunks")
+			if err := os.RemoveAll(target); err != nil {
+				return err
+			}
+			return os.Symlink("nodes", target)
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			src := t.TempDir()
+			writeTree(t, src, kitUI)
+			srcRoot, err := openDirRoot(src)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer func() { _ = srcRoot.Close() }()
+			files, err := treeRoot(srcRoot)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := swap(src); err != nil {
+				t.Fatal(err)
+			}
+			if err := copyListedTree(srcRoot, files, filepath.Join(t.TempDir(), "dst")); err == nil {
+				t.Fatal("copy accepted a symlink swapped in after listing")
+			}
+		})
+	}
+}

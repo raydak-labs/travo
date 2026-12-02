@@ -22,6 +22,7 @@ import (
 	"github.com/raydak-labs/travo/internal/atomicfile"
 	"github.com/raydak-labs/travo/internal/guard"
 	"github.com/raydak-labs/travo/internal/updatestage"
+	"golang.org/x/sys/unix"
 )
 
 // GuardName is the crash guard held while an update is active or needs recovery.
@@ -82,19 +83,19 @@ func (s *Service) acquire() (*os.File, error) {
 	if err := os.MkdirAll(filepath.Dir(s.lock), 0755); err != nil {
 		return nil, err
 	}
-	fd, err := syscall.Open(s.lock, syscall.O_CREAT|syscall.O_RDWR|syscall.O_NOFOLLOW|syscall.O_CLOEXEC, 0600)
+	fd, err := unix.Open(s.lock, unix.O_CREAT|unix.O_RDWR|unix.O_NOFOLLOW|unix.O_CLOEXEC, 0600)
 	if err != nil {
 		return nil, err
 	}
 	f := os.NewFile(uintptr(fd), s.lock)
-	st, err := f.Stat()
-	if err != nil || !st.Mode().IsRegular() || st.Sys().(*syscall.Stat_t).Uid != 0 {
+	var st unix.Stat_t
+	if err := unix.Fstat(fd, &st); err != nil || st.Mode&unix.S_IFMT != unix.S_IFREG || st.Uid != 0 {
 		_ = f.Close()
 		return nil, ErrUnavailable
 	}
-	if err = syscall.Flock(fd, syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
+	if err = unix.Flock(fd, unix.LOCK_EX|unix.LOCK_NB); err != nil {
 		_ = f.Close()
-		if errors.Is(err, syscall.EWOULDBLOCK) {
+		if errors.Is(err, unix.EWOULDBLOCK) {
 			return nil, ErrBusy
 		}
 		return nil, err
@@ -355,7 +356,7 @@ func (s *Service) Work(activation bool) error {
 		return ErrUnavailable
 	}
 	defer func() { _ = lock.Close() }()
-	syscall.CloseOnExec(3)
+	unix.CloseOnExec(3)
 	st, err := lock.Stat()
 	if err != nil {
 		return err
@@ -366,7 +367,7 @@ func (s *Service) Work(activation bool) error {
 	}
 	// The inherited open description already holds the lock. This also checks
 	// that a caller cannot supply an unrelated descriptor while an update runs.
-	if err := syscall.Flock(3, syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
+	if err := unix.Flock(3, unix.LOCK_EX|unix.LOCK_NB); err != nil {
 		return err
 	}
 	if !activation {
@@ -384,8 +385,8 @@ func (s *Service) Work(activation bool) error {
 }
 
 func makeAckNonblocking() error {
-	syscall.CloseOnExec(4)
-	return syscall.SetNonblock(4, true)
+	unix.CloseOnExec(4)
+	return unix.SetNonblock(4, true)
 }
 
 func acknowledge(ack *os.File) bool {
