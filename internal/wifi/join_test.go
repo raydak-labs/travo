@@ -75,7 +75,7 @@ func TestJoinPlan(t *testing.T) {
 	}
 	wpa3Req := JoinRequest{SSID: "PhoneSAE", Key: "example-only", Security: SecurityWPA3}
 	wpa3Wireless := configFixture(t, "wireless", "wifi-scan/no-sta/uci-show-wireless.txt")
-	wpa3Writes, _, _, err := planJoin(wpa3Wireless, network, firewall, wpa3Req, "radio0")
+	wpa3Writes, _, _, err := planJoin(wpa3Wireless, network, firewall, wpa3Req, "radio0", UplinkMetric)
 	if err != nil {
 		t.Fatal(err)
 	}
