@@ -1,5 +1,6 @@
 import { PersistedState } from 'runed';
-import { type NavGroup, navGroup, type Route } from './router';
+import { APIRequestError } from './api/request';
+import { NAV_GROUPS, type NavGroup, navGroup, type Route } from './router';
 
 /** Which nav groups are open. Stored per browser; a convenience, never required. */
 export type NavState = Record<NavGroup, boolean>;
@@ -61,4 +62,22 @@ export function persistedNavState(win: StorageWindow | undefined = storageWindow
       window: win,
     },
   );
+}
+
+// Services hides only when the daemon cannot supervise AdGuard Home at all (503).
+export function isServicesUnavailable(error: unknown): boolean {
+  return error instanceof APIRequestError && error.status === 503;
+}
+
+// SQM hides only on explicit 503 sqm_not_installed; any other failure keeps it visible (docs/web-ui.md).
+export function isSqmAbsent(error: unknown): boolean {
+  return (
+    error instanceof APIRequestError && error.status === 503 && error.code === 'sqm_not_installed'
+  );
+}
+
+export function visibleNavChildren(group: NavGroup, sqmAbsent: boolean): readonly Route[] {
+  const list = NAV_GROUPS[group];
+  if (group === 'services' && sqmAbsent) return list.filter((r) => r !== '/services/sqm');
+  return list;
 }

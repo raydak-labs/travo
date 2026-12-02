@@ -15,6 +15,7 @@ import {
 import {
   getAdGuardQueryKey,
   getServicesCatalogQueryKey,
+  getSqmQueryKey,
 } from '../api/gen/@tanstack/svelte-query.gen';
 import { m } from '../paraglide/messages.js';
 import { apiQuery, invalidate, loadView } from '../query';
@@ -96,7 +97,11 @@ async function run(it: CatalogItem, action: CatalogAction) {
   pending = undefined;
   if ('error' in result) notify.error(result.error, 'catalog');
   else notify.success(m.catalog_done({ name: name(it) }), 'catalog');
-  await invalidate(getServicesCatalogQueryKey());
+  await invalidate(
+    ...(it.id === 'sqm'
+      ? [getServicesCatalogQueryKey(), getSqmQueryKey()]
+      : [getServicesCatalogQueryKey()]),
+  );
 }
 </script>
 
