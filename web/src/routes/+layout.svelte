@@ -20,21 +20,22 @@ import { afterNavigate, goto } from '$app/navigation';
 import { page } from '$app/state';
 import '../app.css';
 import '#lib/api/client';
-import { getAdGuard, getSqm } from '#lib/api/gen';
+import { fetchAdGuard } from '#lib/api/adguard';
+import { getAdGuardQueryKey, getSqmQueryKey } from '#lib/api/gen/@tanstack/svelte-query.gen';
+import { fetchSQM } from '#lib/api/sqm';
 import { ownDashboardEvents, restoreDashboardEvents } from '#lib/app-dashboard-events';
 import logo from '#lib/assets/logo.webp';
 import { dashboardEvents } from '#lib/dashboard-events.svelte';
-import { persistedNavState, withRoute } from '#lib/nav-state';
-import { m } from '#lib/paraglide/messages.js';
 import {
-  GROUP_OVERVIEW,
-  guard,
-  href,
-  NAV_GROUPS,
-  type NavGroup,
-  navGroup,
-  type Route,
-} from '#lib/router';
+  isServicesUnavailable,
+  isSqmAbsent,
+  persistedNavState,
+  visibleNavChildren,
+  withRoute,
+} from '#lib/nav-state';
+import { m } from '#lib/paraglide/messages.js';
+import { apiQuery } from '#lib/query';
+import { GROUP_OVERVIEW, guard, href, type NavGroup, navGroup, type Route } from '#lib/router';
 import { session } from '#lib/session.svelte';
 import { theme } from '#lib/theme.svelte';
 import AlertBanner from '#lib/ui/AlertBanner.svelte';
@@ -122,35 +123,27 @@ function setGroup(group: NavGroup, open: boolean) {
   storedNav.current = navState;
 }
 
-// Services leaves the nav only when the daemon cannot supervise AdGuard Home at all (503).
-// An absent package stays visible: the page is the retry path for a failed install.
-// SQM leaves the nav only when sqm-scripts is explicitly reported absent (sqm_not_installed);
-// a failed check is not absent (docs/web-ui.md).
-let servicesUnavailable = $state(false);
-let sqmAbsent = $state(false);
-$effect(() => {
-  if (!authenticated) return;
-  const request = new AbortController();
-  getAdGuard({ signal: request.signal })
-    .then((r) => {
-      servicesUnavailable = r.response?.status === 503;
-    })
-    .catch(() => {});
-  getSqm({ signal: request.signal })
-    .then((r) => {
-      const code = (r.error as { code?: string } | undefined)?.code;
-      sqmAbsent = r.response?.status === 503 && code === 'sqm_not_installed';
-    })
-    .catch(() => {});
-  return () => request.abort();
-});
+const authenticated = $derived(session.state === 'authenticated');
+
+const adguardNav = apiQuery(
+  () => getAdGuardQueryKey(),
+  fetchAdGuard,
+  undefined,
+  () => authenticated,
+);
+const sqmNav = apiQuery(
+  () => getSqmQueryKey(),
+  fetchSQM,
+  undefined,
+  () => authenticated,
+);
+const servicesUnavailable = $derived(adguardNav.isError && isServicesUnavailable(adguardNav.error));
+const sqmAbsent = $derived(sqmNav.isError && isSqmAbsent(sqmNav.error));
 const shownNav = $derived(
   entries.filter((item) => !('group' in item && item.group === 'services' && servicesUnavailable)),
 );
 function visibleChildren(group: NavGroup): readonly Route[] {
-  const list = NAV_GROUPS[group];
-  if (group === 'services' && sqmAbsent) return list.filter((r) => r !== '/services/sqm');
-  return list;
+  return visibleNavChildren(group, sqmAbsent);
 }
 
 void session.bootstrap();
@@ -166,7 +159,6 @@ async function logout() {
   void session.logout();
 }
 
-const authenticated = $derived(session.state === 'authenticated');
 // The shell, not a page, owns the stream. Navigation does not restart it; login,
 // expiry and a replacement session after password change each key a new owner.
 $effect(() => ownDashboardEvents(authenticated, session.generation, dashboardEvents));

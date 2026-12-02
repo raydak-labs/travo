@@ -78,7 +78,10 @@ export async function fetchSQM(
   requestClient: Client = client,
 ): Promise<SqmSettings> {
   const { data, error, response } = await getSqm({ signal, client: requestClient });
-  if (!data) throw new APIRequestError(sqmError(code(error)), response?.status);
+  if (!data) {
+    const errCode = code(error);
+    throw new APIRequestError(sqmError(errCode), response?.status, errCode);
+  }
   return data;
 }
 
