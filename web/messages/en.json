@@ -275,6 +275,7 @@
   "failover_check_policy_mark": "traffic was not sent to the first uplink",
   "failover_check_outbound": "no internet through failover",
   "failover_same_subnet": "Two of the chosen uplinks are in the same network (for example cable and WiFi to the same router). Failover cannot keep the backup working when the first one fails; choose uplinks from different networks.",
+  "failover_same_metric": "Two of the chosen uplinks share the same interface metric, so failover cannot route them separately. Join the WiFi uplink again to assign its metric, then enable failover.",
   "failover_mangle_incompatible": "The router's firewall holds rules failover cannot work with (left by another tool). Remove them, then enable failover again.",
   "failover_rollback_failed": "Restoring the previous failover settings failed. Check the router.",
   "failover_warning_adopted": "mwan3 section {section} was taken over: its tracking options were replaced.",

@@ -1,6 +1,6 @@
 # 0018 Multi-WAN failover with mwan3
 
-Status: accepted; amended in place by #277, see "Failover and Tailscale" and "Stale mangle base chains" below (recorded before the one-ADR-per-decision rule in [README](README.md))
+Status: accepted; amended in place by #277 and #350, see "Failover and Tailscale", "Stale mangle base chains" and "Interface metrics" below (recorded before the one-ADR-per-decision rule in [README](README.md))
 
 ## Context
 
@@ -158,3 +158,26 @@ Decisions:
 Why: deleting a behaviour-free chain is the smallest change that lets mwan3 run, and the user
 cannot fix it in the UI. A chain with rules or a drop policy might be someone's firewall, so it
 stays and the user decides.
+
+## Interface metrics (#350)
+
+mwan3 builds each uplink's routing table by copying that interface's default route from `main`.
+Linux refuses two default routes with the same metric in `main`: when both `wan` and `wwan`
+carry netifd's default metric `0`, whichever came up first keeps the sole default route, the
+second gets no entry in its mwan3 table (e.g. table 1), and mwan3 never marks it online.
+
+Decisions:
+- Every uplink interface carries its own fixed netifd metric: `wan` keeps stock (`0`),
+  `usbtether` keeps `10` (ADR 0019), and WiFi Join writes `network.wwan.metric='20'`
+  (set-if-different, for both new and existing `wwan` sections).
+- Interface metrics only keep default routes apart in `main` (and order uplinks while failover is
+  off); failover priority comes solely from mwan3 member metrics (`travo_m_<uplink>`).
+- Failover `Enable` reads each chosen uplink's `metric` from `network.interface.<name> status`
+  and refuses a clash before any write with 409 `failover_same_metric`, telling the user to join
+  the WiFi uplink again. This covers a `wwan` section created before this change.
+
+Why Join writes it instead of failover `Enable`: Join already owns `network.wwan` inside its
+confirmed `wireless` + `network` + `firewall` transaction, so `wwan` gets metric `20` as soon as
+it is created or re-joined. Keeping failover `Enable` to `/etc/config/mwan3` avoids mutating
+`network` (and bouncing an active uplink) during a failover apply, and avoids an install-time
+config migration.
