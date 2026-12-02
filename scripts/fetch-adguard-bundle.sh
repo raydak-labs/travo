@@ -7,7 +7,11 @@
 set -eu
 cd "$(dirname "$0")/.."
 
-OPENWRT_RELEASE=${OPENWRT_RELEASE:-25.12.6}
+# shellcheck source=scripts/lib/openwrt-images.sh
+. scripts/lib/openwrt-images.sh
+# The feed of the release the test image runs (aarch64_generic-<release>@sha256:...).
+image_release=${OPENWRT_ARM64_IMAGE#*aarch64_generic-}
+OPENWRT_RELEASE=${OPENWRT_RELEASE:-${image_release%%@*}}
 TARGET_ARCH=${TARGET_ARCH:-aarch64_cortex-a53}
 feed="https://downloads.openwrt.org/releases/$OPENWRT_RELEASE/packages/$TARGET_ARCH/packages"
 

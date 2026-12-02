@@ -6,7 +6,9 @@ cd "$(dirname "$0")/.."
 dist=$(mktemp -d)
 container=
 trap 'if [ -n "$container" ]; then docker rm -f "$container" >/dev/null; fi; rm -rf "$dist"' EXIT
-image=openwrt/rootfs:aarch64_generic-25.12.6@sha256:22f13387da208c0fb4150c41f3ec12e34cc5994a0717a49e50aa9f9ae6cb5e7b
+# shellcheck source=scripts/lib/openwrt-images.sh
+. scripts/lib/openwrt-images.sh
+image=$OPENWRT_ARM64_IMAGE
 CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go test -tags integration -c -o "$dist/txn.test" ./internal/txn
 container=$(docker run -d --platform linux/aarch64_generic --cap-add NET_ADMIN \
 	-v "$dist:/t:ro" --entrypoint /bin/sh "$image" \
