@@ -102,15 +102,8 @@ export VERSION
 pnpm -C web build
 # BSD date takes -r <epoch>, GNU date takes -d @<epoch>
 build_time=$(date -u -r "$SOURCE_DATE_EPOCH" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || date -u -d "@$SOURCE_DATE_EPOCH" +%Y-%m-%dT%H:%M:%SZ)
-# ADGUARD_BUNDLE (optional): the offline AdGuard Home package; its pin goes into the binary (docs/adr/0020)
-bundle_flags=
-if [ -n "${ADGUARD_BUNDLE:-}" ]; then
-  sum=$(sha256sum "$ADGUARD_BUNDLE" 2>/dev/null || shasum -a 256 "$ADGUARD_BUNDLE")
-  agh=github.com/raydak-labs/travo/internal/adguard
-  bundle_flags="-X $agh.BundleSHA256=${sum%% *} -X $agh.BundleName=$(basename "$ADGUARD_BUNDLE")"
-fi
 CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath \
-  -ldflags "-s -w -X github.com/raydak-labs/travo/internal/version.Version=$VERSION -X github.com/raydak-labs/travo/internal/version.BuildTime=$build_time $bundle_flags" \
+  -ldflags "-s -w -X github.com/raydak-labs/travo/internal/version.Version=$VERSION -X github.com/raydak-labs/travo/internal/version.BuildTime=$build_time" \
   -o dist/travo-arm64 ./cmd/travo
 PUBKEY=${PUBKEY:-}
 [ -n "$PUBKEY" ] || ! [ -f packaging/minisign.pub ] || PUBKEY=packaging/minisign.pub
@@ -118,10 +111,6 @@ go run ./cmd/mkpkg -out "dist/travo-$VERSION-aarch64.tar.gz" -version "$VERSION"
   -binary dist/travo-arm64 -web web/dist -files packaging/files -install packaging/install.sh -port80 packaging/port80.sh \
   ${PUBKEY:+-pubkey "$PUBKEY"}
 '''
-
-[tasks."adguard-bundle"]
-description = "Download the offline AdGuard Home package for the release into dist/ (docs/adr/0020); prints its path"
-run = "scripts/fetch-adguard-bundle.sh"
 
 [tasks."test:bootstrap"]
 description = "Offline unit tests for packaging/bootstrap.sh and install.sh argument validation"

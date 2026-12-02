@@ -37,9 +37,7 @@ trap 'cleanup; rm -rf "$tmp"' EXIT
 tarball=dist/travo-$VERSION-aarch64.tar.gz
 minisign -G -W -p "$tmp/k1.pub" -s "$tmp/k1.key" >/dev/null
 minisign -G -W -p "$tmp/k2.pub" -s "$tmp/k2.key" >/dev/null
-# A stand-in offline AdGuard bundle: only its hash matters to install.sh (docs/adr/0020).
-printf 'ADBd stand-in bundle\n' >"$tmp/adguardhome-0.0-r0-test.apk"
-ADGUARD_BUNDLE=$tmp/adguardhome-0.0-r0-test.apk build_pkg "$tmp/k1.pub" "$tmp/pkg"
+build_pkg "$tmp/k1.pub" "$tmp/pkg"
 [ -f "$tarball" ] || fail "$tarball missing"
 cmp dist/checksums.txt "$tmp/pkg/checksums.txt" || fail "dist/checksums.txt differs from the one in the tarball"
 cmp "$tmp/k1.pub" "$tmp/pkg/minisign.pub" || fail "tarball minisign.pub is not the key given to PUBKEY"
@@ -239,17 +237,12 @@ got=$(dx 'uci -q get travo.main.host_allow')
 [ "$got" = "$want" ] || fail "host_allow is '$got', want '$want'"
 dx 'sysupgrade -l 2>/dev/null' | grep -q travo || fail "sysupgrade -l lists no travo path"
 
-step "offline AdGuard bundle: a foreign file is refused, the pinned one is staged in RAM"
-docker cp "$tmp/adguardhome-0.0-r0-test.apk" "$NAME:/tmp/agh-good.apk"
-dx 'printf "other\n" >/tmp/agh-bad.apk'
-out=$(dx 'sh /tmp/tg/install.sh --adguard-bundle /tmp/agh-bad.apk 2>&1; echo rc=$?')
-echo "$out" | grep -qx 'rc=1' || fail "foreign bundle not refused: $out"
-echo "$out" | grep -q 'does not match this release' || fail "refusal does not name the mismatch: $out"
-dx '[ ! -e /tmp/travo-bundle/adguardhome.apk ]' || fail "a refused bundle was staged"
-dx 'sh /tmp/tg/install.sh --adguard-bundle /tmp/agh-good.apk'
-dx 'cmp /tmp/agh-good.apk /tmp/travo-bundle/adguardhome.apk' || fail "pinned bundle not staged"
-dx 'ls -ld /tmp/travo-bundle' | grep -q '^drwx------' || fail "bundle dir is not root-only"
-echo "ok: bundle pin enforced by install.sh"
+step "install.sh rejects --adguard-bundle"
+out=$(dx 'sh /tmp/tg/install.sh --adguard-bundle /tmp/adguardhome.apk 2>&1; echo rc=$?')
+echo "$out" | grep -qx 'rc=2' || fail "--adguard-bundle not refused: $out"
+echo "$out" | grep -q 'usage: install.sh' || fail "refusal is not the unknown-option usage: $out"
+echo "$out" | grep -q 'adguard-bundle' && fail "--adguard-bundle is still in the usage: $out"
+dx '[ ! -e /tmp/travo-bundle ]' || fail "bundle dir was created"
 
 step "reinstall drops UI files the release does not list, keeps the rest"
 dx 'mkdir -p /www/travo/app/immutable/chunks /www/travo/app/immutable/stale

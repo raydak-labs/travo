@@ -14,9 +14,6 @@ import (
 	"github.com/raydak-labs/travo/internal/pkgmgr"
 )
 
-// Install adds the package once. Automatic attempts (explicit=false) happen only online
-// (or with a verified offline bundle),
-// once per router (Marker). explicit is the user's retry: it clears InstallGuard by name.
 func (s *Service) Install(ctx context.Context, explicit bool) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -38,8 +35,7 @@ func (s *Service) Install(ctx context.Context, explicit bool) error {
 			return nil // the automatic attempt already ran; only the user retries
 		}
 	}
-	bundled := s.bundled()
-	if !bundled && !s.Online(ctx) {
+	if !s.Online(ctx) {
 		return ErrOffline
 	}
 	unlock, err := pkgmgr.Exclusive(ctx)
@@ -59,9 +55,7 @@ func (s *Service) Install(ctx context.Context, explicit bool) error {
 	if err := atomicfile.Write(s.Marker, []byte("1\n"), 0o600); err != nil {
 		return release(fmt.Errorf("install marker: %w", err))
 	}
-	if bundled {
-		slog.Info("adguard: installing from the offline bundle", "file", s.Bundle.Path)
-	} else if err := s.Packages.Update(ctx); err != nil {
+	if err := s.Packages.Update(ctx); err != nil {
 		slog.Warn("adguard: package list refresh failed; installing from cached lists", "err", err)
 	}
 	// The config exists before the package does: AGH must never start its first-run
@@ -69,7 +63,7 @@ func (s *Service) Install(ctx context.Context, explicit bool) error {
 	if err := s.prepareConfig(); err != nil {
 		return release(err)
 	}
-	if err := s.installPackage(ctx, bundled); err != nil {
+	if err := s.Packages.Install(ctx, Package); err != nil {
 		return fmt.Errorf("install %s: %w (guard %s kept)", Package, err, InstallGuard)
 	}
 	for _, a := range []string{"enable", "restart"} {

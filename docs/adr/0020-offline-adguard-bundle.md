@@ -1,6 +1,6 @@
 # 0020 Offline AdGuard Home bundle
 
-Status: accepted (#184; unit- and container-tested, offline install on hardware in the playbook)
+Status: superseded by [0043](0043-adguard-feed-only.md)
 
 [0006](0006-adguard-package-and-topology.md) installs AdGuard Home from the OpenWrt feed after the first uplink. A router set up without any uplink (or only a captive portal) gets no filtering until then. Each release therefore ships the feed's `adguardhome` package as a separate asset for an offline first install.
 

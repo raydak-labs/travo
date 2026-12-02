@@ -19,7 +19,6 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/raydak-labs/travo/internal/adguard"
 	"github.com/raydak-labs/travo/internal/api"
 	"github.com/raydak-labs/travo/internal/app"
 	"github.com/raydak-labs/travo/internal/auth"
@@ -56,16 +55,12 @@ func main() {
 	awaitAck := flag.Bool("update-await-ack", false, "internal worker activation handshake")
 	proxyListen := flag.String("adguard-proxy-listen", "", "AdGuard Home proxy address; empty = --listen host on port 3001, off disables")
 	recoverUpdate := flag.Bool("recover-update", false, "recover an interrupted update locally")
-	bundlePin := flag.Bool("adguard-bundle-pin", false, "print the offline AdGuard Home bundle pin (sha256 and file name) and exit")
 	posixTZ := flag.String("posix-timezone", "", "print the OpenWrt POSIX TZ string for an IANA zone name and exit")
 	hookAction := flag.String("hook", "", "ask the running daemon to perform a hook action (cron jobs, button scripts) and exit")
 	hookSocketPath := flag.String("hook-socket", hook.SocketPath, "hook socket the --hook client connects to")
 	flag.Parse()
 	if *hookAction != "" {
 		os.Exit(runHook(*hookSocketPath, *hookAction))
-	}
-	if *bundlePin {
-		os.Exit(printBundlePin(os.Stdout))
 	}
 	if *posixTZ != "" {
 		os.Exit(printPOSIXTimezone(os.Stdout, *posixTZ))
@@ -98,19 +93,6 @@ func runUpdateCommand(worker, awaitAck bool) error {
 		return svc.Work(awaitAck)
 	}
 	return svc.RecoverLocal()
-}
-
-// printBundlePin prints the pin in sha256sum format for install.sh (ADR 0020); 1 when this
-// build has none (a dev build, or a release without a bundle).
-func printBundlePin(w io.Writer) int {
-	if adguard.BundleSHA256 == "" || adguard.BundleName == "" {
-		fmt.Fprintln(os.Stderr, "this build has no AdGuard Home bundle pin")
-		return 1
-	}
-	if _, err := fmt.Fprintf(w, "%s  %s\n", adguard.BundleSHA256, adguard.BundleName); err != nil {
-		return 1
-	}
-	return 0
 }
 
 // printPOSIXTimezone prints the OpenWrt POSIX TZ string for an IANA zone name for install.sh;

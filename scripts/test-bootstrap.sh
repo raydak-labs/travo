@@ -85,7 +85,6 @@ make_release() {
   ver=$1
   key_id=$2
   tamper_install=${3:-0}
-  with_bundle=${4:-1}
   rdir=$FIXTURE_ROOT/v$ver
   pdir=$tmp/build-$ver-$key_id-$tamper_install
   rm -rf "$rdir" "$pdir"
@@ -94,26 +93,10 @@ make_release() {
   printf '%s\n' "$ver" >"$pdir/VERSION"
   printf '%s\n' "$key_id" >"$pdir/minisign.pub"
 
-  bundle_name="adguardhome-0.107.0-r1-aarch64_cortex-a53.apk"
-  printf 'ADBd stand-in bundle %s\n' "$ver" >"$rdir/$bundle_name"
-  bsum=$(sha256sum "$rdir/$bundle_name")
-  bsum=${bsum%% *}
-
-  if [ "$with_bundle" = 1 ]; then
-    cat >"$pdir/root/usr/bin/travo" <<EOF
-#!/bin/sh
-if [ "\${1:-}" = "--adguard-bundle-pin" ]; then
-  printf '%s  %s\n' "$bsum" "$bundle_name"
-  exit 0
-fi
-exit 1
-EOF
-  else
-    cat >"$pdir/root/usr/bin/travo" <<'EOF'
+  cat >"$pdir/root/usr/bin/travo" <<'EOF'
 #!/bin/sh
 exit 1
 EOF
-  fi
   chmod +x "$pdir/root/usr/bin/travo"
 
   cat >"$pdir/install.sh" <<'EOF'
@@ -124,10 +107,6 @@ set -eu
   echo "VERSION=$(cat "$(dirname "$0")/VERSION")"
   for a in "$@"; do
     printf 'ARG=%s\n' "$a"
-    if [ "${prev:-}" = "--adguard-bundle" ]; then
-      [ -f "$a" ] && echo "BUNDLE_EXISTS=1" || echo "BUNDLE_EXISTS=0"
-    fi
-    prev=$a
   done
 } >"$TEST_INSTALL_LOG"
 EOF
@@ -145,10 +124,10 @@ EOF
   (cd "$pdir" && tar -czf "$rdir/travo-$ver-aarch64.tar.gz" .)
 }
 
-make_release 0.16.0 key1 0 1
-make_release 0.15.0 key1 0 1
-make_release 0.17.0 key2 0 1
-make_release 0.18.0 key1 1 1
+make_release 0.16.0 key1 0
+make_release 0.15.0 key1 0
+make_release 0.17.0 key2 0
+make_release 0.18.0 key1 1
 printf '{"tag_name":"v0.16.0"}\n' >"$FIXTURE_ROOT/latest.json"
 
 STATE_DIR=$tmp/state
@@ -173,15 +152,13 @@ grep -qx 'ARG=Europe/Berlin' "$log" || fail "timezone value not forwarded"
 grep -qx 'ARG=--password' "$log" || fail "--password not forwarded"
 [ "$(count_boot_tmp)" = "$before_tmp" ] || fail "bootstrap left temp dirs behind"
 
-step "bootstrap: explicit --version and --with-adguard and -- separator"
+step "bootstrap: explicit --version and -- separator"
 log=$tmp/run2.log
-TEST_INSTALL_LOG=$log sh packaging/bootstrap.sh --version v0.15.0 --with-adguard -- --force --keep-lan
+TEST_INSTALL_LOG=$log sh packaging/bootstrap.sh --version v0.15.0 -- --force --keep-lan
 grep -qx 'VERSION=0.15.0' "$log" || fail "expected version 0.15.0"
 grep -qx 'ARG=--force' "$log" || fail "--force after -- not forwarded"
 grep -qx 'ARG=--keep-lan' "$log" || fail "--keep-lan after -- not forwarded"
-grep -qx 'ARG=--adguard-bundle' "$log" || fail "--adguard-bundle not passed"
-grep -qx 'BUNDLE_EXISTS=1' "$log" || fail "downloaded adguard bundle was not present when install.sh ran"
-[ "$(count_boot_tmp)" = "$before_tmp" ] || fail "bootstrap left temp dirs behind after --with-adguard"
+[ "$(count_boot_tmp)" = "$before_tmp" ] || fail "bootstrap left temp dirs behind"
 
 step "bootstrap: fails closed on wrong signature without running install.sh"
 log=$tmp/run3.log
@@ -277,5 +254,26 @@ for bad_combo in "--uninstall --password" "--uninstall --timezone UTC"; do
   set -e
   [ "$rc" -eq 2 ] || fail "'$bad_combo' exited $rc, want 2"
 done
+
+step "removed AdGuard bundle flags are unknown options"
+log=$tmp/run-bundle.log
+rm -f "$log"
+set +e
+TEST_INSTALL_LOG=$log sh packaging/bootstrap.sh --with-adguard 2>"$tmp/err-with-adguard"
+rc=$?
+set -e
+[ "$rc" -eq 2 ] || fail "--with-adguard exited $rc, want 2"
+grep -q 'usage: bootstrap.sh' "$tmp/err-with-adguard" || fail "unexpected --with-adguard error: $(cat "$tmp/err-with-adguard")"
+[ ! -e "$log" ] || fail "--with-adguard ran install.sh"
+[ "$(count_boot_tmp)" = "$before_tmp" ] || fail "--with-adguard left temp dirs behind"
+set +e
+sh packaging/install.sh --adguard-bundle /tmp/travo-bundle/adguardhome.apk 2>"$tmp/err-bundle"
+rc=$?
+set -e
+[ "$rc" -eq 2 ] || fail "--adguard-bundle exited $rc, want 2"
+grep -q 'usage: install.sh' "$tmp/err-bundle" || fail "unexpected --adguard-bundle error: $(cat "$tmp/err-bundle")"
+if grep -q 'adguard-bundle' "$tmp/err-bundle"; then
+  fail "--adguard-bundle is still in the usage"
+fi
 
 echo "ok: bootstrap and install.sh offline tests passed"

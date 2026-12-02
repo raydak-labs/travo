@@ -23,7 +23,7 @@ ADRs record decisions and stay as written. A later decision that changes one is 
 | [0017](0017-tailscale.md) | Tailscale through the OpenWrt package |
 | [0018](0018-mwan3-failover.md) | Multi-WAN failover with mwan3 and `track_ip` |
 | [0019](0019-usb-tether-uplink.md) | USB tethering as an uplink |
-| [0020](0020-offline-adguard-bundle.md) | AdGuard Home apk shipped as a release asset for offline install |
+| [0020](0020-offline-adguard-bundle.md) | AdGuard Home apk shipped as a release asset for offline install (superseded by 0043) |
 | [0021](0021-adguard-expert-topology.md) | Opt-in expert topology: AdGuard Home on :53, dnsmasq on :5354 |
 | [0022](0022-captive-probe-semantics.md) | Captive portal probe semantics |
 | [0023](0023-captive-auto-accept.md) | Automatic click-through for captive portals |
@@ -46,3 +46,4 @@ ADRs record decisions and stay as written. A later decision that changes one is 
 | [0040](0040-keep-hash-router.md) | Keep the hash router instead of SvelteKit, for now (superseded by 0042) |
 | [0041](0041-tanstack-query.md) | TanStack Query for server state |
 | [0042](0042-sveltekit-hash-router.md) | SvelteKit hash router; nested UI tree in the daemon and self-update; one-time install.sh update from 0.15.x |
+| [0043](0043-adguard-feed-only.md) | AdGuard Home installs only from the OpenWrt feed, while the Internet probe is online |

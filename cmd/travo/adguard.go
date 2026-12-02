@@ -74,8 +74,7 @@ func startAdGuard(ctx context.Context, deps app.Deps, layers *dnslayer.Service, 
 		Online: func(ctx context.Context) bool {
 			return connection != nil && connection.Status(ctx).Internet == connectivity.Online
 		},
-		Ready:  adguard.HTTPReady(&http.Client{Timeout: 2 * time.Second}, adguard.AdminURL, 500*time.Millisecond),
-		Bundle: adguard.Bundle{Path: adguard.BundlePath, SHA256: adguard.BundleSHA256},
+		Ready: adguard.HTTPReady(&http.Client{Timeout: 2 * time.Second}, adguard.AdminURL, 500*time.Millisecond),
 		// Expert topology (ADR 0021): dhcp and the mode change through the transaction module.
 		UCI: deps.Device, Txns: deps.Txn,
 		TopologyState:  filepath.Join(deps.Paths.State, "adguard-topology.json"),
