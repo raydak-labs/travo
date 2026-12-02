@@ -1,7 +1,6 @@
 package wifi
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -55,7 +54,7 @@ func TestJoinDisplaceProbeGatesOnDisplacedAP(t *testing.T) {
 		{"displaced AP still listed", connectedWithDisplacedAP, txn.RolledBack, txn.ErrProbeFailed},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			ctx := context.Background()
+			ctx := t.Context()
 			service, scanner := noSTAScanService(t)
 			scanner.replies["phy0-ap0"] = fixture(t, "wifi-scan/no-sta/iwinfo-scan-radio0.json")
 			ubus := service.ubus.(*fakeUbus)
@@ -192,7 +191,7 @@ func TestPrepareJoinRestoresDisplacedAPsOnTheVacatedRadio(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			s, _, _, radios := seedDualAPService(t, tc.wireless, false)
 			req := JoinRequest{SSID: "HotelWiFi", Security: SecurityOpen, Caller: netip.MustParseAddr(tc.callerIP)}
-			plan, err := s.prepareJoin(context.Background(), req, radios, tc.bands)
+			plan, err := s.prepareJoin(t.Context(), req, radios, tc.bands)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -237,7 +236,7 @@ func TestJoinBandSwapProbeGatesOnRestoredAP(t *testing.T) {
 		{"restored AP never up", false, txn.RolledBack, txn.ErrProbeFailed},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			ctx := context.Background()
+			ctx := t.Context()
 			service, scanner := noSTAScanService(t)
 			scanner.replies["phy0-ap0"] = fixture(t, "wifi-scan/no-sta/iwinfo-scan-radio0.json")
 			ubus := service.ubus.(*fakeUbus)

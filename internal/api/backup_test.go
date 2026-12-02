@@ -85,7 +85,7 @@ func TestBackupStreamsIndependentArchives(t *testing.T) {
 func TestBackupFailureAndCancellationCleanUp(t *testing.T) {
 	for _, name := range []string{"generator failure", "cancellation"} {
 		t.Run(name, func(t *testing.T) {
-			ctx, cancel := context.WithCancel(context.Background())
+			ctx, cancel := context.WithCancel(t.Context())
 			defer cancel()
 			var dest string
 			e := newEnvWithBackup(t, backupFunc(func(ctx context.Context, path string) error {

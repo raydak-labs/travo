@@ -13,15 +13,15 @@ func TestInstallFileSkipsOnlyApkSignatureCheckAndRefusesRelativePaths(t *testing
 		return "", 0, nil
 	}
 	const file = "/tmp/travo-bundle/adguardhome.apk"
-	if err := (&APK{Run: r}).InstallFile(context.Background(), file); err != nil || args != "apk add --allow-untrusted "+file {
+	if err := (&APK{Run: r}).InstallFile(t.Context(), file); err != nil || args != "apk add --allow-untrusted "+file {
 		t.Fatalf("%q %v", args, err)
 	}
-	if err := (&OPKG{Run: r}).InstallFile(context.Background(), file); err != nil || args != "opkg install "+file {
+	if err := (&OPKG{Run: r}).InstallFile(t.Context(), file); err != nil || args != "opkg install "+file {
 		t.Fatalf("%q %v", args, err)
 	}
 	args = ""
 	for _, bad := range []string{"", "-f", "adguardhome.apk", "/tmp/a\nb"} {
-		if err := (&APK{Run: r}).InstallFile(context.Background(), bad); err == nil {
+		if err := (&APK{Run: r}).InstallFile(t.Context(), bad); err == nil {
 			t.Errorf("accepted %q", bad)
 		}
 	}
@@ -32,10 +32,10 @@ func TestInstallFileSkipsOnlyApkSignatureCheckAndRefusesRelativePaths(t *testing
 
 func TestMockInstallFileNamesThePackage(t *testing.T) {
 	m := NewMock()
-	if err := m.InstallFile(context.Background(), "/tmp/b/adguardhome-0.107.80-r1.apk"); err != nil {
+	if err := m.InstallFile(t.Context(), "/tmp/b/adguardhome-0.107.80-r1.apk"); err != nil {
 		t.Fatal(err)
 	}
-	if v, err := m.Version(context.Background(), "adguardhome"); err != nil || v == "" {
+	if v, err := m.Version(t.Context(), "adguardhome"); err != nil || v == "" {
 		t.Fatalf("%q %v", v, err)
 	}
 }

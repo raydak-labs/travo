@@ -88,7 +88,7 @@ func TestSummaryConnected(t *testing.T) {
 	u := summaryUbus(t, "wifi-scan/connected/wireless-status.json")
 	d := mock.New()
 	seedWirelessSections(t, d, configFixture(t, "wireless", "wifi-scan/connected/uci-show-wireless.txt"))
-	got, err := New(context.Background(), u, nil).WithJoin(JoinDeps{UCI: d}).Summary(context.Background())
+	got, err := New(t.Context(), u, nil).WithJoin(JoinDeps{UCI: d}).Summary(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -112,7 +112,7 @@ func TestSummaryConnected(t *testing.T) {
 
 func TestSummaryWithoutSTAKeepsInterfaceLessRadio(t *testing.T) {
 	u := summaryUbus(t, "wifi-scan/no-sta/wireless-status.json")
-	got, err := New(context.Background(), u, nil).Summary(context.Background())
+	got, err := New(t.Context(), u, nil).Summary(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -131,7 +131,7 @@ func TestSummaryInterfaceFailuresAreIndependent(t *testing.T) {
 	u := summaryUbus(t, "wifi-scan/connected/wireless-status.json")
 	u.replies[ubusKey{object: "network.device", method: "status", name: "phy0-sta0"}] = fixture(t, "wwan-down/device-status-phy0-sta0-disconnected.json")
 	u.failures = map[ubusKey]error{{object: "network.device", method: "status", name: "phy1-ap0"}: errInjected}
-	got, err := New(context.Background(), u, nil).Summary(context.Background())
+	got, err := New(t.Context(), u, nil).Summary(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -155,7 +155,7 @@ func TestSummaryUnavailable(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			key := ubusKey{object: "network.wireless", method: "status"}
 			u := &fakeUbus{replies: map[ubusKey]json.RawMessage{key: tc.reply}, failures: map[ubusKey]error{key: tc.failure}}
-			_, err := New(context.Background(), u, nil).Summary(context.Background())
+			_, err := New(t.Context(), u, nil).Summary(t.Context())
 			if !errors.Is(err, ErrUnavailable) {
 				t.Fatalf("%v", err)
 			}
@@ -185,7 +185,7 @@ func TestSummaryUplinkNeedsTheWirelessConfig(t *testing.T) {
 			if tc.uciPort {
 				deps.UCI = uci
 			}
-			got, err := New(context.Background(), summaryUbus(t, tc.status), nil).WithJoin(deps).Summary(context.Background())
+			got, err := New(t.Context(), summaryUbus(t, tc.status), nil).WithJoin(deps).Summary(t.Context())
 			if !errors.Is(err, tc.wantErr) || uci.shows != tc.wantShows {
 				t.Fatalf("err %v after %d wireless reads, want %v after %d", err, uci.shows, tc.wantErr, tc.wantShows)
 			}

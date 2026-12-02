@@ -55,7 +55,7 @@ func uplinkService(t *testing.T, d *mock.Device) (*Service, *fakeTxns) {
 
 func section(t *testing.T, d *mock.Device, config, name string) (device.Section, bool) {
 	t.Helper()
-	secs, err := d.Show(context.Background(), config)
+	secs, err := d.Show(t.Context(), config)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -71,7 +71,7 @@ func TestEnableBindsTheOnlyTetherLinkAndJoinsWANZone(t *testing.T) {
 	d.AddNetLink(device.NetLink{Name: "usb0", Bus: "usb", Driver: "rndis_host"})
 	d.SetUbusReply("network.interface."+Interface, "status", read(t, "interface-wwan-status.json"))
 	s, f := uplinkService(t, d)
-	st, err := s.Set(context.Background(), Request{Enabled: true})
+	st, err := s.Set(t.Context(), Request{Enabled: true})
 	if err != nil || st.State != txn.Pending {
 		t.Fatalf("Set = %+v, %v (probe %v)", st, err, f.probeErr)
 	}
@@ -86,7 +86,7 @@ func TestEnableBindsTheOnlyTetherLinkAndJoinsWANZone(t *testing.T) {
 	if !slices.Equal(zone.Lists["network"], []string{"wan", "wan6", "wwan", "usbtether"}) {
 		t.Fatalf("wan zone networks = %v", zone.Lists["network"])
 	}
-	if _, err := s.Set(context.Background(), Request{Enabled: true}); !errors.Is(err, txn.ErrNoChanges) {
+	if _, err := s.Set(t.Context(), Request{Enabled: true}); !errors.Is(err, txn.ErrNoChanges) {
 		t.Fatalf("second enable = %v, want ErrNoChanges", err)
 	}
 }
@@ -109,7 +109,7 @@ func TestEnableRefusesBeforeAnyWrite(t *testing.T) {
 				d.AddNetLink(l)
 			}
 			s, f := uplinkService(t, d)
-			if _, err := s.Set(context.Background(), c.req); !errors.Is(err, c.want) {
+			if _, err := s.Set(t.Context(), c.req); !errors.Is(err, c.want) {
 				t.Fatalf("err = %v, want %v", err, c.want)
 			}
 			if f.configs != nil {
@@ -122,7 +122,7 @@ func TestEnableRefusesBeforeAnyWrite(t *testing.T) {
 func TestEnableRefusesOptionStyleZoneNetworks(t *testing.T) {
 	d := router(t)
 	d.AddNetLink(device.NetLink{Name: "usb0", Bus: "usb", Driver: "rndis_host"})
-	ctx := context.Background()
+	ctx := t.Context()
 	must(t, d.DeleteOption(ctx, "firewall", "@zone[1]", "network"))
 	must(t, d.Set(ctx, "firewall", "@zone[1]", "network", "wan wan6 wwan"))
 	must(t, d.Commit(ctx, "firewall"))
@@ -137,7 +137,7 @@ func TestEnableProbeFailsWithoutDHCPAddress(t *testing.T) {
 	d.AddNetLink(device.NetLink{Name: "usb0", Bus: "usb", Driver: "rndis_host"})
 	// netifd never set the interface up: no object at all.
 	s, f := uplinkService(t, d)
-	if _, err := s.Set(context.Background(), Request{Enabled: true}); !errors.Is(err, txn.ErrProbeFailed) || !errors.Is(f.probeErr, ErrNotUp) {
+	if _, err := s.Set(t.Context(), Request{Enabled: true}); !errors.Is(err, txn.ErrProbeFailed) || !errors.Is(f.probeErr, ErrNotUp) {
 		t.Fatalf("err = %v, probe = %v", err, f.probeErr)
 	}
 }
@@ -147,11 +147,11 @@ func TestDisableRemovesOnlyOwnedState(t *testing.T) {
 	d.AddNetLink(device.NetLink{Name: "usb0", Bus: "usb", Driver: "rndis_host"})
 	d.SetUbusReply("network.interface."+Interface, "status", read(t, "interface-wwan-status.json"))
 	s, f := uplinkService(t, d)
-	if _, err := s.Set(context.Background(), Request{Enabled: true}); err != nil {
+	if _, err := s.Set(t.Context(), Request{Enabled: true}); err != nil {
 		t.Fatal(err)
 	}
 	d.SetUbusReply("network.interface."+Interface, "status", read(t, "wwan-down/interface-wwan-status-down.json"))
-	st, err := s.Set(context.Background(), Request{Enabled: false})
+	st, err := s.Set(t.Context(), Request{Enabled: false})
 	if err != nil || st.State != txn.Pending {
 		t.Fatalf("disable = %+v, %v (probe %v)", st, err, f.probeErr)
 	}
@@ -165,7 +165,7 @@ func TestDisableRemovesOnlyOwnedState(t *testing.T) {
 	if !slices.Equal(zone.Lists["network"], []string{"wan", "wan6", "wwan"}) || zone.Options["name"] != "wan" {
 		t.Fatalf("wan zone = %+v", zone)
 	}
-	if _, err := s.Set(context.Background(), Request{Enabled: false}); !errors.Is(err, txn.ErrNoChanges) {
+	if _, err := s.Set(t.Context(), Request{Enabled: false}); !errors.Is(err, txn.ErrNoChanges) {
 		t.Fatalf("second disable = %v, want ErrNoChanges", err)
 	}
 }
@@ -176,7 +176,7 @@ func TestEnableRereadsTheZoneUnderTheLocks(t *testing.T) {
 	d.SetUbusReply("network.interface."+Interface, "status", read(t, "interface-wwan-status.json"))
 	s, f := uplinkService(t, d)
 	f.beforeStage = func() {
-		ctx := context.Background()
+		ctx := t.Context()
 		if err := d.AddToList(ctx, "firewall", "@zone[1]", "network", Interface); err != nil {
 			t.Fatal(err)
 		}
@@ -184,7 +184,7 @@ func TestEnableRereadsTheZoneUnderTheLocks(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if _, err := s.Set(context.Background(), Request{Enabled: true}); err != nil {
+	if _, err := s.Set(t.Context(), Request{Enabled: true}); err != nil {
 		t.Fatalf("Set = %v (probe %v)", err, f.probeErr)
 	}
 	zone, _ := section(t, d, "firewall", "@zone[1]")

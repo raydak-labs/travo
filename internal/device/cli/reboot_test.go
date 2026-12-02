@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"context"
 	"errors"
 	"testing"
 )
@@ -11,7 +10,7 @@ const rebootCommand = "(sleep 2; reboot) </dev/null >/dev/null 2>&1 &"
 func TestRebootSchedulesDetachedCommand(t *testing.T) {
 	var calls []call
 	d := &Device{Run: fake(&calls, nil, "")}
-	if err := d.Reboot(context.Background()); err != nil {
+	if err := d.Reboot(t.Context()); err != nil {
 		t.Fatal(err)
 	}
 	if len(calls) != 1 {
@@ -25,7 +24,7 @@ func TestRebootSchedulesDetachedCommand(t *testing.T) {
 func TestRebootPropagatesRunnerError(t *testing.T) {
 	var calls []call
 	d := &Device{Run: fake(&calls, nil, "sleep 2")}
-	if err := d.Reboot(context.Background()); err == nil {
+	if err := d.Reboot(t.Context()); err == nil {
 		t.Fatal("expected runner error")
 	}
 	if len(calls) != 1 {
@@ -40,7 +39,7 @@ func TestBootIDUsesReadFileHookAndTrims(t *testing.T) {
 		}
 		return []byte("  kernel-boot-id\n"), nil
 	}}
-	got, err := d.BootID(context.Background())
+	got, err := d.BootID(t.Context())
 	if err != nil || got != "kernel-boot-id" {
 		t.Fatalf("got %q, %v", got, err)
 	}
@@ -48,11 +47,11 @@ func TestBootIDUsesReadFileHookAndTrims(t *testing.T) {
 
 func TestBootIDRejectsEmptyAndReadFailure(t *testing.T) {
 	d := &Device{ReadFile: func(string) ([]byte, error) { return []byte(" \n"), nil }}
-	if _, err := d.BootID(context.Background()); err == nil {
+	if _, err := d.BootID(t.Context()); err == nil {
 		t.Fatal("accepted empty boot id")
 	}
 	d.ReadFile = func(string) ([]byte, error) { return nil, errors.New("read failed") }
-	if _, err := d.BootID(context.Background()); err == nil {
+	if _, err := d.BootID(t.Context()); err == nil {
 		t.Fatal("accepted read failure")
 	}
 }

@@ -52,7 +52,7 @@ func newService(t *testing.T) (*Service, *failingPkgs, *mock.Device) {
 
 func item(t *testing.T, s *Service, id string) Item {
 	t.Helper()
-	v, err := s.List(context.Background())
+	v, err := s.List(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -77,7 +77,7 @@ func TestEntriesAreWellFormed(t *testing.T) {
 
 func TestListReportsStateFromThePorts(t *testing.T) {
 	s, pkgs, dev := newService(t)
-	ctx := context.Background()
+	ctx := t.Context()
 	_ = pkgs.Mock.Install(ctx, "sqm-scripts")
 	_ = pkgs.Mock.Install(ctx, "vnstat2")
 	dev.SetService("sqm", true, false)
@@ -99,7 +99,7 @@ func TestListReportsStateFromThePorts(t *testing.T) {
 
 func TestInstallIsGatedAndGuarded(t *testing.T) {
 	s, pkgs, _ := newService(t)
-	ctx := context.Background()
+	ctx := t.Context()
 	s.Online = func(context.Context) bool { return false }
 	if err := s.Install(ctx, "vnstat"); !errors.Is(err, ErrOffline) {
 		t.Fatalf("offline: %v", err)
@@ -138,7 +138,7 @@ func TestInstallIsGatedAndGuarded(t *testing.T) {
 
 func TestInstallLeavesWatchcatOff(t *testing.T) {
 	s, _, dev := newService(t)
-	ctx := context.Background()
+	ctx := t.Context()
 	dev.SetService("watchcat", true, true) // postinst enables and starts it
 	dev.SetService("vnstat", true, true)
 	if err := s.Install(ctx, "watchcat"); err != nil {
@@ -165,7 +165,7 @@ func TestInstallLeavesWatchcatOff(t *testing.T) {
 
 func TestRemove(t *testing.T) {
 	s, pkgs, _ := newService(t)
-	ctx := context.Background()
+	ctx := t.Context()
 	_ = pkgs.Mock.Install(ctx, "sqm-scripts")
 	if err := s.Remove(ctx, "sqm"); !errors.Is(err, ErrBuiltIn) {
 		t.Fatalf("built-in: %v", err)
@@ -191,7 +191,7 @@ func TestRemove(t *testing.T) {
 
 func TestSetAutostart(t *testing.T) {
 	s, pkgs, dev := newService(t)
-	ctx := context.Background()
+	ctx := t.Context()
 	if err := s.SetAutostart(ctx, "speedtest", true); !errors.Is(err, ErrNoAutostart) {
 		t.Fatalf("no init script: %v", err)
 	}

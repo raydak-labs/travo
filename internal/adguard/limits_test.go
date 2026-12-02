@@ -101,7 +101,7 @@ func capsRig(t *testing.T, running bool) *rig {
 	}
 	r.installed(t, loop)
 	r.dev.SetService(Package, true, running)
-	if err := r.dev.Load(context.Background(), UCIConfig, uciSections(t)); err != nil {
+	if err := r.dev.Load(t.Context(), UCIConfig, uciSections(t)); err != nil {
 		t.Fatal(err)
 	}
 	r.svc.UCI, r.svc.Txns = r.dev, applyTxns{dev: r.dev}
@@ -128,7 +128,7 @@ func (a applyTxns) Apply(ctx context.Context, configs []string, stage func(conte
 
 func TestReconcileCapsAGHWithOneRestart(t *testing.T) {
 	r := capsRig(t, true)
-	ctx := context.Background()
+	ctx := t.Context()
 	if err := r.svc.Reconcile(ctx); err != nil {
 		t.Fatal(err)
 	}
@@ -151,7 +151,7 @@ func TestReconcileMemLimitAloneRestartsOnce(t *testing.T) {
 	if err := os.WriteFile(r.svc.Config, Seed, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := r.svc.Reconcile(context.Background()); err != nil {
+	if err := r.svc.Reconcile(t.Context()); err != nil {
 		t.Fatal(err)
 	}
 	if !slices.Equal(r.dev.ServiceActions, []string{"adguardhome restart"}) {
@@ -161,7 +161,7 @@ func TestReconcileMemLimitAloneRestartsOnce(t *testing.T) {
 
 func TestReconcileCapsAStoppedAGHWithoutStartingIt(t *testing.T) {
 	r := capsRig(t, false)
-	if err := r.svc.Reconcile(context.Background()); err != nil {
+	if err := r.svc.Reconcile(t.Context()); err != nil {
 		t.Fatal(err)
 	}
 	if got, _ := os.ReadFile(r.svc.Config); !bytes.Equal(got, Seed) {
@@ -174,7 +174,7 @@ func TestReconcileCapsAStoppedAGHWithoutStartingIt(t *testing.T) {
 
 func TestReconcileCapsOnceKeepsUserRaiseAndReappliesMemLimit(t *testing.T) {
 	r := capsRig(t, true)
-	ctx := context.Background()
+	ctx := t.Context()
 	if err := r.svc.Reconcile(ctx); err != nil {
 		t.Fatal(err)
 	}

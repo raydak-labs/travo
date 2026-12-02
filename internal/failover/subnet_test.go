@@ -1,7 +1,6 @@
 package failover
 
 import (
-	"context"
 	"errors"
 	"testing"
 )
@@ -13,13 +12,13 @@ func TestEnableRefusesUplinksInOneSubnet(t *testing.T) {
 	for _, u := range []string{"wan", "wwan", "usbtether"} {
 		r.d.SetUbusReply("network.interface."+u, "status", []byte(deviceCapture(t, "interface-"+u+"-status-failover.json")))
 	}
-	if _, err := r.s.Enable(context.Background(), []string{"wan", "usbtether", "wwan"}); !errors.Is(err, ErrSameSubnet) || err.Error() != ErrSameSubnet.Error()+": wan and wwan" {
+	if _, err := r.s.Enable(t.Context(), []string{"wan", "usbtether", "wwan"}); !errors.Is(err, ErrSameSubnet) || err.Error() != ErrSameSubnet.Error()+": wan and wwan" {
 		t.Fatalf("wan+wwan: %v", err)
 	}
 	if len(r.d.ServiceActions) != 0 || r.txns.probeErr != nil {
 		t.Fatalf("refusal acted: %v", r.d.ServiceActions)
 	}
-	if _, err := r.s.Enable(context.Background(), []string{"wan", "usbtether"}); err != nil {
+	if _, err := r.s.Enable(t.Context(), []string{"wan", "usbtether"}); err != nil {
 		t.Fatalf("wan+usbtether: %v", err)
 	}
 }

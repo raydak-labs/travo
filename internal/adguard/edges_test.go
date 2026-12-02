@@ -20,7 +20,7 @@ func TestHTTPReadyPollsUntilStatusAnswers(t *testing.T) {
 		_, _ = w.Write([]byte(`{"running":true}`))
 	}))
 	defer srv.Close()
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Second)
 	defer cancel()
 	if err := HTTPReady(srv.Client(), srv.URL, time.Millisecond)(ctx); err != nil {
 		t.Fatal(err)
@@ -33,7 +33,7 @@ func TestHTTPReadyPollsUntilStatusAnswers(t *testing.T) {
 func TestHTTPReadyGivesUpAtDeadline(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(500) }))
 	defer srv.Close()
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Millisecond)
+	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Millisecond)
 	defer cancel()
 	if err := HTTPReady(srv.Client(), srv.URL, 5*time.Millisecond)(ctx); err == nil {
 		t.Fatal("want deadline error")

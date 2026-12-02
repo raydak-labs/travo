@@ -23,7 +23,7 @@ func serve(t *testing.T, register func(*Server)) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(t.Context())
 	t.Cleanup(cancel)
 	go s.Serve(ctx, l)
 	return s.Path

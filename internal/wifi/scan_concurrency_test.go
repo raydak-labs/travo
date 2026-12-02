@@ -5,6 +5,7 @@ import (
 	"errors"
 	"reflect"
 	"testing"
+	"testing/synctest"
 	"time"
 )
 
@@ -14,52 +15,54 @@ type scanCall struct {
 }
 
 func TestConcurrentScansJoinOneFlightAndNextCallRescans(t *testing.T) {
-	svc, scanner := connectedScanService(t)
-	release := make(chan struct{})
-	scanner.blocks = map[string]chan struct{}{"phy0-sta0": release}
-	scanner.started = make(chan string, 4)
-	calls := make(chan scanCall, 3)
-	go func() {
-		result, err := svc.Scan(context.Background())
-		calls <- scanCall{result: result, err: err}
-	}()
-	if name := <-scanner.started; name != "phy0-sta0" {
-		t.Fatalf("first target %s", name)
-	}
-	for range 2 {
+	synctest.Test(t, func(t *testing.T) {
+		svc, scanner := connectedScanService(t)
+		release := make(chan struct{})
+		scanner.blocks = map[string]chan struct{}{"phy0-sta0": release}
+		scanner.started = make(chan string, 4)
+		calls := make(chan scanCall, 3)
 		go func() {
-			result, err := svc.Scan(context.Background())
+			result, err := svc.Scan(t.Context())
 			calls <- scanCall{result: result, err: err}
 		}()
-	}
-	// Keep the first radio blocked while both additional callers reach the flight.
-	time.Sleep(20 * time.Millisecond)
-	close(release)
-	var first ScanResult
-	for range 3 {
-		call := <-calls
-		if call.err != nil {
-			t.Fatal(call.err)
+		if name := <-scanner.started; name != "phy0-sta0" {
+			t.Fatalf("first target %s", name)
 		}
-		if first.Networks == nil {
-			first = call.result
-		} else if !reflect.DeepEqual(call.result, first) {
-			t.Fatalf("joined result differs:\n%+v\n%+v", call.result, first)
+		for range 2 {
+			go func() {
+				result, err := svc.Scan(t.Context())
+				calls <- scanCall{result: result, err: err}
+			}()
 		}
-	}
-	if want := []string{"phy0-sta0", "phy1-ap0"}; !reflect.DeepEqual(scanner.called(), want) {
-		t.Fatalf("calls after joined scan: %v", scanner.called())
-	}
-	if _, err := svc.Scan(context.Background()); err != nil {
-		t.Fatal(err)
-	}
-	if want := []string{"phy0-sta0", "phy1-ap0", "phy0-sta0", "phy1-ap0"}; !reflect.DeepEqual(scanner.called(), want) {
-		t.Fatalf("next call did not rescan: %v", scanner.called())
-	}
+		// Keep the first radio blocked until both additional callers join the flight.
+		synctest.Wait()
+		close(release)
+		var first ScanResult
+		for range 3 {
+			call := <-calls
+			if call.err != nil {
+				t.Fatal(call.err)
+			}
+			if first.Networks == nil {
+				first = call.result
+			} else if !reflect.DeepEqual(call.result, first) {
+				t.Fatalf("joined result differs:\n%+v\n%+v", call.result, first)
+			}
+		}
+		if want := []string{"phy0-sta0", "phy1-ap0"}; !reflect.DeepEqual(scanner.called(), want) {
+			t.Fatalf("calls after joined scan: %v", scanner.called())
+		}
+		if _, err := svc.Scan(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+		if want := []string{"phy0-sta0", "phy1-ap0", "phy0-sta0", "phy1-ap0"}; !reflect.DeepEqual(scanner.called(), want) {
+			t.Fatalf("next call did not rescan: %v", scanner.called())
+		}
+	})
 }
 
 func TestDaemonCancellationReleasesWaitersAndNextScanStartsFreshFlight(t *testing.T) {
-	daemon, cancel := context.WithCancel(context.Background())
+	daemon, cancel := context.WithCancel(t.Context())
 	defer cancel()
 	svc, scanner := connectedScanService(t)
 	svc.daemon = daemon
@@ -67,7 +70,7 @@ func TestDaemonCancellationReleasesWaitersAndNextScanStartsFreshFlight(t *testin
 	scanner.started = make(chan string, 4)
 	calls := make(chan scanCall, 2)
 	go func() {
-		result, err := svc.Scan(context.Background())
+		result, err := svc.Scan(t.Context())
 		calls <- scanCall{result: result, err: err}
 	}()
 	if name := <-scanner.started; name != "phy0-sta0" {
@@ -77,7 +80,7 @@ func TestDaemonCancellationReleasesWaitersAndNextScanStartsFreshFlight(t *testin
 	firstFlight := svc.flight
 	svc.flightMu.Unlock()
 	go func() {
-		result, err := svc.Scan(context.Background())
+		result, err := svc.Scan(t.Context())
 		calls <- scanCall{result: result, err: err}
 	}()
 
@@ -99,10 +102,10 @@ func TestDaemonCancellationReleasesWaitersAndNextScanStartsFreshFlight(t *testin
 	}
 
 	// A fresh daemon lifecycle must not join the cancelled flight.
-	svc.daemon = context.Background()
+	svc.daemon = t.Context()
 	scanner.blocks = nil
 	before := len(scanner.called())
-	if _, err := svc.Scan(context.Background()); err != nil {
+	if _, err := svc.Scan(t.Context()); err != nil {
 		t.Fatalf("next scan: %v", err)
 	}
 	allCalls := scanner.called()
@@ -119,11 +122,11 @@ func TestScanCancelledWaiterDoesNotCancelFlight(t *testing.T) {
 	scanner.started = make(chan string, 2)
 	first := make(chan scanCall, 1)
 	go func() {
-		result, err := svc.Scan(context.Background())
+		result, err := svc.Scan(t.Context())
 		first <- scanCall{result: result, err: err}
 	}()
 	<-scanner.started
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 	_, err := svc.Scan(ctx)
 	if !errors.Is(err, context.Canceled) {

@@ -2,7 +2,6 @@ package mock
 
 import (
 	"bytes"
-	"context"
 	"errors"
 	"testing"
 
@@ -14,7 +13,7 @@ import (
 func TestIwinfoInfoAnswersOnlyTheSTA(t *testing.T) {
 	d := New()
 	SeedWiFi(d)
-	ctx := context.Background()
+	ctx := t.Context()
 	got, err := d.Call(ctx, "iwinfo", "info", map[string]string{"device": "phy0-sta0"})
 	if err != nil || !bytes.Equal(got, staInfoPHY0) {
 		t.Fatalf("phy0-sta0: %v, %s", err, got)

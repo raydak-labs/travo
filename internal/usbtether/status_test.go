@@ -32,7 +32,7 @@ func router(t *testing.T) *mock.Device {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err := d.Load(context.Background(), c, secs); err != nil {
+		if err := d.Load(t.Context(), c, secs); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -48,7 +48,7 @@ func service(d *mock.Device, pm pkgmgr.PackageManager) *Service {
 }
 
 func TestStatusWithoutPhone(t *testing.T) {
-	st, err := service(router(t), pkgmgr.NewMock()).Status(context.Background())
+	st, err := service(router(t), pkgmgr.NewMock()).Status(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -69,7 +69,7 @@ func TestStatusDetectsTetherLinkByDriver(t *testing.T) {
 	d := router(t)
 	d.AddNetLink(device.NetLink{Name: "eth0", Bus: "usb", Driver: "ipheth"})
 	d.AddNetLink(device.NetLink{Name: "eth1", Bus: "usb", Driver: "r8152"}) // USB Ethernet, not a phone
-	st, err := service(d, pkgmgr.NewMock()).Status(context.Background())
+	st, err := service(d, pkgmgr.NewMock()).Status(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -83,7 +83,7 @@ func TestStatusDetectsTetherLinkByDriver(t *testing.T) {
 
 func TestStatusConfiguredInterface(t *testing.T) {
 	d := router(t)
-	ctx := context.Background()
+	ctx := t.Context()
 	must(t, d.SetType(ctx, "network", Interface, "interface"))
 	must(t, d.Set(ctx, "network", Interface, "device", "usb0"))
 	must(t, d.AddToList(ctx, "firewall", "@zone[1]", "network", Interface))
@@ -102,7 +102,7 @@ func TestStatusConfiguredInterface(t *testing.T) {
 
 func TestStatusConfiguredButNetifdHasNoObject(t *testing.T) {
 	d := router(t)
-	ctx := context.Background()
+	ctx := t.Context()
 	must(t, d.SetType(ctx, "network", Interface, "interface"))
 	must(t, d.Commit(ctx, "network"))
 	st, err := service(d, pkgmgr.NewMock()).Status(ctx)
@@ -118,7 +118,7 @@ func (brokenPM) Version(context.Context, string) (string, error) {
 }
 
 func TestStatusFailedPackageQueryIsUnknownNotAbsent(t *testing.T) {
-	st, err := service(router(t), brokenPM{}).Status(context.Background())
+	st, err := service(router(t), brokenPM{}).Status(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -130,7 +130,7 @@ func TestStatusFailedPackageQueryIsUnknownNotAbsent(t *testing.T) {
 }
 
 func TestStatusWithoutPortsIsUnavailable(t *testing.T) {
-	if _, err := (&Service{}).Status(context.Background()); !errors.Is(err, ErrUnavailable) {
+	if _, err := (&Service{}).Status(t.Context()); !errors.Is(err, ErrUnavailable) {
 		t.Fatalf("err = %v", err)
 	}
 }

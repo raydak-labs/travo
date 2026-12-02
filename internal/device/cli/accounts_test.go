@@ -52,7 +52,7 @@ func TestVerifyExitCodes(t *testing.T) {
 	}
 	for _, c := range cases {
 		spy := &argvSpy{exit: c.exit, err: c.err}
-		got, err := newSpyDevice(spy).VerifyRootPassword(context.Background(), secret)
+		got, err := newSpyDevice(spy).VerifyRootPassword(t.Context(), secret)
 		if got != c.want || (err != nil) != c.fail {
 			t.Errorf("%s: got %v err %v", c.name, got, err)
 		}
@@ -64,7 +64,7 @@ func TestVerifyExitCodes(t *testing.T) {
 
 func TestVerifyUsesUbusSessionLoginWithPasswordOnlyInJSON(t *testing.T) {
 	spy := &argvSpy{}
-	if _, err := newSpyDevice(spy).VerifyRootPassword(context.Background(), secret); err != nil {
+	if _, err := newSpyDevice(spy).VerifyRootPassword(t.Context(), secret); err != nil {
 		t.Fatal(err)
 	}
 	want := `ubus call session login {"username":"root","password":"` + secret + `","timeout":1}`
@@ -75,7 +75,7 @@ func TestVerifyUsesUbusSessionLoginWithPasswordOnlyInJSON(t *testing.T) {
 
 func TestVerifyNULNeverReachesRpcd(t *testing.T) {
 	spy := &argvSpy{}
-	ok, err := newSpyDevice(spy).VerifyRootPassword(context.Background(), "abc\x00def")
+	ok, err := newSpyDevice(spy).VerifyRootPassword(t.Context(), "abc\x00def")
 	if ok || err != nil || len(spy.argv) != 0 {
 		t.Fatalf("ok=%v err=%v calls=%v", ok, err, spy.argv)
 	}
@@ -83,7 +83,7 @@ func TestVerifyNULNeverReachesRpcd(t *testing.T) {
 
 func TestSetRootPasswordUsesStdinNotArgv(t *testing.T) {
 	spy := &argvSpy{}
-	if err := newSpyDevice(spy).SetRootPassword(context.Background(), secret); err != nil {
+	if err := newSpyDevice(spy).SetRootPassword(t.Context(), secret); err != nil {
 		t.Fatal(err)
 	}
 	if spy.stdin != secret+"\n"+secret+"\n" {
@@ -101,7 +101,7 @@ func TestSetRootPasswordUsesStdinNotArgv(t *testing.T) {
 
 func TestSetRootPasswordFailureHidesPassword(t *testing.T) {
 	spy := &argvSpy{exit: 1, err: errors.New("exit status 1")}
-	err := newSpyDevice(spy).SetRootPassword(context.Background(), secret)
+	err := newSpyDevice(spy).SetRootPassword(t.Context(), secret)
 	if err == nil || strings.Contains(err.Error(), secret) {
 		t.Fatalf("got %v", err)
 	}
@@ -116,7 +116,7 @@ func TestRootPasswordSetReadsShadow(t *testing.T) {
 			return []byte(content), err
 		}}
 	}
-	ctx := context.Background()
+	ctx := t.Context()
 	if set, err := read("root::0:0:::::\n", nil).RootPasswordSet(ctx); set || err != nil {
 		t.Fatalf("empty field: %v %v", set, err)
 	}

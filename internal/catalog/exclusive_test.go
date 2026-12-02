@@ -46,7 +46,7 @@ func TestConcurrentInstallsAreSerialised(t *testing.T) {
 			return 64 * MiB, nil
 		}
 		wg.Go(func() {
-			if err := s.Install(context.Background(), id); err != nil {
+			if err := s.Install(t.Context(), id); err != nil {
 				t.Error(err)
 			}
 		})
@@ -59,17 +59,17 @@ func TestConcurrentInstallsAreSerialised(t *testing.T) {
 
 func TestInstallWaitsForTheRunningPackageOp(t *testing.T) {
 	s, pkgs, _ := newService(t)
-	release, err := pkgmgr.Exclusive(context.Background())
+	release, err := pkgmgr.Exclusive(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
+	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Millisecond)
 	defer cancel()
 	if err := s.Install(ctx, "vnstat"); !errors.Is(err, context.DeadlineExceeded) {
 		t.Fatalf("got %v", err)
 	}
 	release()
-	if _, err := pkgs.Version(context.Background(), "vnstat2"); err == nil {
+	if _, err := pkgs.Version(t.Context(), "vnstat2"); err == nil {
 		t.Fatal("installed while another package operation held the lock")
 	}
 }
@@ -79,13 +79,13 @@ func TestInstallAndRemoveRefuseWhileFirmwareUpgradeIsPending(t *testing.T) {
 	if err := s.Guards.Acquire("firmware-upgrade-in-progress"); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.Install(context.Background(), "vnstat"); !errors.Is(err, guard.ErrTerminal) {
+	if err := s.Install(t.Context(), "vnstat"); !errors.Is(err, guard.ErrTerminal) {
 		t.Fatalf("install: %v", err)
 	}
-	if _, err := pkgs.Version(context.Background(), "vnstat2"); err == nil {
+	if _, err := pkgs.Version(t.Context(), "vnstat2"); err == nil {
 		t.Fatal("installed during a firmware upgrade")
 	}
-	if err := s.Remove(context.Background(), "vnstat"); !errors.Is(err, guard.ErrTerminal) {
+	if err := s.Remove(t.Context(), "vnstat"); !errors.Is(err, guard.ErrTerminal) {
 		t.Fatalf("remove: %v", err)
 	}
 }

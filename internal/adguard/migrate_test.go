@@ -16,7 +16,7 @@ func TestFailedMigrationBacksOffWhileTheConfigIsUnchanged(t *testing.T) {
 	now := time.Unix(1_800_000_000, 0)
 	r.svc.Now = func() time.Time { return now }
 	r.svc.Ready = func(context.Context) error { return errors.New("connection refused") }
-	ctx := context.Background()
+	ctx := t.Context()
 
 	if err := r.svc.Reconcile(ctx); err == nil {
 		t.Fatal("first try must fail")
@@ -52,7 +52,7 @@ func TestHandFixedLoopbackConfigClearsTheFailure(t *testing.T) {
 	r := newRig(t)
 	r.installed(t, readFixture(t))
 	r.svc.Ready = func(context.Context) error { return errors.New("connection refused") }
-	ctx := context.Background()
+	ctx := t.Context()
 	if err := r.svc.Migrate(ctx); err == nil {
 		t.Fatal("want failure")
 	}
@@ -75,7 +75,7 @@ func TestUnfinishedRestoreIsNotReportedAsUndone(t *testing.T) {
 	r := newRig(t)
 	r.installed(t, readFixture(t))
 	r.dev.ServiceErr = errors.New("procd: timeout")
-	if err := r.svc.Migrate(context.Background()); err == nil {
+	if err := r.svc.Migrate(t.Context()); err == nil {
 		t.Fatal("want error")
 	}
 	if r.svc.migrationFailed() {
@@ -91,7 +91,7 @@ func TestUnfinishedRetryClearsAnOlderFailure(t *testing.T) {
 	now := time.Unix(1_800_000_000, 0)
 	r.svc.Now = func() time.Time { return now }
 	r.svc.Ready = func(context.Context) error { return errors.New("connection refused") }
-	ctx := context.Background()
+	ctx := t.Context()
 	if err := r.svc.Migrate(ctx); err == nil || !r.svc.migrationFailed() {
 		t.Fatalf("first try must fail and be recorded: %v", err)
 	}
@@ -110,7 +110,7 @@ func TestEditedConfigIsMigratedAgainAtOnce(t *testing.T) {
 	r := newRig(t)
 	r.installed(t, readFixture(t))
 	r.svc.Ready = func(context.Context) error { return errors.New("connection refused") }
-	ctx := context.Background()
+	ctx := t.Context()
 	if err := r.svc.Migrate(ctx); err == nil {
 		t.Fatal("want failure")
 	}

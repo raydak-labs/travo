@@ -55,7 +55,7 @@ func scanFixtureService(t *testing.T, wireless string, replies map[string]string
 	for name, path := range replies {
 		scanner.replies[name] = fixture(t, path)
 	}
-	return New(context.Background(), summaryUbus(t, wireless), scanner), scanner
+	return New(t.Context(), summaryUbus(t, wireless), scanner), scanner
 }
 
 func noSTAScanService(t *testing.T) (*Service, *fakeScanner) {
@@ -76,7 +76,7 @@ func connectedScanService(t *testing.T) (*Service, *fakeScanner) {
 
 func TestScanMergesNoSTABySSIDAndBand(t *testing.T) {
 	s, scanner := noSTAScanService(t)
-	got, err := s.Scan(context.Background())
+	got, err := s.Scan(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -121,7 +121,7 @@ func TestScanMergesNoSTABySSIDAndBand(t *testing.T) {
 
 func TestScanConnectedStrongestAndSSIDTieBreak(t *testing.T) {
 	s, scanner := connectedScanService(t)
-	got, err := s.Scan(context.Background())
+	got, err := s.Scan(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -145,7 +145,7 @@ func TestScanConnectedStrongestAndSSIDTieBreak(t *testing.T) {
 
 func TestScanHiddenAPsAreSeparateAndSorted(t *testing.T) {
 	s, _ := noSTAScanService(t)
-	got, err := s.Scan(context.Background())
+	got, err := s.Scan(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -186,7 +186,7 @@ func TestScanRadioFailuresAreIndependent(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			svc, scanner := noSTAScanService(t)
 			tc.prepare(svc, scanner)
-			got, err := svc.Scan(context.Background())
+			got, err := svc.Scan(t.Context())
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -213,7 +213,7 @@ func TestScanMutatedFixtures(t *testing.T) {
 			{object: "network.wireless", method: "status"}: status,
 		}}
 		scanner := &fakeScanner{}
-		got, err := New(context.Background(), u, scanner).Scan(context.Background())
+		got, err := New(t.Context(), u, scanner).Scan(t.Context())
 		if err != nil {
 			t.Fatalf("all-disabled scan must not fail as an attempted scan: %v", err)
 		}
@@ -242,7 +242,7 @@ func TestScanMutatedFixtures(t *testing.T) {
 			results := payload["results"].([]any)
 			results[0].(map[string]any)["band"] = 7
 		})
-		got, err := svc.Scan(context.Background())
+		got, err := svc.Scan(t.Context())
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -258,7 +258,7 @@ func TestScanMutatedFixtures(t *testing.T) {
 func TestScanAllAttemptedRadiosFailed(t *testing.T) {
 	svc, scanner := noSTAScanService(t)
 	scanner.failures = map[string]error{"radio0": errInjected, "phy1-ap0": errInjected}
-	_, err := svc.Scan(context.Background())
+	_, err := svc.Scan(t.Context())
 	if !errors.Is(err, ErrScanFailed) {
 		t.Fatalf("%v", err)
 	}
@@ -267,7 +267,7 @@ func TestScanAllAttemptedRadiosFailed(t *testing.T) {
 func TestScanWithoutRadiosReturnsEmptyCollections(t *testing.T) {
 	u := &fakeUbus{replies: map[ubusKey]json.RawMessage{{object: "network.wireless", method: "status"}: json.RawMessage(`{}`)}}
 	scanner := &fakeScanner{}
-	got, err := New(context.Background(), u, scanner).Scan(context.Background())
+	got, err := New(t.Context(), u, scanner).Scan(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -282,7 +282,7 @@ func TestScanWithoutRadiosReturnsEmptyCollections(t *testing.T) {
 func TestScanUnavailable(t *testing.T) {
 	key := ubusKey{object: "network.wireless", method: "status"}
 	u := &fakeUbus{replies: map[ubusKey]json.RawMessage{key: json.RawMessage("bad")}}
-	_, err := New(context.Background(), u, &fakeScanner{}).Scan(context.Background())
+	_, err := New(t.Context(), u, &fakeScanner{}).Scan(t.Context())
 	if !errors.Is(err, ErrUnavailable) {
 		t.Fatalf("%v", err)
 	}

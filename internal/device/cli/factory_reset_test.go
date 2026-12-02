@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"context"
 	"testing"
 )
 
@@ -9,7 +8,7 @@ import (
 func TestFactoryResetSchedulesDetachedWipeThenReboot(t *testing.T) {
 	var calls []call
 	d := &Device{Run: fake(&calls, nil, "")}
-	if err := d.FactoryReset(context.Background()); err != nil {
+	if err := d.FactoryReset(t.Context()); err != nil {
 		t.Fatal(err)
 	}
 	want := "sh -c (sleep 2; firstboot -y && reboot) </dev/null >/dev/null 2>&1 &"
@@ -21,7 +20,7 @@ func TestFactoryResetSchedulesDetachedWipeThenReboot(t *testing.T) {
 func TestFactoryResetPropagatesRunnerError(t *testing.T) {
 	var calls []call
 	d := &Device{Run: fake(&calls, nil, "sleep 2")}
-	if err := d.FactoryReset(context.Background()); err == nil {
+	if err := d.FactoryReset(t.Context()); err == nil {
 		t.Fatal("expected runner error")
 	}
 }

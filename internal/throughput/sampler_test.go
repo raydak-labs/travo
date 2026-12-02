@@ -122,7 +122,7 @@ func (r counterReader) ReadInterfaceCounters(ctx context.Context) (map[string]de
 }
 
 func TestRunSamplesImmediatelyAndHonorsCancellation(t *testing.T) {
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
 	calls := 0
 	s := New()

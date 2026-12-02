@@ -1,7 +1,6 @@
 package failover
 
 import (
-	"context"
 	"errors"
 	"maps"
 	"os"
@@ -26,7 +25,7 @@ func stockRouter(t *testing.T) *mock.Device {
 		t.Fatal(err)
 	}
 	d := mock.New()
-	if err := d.Load(context.Background(), Config, secs); err != nil {
+	if err := d.Load(t.Context(), Config, secs); err != nil {
 		t.Fatal(err)
 	}
 	return d
@@ -34,7 +33,7 @@ func stockRouter(t *testing.T) *mock.Device {
 
 func show(t *testing.T, d *mock.Device) []device.Section {
 	t.Helper()
-	secs, err := d.Show(context.Background(), Config)
+	secs, err := d.Show(t.Context(), Config)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -52,7 +51,7 @@ func get(secs []device.Section, name string) (device.Section, bool) {
 // apply plans, stages and commits like the transaction does.
 func apply(t *testing.T, d *mock.Device, s Settings) Plan {
 	t.Helper()
-	ctx := context.Background()
+	ctx := t.Context()
 	before := show(t, d)
 	p, err := PlanApply(before, s)
 	if err != nil {
@@ -129,10 +128,10 @@ func TestApplyOnStockConfigAdoptsWanAndKeepsStockSections(t *testing.T) {
 	if err != nil || len(again.Warnings) != 0 {
 		t.Fatalf("re-plan = %+v, %v", again, err)
 	}
-	if err := Stage(context.Background(), d, d, after, again, true); err != nil {
+	if err := Stage(t.Context(), d, d, after, again, true); err != nil {
 		t.Fatal(err)
 	}
-	if pending, _ := d.Pending(context.Background(), Config); pending {
+	if pending, _ := d.Pending(t.Context(), Config); pending {
 		t.Fatal("unchanged re-apply staged changes")
 	}
 }
@@ -141,7 +140,7 @@ func TestOperatorEditedSectionIsOverwrittenLoudly(t *testing.T) {
 	d := stockRouter(t)
 	s := Settings{Enabled: true, Uplinks: []string{"wwan", "wan"}}
 	apply(t, d, s)
-	ctx := context.Background()
+	ctx := t.Context()
 	if err := d.Set(ctx, Config, MemberName("wwan"), "metric", "9"); err != nil {
 		t.Fatal(err)
 	}
@@ -160,7 +159,7 @@ func TestOperatorEditedSectionIsOverwrittenLoudly(t *testing.T) {
 func TestRemovingAnUplinkDeletesOnlyStampedSections(t *testing.T) {
 	d := stockRouter(t)
 	apply(t, d, Settings{Enabled: true, Uplinks: Candidates})
-	ctx := context.Background()
+	ctx := t.Context()
 	// Hand-edit the wwan member: it is no longer Travo's to delete.
 	if err := d.Set(ctx, Config, MemberName("wwan"), "weight", "5"); err != nil {
 		t.Fatal(err)
@@ -190,7 +189,7 @@ func TestRemovingAnUplinkDeletesOnlyStampedSections(t *testing.T) {
 
 func TestForeignSectionOnOwnedNameConflicts(t *testing.T) {
 	d := stockRouter(t)
-	ctx := context.Background()
+	ctx := t.Context()
 	if err := d.SetType(ctx, Config, Policy, "rule"); err != nil {
 		t.Fatal(err)
 	}

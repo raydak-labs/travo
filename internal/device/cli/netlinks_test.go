@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"context"
 	"os"
 	"path/filepath"
 	"slices"
@@ -55,7 +54,7 @@ func TestNetLinksFromAXT1800Capture(t *testing.T) {
 		t.Fatal(err)
 	}
 	d := &Device{SysNet: sysfsFromCapture(t, string(b))}
-	links, err := d.NetLinks(context.Background())
+	links, err := d.NetLinks(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -81,7 +80,7 @@ func TestNetLinksFromAXT1800Capture(t *testing.T) {
 
 func TestNetLinksMissingRootIsAnError(t *testing.T) {
 	d := &Device{SysNet: filepath.Join(t.TempDir(), "absent")}
-	if _, err := d.NetLinks(context.Background()); err == nil {
+	if _, err := d.NetLinks(t.Context()); err == nil {
 		t.Fatal("want error for unreadable /sys/class/net")
 	}
 }

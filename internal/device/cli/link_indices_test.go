@@ -32,7 +32,7 @@ func TestLinkIndices(t *testing.T) {
 				}
 				return tc.reply, 0, nil
 			}}
-			got, err := d.LinkIndices(context.Background())
+			got, err := d.LinkIndices(t.Context())
 			if tc.ok {
 				if err != nil || got["phy0-sta0"] <= 0 || len(got) != 8 {
 					t.Fatalf("link indices %v: %v", got, err)

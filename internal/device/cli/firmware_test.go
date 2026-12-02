@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"context"
 	"os"
 	"path/filepath"
 	"strings"
@@ -16,7 +15,7 @@ func TestSysupgradeSchedulesDetachedFlash(t *testing.T) {
 	} {
 		var calls []call
 		d := &Device{Run: fake(&calls, nil, "")}
-		if err := d.Sysupgrade(context.Background(), "/tmp/travo-firmware.bin", keep); err != nil {
+		if err := d.Sysupgrade(t.Context(), "/tmp/travo-firmware.bin", keep); err != nil {
 			t.Fatal(err)
 		}
 		if len(calls) != 1 || calls[0].name != "setsid" || calls[0].args != want {
@@ -29,10 +28,10 @@ func TestFirmwarePathsStayPlainTmpFiles(t *testing.T) {
 	var calls []call
 	d := &Device{Run: fake(&calls, nil, "")}
 	for _, p := range []string{"/tmp/a b", "/tmp/x;reboot", "/etc/firmware.bin", "/tmp/../etc/x", "tmp/x", "/tmp/sub/x", "/tmp/.."} {
-		if d.Sysupgrade(context.Background(), p, true) == nil {
+		if d.Sysupgrade(t.Context(), p, true) == nil {
 			t.Errorf("%q accepted", p)
 		}
-		if _, err := d.ValidateFirmware(context.Background(), p); err == nil {
+		if _, err := d.ValidateFirmware(t.Context(), p); err == nil {
 			t.Errorf("validate %q accepted", p)
 		}
 	}
@@ -46,7 +45,7 @@ func TestValidateFirmwareCallsUbus(t *testing.T) {
 	d := &Device{Run: fake(&calls, map[string]string{
 		`ubus -t 55 call system validate_firmware_image {"path":"/tmp/travo-firmware.bin"}`: `{"valid":true}`,
 	}, "")}
-	out, err := d.ValidateFirmware(context.Background(), "/tmp/travo-firmware.bin")
+	out, err := d.ValidateFirmware(t.Context(), "/tmp/travo-firmware.bin")
 	if err != nil || string(out) != `{"valid":true}` {
 		t.Fatalf("%s %v %+v", out, err, calls)
 	}
@@ -62,7 +61,7 @@ func TestPackageWorldsReadsOverlayAndRom(t *testing.T) {
 		}
 		return nil, os.ErrNotExist
 	}}
-	w, r, err := d.PackageWorlds(context.Background())
+	w, r, err := d.PackageWorlds(t.Context())
 	if err != nil || string(w) != "a\n" || string(r) != "b\n" {
 		t.Fatalf("%q %q %v", w, r, err)
 	}
@@ -73,7 +72,7 @@ func TestStoreFirmwareStreamsOrMovesAndHashes(t *testing.T) {
 	d := &Device{TmpDir: dir}
 	dst := filepath.Join(dir, "travo-firmware.bin")
 	const sumABC = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
-	got, err := d.StoreFirmware(context.Background(), strings.NewReader("abc"), dst)
+	got, err := d.StoreFirmware(t.Context(), strings.NewReader("abc"), dst)
 	if err != nil || got.Size != 3 || got.SHA256 != sumABC {
 		t.Fatalf("%+v %v", got, err)
 	}
@@ -86,16 +85,16 @@ func TestStoreFirmwareStreamsOrMovesAndHashes(t *testing.T) {
 	if _, err := src.WriteString("abc"); err != nil {
 		t.Fatal(err)
 	}
-	if got, err = d.StoreFirmware(context.Background(), src, dst); err != nil || got.SHA256 != sumABC {
+	if got, err = d.StoreFirmware(t.Context(), src, dst); err != nil || got.SHA256 != sumABC {
 		t.Fatalf("%+v %v", got, err)
 	}
 	if _, err := os.Stat(src.Name()); !os.IsNotExist(err) {
 		t.Fatalf("temp file still there: %v", err)
 	}
-	if err := d.RemoveFirmware(context.Background(), dst); err != nil {
+	if err := d.RemoveFirmware(t.Context(), dst); err != nil {
 		t.Fatal(err)
 	}
-	if err := d.RemoveFirmware(context.Background(), dst); !os.IsNotExist(err) {
+	if err := d.RemoveFirmware(t.Context(), dst); !os.IsNotExist(err) {
 		t.Fatalf("second remove: %v", err)
 	}
 }

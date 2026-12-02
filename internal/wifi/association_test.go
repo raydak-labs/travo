@@ -24,7 +24,7 @@ func associationService(t *testing.T, uci device.UCI, mutate func(*fakeUbus)) *S
 	if mutate != nil {
 		mutate(ubus)
 	}
-	return New(context.Background(), ubus, nil).WithJoin(JoinDeps{UCI: uci, Ubus: ubus})
+	return New(t.Context(), ubus, nil).WithJoin(JoinDeps{UCI: uci, Ubus: ubus})
 }
 
 func TestAssociatedUplink(t *testing.T) {
@@ -79,13 +79,13 @@ func TestAssociatedUplink(t *testing.T) {
 		}, wantFail: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			got, err := associationService(t, tc.uci, tc.mutate).AssociatedUplink(context.Background())
+			got, err := associationService(t, tc.uci, tc.mutate).AssociatedUplink(t.Context())
 			if tc.wantFail != errors.Is(err, ErrUnavailable) || (err != nil && !tc.wantFail) || got != tc.want {
 				t.Fatalf("got %#v, %v", got, err)
 			}
 		})
 	}
-	if _, err := New(context.Background(), &fakeUbus{}, nil).AssociatedUplink(context.Background()); !errors.Is(err, ErrUnavailable) {
+	if _, err := New(t.Context(), &fakeUbus{}, nil).AssociatedUplink(t.Context()); !errors.Is(err, ErrUnavailable) {
 		t.Fatal("missing read dependencies must be unavailable", err)
 	}
 }
@@ -112,7 +112,7 @@ func TestUplinkEnabled(t *testing.T) {
 		{name: "UCI unreadable", uci: showUCI{err: errInjected}, wantFail: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			got, err := associationService(t, tc.uci, nil).UplinkEnabled(context.Background())
+			got, err := associationService(t, tc.uci, nil).UplinkEnabled(t.Context())
 			if got != tc.want || tc.wantFail != errors.Is(err, ErrUnavailable) {
 				t.Fatalf("got %v, %v", got, err)
 			}

@@ -20,7 +20,7 @@ import (
 // The tunnel is IPv4 only: enabling it beside active IPv6 is refused before any write
 // (invariants §7, §11), the reverse of ipv6settings.ErrVPNLeak.
 func TestEnableRefusesActiveIPv6(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	for name, c := range map[string]struct {
 		lan  map[string]string
 		want error
@@ -54,7 +54,7 @@ func TestEnableRefusesActiveIPv6(t *testing.T) {
 func TestEnableWithoutProfileIgnoresIPv6(t *testing.T) {
 	s, _, _ := stockService(t)
 	s.profiles = vpnprofiles.New(filepath.Join(t.TempDir(), "profiles.json"))
-	if _, err := s.Set(context.Background(), true); !errors.Is(err, vpnprofiles.ErrNotFound) {
+	if _, err := s.Set(t.Context(), true); !errors.Is(err, vpnprofiles.ErrNotFound) {
 		t.Fatalf("err = %v", err)
 	}
 }
@@ -62,7 +62,7 @@ func TestEnableWithoutProfileIgnoresIPv6(t *testing.T) {
 // The user's way out: the IPv6 card shows on wherever the tunnel refuses, and what its
 // "Turn IPv6 off" writes is enough for the tunnel, also from a partial state LuCI left.
 func TestEnableAfterIPv6TurnedOff(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	for name, lan := range map[string]map[string]string{
 		"stock":                      nil,
 		"wan6 on, lan off":           {"ra": "disabled", "dhcpv6": "disabled"},
@@ -115,7 +115,7 @@ func TestEnableAfterIPv6TurnedOff(t *testing.T) {
 
 // An IPv6 change committed between the pre-check and the transaction's lock is caught in stage.
 func TestEnableRechecksIPv6InStage(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	s, d, txns := splitService(t, "disabled")
 	s.profiles = enableProfile(t)
 	racing := &ipv6OnBeforeStage{stageOnly: txns}
@@ -161,7 +161,7 @@ func TestEnableNeedsReadableDHCP(t *testing.T) {
 	s, d, txns := splitService(t, "disabled")
 	s.profiles = enableProfile(t)
 	s.uci = noDHCP{d}
-	if _, err := s.Set(context.Background(), true); !errors.Is(err, errUnavailable) {
+	if _, err := s.Set(t.Context(), true); !errors.Is(err, errUnavailable) {
 		t.Fatalf("err = %v", err)
 	}
 	if txns.configs != nil {
@@ -171,7 +171,7 @@ func TestEnableNeedsReadableDHCP(t *testing.T) {
 
 // Show includes staged changes: a staged, unapplied IPv6 off must not pass for off.
 func TestEnableRefusesStagedDHCP(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	s, d, txns := stockService(t)
 	if err := d.Set(ctx, "network", "wan6", "disabled", "1"); err != nil {
 		t.Fatal(err)
@@ -197,7 +197,7 @@ func TestEnableRefusesStagedDHCP(t *testing.T) {
 
 // An unrelated staged dhcp edit does not hide the actionable refusal.
 func TestEnableRefusesActiveIPv6BesideStagedDHCP(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	s, d, txns := stockService(t)
 	if err := d.Set(ctx, "dhcp", "lan", "leasetime", "24h"); err != nil {
 		t.Fatal(err)
@@ -215,7 +215,7 @@ func TestEnableNeedsReadableDHCPChanges(t *testing.T) {
 	s, d, _ := splitService(t, "disabled")
 	s.profiles = enableProfile(t)
 	s.uci = noDHCPChanges{d}
-	_, err := s.Set(context.Background(), true)
+	_, err := s.Set(t.Context(), true)
 	if !errors.Is(err, errUnavailable) || errors.Is(err, txn.ErrForeignStaged) {
 		t.Fatalf("err = %v", err)
 	}
@@ -241,7 +241,7 @@ func (n noDHCP) Show(ctx context.Context, config string) ([]device.Section, erro
 
 // Turning the tunnel off never waits for IPv6.
 func TestDisableIgnoresIPv6(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	for name, ra := range map[string]string{"active": "server", "foreign": "relay"} {
 		t.Run(name, func(t *testing.T) {
 			s, d, _ := splitService(t, "disabled")
@@ -281,7 +281,7 @@ func snapshot(t *testing.T, d *mock.Device) map[string][]device.Section {
 	t.Helper()
 	out := map[string][]device.Section{}
 	for _, c := range tunnelConfigs {
-		secs, err := d.Show(context.Background(), c)
+		secs, err := d.Show(t.Context(), c)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -295,7 +295,7 @@ func assertUntouched(t *testing.T, d *mock.Device, before map[string][]device.Se
 	t.Helper()
 	now := snapshot(t, d)
 	for _, c := range tunnelConfigs {
-		if pending, _ := d.Pending(context.Background(), c); pending {
+		if pending, _ := d.Pending(t.Context(), c); pending {
 			t.Errorf("%s has staged changes", c)
 		}
 		if want, ok := before[c]; ok && !reflect.DeepEqual(want, now[c]) {

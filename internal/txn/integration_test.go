@@ -71,7 +71,7 @@ func TestHelperBeginAndDie(t *testing.T) {
 		secs = "8" // long enough for the parent to stop the service while pending
 	}
 	m.Spawner = shrink{ShellSpawner: m.Spawner.(ShellSpawner), secs: secs}
-	_, err := m.Begin(context.Background(), "itest", []string{"dhcp"}, func(ctx context.Context) error {
+	_, err := m.Begin(t.Context(), "itest", []string{"dhcp"}, func(ctx context.Context) error {
 		return m.Device.Set(ctx, "dhcp", "lan", "leasetime", "1h")
 	}, nil)
 	if err != nil {
@@ -117,14 +117,14 @@ func TestRealWatchdogRestoresAfterDaemonDeath(t *testing.T) {
 		}
 		time.Sleep(100 * time.Millisecond)
 	}
-	out, err := m.Recover(context.Background(), ProcAlive)
+	out, err := m.Recover(t.Context(), ProcAlive)
 	if err != nil || len(out) != 1 || out[0].State != RolledBack {
 		t.Fatalf("recover after watchdog restore: %+v %v", out, err)
 	}
 	if st, _ := m.Guards.Stale(); len(st) != 0 {
 		t.Fatalf("guard left: %v", st)
 	}
-	if p, _ := m.Device.Pending(context.Background(), "dhcp"); p {
+	if p, _ := m.Device.Pending(t.Context(), "dhcp"); p {
 		t.Fatal("staged changes left")
 	}
 }
@@ -133,7 +133,7 @@ func TestRealConfirmKeepsChange(t *testing.T) {
 	_ = os.RemoveAll("/tmp/itest")
 	m := realManager(MinWindow)
 	m.Spawner = shrink{ShellSpawner: m.Spawner.(ShellSpawner), secs: "2"}
-	ctx := context.Background()
+	ctx := t.Context()
 	st, err := m.Begin(ctx, "itest", []string{"dhcp"}, func(ctx context.Context) error {
 		return m.Device.Set(ctx, "dhcp", "lan", "limit", "77")
 	}, nil)

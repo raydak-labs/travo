@@ -1,7 +1,6 @@
 package uciwrite
 
 import (
-	"context"
 	"errors"
 	"sync"
 	"testing"
@@ -10,7 +9,7 @@ import (
 
 func TestReentrantLockIsRefused(t *testing.T) {
 	var l Locks
-	ctx, unlock, err := l.Lock(context.Background(), []string{"network"})
+	ctx, unlock, err := l.Lock(t.Context(), []string{"network"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -41,7 +40,7 @@ func TestOverlappingSetsDoNotDeadlock(t *testing.T) {
 			wg.Add(1)
 			go func(s []string) {
 				defer wg.Done()
-				_, unlock, err := l.Lock(context.Background(), s)
+				_, unlock, err := l.Lock(t.Context(), s)
 				if err != nil {
 					t.Error(err)
 					return
@@ -61,10 +60,10 @@ func TestOverlappingSetsDoNotDeadlock(t *testing.T) {
 
 func TestSameConfigIsExclusive(t *testing.T) {
 	var l Locks
-	_, unlock, _ := l.Lock(context.Background(), []string{"dhcp"})
+	_, unlock, _ := l.Lock(t.Context(), []string{"dhcp"})
 	got := make(chan struct{})
 	go func() {
-		_, u, _ := l.Lock(context.Background(), []string{"dhcp"})
+		_, u, _ := l.Lock(t.Context(), []string{"dhcp"})
 		close(got)
 		u()
 	}()
@@ -87,14 +86,14 @@ func TestOnContendedFiresBeforeBlocking(t *testing.T) {
 		default: // a later contention needs no report
 		}
 	})
-	_, unlock, err := l.Lock(context.Background(), []string{"network"})
+	_, unlock, err := l.Lock(t.Context(), []string{"network"})
 	if err != nil || len(contended) != 0 {
 		t.Fatalf("free lock reported contention: %v", err)
 	}
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		if _, unlock2, err := l.Lock(context.Background(), []string{"network"}); err == nil {
+		if _, unlock2, err := l.Lock(t.Context(), []string{"network"}); err == nil {
 			unlock2()
 		}
 	}()

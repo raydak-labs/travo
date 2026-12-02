@@ -62,7 +62,7 @@ func newRig(t *testing.T, installed bool) *rig {
 	d.SetService(Package, false, false)
 	pm := pkgmgr.NewMock()
 	if installed {
-		_ = pm.Install(context.Background(), Package)
+		_ = pm.Install(t.Context(), Package)
 	}
 	g := guard.Dir{Path: filepath.Join(t.TempDir(), "guards"), Now: time.Now}
 	r := &rig{d: d, pm: pm, online: true}
@@ -75,11 +75,11 @@ func newRig(t *testing.T, installed bool) *rig {
 
 func TestEnableInstallsStopsStockThenAppliesAndProves(t *testing.T) {
 	r := newRig(t, false)
-	st, err := r.s.Enable(context.Background(), []string{"wwan", "wan"})
+	st, err := r.s.Enable(t.Context(), []string{"wwan", "wan"})
 	if err != nil || st.State != txn.Pending {
 		t.Fatalf("enable = %+v, %v (probe %v)", st, err, r.txns.probeErr)
 	}
-	if v, _ := r.pm.Version(context.Background(), Package); v == "" {
+	if v, _ := r.pm.Version(t.Context(), Package); v == "" {
 		t.Fatal("mwan3 not installed")
 	}
 	if !slices.Equal(r.d.ServiceActions, []string{"mwan3 stop", "mwan3 disable", "mwan3 restart"}) {
@@ -97,11 +97,11 @@ func TestEnableInstallsStopsStockThenAppliesAndProves(t *testing.T) {
 func TestEnableRefusesOfflineAndBadSettings(t *testing.T) {
 	r := newRig(t, true)
 	r.online = false
-	if _, err := r.s.Enable(context.Background(), []string{"wan", "wwan"}); !errors.Is(err, ErrOffline) {
+	if _, err := r.s.Enable(t.Context(), []string{"wan", "wwan"}); !errors.Is(err, ErrOffline) {
 		t.Fatalf("offline: %v", err)
 	}
 	r.online = true
-	if _, err := r.s.Enable(context.Background(), []string{"wan"}); !errors.Is(err, ErrInvalid) {
+	if _, err := r.s.Enable(t.Context(), []string{"wan"}); !errors.Is(err, ErrInvalid) {
 		t.Fatalf("one uplink: %v", err)
 	}
 	if len(r.d.ServiceActions) != 0 {
@@ -113,7 +113,7 @@ func TestProbeFailureRollsBackAndReconcilerStopsMwan3(t *testing.T) {
 	r := newRig(t, true)
 	calls := 0
 	r.s.Online = func(context.Context) bool { calls++; return calls == 1 } // online before, not after
-	st, err := r.s.Enable(context.Background(), []string{"wan", "wwan"})
+	st, err := r.s.Enable(t.Context(), []string{"wan", "wwan"})
 	if !errors.Is(err, txn.ErrProbeFailed) || st.State != txn.RolledBack || !errors.Is(r.txns.probeErr, ErrNotUp) {
 		t.Fatalf("enable = %+v, %v (probe %v)", st, err, r.txns.probeErr)
 	}
@@ -124,10 +124,10 @@ func TestProbeFailureRollsBackAndReconcilerStopsMwan3(t *testing.T) {
 		t.Fatal("a rolled-back enable was recorded")
 	}
 	// mwan3 was started by the probe and now runs the restored stock config.
-	if err := r.s.Reconcile(context.Background()); err != nil {
+	if err := r.s.Reconcile(t.Context()); err != nil {
 		t.Fatal(err)
 	}
-	if running, _ := r.d.ServiceRunning(context.Background(), Package); running {
+	if running, _ := r.d.ServiceRunning(t.Context(), Package); running {
 		t.Fatal("reconciler left mwan3 running on the stock config")
 	}
 }
@@ -144,7 +144,7 @@ func TestProbeNeedsMwan3RoutingByThePolicy(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			r := newRig(t, true)
 			tc.script(r.d)
-			st, err := r.s.Enable(context.Background(), []string{"wan", "wwan"})
+			st, err := r.s.Enable(t.Context(), []string{"wan", "wwan"})
 			if !errors.Is(err, txn.ErrProbeFailed) || st.State != txn.RolledBack || !errors.Is(r.txns.probeErr, ErrNotUp) {
 				t.Fatalf("enable = %+v, %v (probe %v)", st, err, r.txns.probeErr)
 			}
@@ -163,42 +163,42 @@ func TestProbeNeedsMwan3RoutingByThePolicy(t *testing.T) {
 func TestReconcilerWaitsForConfirmThenBootEnables(t *testing.T) {
 	r := newRig(t, true)
 	r.txns.hold = true
-	if _, err := r.s.Enable(context.Background(), []string{"wan", "wwan"}); err != nil {
+	if _, err := r.s.Enable(t.Context(), []string{"wan", "wwan"}); err != nil {
 		t.Fatal(err)
 	}
 	n := len(r.d.ServiceActions)
-	if err := r.s.Reconcile(context.Background()); err != nil || len(r.d.ServiceActions) != n {
+	if err := r.s.Reconcile(t.Context()); err != nil || len(r.d.ServiceActions) != n {
 		t.Fatalf("acted while pending: %v %v", r.d.ServiceActions, err)
 	}
 	if err := r.txns.guards.Release(txn.GuardName); err != nil { // the user confirmed
 		t.Fatal(err)
 	}
-	if err := r.s.Reconcile(context.Background()); err != nil {
+	if err := r.s.Reconcile(t.Context()); err != nil {
 		t.Fatal(err)
 	}
 	if got := r.d.ServiceActions[n:]; !slices.Equal(got, []string{"mwan3 enable"}) {
 		t.Fatalf("after confirm: %v", got)
 	}
-	if err := r.s.Reconcile(context.Background()); err != nil || len(r.d.ServiceActions) != n+1 {
+	if err := r.s.Reconcile(t.Context()); err != nil || len(r.d.ServiceActions) != n+1 {
 		t.Fatalf("second tick acted again: %v", r.d.ServiceActions)
 	}
 }
 
 func TestDisableStopsAndKeepsConfig(t *testing.T) {
 	r := newRig(t, true)
-	if _, err := r.s.Enable(context.Background(), []string{"wan", "wwan"}); err != nil {
+	if _, err := r.s.Enable(t.Context(), []string{"wan", "wwan"}); err != nil {
 		t.Fatal(err)
 	}
-	if err := r.s.Disable(context.Background()); err != nil {
+	if err := r.s.Disable(t.Context()); err != nil {
 		t.Fatal(err)
 	}
-	if running, _ := r.d.ServiceRunning(context.Background(), Package); running {
+	if running, _ := r.d.ServiceRunning(t.Context(), Package); running {
 		t.Fatal("mwan3 still running")
 	}
 	if !Active(show(t, r.d)) {
 		t.Fatal("disable removed the config")
 	}
-	st, err := r.s.Status(context.Background())
+	st, err := r.s.Status(t.Context())
 	if err != nil || st.Enabled || st.Running || !st.Active || !st.Installed {
 		t.Fatalf("status = %+v, %v", st, err)
 	}
@@ -206,30 +206,30 @@ func TestDisableStopsAndKeepsConfig(t *testing.T) {
 
 func TestServiceFailureKeepsGuardAndBlocks(t *testing.T) {
 	r := newRig(t, true)
-	if _, err := r.s.Enable(context.Background(), []string{"wan", "wwan"}); err != nil {
+	if _, err := r.s.Enable(t.Context(), []string{"wan", "wwan"}); err != nil {
 		t.Fatal(err)
 	}
 	r.d.ServiceErr = errors.New("init script failed")
-	if err := r.s.Disable(context.Background()); err == nil {
+	if err := r.s.Disable(t.Context()); err == nil {
 		t.Fatal("want error")
 	}
-	st, err := r.s.Status(context.Background())
+	st, err := r.s.Status(t.Context())
 	if err != nil || !st.Blocked {
 		t.Fatalf("status = %+v, %v", st, err)
 	}
 	n := len(r.d.ServiceActions)
-	if err := r.s.Reconcile(context.Background()); err != nil || len(r.d.ServiceActions) != n {
+	if err := r.s.Reconcile(t.Context()); err != nil || len(r.d.ServiceActions) != n {
 		t.Fatalf("reconciler acted past a kept guard: %v", err)
 	}
 }
 
 func TestStatusWithoutPackage(t *testing.T) {
 	r := newRig(t, false)
-	st, err := r.s.Status(context.Background())
+	st, err := r.s.Status(t.Context())
 	if err != nil || st.Installed || st.Enabled || len(st.States) != 3 || !slices.Equal(st.Uplinks, []string{"wan", "wwan"}) {
 		t.Fatalf("status = %+v, %v", st, err)
 	}
-	if _, err := (&Service{}).Status(context.Background()); !errors.Is(err, ErrUnavailable) {
+	if _, err := (&Service{}).Status(t.Context()); !errors.Is(err, ErrUnavailable) {
 		t.Fatalf("unwired: %v", err)
 	}
 }

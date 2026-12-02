@@ -2,13 +2,14 @@ package main
 
 import (
 	"archive/tar"
+	"cmp"
 	"compress/gzip"
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
 	"io"
 	"io/fs"
-	"sort"
+	"slices"
 	"strings"
 	"time"
 )
@@ -24,7 +25,7 @@ type File struct {
 // timestamp mtime, no gzip file name. The same input gives the same bytes.
 func Build(w io.Writer, files []File, mtime time.Time) error {
 	sorted := append([]File(nil), files...)
-	sort.Slice(sorted, func(i, j int) bool { return sorted[i].Name < sorted[j].Name })
+	slices.SortFunc(sorted, func(a, b File) int { return cmp.Compare(a.Name, b.Name) })
 	for i := 1; i < len(sorted); i++ {
 		if sorted[i].Name == sorted[i-1].Name {
 			return fmt.Errorf("duplicate entry %q", sorted[i].Name)
@@ -100,7 +101,7 @@ func Assemble(in Inputs) []File {
 	for _, f := range in.Files {
 		root = append(root, File{Name: "/" + f.Name, Mode: gitMode(f.Mode), Body: f.Body})
 	}
-	sort.Slice(root, func(i, j int) bool { return root[i].Name < root[j].Name })
+	slices.SortFunc(root, func(a, b File) int { return cmp.Compare(a.Name, b.Name) })
 
 	var manifest strings.Builder
 	for _, f := range root {
@@ -122,7 +123,7 @@ func Assemble(in Inputs) []File {
 	for _, f := range root {
 		files = append(files, File{Name: "root" + f.Name, Mode: f.Mode, Body: f.Body})
 	}
-	sort.Slice(files, func(i, j int) bool { return files[i].Name < files[j].Name })
+	slices.SortFunc(files, func(a, b File) int { return cmp.Compare(a.Name, b.Name) })
 
 	var sums strings.Builder
 	for _, f := range files {

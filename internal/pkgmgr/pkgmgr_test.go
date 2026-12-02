@@ -55,7 +55,7 @@ func TestParsersFailClosedOnGarbage(t *testing.T) {
 
 func TestFailedQueryIsNotAbsent(t *testing.T) {
 	r := func(context.Context, string, ...string) (string, int, error) { return "", 1, errors.New("boom") }
-	_, err := (&APK{Run: r}).Version(context.Background(), "dnsmasq")
+	_, err := (&APK{Run: r}).Version(t.Context(), "dnsmasq")
 	if err == nil || errors.Is(err, ErrNotInstalled) {
 		t.Fatalf("query failure read as absent: %v", err)
 	}
@@ -65,10 +65,10 @@ func TestInvalidNamesNeverReachTheShell(t *testing.T) {
 	called := false
 	r := func(context.Context, string, ...string) (string, int, error) { called = true; return "", 0, nil }
 	for _, bad := range []string{"", "-f", "a b", "a;rm", "$(x)", "a/b"} {
-		if err := (&APK{Run: r}).Install(context.Background(), bad); err == nil {
+		if err := (&APK{Run: r}).Install(t.Context(), bad); err == nil {
 			t.Errorf("accepted %q", bad)
 		}
-		if err := (&OPKG{Run: r}).Remove(context.Background(), bad); err == nil {
+		if err := (&OPKG{Run: r}).Remove(t.Context(), bad); err == nil {
 			t.Errorf("accepted %q", bad)
 		}
 	}
@@ -110,11 +110,11 @@ func TestInstallUsesInstallTier(t *testing.T) {
 		args = n + " " + strings.Join(a, " ")
 		return "", 0, nil
 	}
-	_ = (&APK{Run: r}).Install(context.Background(), "adguardhome")
+	_ = (&APK{Run: r}).Install(t.Context(), "adguardhome")
 	if args != "apk add adguardhome" {
 		t.Fatal(args)
 	}
-	_ = (&OPKG{Run: r}).Install(context.Background(), "adguardhome")
+	_ = (&OPKG{Run: r}).Install(t.Context(), "adguardhome")
 	if args != "opkg install adguardhome" {
 		t.Fatal(args)
 	}

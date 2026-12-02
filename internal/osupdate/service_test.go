@@ -51,7 +51,7 @@ func TestCheckReportsReleasesAndPackages(t *testing.T) {
 	if l := s.Last(); l.CheckedAt != nil || l.Packages == nil {
 		t.Fatalf("before first check: %+v", l)
 	}
-	r, err := s.Check(context.Background(), false)
+	r, err := s.Check(t.Context(), false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -69,13 +69,13 @@ func TestCheckReportsReleasesAndPackages(t *testing.T) {
 func TestCheckRefreshIsBestEffort(t *testing.T) {
 	pkgs := &fakePackages{updateErr: errors.New("no route to feeds")}
 	s, _, _ := newService(t, mock.VersionsIndex, pkgs)
-	r, err := s.Check(context.Background(), true)
+	r, err := s.Check(t.Context(), true)
 	if err != nil || !pkgs.updated || r.ListsRefreshed || !r.PackagesRead {
 		t.Fatalf("%+v %v", r, err)
 	}
 	pkgs = &fakePackages{listErr: errors.New("apk broke")}
 	s, _, _ = newService(t, mock.VersionsIndex, pkgs)
-	r, err = s.Check(context.Background(), true)
+	r, err = s.Check(t.Context(), true)
 	if err != nil || !r.ListsRefreshed || r.PackagesRead || r.Packages == nil {
 		t.Fatalf("%+v %v", r, err)
 	}
@@ -84,7 +84,7 @@ func TestCheckRefreshIsBestEffort(t *testing.T) {
 func TestCheckOfflineWithoutRoute(t *testing.T) {
 	s, dev, urls := newService(t, mock.VersionsIndex, &fakePackages{})
 	dev.DefaultRoute = false
-	if _, err := s.Check(context.Background(), false); !errors.Is(err, ErrOffline) {
+	if _, err := s.Check(t.Context(), false); !errors.Is(err, ErrOffline) {
 		t.Fatal(err)
 	}
 	if len(*urls) != 0 {
@@ -94,7 +94,7 @@ func TestCheckOfflineWithoutRoute(t *testing.T) {
 
 func TestCheckRejectsBadIndex(t *testing.T) {
 	s, _, _ := newService(t, []byte("<html>"), &fakePackages{})
-	if _, err := s.Check(context.Background(), false); !errors.Is(err, ErrFailed) {
+	if _, err := s.Check(t.Context(), false); !errors.Is(err, ErrFailed) {
 		t.Fatal(err)
 	}
 	if s.Last().CheckedAt != nil {
@@ -115,7 +115,7 @@ func TestHTTPFetch(t *testing.T) {
 	}))
 	defer srv.Close()
 	fetch := HTTPFetch(srv.Client())
-	ctx := context.Background()
+	ctx := t.Context()
 	if b, err := fetch(ctx, srv.URL+"/ok"); err != nil || string(b) != "{}" {
 		t.Fatal(b, err)
 	}

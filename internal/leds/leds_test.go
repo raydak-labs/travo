@@ -121,7 +121,7 @@ func newService(t *testing.T) (*Service, *mock.Device) {
 		t.Fatal(err)
 	}
 	secs = append(secs, device.Section{Name: "led_wan", Type: "led", Options: map[string]string{"sysfs": "white:system", "trigger": "netdev"}})
-	if err := dev.Load(context.Background(), "system", secs); err != nil {
+	if err := dev.Load(t.Context(), "system", secs); err != nil {
 		t.Fatal(err)
 	}
 	dev.SetService("led", true, false)
@@ -132,7 +132,7 @@ func newService(t *testing.T) (*Service, *mock.Device) {
 }
 
 func TestSetOffAndBackToDefault(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	s, dev := newService(t)
 	st, err := s.SetOff(ctx, true)
 	if err != nil {
@@ -158,7 +158,7 @@ func TestSetOffAndBackToDefault(t *testing.T) {
 }
 
 func TestScheduleKeepsForeignCronLines(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	s, dev := newService(t)
 	const foreign = "*/5 * * * * /usr/bin/check.sh\n"
 	_ = dev.WriteCrontab(ctx, foreign)
@@ -196,7 +196,7 @@ func TestParseScheduleIgnoresEditedBlock(t *testing.T) {
 }
 
 func TestHookActions(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	s, _ := newService(t)
 	a := s.Actions()
 	if err := a[ActionOff](ctx); err != nil {
@@ -222,7 +222,7 @@ func held(st Status) map[string]bool {
 }
 
 func TestSetLEDHoldsOneLEDAndReleasesIt(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	s, dev := newService(t)
 	st, err := s.SetLED(ctx, "blue:run", true)
 	if err != nil {
@@ -244,7 +244,7 @@ func TestSetLEDHoldsOneLEDAndReleasesIt(t *testing.T) {
 }
 
 func TestNightKeepsTheUsersChoice(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	s, _ := newService(t)
 	a := s.Actions()
 	if _, err := s.SetLED(ctx, "blue:run", true); err != nil {

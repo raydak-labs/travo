@@ -1,7 +1,6 @@
 package trust
 
 import (
-	"context"
 	"encoding/json"
 	"net/netip"
 	"os"
@@ -75,7 +74,7 @@ func TestProviderRefreshKeepsLastGoodSetOnFailure(t *testing.T) {
 	m := mock.New()
 	m.SetUbusReply("network.interface", "dump", json.RawMessage(b))
 	var p Provider
-	ctx := context.Background()
+	ctx := t.Context()
 	if err := p.Refresh(ctx, m); err != nil {
 		t.Fatal(err)
 	}

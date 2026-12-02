@@ -18,7 +18,7 @@ func TestFireRacingAnotherGuardedOperationHasOneWinner(t *testing.T) {
 		s, _, aps, _, registered := newService(t)
 		r := rule("0a0b0c0d")
 		r.AcknowledgeLockout = true
-		if _, err := s.Put(context.Background(), Rules{Rules: []Rule{r}}); err != nil {
+		if _, err := s.Put(t.Context(), Rules{Rules: []Rule{r}}); err != nil {
 			t.Fatal(err)
 		}
 		dir := guard.Dir{Path: filepath.Join(t.TempDir(), "guards"), Now: time.Now}
@@ -29,7 +29,7 @@ func TestFireRacingAnotherGuardedOperationHasOneWinner(t *testing.T) {
 		var wg sync.WaitGroup
 		start := make(chan struct{})
 		wg.Add(2)
-		go func() { defer wg.Done(); <-start; _ = registered["wifi-schedule-0a0b0c0d-off"](context.Background()) }()
+		go func() { defer wg.Done(); <-start; _ = registered["wifi-schedule-0a0b0c0d-off"](t.Context()) }()
 		go func() {
 			defer wg.Done()
 			<-start

@@ -58,7 +58,7 @@ func TestEnableDeletesStaleBaseChainsBeforeMwan3Starts(t *testing.T) {
 		"ip":  deviceCapture(t, "nft-ruleset-ip-stale-base.json"),
 		"ip6": deviceCapture(t, "nft-ruleset-ip6-stale-base.json"),
 	}
-	st, err := r.s.Enable(context.Background(), []string{"wan", "wwan"})
+	st, err := r.s.Enable(t.Context(), []string{"wan", "wwan"})
 	if err != nil || st.State != txn.Pending {
 		t.Fatalf("enable = %+v, %v (probe %v)", st, err, r.txns.probeErr)
 	}
@@ -75,7 +75,7 @@ func TestEnableDeletesStaleBaseChainsBeforeMwan3Starts(t *testing.T) {
 func TestEnableRefusesAnIncompatibleMangleTable(t *testing.T) {
 	r := newRig(t, true)
 	r.d.MangleErr = errors.New("iptables v1.8.10 (nf_tables): table `mangle' is incompatible, use 'nft' tool.")
-	if _, err := r.s.Enable(context.Background(), []string{"wan", "wwan"}); !errors.Is(err, ErrMangleIncompatible) {
+	if _, err := r.s.Enable(t.Context(), []string{"wan", "wwan"}); !errors.Is(err, ErrMangleIncompatible) {
 		t.Fatalf("enable: %v", err)
 	}
 	if len(r.d.ServiceActions) != 0 || r.txns.probeErr != nil {
@@ -83,7 +83,7 @@ func TestEnableRefusesAnIncompatibleMangleTable(t *testing.T) {
 	}
 	r.d.MangleErr = nil
 	r.d.MangleOut = deviceCapture(t, "mangle-stale-base.txt") // read cleanly, but incompatible
-	if _, err := r.s.Enable(context.Background(), []string{"wan", "wwan"}); !errors.Is(err, ErrMangleIncompatible) {
+	if _, err := r.s.Enable(t.Context(), []string{"wan", "wwan"}); !errors.Is(err, ErrMangleIncompatible) {
 		t.Fatalf("enable with incompatible base chains: %v", err)
 	}
 }
@@ -107,7 +107,7 @@ func TestEnableNeverFlushesAChainThatGainedARule(t *testing.T) {
 	r := newRig(t, true)
 	r.d.NftRulesets = map[string]string{"ip": deviceCapture(t, "nft-ruleset-ip-stale-base.json")}
 	r.s.Mangle = &racingMangle{Device: r.d}
-	if _, err := r.s.Enable(context.Background(), []string{"wan", "wwan"}); !errors.Is(err, ErrMangleIncompatible) {
+	if _, err := r.s.Enable(t.Context(), []string{"wan", "wwan"}); !errors.Is(err, ErrMangleIncompatible) {
 		t.Fatalf("enable: %v", err)
 	}
 	if !strings.Contains(r.d.NftRulesets["ip"], `"handle": 9`) || len(r.d.ServiceActions) != 0 {

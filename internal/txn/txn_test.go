@@ -6,8 +6,11 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
+	"strings"
 	"sync"
 	"sync/atomic"
+	"syscall"
 	"testing"
 	"time"
 
@@ -40,6 +43,20 @@ type shortSpawner struct {
 	ShellSpawner
 	window time.Duration
 	armArg string // overrides arm limit when set
+	mu     sync.Mutex
+	pids   []int
+}
+
+// stopAll kills every watchdog session this spawner started and waits until each is reaped.
+// The scaled sleep lets a watchdog restore within milliseconds, so one still writing into the
+// temp dir would race t.TempDir's removal.
+func (s *shortSpawner) stopAll(t *testing.T) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, pid := range s.pids {
+		_ = syscall.Kill(-pid, syscall.SIGKILL)
+		waitFor(t, func() bool { return errors.Is(syscall.Kill(pid, 0), syscall.ESRCH) })
+	}
 }
 
 func (s *shortSpawner) Start(script string, args ...string) (int, error) {
@@ -48,7 +65,13 @@ func (s *shortSpawner) Start(script string, args ...string) (int, error) {
 	if s.armArg != "" {
 		args[3] = s.armArg
 	}
-	return s.ShellSpawner.Start(script, args...)
+	pid, err := s.ShellSpawner.Start(script, args...)
+	if err == nil {
+		s.mu.Lock()
+		s.pids = append(s.pids, pid)
+		s.mu.Unlock()
+	}
+	return pid, err
 }
 
 var ctx = context.Background()
@@ -63,10 +86,11 @@ func (c *stepClock) Now() time.Time { return time.Unix(1700000000+c.n.Add(1), 0)
 func setup(t *testing.T, window time.Duration) (*Manager, *fileDevice) {
 	t.Helper()
 	root := t.TempDir()
-	// These tests prove transaction state, not host-wide disk durability. A real
-	// sync can exceed the restore timeout on loaded runners; integration uses it.
+	// These tests prove transaction state, not host-wide disk durability or wall-clock
+	// sleep length. A real sync can exceed the restore timeout on loaded runners, and
+	// scaling watchdog sleep keeps unit runs sub-second; integration uses real binaries.
 	shell := filepath.Join(root, "unit-shell")
-	if err := os.WriteFile(shell, []byte("#!/bin/sh\nsync() { :; }\nscript=$1\nshift\n. \"$script\"\n"), 0o755); err != nil {
+	if err := os.WriteFile(shell, []byte("#!/bin/sh\nsync() { :; }\nsleep() { command sleep 0.02; }\nscript=$1\nshift\n. \"$script\"\n"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	cfgDir := filepath.Join(root, "config")
@@ -79,13 +103,15 @@ func setup(t *testing.T, window time.Duration) (*Manager, *fileDevice) {
 		_ = d.SetType(ctx, c, "s", "x")
 		_ = d.Device.Commit(ctx, c)
 	}
+	spawner := &shortSpawner{Shell: shell, RunTimeout: 10 * time.Second, window: window}
+	t.Cleanup(func() { spawner.stopAll(t) })
 	var n atomic.Int64
 	m := &Manager{
 		Device: d, Locks: &uciwrite.Locks{},
 		Guards:    guard.Dir{Path: filepath.Join(root, "guards"), Now: time.Now},
 		Dir:       filepath.Join(root, "txn"),
 		ConfigDir: cfgDir, Reload: []string{"true"}, UCI: "true",
-		Spawner:     &shortSpawner{Shell: shell, RunTimeout: 10 * time.Second, window: window},
+		Spawner:     spawner,
 		Clock:       &stepClock{},
 		NewID:       func() string { return fmt.Sprintf("%016x", n.Add(1)) },
 		Window:      MinWindow,
@@ -142,10 +168,18 @@ func TestConfirmKeepsChangeAndDisarmsWatchdog(t *testing.T) {
 	if content(t, m, "network") != "changed\n" || d.Reloads != 1 {
 		t.Fatal("not applied")
 	}
+	pidRaw, err := os.ReadFile(filepath.Join(m.Dir, st.ID, "pid"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	pid, err := strconv.Atoi(strings.TrimSpace(string(pidRaw)))
+	if err != nil {
+		t.Fatal(err)
+	}
 	if _, err := m.Confirm(st.ID); err != nil {
 		t.Fatal(err)
 	}
-	time.Sleep(2 * time.Second) // past the window: watchdog must have exited without restoring
+	waitFor(t, func() bool { return errors.Is(syscall.Kill(pid, 0), syscall.ESRCH) })
 	if content(t, m, "network") != "changed\n" {
 		t.Fatal("watchdog restored a confirmed transaction")
 	}
@@ -174,8 +208,12 @@ func TestNoConfirmWatchdogRestores(t *testing.T) {
 	if guarded(t, m) {
 		t.Fatal("timeout restore left the guard: next change would be blocked until restart")
 	}
-	if _, err := m.Begin(ctx, "next", []string{"network"}, stageSet(d, "network"), nil); err != nil {
+	st2, err := m.Begin(ctx, "next", []string{"network"}, stageSet(d, "network"), nil)
+	if err != nil {
 		t.Fatalf("second Begin after timeout restore: %v", err)
+	}
+	if _, err := m.Confirm(st2.ID); err != nil {
+		t.Fatalf("confirm second Begin: %v", err)
 	}
 }
 
@@ -184,7 +222,11 @@ func TestTimeoutRestoreIsReapedByNextBeginWithoutStatusCall(t *testing.T) {
 	m, d := setup(t, 1*time.Second)
 	st, _ := m.Begin(ctx, "t", []string{"network"}, stageSet(d, "network"), nil)
 	waitFor(t, func() bool { _, err := os.Stat(filepath.Join(m.Dir, st.ID, "result")); return err == nil })
-	if _, err := m.Begin(ctx, "next", []string{"network"}, stageSet(d, "network"), nil); err != nil {
+	st2, err := m.Begin(ctx, "next", []string{"network"}, stageSet(d, "network"), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := m.Confirm(st2.ID); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -211,7 +253,7 @@ func TestReapReleasesGuardAfterUnpolledTimeoutRestore(t *testing.T) {
 func TestWindowStartsAfterArm(t *testing.T) {
 	t.Parallel()
 	m, d := setup(t, 1*time.Second)
-	slow := func(context.Context) error { time.Sleep(2 * time.Second); return nil } // longer than the window
+	slow := func(context.Context) error { time.Sleep(80 * time.Millisecond); return nil } // longer than the scaled 20 ms window
 	st, err := m.Begin(ctx, "t", []string{"network"}, stageSet(d, "network"), slow)
 	if err != nil || st.State != Pending {
 		t.Fatalf("slow probe ate the window: %+v %v", st, err)
@@ -225,7 +267,13 @@ func TestArmLimitRestoresWhenApplyHangs(t *testing.T) {
 	t.Parallel()
 	m, d := setup(t, 30*time.Second)
 	m.Spawner.(*shortSpawner).armArg = "1" // the script's view; Manager validation uses ArmLimit
-	hang := func(context.Context) error { time.Sleep(3 * time.Second); return nil }
+	hang := func(context.Context) error {
+		waitFor(t, func() bool {
+			matches, _ := filepath.Glob(filepath.Join(m.Dir, "*", "result"))
+			return len(matches) > 0
+		})
+		return nil
+	}
 	st, err := m.Begin(ctx, "t", []string{"network"}, stageSet(d, "network"), hang)
 	if err == nil || st.State != RolledBack {
 		t.Fatalf("must not report pending over a restored config: %+v %v", st, err)

@@ -71,11 +71,11 @@ func capturedNetwork(t *testing.T, state string) *mock.Device {
 	// tunnel refuses to start beside active IPv6 (ipv6_test.go).
 	loadCapture(t, d, cli.ParseExport, "dhcp", "dhcp/uci-export-dhcp.txt")
 	for _, opt := range []string{"ra", "dhcpv6"} {
-		if err := d.Set(context.Background(), "dhcp", "lan", opt, "disabled"); err != nil {
+		if err := d.Set(t.Context(), "dhcp", "lan", opt, "disabled"); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if err := d.Commit(context.Background(), "dhcp"); err != nil {
+	if err := d.Commit(t.Context(), "dhcp"); err != nil {
 		t.Fatal(err)
 	}
 	return d
@@ -92,7 +92,7 @@ func loadCapture(t *testing.T, d *mock.Device, parse func(config, out string) ([
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := d.Load(context.Background(), config, secs); err != nil {
+	if err := d.Load(t.Context(), config, secs); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -159,7 +159,7 @@ func splitService(t *testing.T, state string) (*Service, *mock.Device, *stageOnl
 
 func peer(t *testing.T, d *mock.Device) device.Section {
 	t.Helper()
-	secs, _ := d.Show(context.Background(), "network")
+	secs, _ := d.Show(t.Context(), "network")
 	for _, s := range secs {
 		if s.Type == peerType {
 			return s
@@ -171,7 +171,7 @@ func peer(t *testing.T, d *mock.Device) device.Section {
 
 func TestSetSplitOnDisabledTunnelStagesOnly(t *testing.T) {
 	s, d, txns := splitService(t, "disabled")
-	ctx := context.Background()
+	ctx := t.Context()
 	if _, err := s.SetSplit(ctx, prefixes4(t, "10.9.0.0/16")); err != nil {
 		t.Fatal(err)
 	}
@@ -204,7 +204,7 @@ func TestSetSplitOnDisabledTunnelStagesOnly(t *testing.T) {
 
 func TestSetSplitRefusesForeignOwnedName(t *testing.T) {
 	s, d, _ := splitService(t, "disabled")
-	ctx := context.Background()
+	ctx := t.Context()
 	if err := d.SetType(ctx, "network", splitPrefix+"0", "interface"); err != nil {
 		t.Fatal(err)
 	}
@@ -217,7 +217,7 @@ func TestSetSplitRefusesForeignOwnedName(t *testing.T) {
 }
 
 func TestConfiguredPeerKeys(t *testing.T) {
-	captured, err := capturedNetwork(t, "connected").Show(context.Background(), "network")
+	captured, err := capturedNetwork(t, "connected").Show(t.Context(), "network")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -274,7 +274,7 @@ func TestSetSplitProvesPeerConfiguredOnWg0(t *testing.T) {
 				t.Fatal("the selected profile must differ from wg0")
 			}
 			handshakeAfterRestart(s, key)
-			ctx := context.Background()
+			ctx := t.Context()
 			if _, err := s.SetSplit(ctx, prefixes4(t, "10.9.0.0/16")); err != nil {
 				t.Fatal(err)
 			}
@@ -308,7 +308,7 @@ func capturedHandshakeKey(t *testing.T) string {
 		t.Fatal(err)
 	}
 	wg := &cli.Device{Run: func(context.Context, string, ...string) (string, int, error) { return string(raw), 0, nil }}
-	peers, err := wg.LatestHandshakes(context.Background(), iface)
+	peers, err := wg.LatestHandshakes(t.Context(), iface)
 	if err != nil || len(peers) != 1 {
 		t.Fatalf("%v %v", peers, err)
 	}
@@ -327,7 +327,7 @@ func TestSetSplitRefusesEnabledTunnelWithoutActivePeer(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			s, d, _ := splitService(t, "connected")
-			ctx := context.Background()
+			ctx := t.Context()
 			if err := drop(ctx, d); err != nil {
 				t.Fatal(err)
 			}
@@ -354,7 +354,7 @@ func TestSetSplitRefusesEnabledTunnelWithoutActivePeer(t *testing.T) {
 
 func TestEnableKeepsSplitSelection(t *testing.T) {
 	s, d, _ := splitService(t, "disabled")
-	ctx := context.Background()
+	ctx := t.Context()
 	if _, err := s.SetSplit(ctx, prefixes4(t, "10.9.0.0/16")); err != nil {
 		t.Fatal(err)
 	}
@@ -374,7 +374,7 @@ func TestEnableKeepsSplitSelection(t *testing.T) {
 func TestSplitProofWantsUplinkDefault(t *testing.T) {
 	d := &proofDevice{routeCalls: 1} // the first read already finds the uplink default
 	s := Service{routes: d, ubus: d, control: d}
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	ctx, cancel := context.WithTimeout(t.Context(), 3*time.Second)
 	defer cancel()
 	if ok, _ := s.hasUplinkDefault(ctx); !ok {
 		t.Fatal("fixture default via phy0-sta0 must count as the uplink")
@@ -388,7 +388,7 @@ func enableProfile(t *testing.T) selected {
 
 func firewallHas(t *testing.T, d *mock.Device, name string) bool {
 	t.Helper()
-	secs, err := d.Show(context.Background(), "firewall")
+	secs, err := d.Show(t.Context(), "firewall")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -399,7 +399,7 @@ func firewallHas(t *testing.T, d *mock.Device, name string) bool {
 func TestEnableStagesVPNZoneInTheSameTransaction(t *testing.T) {
 	s, d, txns := splitService(t, "disabled")
 	s.profiles = enableProfile(t)
-	ctx := context.Background()
+	ctx := t.Context()
 	before, _ := d.Show(ctx, "firewall")
 	if _, err := s.Set(ctx, true); err != nil {
 		t.Fatal(err)
@@ -428,7 +428,7 @@ func TestEnableStagesVPNZoneInTheSameTransaction(t *testing.T) {
 func TestEnableAddsOnlyMissingZoneToRunningTunnel(t *testing.T) {
 	s, d, txns := splitService(t, "disabled")
 	s.profiles = enableProfile(t)
-	ctx := context.Background()
+	ctx := t.Context()
 	if _, err := s.Set(ctx, true); err != nil {
 		t.Fatal(err)
 	}
@@ -455,7 +455,7 @@ func TestEnableAddsOnlyMissingZoneToRunningTunnel(t *testing.T) {
 func TestEnableForwardsTheGuestZone(t *testing.T) {
 	s, d, _ := splitService(t, "disabled")
 	s.profiles = enableProfile(t)
-	ctx := context.Background()
+	ctx := t.Context()
 	// The zone shape internal/wifi planGuest writes.
 	if err := d.SetType(ctx, "firewall", "guest", "zone"); err != nil {
 		t.Fatal(err)

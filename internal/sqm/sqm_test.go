@@ -46,12 +46,12 @@ func newTestService(t *testing.T, installed bool) (*Service, *mock.Device, *dire
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := dev.Load(context.Background(), Config, secs); err != nil {
+	if err := dev.Load(t.Context(), Config, secs); err != nil {
 		t.Fatal(err)
 	}
 	pm := pkgmgr.NewMock()
 	if installed {
-		if err := pm.Install(context.Background(), Package); err != nil {
+		if err := pm.Install(t.Context(), Package); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -61,7 +61,7 @@ func newTestService(t *testing.T, installed bool) (*Service, *mock.Device, *dire
 
 func TestGetFromStockFixture(t *testing.T) {
 	svc, _, _ := newTestService(t, true)
-	got, err := svc.Get(context.Background())
+	got, err := svc.Get(t.Context())
 	if err != nil {
 		t.Fatalf("Get: %v", err)
 	}
@@ -82,14 +82,14 @@ func TestGetFromStockFixture(t *testing.T) {
 
 func TestMissingPackageReturnsNotInstalled(t *testing.T) {
 	svc, _, _ := newTestService(t, false)
-	if _, err := svc.Get(context.Background()); !errors.Is(err, pkgmgr.ErrNotInstalled) {
+	if _, err := svc.Get(t.Context()); !errors.Is(err, pkgmgr.ErrNotInstalled) {
 		t.Fatalf("Get err = %v, want ErrNotInstalled", err)
 	}
 	want := Settings{
 		Enabled: true, Interface: "eth1", Download: 50000, Upload: 10000,
 		Qdisc: "cake", Script: "piece_of_cake.qos", Linklayer: "ethernet", Overhead: 44,
 	}
-	if _, err := svc.Set(context.Background(), want); !errors.Is(err, pkgmgr.ErrNotInstalled) {
+	if _, err := svc.Set(t.Context(), want); !errors.Is(err, pkgmgr.ErrNotInstalled) {
 		t.Fatalf("Set err = %v, want ErrNotInstalled", err)
 	}
 }
@@ -106,7 +106,7 @@ func TestSetPreservesSectionNameAndUnknownOptions(t *testing.T) {
 		Linklayer: "ethernet",
 		Overhead:  44,
 	}
-	got, err := svc.Set(context.Background(), want)
+	got, err := svc.Set(t.Context(), want)
 	if err != nil {
 		t.Fatalf("Set: %v", err)
 	}
@@ -119,7 +119,7 @@ func TestSetPreservesSectionNameAndUnknownOptions(t *testing.T) {
 	if len(dev.ServiceActions) != 1 || dev.ServiceActions[0] != "sqm restart" {
 		t.Fatalf("ServiceActions = %v, want [sqm restart]", dev.ServiceActions)
 	}
-	secs, err := dev.Show(context.Background(), Config)
+	secs, err := dev.Show(t.Context(), Config)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -143,11 +143,11 @@ func TestSetPreservesSectionNameAndUnknownOptions(t *testing.T) {
 
 func TestSetNoOpSkipsApply(t *testing.T) {
 	svc, _, ap := newTestService(t, true)
-	cur, err := svc.Get(context.Background())
+	cur, err := svc.Get(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := svc.Set(context.Background(), cur)
+	got, err := svc.Set(t.Context(), cur)
 	if err != nil {
 		t.Fatalf("Set no-op: %v", err)
 	}
@@ -163,7 +163,7 @@ func TestSetCreatesQueueSectionWhenConfigMissing(t *testing.T) {
 	dev := mock.New()
 	dev.SetService(InitScript, true, false)
 	pm := pkgmgr.NewMock()
-	_ = pm.Install(context.Background(), Package)
+	_ = pm.Install(t.Context(), Package)
 	ap := &directApply{dev: dev}
 	svc := &Service{UCI: dev, Packages: pm, Services: dev, Apply: ap}
 
@@ -171,7 +171,7 @@ func TestSetCreatesQueueSectionWhenConfigMissing(t *testing.T) {
 		Enabled: true, Interface: "eth1", Download: 30000, Upload: 5000,
 		Qdisc: "cake", Script: "layer_cake.qos", Linklayer: "atm", Overhead: 44,
 	}
-	got, err := svc.Set(context.Background(), want)
+	got, err := svc.Set(t.Context(), want)
 	if err != nil {
 		t.Fatalf("Set on empty config: %v", err)
 	}

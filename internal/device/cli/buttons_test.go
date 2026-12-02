@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"context"
 	"encoding/binary"
 	"os"
 	"path/filepath"
@@ -54,7 +53,7 @@ func keysFromCapture(t *testing.T) (string, []device.Button) {
 
 func TestButtonsFromAXT1800Capture(t *testing.T) {
 	root, want := keysFromCapture(t)
-	got, err := (&Device{SysKeys: root}).Buttons(context.Background())
+	got, err := (&Device{SysKeys: root}).Buttons(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -67,7 +66,7 @@ func TestButtonsFromAXT1800Capture(t *testing.T) {
 }
 
 func TestButtonsWithoutKeysNode(t *testing.T) {
-	got, err := (&Device{SysKeys: filepath.Join(t.TempDir(), "missing")}).Buttons(context.Background())
+	got, err := (&Device{SysKeys: filepath.Join(t.TempDir(), "missing")}).Buttons(t.Context())
 	if err != nil || len(got) != 0 {
 		t.Fatalf("got %v, %v; want none", got, err)
 	}
@@ -81,7 +80,7 @@ func TestButtonsRejectsMalformedCell(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, "k", "linux,code"), []byte{1, 0}, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := (&Device{SysKeys: root}).Buttons(context.Background()); err == nil {
+	if _, err := (&Device{SysKeys: root}).Buttons(t.Context()); err == nil {
 		t.Fatal("want an error for a 2-byte cell")
 	}
 }

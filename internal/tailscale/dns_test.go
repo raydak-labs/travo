@@ -83,7 +83,7 @@ func TestTickFollowsLoginAndLogout(t *testing.T) {
 	r.installed(t)
 	layers := &fakeLayers{}
 	d := &DNS{Service: r.svc, Layers: layers}
-	ctx := context.Background()
+	ctx := t.Context()
 	if a, err := d.Tick(ctx); a != Keep || err != nil {
 		t.Fatalf("logged out: %v %v", a, err)
 	}
@@ -111,26 +111,26 @@ func (brokenStatus) Status(context.Context) ([]byte, error) { return nil, errors
 func TestTickChangesNothingOnBrokenReadsOrHeldGuards(t *testing.T) {
 	r := newRig(t)
 	r.installed(t)
-	if _, err := r.svc.Login(context.Background()); err != nil {
+	if _, err := r.svc.Login(t.Context()); err != nil {
 		t.Fatal(err)
 	}
 	active := &dnslayer.Record{Layers: []dnslayer.Layer{{Name: dnslayer.Tailscale, Servers: []string{"/x.ts.net/100.100.100.100"}}}}
 	r.svc.CLI = brokenStatus{r.cli}
 	layers := &fakeLayers{rec: active}
 	d := &DNS{Service: r.svc, Layers: layers}
-	if a, err := d.Tick(context.Background()); a != Keep || err != nil {
+	if a, err := d.Tick(t.Context()); a != Keep || err != nil {
 		t.Fatalf("broken read: %v %v", a, err)
 	}
 	r.svc.CLI = r.cli
 	layers.status.Pending = true
-	if a, _ := d.Tick(context.Background()); a != Keep {
+	if a, _ := d.Tick(t.Context()); a != Keep {
 		t.Fatalf("pending stack: %v", a)
 	}
 	layers.status.Pending = false
 	if err := r.svc.Guards.Acquire(ChangeGuard); err != nil {
 		t.Fatal(err)
 	}
-	if a, _ := d.Tick(context.Background()); a != Keep || len(layers.pushed)+len(layers.popped) != 0 {
+	if a, _ := d.Tick(t.Context()); a != Keep || len(layers.pushed)+len(layers.popped) != 0 {
 		t.Fatalf("held guard: %v", a)
 	}
 }

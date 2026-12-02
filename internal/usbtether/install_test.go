@@ -39,26 +39,26 @@ func installService(t *testing.T, pm pkgmgr.PackageManager) (*Service, *guard.Di
 func TestInstallAndroidDrivers(t *testing.T) {
 	pm := pkgmgr.NewMock()
 	s, g := installService(t, pm)
-	did, err := s.InstallDrivers(context.Background(), Android)
+	did, err := s.InstallDrivers(t.Context(), Android)
 	if err != nil || !did {
 		t.Fatalf("install = %v, %v", did, err)
 	}
 	for _, p := range Drivers[Android] {
-		if _, err := pm.Version(context.Background(), p); err != nil {
+		if _, err := pm.Version(t.Context(), p); err != nil {
 			t.Errorf("%s not installed", p)
 		}
 	}
 	if stale, _ := g.Stale(); len(stale) != 0 {
 		t.Fatalf("guard left behind: %v", stale)
 	}
-	if did, err := s.InstallDrivers(context.Background(), Android); err != nil || did {
+	if did, err := s.InstallDrivers(t.Context(), Android); err != nil || did {
 		t.Fatalf("second install = %v, %v; want nothing to do", did, err)
 	}
 }
 
 func TestInstallIOSStartsUsbmuxd(t *testing.T) {
 	s, _ := installService(t, pkgmgr.NewMock())
-	if _, err := s.InstallDrivers(context.Background(), IOS); err != nil {
+	if _, err := s.InstallDrivers(t.Context(), IOS); err != nil {
 		t.Fatal(err)
 	}
 	got := s.Services.(*mock.Device).ServiceActions
@@ -70,18 +70,18 @@ func TestInstallIOSStartsUsbmuxd(t *testing.T) {
 func TestInstallFailureKeepsGuardAndRetryClearsIt(t *testing.T) {
 	pm := failingInstall{Mock: pkgmgr.NewMock(), fail: "kmod-usb-net-cdc-ncm"}
 	s, g := installService(t, pm)
-	if _, err := s.InstallDrivers(context.Background(), Android); err == nil {
+	if _, err := s.InstallDrivers(t.Context(), Android); err == nil {
 		t.Fatal("want install error")
 	}
 	if blocked, err := s.Busy(); err != nil || !blocked {
 		t.Fatalf("guard kept = %v, %v", blocked, err)
 	}
-	st, err := s.Status(context.Background())
+	st, err := s.Status(t.Context())
 	if err != nil || !st.InstallBlocked {
 		t.Fatalf("status = %+v, %v", st, err)
 	}
 	s.Packages = pm.Mock // the explicit retry succeeds
-	if _, err := s.InstallDrivers(context.Background(), Android); err != nil {
+	if _, err := s.InstallDrivers(t.Context(), Android); err != nil {
 		t.Fatal(err)
 	}
 	if stale, _ := g.Stale(); len(stale) != 0 {
@@ -91,11 +91,11 @@ func TestInstallFailureKeepsGuardAndRetryClearsIt(t *testing.T) {
 
 func TestInstallRefusesUnknownPhoneAndFailedQuery(t *testing.T) {
 	s, _ := installService(t, pkgmgr.NewMock())
-	if _, err := s.InstallDrivers(context.Background(), Phone("nokia")); !errors.Is(err, ErrUnknownPhone) {
+	if _, err := s.InstallDrivers(t.Context(), Phone("nokia")); !errors.Is(err, ErrUnknownPhone) {
 		t.Fatalf("err = %v", err)
 	}
 	s.Packages = brokenPM{}
-	if did, err := s.InstallDrivers(context.Background(), Android); err == nil || did {
+	if did, err := s.InstallDrivers(t.Context(), Android); err == nil || did {
 		t.Fatalf("failed query = %v, %v; a failed query is not absent", did, err)
 	}
 	if blocked, _ := s.Busy(); blocked {
@@ -107,7 +107,7 @@ func TestInstallWhileRunningIsBusy(t *testing.T) {
 	s, _ := installService(t, pkgmgr.NewMock())
 	s.installing.Lock()
 	defer s.installing.Unlock()
-	if _, err := s.InstallDrivers(context.Background(), Android); !errors.Is(err, ErrBusy) {
+	if _, err := s.InstallDrivers(t.Context(), Android); !errors.Is(err, ErrBusy) {
 		t.Fatalf("err = %v", err)
 	}
 }
@@ -115,7 +115,7 @@ func TestInstallWhileRunningIsBusy(t *testing.T) {
 func TestInstallRefusesLowFlashBeforeTheGuard(t *testing.T) {
 	s, g := installService(t, pkgmgr.NewMock())
 	s.FreeBytes = func() (uint64, error) { return 10 << 20, nil }
-	if _, err := s.InstallDrivers(context.Background(), IOS); !errors.Is(err, ErrNoSpace) {
+	if _, err := s.InstallDrivers(t.Context(), IOS); !errors.Is(err, ErrNoSpace) {
 		t.Fatalf("err = %v", err)
 	}
 	if stale, _ := g.Stale(); len(stale) != 0 {
@@ -127,7 +127,7 @@ func TestIOSRetryFinishesUsbmuxdSetupAfterPackagesLanded(t *testing.T) {
 	s, g := installService(t, pkgmgr.NewMock())
 	d := s.Services.(*mock.Device)
 	d.ServiceErr = errors.New("usbmuxd: start failed")
-	if _, err := s.InstallDrivers(context.Background(), IOS); err == nil {
+	if _, err := s.InstallDrivers(t.Context(), IOS); err == nil {
 		t.Fatal("want service error")
 	}
 	if blocked, _ := s.Busy(); !blocked {
@@ -135,7 +135,7 @@ func TestIOSRetryFinishesUsbmuxdSetupAfterPackagesLanded(t *testing.T) {
 	}
 	d.ServiceErr = nil
 	d.ServiceActions = nil
-	did, err := s.InstallDrivers(context.Background(), IOS)
+	did, err := s.InstallDrivers(t.Context(), IOS)
 	if err != nil || did {
 		t.Fatalf("retry = %v, %v; want setup only, no package installed", did, err)
 	}
@@ -150,11 +150,11 @@ func TestIOSRetryFinishesUsbmuxdSetupAfterPackagesLanded(t *testing.T) {
 func TestFailedQueryOnRetryKeepsTheGuard(t *testing.T) {
 	pm := failingInstall{Mock: pkgmgr.NewMock(), fail: "kmod-usb-net-cdc-ncm"}
 	s, _ := installService(t, pm)
-	if _, err := s.InstallDrivers(context.Background(), Android); err == nil {
+	if _, err := s.InstallDrivers(t.Context(), Android); err == nil {
 		t.Fatal("want install error")
 	}
 	s.Packages = brokenPM{}
-	if _, err := s.InstallDrivers(context.Background(), Android); err == nil {
+	if _, err := s.InstallDrivers(t.Context(), Android); err == nil {
 		t.Fatal("want query error")
 	}
 	if blocked, err := s.Busy(); err != nil || !blocked {

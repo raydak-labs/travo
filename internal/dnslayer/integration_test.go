@@ -3,7 +3,6 @@
 package dnslayer
 
 import (
-	"context"
 	"path/filepath"
 	"reflect"
 	"testing"
@@ -17,7 +16,7 @@ import (
 
 // Real uci in an OpenWrt container: anonymous @dnsmasq[0], list rewrite, absent-option restore.
 func TestRealStackRoundTrip(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	d := cli.New()
 	if p, err := d.Pending(ctx, "dhcp"); err != nil || p {
 		t.Fatalf("precondition: dhcp must have no staged changes (pending=%v err=%v)", p, err)

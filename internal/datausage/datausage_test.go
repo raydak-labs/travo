@@ -1,7 +1,6 @@
 package datausage
 
 import (
-	"context"
 	"errors"
 	"os"
 	"path/filepath"
@@ -87,7 +86,7 @@ func TestViewUsesTheHistoryZone(t *testing.T) {
 	now := time.Date(2026, 11, 30, 23, 30, 0, 0, time.UTC) // Dec 1 in Berlin
 	h := fakeHistory{days: []statshistory.Day{day("2026-11-30", bytes("wwan", 7, 0)), day("2026-12-01", bytes("wwan", 5, 0))}, loc: berlin(t)}
 	s := &Service{History: h, Path: filepath.Join(t.TempDir(), "b.json"), Now: func() time.Time { return now }}
-	v, err := s.View(context.Background())
+	v, err := s.View(t.Context())
 	if err != nil || v.Today.Start != "2026-12-01" || v.BillingPeriod.Start != "2026-12-01" || v.Today.Uplinks[0].RXBytes != 5 {
 		t.Fatalf("%+v %v", v.Today, err)
 	}
@@ -189,7 +188,7 @@ func (f fakeHistory) Days() ([]statshistory.Day, statshistory.Persistence) {
 }
 
 func TestServiceBudgetFileFailsClosed(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	path := filepath.Join(t.TempDir(), "data-budget.json")
 	now := time.Date(2026, 11, 19, 12, 0, 0, 0, time.UTC)
 	s := &Service{History: fakeHistory{days: []statshistory.Day{day("2026-11-19", bytes("wwan", 900<<20, 100<<20))}}, Path: path, Now: func() time.Time { return now }}

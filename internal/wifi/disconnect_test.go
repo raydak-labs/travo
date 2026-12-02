@@ -93,7 +93,7 @@ func TestPlanDisconnect(t *testing.T) {
 // A missing uplink is reported before the lockout check: the wifi-client caller would be
 // refused otherwise.
 func TestDisconnectWithoutUplinkWritesNothing(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	s, d, begin := apService(t, apUbus(t))
 	if err := d.Set(ctx, "wireless", "wifinet3", "disabled", "1"); err != nil {
 		t.Fatal(err)
@@ -111,8 +111,8 @@ func TestDisconnectWithoutUplinkWritesNothing(t *testing.T) {
 }
 
 func TestDisconnectUnavailableWithoutJoinDeps(t *testing.T) {
-	s := New(context.Background(), apUbus(t), nil)
-	if _, err := s.Disconnect(context.Background(), DisconnectRequest{}); !errors.Is(err, ErrUnavailable) {
+	s := New(t.Context(), apUbus(t), nil)
+	if _, err := s.Disconnect(t.Context(), DisconnectRequest{}); !errors.Is(err, ErrUnavailable) {
 		t.Fatal(err)
 	}
 }
@@ -144,7 +144,7 @@ func TestDisconnectLockout(t *testing.T) {
 		{name: "shared radio: wifi client", ubus: sharedRadioUbus, caller: "192.168.90.50", refused: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			ctx := context.Background()
+			ctx := t.Context()
 			s, d, begin := apService(t, tc.ubus(t))
 			_, err := s.Disconnect(ctx, DisconnectRequest{Caller: netip.MustParseAddr(tc.caller), Acknowledge: tc.acknowledge})
 			pending, _ := d.Pending(ctx, "wireless")
@@ -203,7 +203,7 @@ func TestDisconnectProbe(t *testing.T) {
 		}, txn.RolledBack, txn.ErrProbeFailed},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			ctx := context.Background()
+			ctx := t.Context()
 			connected, _ := disconnectFixture(t)
 			displaced := withOption(connected, "default_radio0", "travo_displaced", "1")
 			ubus := &sequencedUbus{fakeUbus: &fakeUbus{replies: map[ubusKey]json.RawMessage{
@@ -306,7 +306,7 @@ func TestSummaryUplinkAgreesWithDisconnect(t *testing.T) {
 			u.replies[ubusKey{object: "network.wireless", method: "status"}] = tc.status
 			d := mock.New()
 			seedWirelessSections(t, d, tc.wireless)
-			summary, err := New(context.Background(), u, nil).WithJoin(JoinDeps{UCI: d}).Summary(context.Background())
+			summary, err := New(t.Context(), u, nil).WithJoin(JoinDeps{UCI: d}).Summary(t.Context())
 			if err != nil {
 				t.Fatal(err)
 			}

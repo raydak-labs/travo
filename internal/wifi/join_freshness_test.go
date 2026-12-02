@@ -38,7 +38,7 @@ func TestJoinRequiresReplacementKernelLink(t *testing.T) {
 		{"disappeared during proof", map[int]struct{}{2: {}}, []int{3, 0}, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			ctx := context.Background()
+			ctx := t.Context()
 			ubus := summaryUbus(t, "wifi-scan/connected/wireless-status.json")
 			ubus.replies[ubusKey{"network.device", "status", "phy0-sta0"}] = fixture(t, "device-status-phy0-sta0.json")
 			links := joinLinks(func() (map[string]int, error) {
@@ -58,7 +58,7 @@ func TestJoinRequiresReplacementKernelLink(t *testing.T) {
 }
 
 func TestJoinUnreadableKernelSnapshotDoesNotStage(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	s, _ := noSTAScanService(t)
 	d := mock.New()
 	seedJoinDevice(t, d)

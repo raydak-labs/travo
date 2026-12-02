@@ -3,7 +3,6 @@
 package cli
 
 import (
-	"context"
 	"os"
 	"slices"
 	"testing"
@@ -14,7 +13,7 @@ import (
 // Real uci: a staged reorder moves the section in `uci export` order, which is the order
 // mwan3 evaluates rules in. Container fixture: format and semantics only.
 func TestRealUCIReorder(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	const config = "/etc/config/travoreorder"
 	if err := os.WriteFile(config, []byte("config rule 'https'\n\toption proto 'tcp'\n\nconfig rule 'default_rule_v4'\n\toption family 'ipv4'\n"), 0o600); err != nil {
 		t.Fatal(err)

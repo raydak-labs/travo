@@ -245,6 +245,7 @@ func setUplinkRecoveryCommands(t *testing.T, root string) {
 	t.Setenv("PATH", root+string(os.PathListSeparator)+os.Getenv("PATH"))
 	t.Setenv("TEST_CALLS", filepath.Join(root, "calls"))
 	for name, script := range map[string]string{
+		"sleep":      "exit 0",
 		"sync":       "exit 0",
 		"jsonfilter": "cat",
 		"ip": `if grep -q '^up$' "$TEST_CALLS" 2>/dev/null; then

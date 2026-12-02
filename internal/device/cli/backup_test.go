@@ -20,7 +20,7 @@ func TestBackupConfig(t *testing.T) {
 		}
 		return "", 1, wantErr
 	}}
-	if err := d.BackupConfig(context.Background(), "/tmp/private/config.tar.gz"); !errors.Is(err, wantErr) {
+	if err := d.BackupConfig(t.Context(), "/tmp/private/config.tar.gz"); !errors.Is(err, wantErr) {
 		t.Fatalf("got %v, want %v", err, wantErr)
 	}
 }
@@ -34,7 +34,7 @@ func TestBackupConfigCanceledWhileAnotherRuns(t *testing.T) {
 		<-release
 		return "", 0, nil
 	}}
-	go func() { done <- d.BackupConfig(context.Background(), "first") }()
+	go func() { done <- d.BackupConfig(t.Context(), "first") }()
 	<-busy
 	defer func() {
 		close(release)
@@ -42,7 +42,7 @@ func TestBackupConfigCanceledWhileAnotherRuns(t *testing.T) {
 			t.Error(err)
 		}
 	}()
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 	if err := d.BackupConfig(ctx, "second"); !errors.Is(err, context.Canceled) {
 		t.Fatalf("got %v, want context.Canceled", err)

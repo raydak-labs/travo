@@ -2,7 +2,6 @@ package firmware
 
 import (
 	"bytes"
-	"context"
 	"errors"
 	"slices"
 	"testing"
@@ -26,7 +25,7 @@ func flashed(t *testing.T) (*Service, *device) {
 	t.Helper()
 	s, d := setup(t)
 	img := staged(t, s)
-	if err := s.Apply(context.Background(), img.SHA256, true, Phrase); err != nil {
+	if err := s.Apply(t.Context(), img.SHA256, true, Phrase); err != nil {
 		t.Fatal(err)
 	}
 	held, err := d.guards.Stale()
@@ -46,7 +45,7 @@ func flashed(t *testing.T) (*Service, *device) {
 func TestCompleteReleasesTheGuardOfAFinishedUpgradeAndAlertsOnce(t *testing.T) {
 	s, d := flashed(t)
 	d.bootID, d.board = "boot-after", newerBoard(t)
-	out, err := s.Complete(context.Background())
+	out, err := s.Complete(t.Context())
 	if err != nil || out != OutcomeCompleted {
 		t.Fatalf("%v %v", out, err)
 	}
@@ -58,7 +57,7 @@ func TestCompleteReleasesTheGuardOfAFinishedUpgradeAndAlertsOnce(t *testing.T) {
 	}
 	// The next daemon start finds no guard and raises nothing.
 	next := &Service{Device: d, Guards: d.guards}
-	if out, err := next.Complete(context.Background()); err != nil || out != OutcomeNone || next.Completed() != nil {
+	if out, err := next.Complete(t.Context()); err != nil || out != OutcomeNone || next.Completed() != nil {
 		t.Fatalf("%v %v %v", out, err, next.Completed())
 	}
 }
@@ -70,7 +69,7 @@ func TestCompleteKeepsTheGuardOfAnInterruptedFlash(t *testing.T) {
 		if name == "same boot" {
 			d.board = newerBoard(t)
 		}
-		out, err := s.Complete(context.Background())
+		out, err := s.Complete(t.Context())
 		if err != nil || out != OutcomeInterrupted {
 			t.Fatalf("%s: %v %v", name, out, err)
 		}
@@ -83,7 +82,7 @@ func TestCompleteKeepsTheGuardOfAnInterruptedFlash(t *testing.T) {
 func TestCompleteFailsClosedWhenSomethingIsUnreadable(t *testing.T) {
 	s, d := flashed(t)
 	d.bootID, d.boardErr = "boot-after", errors.New("ubus: timeout")
-	if out, err := s.Complete(context.Background()); err != nil || out != OutcomeUnknown {
+	if out, err := s.Complete(t.Context()); err != nil || out != OutcomeUnknown {
 		t.Fatalf("%v %v", out, err)
 	}
 	if !slices.Contains(heldNames(t, s), GuardName) || s.Completed() != nil {

@@ -2,7 +2,6 @@ package mock
 
 import (
 	"bytes"
-	"context"
 	"os"
 	"testing"
 )
@@ -52,7 +51,7 @@ func TestSeedSystemAnswersUbus(t *testing.T) {
 	d := New()
 	SeedSystem(d)
 	for _, m := range []string{"board", "info"} {
-		if _, err := d.Call(context.Background(), "system", m, nil); err != nil {
+		if _, err := d.Call(t.Context(), "system", m, nil); err != nil {
 			t.Errorf("system %s: %v", m, err)
 		}
 	}

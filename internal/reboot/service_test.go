@@ -2,7 +2,6 @@ package reboot
 
 import (
 	"bytes"
-	"context"
 	"crypto/sha256"
 	"errors"
 	"fmt"
@@ -69,7 +68,7 @@ func seedRequest(t *testing.T, guards guard.Dir, recordPath, bootID string, requ
 
 func TestRebootSuccessWritesGuardAndRawRecord(t *testing.T) {
 	svc, dev, guards, recordPath, now := testService(t)
-	accepted, err := svc.Reboot(context.Background())
+	accepted, err := svc.Reboot(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -95,10 +94,10 @@ func TestRebootSuccessWritesGuardAndRawRecord(t *testing.T) {
 
 func TestRebootRepeatIsPending(t *testing.T) {
 	svc, dev, _, _, _ := testService(t)
-	if _, err := svc.Reboot(context.Background()); err != nil {
+	if _, err := svc.Reboot(t.Context()); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := svc.Reboot(context.Background()); !errors.Is(err, ErrPending) {
+	if _, err := svc.Reboot(t.Context()); !errors.Is(err, ErrPending) {
 		t.Fatalf("second call: %v", err)
 	}
 	if dev.Reboots != 1 {
@@ -122,7 +121,7 @@ func TestRebootExcludedByOtherGuards(t *testing.T) {
 			if err := guards.Acquire(tc.guard); err != nil {
 				t.Fatal(err)
 			}
-			if _, err := svc.Reboot(context.Background()); !errors.Is(err, tc.want) {
+			if _, err := svc.Reboot(t.Context()); !errors.Is(err, tc.want) {
 				t.Fatalf("got %v, want %v", err, tc.want)
 			}
 			if guardExists(t, guards, GuardName) {
@@ -146,7 +145,7 @@ func TestRebootRechecksExclusionAfterAcquire(t *testing.T) {
 		}
 		return *now
 	}
-	if _, err := svc.Reboot(context.Background()); !errors.Is(err, ErrTxnPending) {
+	if _, err := svc.Reboot(t.Context()); !errors.Is(err, ErrTxnPending) {
 		t.Fatalf("got %v", err)
 	}
 	if guardExists(t, guards, GuardName) {
@@ -170,7 +169,7 @@ func TestRebootGuardWriteFailure(t *testing.T) {
 		}
 		return *now
 	}
-	if _, err := svc.Reboot(context.Background()); !errors.Is(err, ErrFailed) {
+	if _, err := svc.Reboot(t.Context()); !errors.Is(err, ErrFailed) {
 		t.Fatalf("got %v", err)
 	}
 	if dev.Reboots != 0 {
@@ -192,7 +191,7 @@ func TestRebootRecordWriteFailureReleasesGuard(t *testing.T) {
 		// Root bypasses permission bits; renaming onto a directory still fails.
 		svc.RecordPath = state
 	}
-	if _, err := svc.Reboot(context.Background()); !errors.Is(err, ErrFailed) {
+	if _, err := svc.Reboot(t.Context()); !errors.Is(err, ErrFailed) {
 		t.Fatalf("got %v", err)
 	}
 	if guardExists(t, guards, GuardName) {
@@ -206,7 +205,7 @@ func TestRebootRecordWriteFailureReleasesGuard(t *testing.T) {
 func TestRebootSchedulingFailureCleansUpAndCanRetry(t *testing.T) {
 	svc, dev, guards, recordPath, _ := testService(t)
 	dev.RebootErr = errTest
-	if _, err := svc.Reboot(context.Background()); !errors.Is(err, ErrFailed) {
+	if _, err := svc.Reboot(t.Context()); !errors.Is(err, ErrFailed) {
 		t.Fatalf("got %v", err)
 	}
 	if guardExists(t, guards, GuardName) {
@@ -216,7 +215,7 @@ func TestRebootSchedulingFailureCleansUpAndCanRetry(t *testing.T) {
 		t.Fatalf("record retained after scheduling failure: %v", err)
 	}
 	dev.RebootErr = nil
-	if _, err := svc.Reboot(context.Background()); err != nil {
+	if _, err := svc.Reboot(t.Context()); err != nil {
 		t.Fatalf("retry: %v", err)
 	}
 	if dev.Reboots != 2 {
@@ -228,7 +227,7 @@ func TestRebootUnavailable(t *testing.T) {
 	t.Run("boot id", func(t *testing.T) {
 		svc, dev, guards, _, _ := testService(t)
 		dev.BootIDErr = errTest
-		if _, err := svc.Reboot(context.Background()); !errors.Is(err, ErrUnavailable) {
+		if _, err := svc.Reboot(t.Context()); !errors.Is(err, ErrUnavailable) {
 			t.Fatalf("got %v", err)
 		}
 		if guardExists(t, guards, GuardName) || dev.Reboots != 0 {
@@ -238,7 +237,7 @@ func TestRebootUnavailable(t *testing.T) {
 	t.Run("stopping", func(t *testing.T) {
 		svc, dev, guards, _, _ := testService(t)
 		svc.Stopped = func() bool { return true }
-		if _, err := svc.Reboot(context.Background()); !errors.Is(err, ErrUnavailable) {
+		if _, err := svc.Reboot(t.Context()); !errors.Is(err, ErrUnavailable) {
 			t.Fatalf("got %v", err)
 		}
 		if guardExists(t, guards, GuardName) || dev.Reboots != 0 {
@@ -252,7 +251,7 @@ func TestRebootSameBootGuardGrace(t *testing.T) {
 		svc, dev, guards, recordPath, now := testService(t)
 		seedRequest(t, guards, recordPath, "mock-boot-0", now.Add(-Grace-time.Second))
 		guards.Now = func() time.Time { return *now }
-		if _, err := svc.Reboot(context.Background()); err != nil {
+		if _, err := svc.Reboot(t.Context()); err != nil {
 			t.Fatal(err)
 		}
 		if dev.Reboots != 1 || !guardExists(t, guards, GuardName) {
@@ -262,7 +261,7 @@ func TestRebootSameBootGuardGrace(t *testing.T) {
 	t.Run("younger stays pending", func(t *testing.T) {
 		svc, dev, guards, recordPath, now := testService(t)
 		seedRequest(t, guards, recordPath, "mock-boot-0", now.Add(-Grace+time.Second))
-		if _, err := svc.Reboot(context.Background()); !errors.Is(err, ErrPending) {
+		if _, err := svc.Reboot(t.Context()); !errors.Is(err, ErrPending) {
 			t.Fatalf("got %v", err)
 		}
 		if dev.Reboots != 0 || !guardExists(t, guards, GuardName) {
@@ -279,7 +278,7 @@ func TestRebootMissingRecordGuardGrace(t *testing.T) {
 			t.Fatal(err)
 		}
 		guards.Now = func() time.Time { return *now }
-		if _, err := svc.Reboot(context.Background()); err != nil {
+		if _, err := svc.Reboot(t.Context()); err != nil {
 			t.Fatal(err)
 		}
 		if dev.Reboots != 1 || !guardExists(t, guards, GuardName) {
@@ -299,7 +298,7 @@ func TestRebootMissingRecordGuardGrace(t *testing.T) {
 		if err := guards.Acquire(GuardName); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := svc.Reboot(context.Background()); !errors.Is(err, ErrPending) {
+		if _, err := svc.Reboot(t.Context()); !errors.Is(err, ErrPending) {
 			t.Fatalf("got %v", err)
 		}
 		if dev.Reboots != 0 || !guardExists(t, guards, GuardName) {
@@ -311,11 +310,11 @@ func TestRebootMissingRecordGuardGrace(t *testing.T) {
 func TestRebootChangedBootCanRestartAgainWithoutSettle(t *testing.T) {
 	svc, dev, guards, recordPath, _ := testService(t)
 	dev.RotateBootOnReboot = true
-	first, err := svc.Reboot(context.Background())
+	first, err := svc.Reboot(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
-	second, err := svc.Reboot(context.Background())
+	second, err := svc.Reboot(t.Context())
 	if err != nil {
 		t.Fatalf("second restart after mock boot rotation: %v", err)
 	}
@@ -338,7 +337,7 @@ func TestSettleChangedBootReleasesGuardAndRecord(t *testing.T) {
 	svc, dev, guards, recordPath, now := testService(t)
 	seedRequest(t, guards, recordPath, "old-boot", now.Add(-time.Minute))
 	dev.SetBootID("new-boot")
-	if err := svc.Settle(context.Background()); err != nil {
+	if err := svc.Settle(t.Context()); err != nil {
 		t.Fatal(err)
 	}
 	if guardExists(t, guards, GuardName) {
@@ -352,7 +351,7 @@ func TestSettleChangedBootReleasesGuardAndRecord(t *testing.T) {
 func TestSettleSameBootKeepsGuardAndRecord(t *testing.T) {
 	svc, _, guards, recordPath, now := testService(t)
 	seedRequest(t, guards, recordPath, "mock-boot-0", now.Add(-time.Minute))
-	if err := svc.Settle(context.Background()); err != nil {
+	if err := svc.Settle(t.Context()); err != nil {
 		t.Fatal(err)
 	}
 	if !guardExists(t, guards, GuardName) {
@@ -366,7 +365,7 @@ func TestSettleSameBootKeepsGuardAndRecord(t *testing.T) {
 func TestSettleRemovesRecordWithoutGuard(t *testing.T) {
 	svc, _, _, recordPath, now := testService(t)
 	writeRecord(t, recordPath, "old-boot", now.Add(-time.Minute))
-	if err := svc.Settle(context.Background()); err != nil {
+	if err := svc.Settle(t.Context()); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(recordPath); !errors.Is(err, os.ErrNotExist) {
@@ -378,7 +377,7 @@ func TestSettleUnreadableBootKeepsGuard(t *testing.T) {
 	svc, dev, guards, recordPath, now := testService(t)
 	seedRequest(t, guards, recordPath, "old-boot", now.Add(-time.Minute))
 	dev.BootIDErr = errTest
-	if err := svc.Settle(context.Background()); err == nil {
+	if err := svc.Settle(t.Context()); err == nil {
 		t.Fatal("expected boot id error")
 	}
 	if !guardExists(t, guards, GuardName) {
@@ -417,7 +416,7 @@ func TestSettleUnknownBootKeepsGuardAndWarns(t *testing.T) {
 			slog.SetDefault(slog.New(slog.NewTextHandler(&logs, nil)))
 			t.Cleanup(func() { slog.SetDefault(previous) })
 
-			if err := svc.Settle(context.Background()); err != nil {
+			if err := svc.Settle(t.Context()); err != nil {
 				t.Fatal(err)
 			}
 			if !guardExists(t, guards, GuardName) {
@@ -437,7 +436,7 @@ func TestRebootConcurrentExactlyOneSchedules(t *testing.T) {
 	results := make(chan error, callers)
 	for range callers {
 		wg.Go(func() {
-			_, err := svc.Reboot(context.Background())
+			_, err := svc.Reboot(t.Context())
 			results <- err
 		})
 	}
@@ -461,7 +460,7 @@ func TestRebootConcurrentExactlyOneSchedules(t *testing.T) {
 
 func TestServiceBootIDIsOpaque(t *testing.T) {
 	svc, _, _, _, _ := testService(t)
-	got, err := svc.BootID(context.Background())
+	got, err := svc.BootID(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}

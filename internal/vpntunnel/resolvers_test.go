@@ -65,7 +65,7 @@ func (e tunnelEnv) importSelect(t *testing.T, key byte, dns string) {
 
 func (e tunnelEnv) resolvers(t *testing.T) []netip.Addr {
 	t.Helper()
-	network, err := e.d.Show(context.Background(), "network")
+	network, err := e.d.Show(t.Context(), "network")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -78,7 +78,7 @@ func (e tunnelEnv) resolvers(t *testing.T) []netip.Addr {
 
 // #289: the resolvers are the ones Enable staged, whatever is selected later.
 func TestTunnelResolversFollowTheAppliedProfile(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	e := newTunnelEnv(t)
 	e.importSelect(t, 1, "198.18.0.1, 198.18.0.2")
 	if _, err := e.s.Set(ctx, true); err != nil {
@@ -112,7 +112,7 @@ func TestTunnelResolversFollowTheAppliedProfile(t *testing.T) {
 // #290: deleting the applied profile leaves wg0 and its recorded resolvers, so a split change
 // needs no selection and proves the handshake against wg0's peer.
 func TestSetSplitAfterSelectedProfileDeleted(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	e := newTunnelEnv(t)
 	e.importSelect(t, 1, "198.18.0.1")
 	if _, err := e.s.Set(ctx, true); err != nil {
@@ -144,7 +144,7 @@ func TestSetSplitAfterSelectedProfileDeleted(t *testing.T) {
 
 // Without wg0 there is nothing to split, whatever the selection.
 func TestSetSplitWithoutWg0NeedsAProfile(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	e := newTunnelEnv(t)
 	if err := e.d.DeleteSection(ctx, "network", "wg0"); err != nil {
 		t.Fatal(err)
@@ -160,7 +160,7 @@ func TestSetSplitWithoutWg0NeedsAProfile(t *testing.T) {
 func TestTunnelResolversWithoutDNSLine(t *testing.T) {
 	e := newTunnelEnv(t)
 	e.importSelect(t, 1, "")
-	if _, err := e.s.Set(context.Background(), true); err != nil {
+	if _, err := e.s.Set(t.Context(), true); err != nil {
 		t.Fatal(err)
 	}
 	e.importSelect(t, 3, "10.8.0.1")
@@ -173,7 +173,7 @@ func TestTunnelResolversWithoutDNSLine(t *testing.T) {
 // the selected profile's resolvers apply, as before, until the next apply.
 func TestTunnelResolversFallBackForUnrecordedTunnel(t *testing.T) {
 	store := vpnprofiles.New(filepath.Join(t.TempDir(), "profiles.json"))
-	network, err := capturedNetwork(t, "connected").Show(context.Background(), "network")
+	network, err := capturedNetwork(t, "connected").Show(t.Context(), "network")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -211,7 +211,7 @@ func TestRecordedResolversRejectsForeignValues(t *testing.T) {
 
 func hasSplitRoute(t *testing.T, d *mock.Device, target string) bool {
 	t.Helper()
-	secs, err := d.Show(context.Background(), "network")
+	secs, err := d.Show(t.Context(), "network")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -255,7 +255,7 @@ func (o observingUCI) DeleteSection(ctx context.Context, c, s string) error {
 // Every partly staged wg0, and the reverted one, reads as the old or the new resolvers:
 // never "none", so the reconciler cannot pop on a half-written tunnel.
 func TestTunnelResolversDuringStagingAndRollback(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	for _, outcome := range []string{"commit", "abort"} {
 		t.Run(outcome, func(t *testing.T) {
 			e := newTunnelEnv(t)
@@ -304,7 +304,7 @@ func (failingKeys) SetWireGuardKey(context.Context, string, string, string) erro
 // A wg0 applied before #289 (no travo_dns) that already runs as the selected profile:
 // Enable records the resolvers alone, without restarting wg0 or proving a handshake.
 func TestEnableRecordsResolversWithoutRestart(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	e := newTunnelEnv(t)
 	e.importSelect(t, 1, "198.18.0.1")
 	if _, err := e.s.Set(ctx, true); err != nil {
@@ -338,7 +338,7 @@ func TestEnableRecordsResolversWithoutRestart(t *testing.T) {
 // #296: with a split selection, re-applying a profile with other DNS keeps the user's
 // prefixes and swaps the resolver /32s; a route change restarts and proves wg0.
 func TestEnableMovesSplitResolverRoutes(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	e := newTunnelEnv(t)
 	e.importSelect(t, 1, "198.18.0.1")
 	if _, err := e.s.Set(ctx, true); err != nil {
@@ -373,7 +373,7 @@ func TestEnableMovesSplitResolverRoutes(t *testing.T) {
 
 // A disabled wg0 never takes the resolvers-only path: enabling it restarts and proves.
 func TestEnableDisabledTunnelStillRestarts(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	e := newTunnelEnv(t)
 	e.importSelect(t, 1, "198.18.0.1")
 	if _, err := e.s.Set(ctx, true); err != nil {
@@ -400,7 +400,7 @@ func TestEnableDisabledTunnelStillRestarts(t *testing.T) {
 // Split sections that hold only resolver /32s (user prefixes removed outside Travo) leave
 // no selection: Enable returns the tunnel to full mode instead of routing nothing.
 func TestEnableWithOnlyResolverRoutesReturnsToFullTunnel(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	e := newTunnelEnv(t)
 	e.importSelect(t, 1, "198.18.0.1")
 	if _, err := e.s.Set(ctx, true); err != nil {
@@ -435,7 +435,7 @@ func TestEnableWithOnlyResolverRoutesReturnsToFullTunnel(t *testing.T) {
 // A user /32 that equals a resolver must survive a re-apply with the same DNS:
 // only a resolver change recomputes the split.
 func TestEnableKeepsUserRouteEqualToResolver(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	e := newTunnelEnv(t)
 	e.importSelect(t, 1, "198.18.0.1")
 	if _, err := e.s.Set(ctx, true); err != nil {
@@ -456,7 +456,7 @@ func TestEnableKeepsUserRouteEqualToResolver(t *testing.T) {
 // A user /32 equal to a resolver is the only selected route; a DNS change must keep it and
 // add the new resolver /32, not switch to full tunnel.
 func TestEnableKeepsUserRouteEqualToResolverWhenDNSChanges(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	e := newTunnelEnv(t)
 	e.importSelect(t, 1, "198.18.0.1")
 	if _, err := e.s.Set(ctx, true); err != nil {

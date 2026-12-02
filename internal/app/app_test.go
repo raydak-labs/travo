@@ -17,12 +17,12 @@ func TestMockModeNeedsNoDevice(t *testing.T) {
 func TestMockIsNotOpenUnlessFirstRun(t *testing.T) {
 	closed, _ := New(Options{Mock: true})
 	t.Cleanup(func() { _ = closed.Close() })
-	if set, _ := closed.Accounts.RootPasswordSet(context.Background()); !set {
+	if set, _ := closed.Accounts.RootPasswordSet(t.Context()); !set {
 		t.Fatal("plain mock mode must have a root password")
 	}
 	open, _ := New(Options{Mock: true, FirstRun: true})
 	t.Cleanup(func() { _ = open.Close() })
-	if set, _ := open.Accounts.RootPasswordSet(context.Background()); set {
+	if set, _ := open.Accounts.RootPasswordSet(t.Context()); set {
 		t.Fatal("--mock-firstrun must start without a password")
 	}
 }
@@ -59,11 +59,11 @@ func TestRebootFileAndMockBootRotation(t *testing.T) {
 	if !ok {
 		t.Fatal("mock device does not implement reboot ports")
 	}
-	before, _ := router.BootID(context.Background())
-	if err := router.Reboot(context.Background()); err != nil {
+	before, _ := router.BootID(t.Context())
+	if err := router.Reboot(t.Context()); err != nil {
 		t.Fatal(err)
 	}
-	after, _ := router.BootID(context.Background())
+	after, _ := router.BootID(t.Context())
 	if before == after {
 		t.Fatalf("mock boot id did not rotate: %q", before)
 	}

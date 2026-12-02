@@ -1,7 +1,6 @@
 package wifi
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"maps"
@@ -96,7 +95,7 @@ func withGuestAP(in []device.Section, name, radio, ssid string) []device.Section
 
 func seedWirelessSections(t *testing.T, d *mock.Device, wireless []device.Section) {
 	t.Helper()
-	ctx := context.Background()
+	ctx := t.Context()
 	seedConfigs(t, d, "factory-default/uci-show-wireless.txt", func(device.Section) bool { return true })
 	for _, s := range wireless {
 		if err := d.SetType(ctx, "wireless", s.Name, s.Type); err != nil {
@@ -122,7 +121,7 @@ func seedWirelessSections(t *testing.T, d *mock.Device, wireless []device.Sectio
 
 func seedDualAPService(t *testing.T, wireless []device.Section, callerOnRadio0 bool) (*Service, *mock.Device, *fakeUbus, []facts.Radio) {
 	t.Helper()
-	ctx := context.Background()
+	ctx := t.Context()
 	statusRaw := dualAPWirelessStatus(t)
 	radios, err := facts.ParseWirelessRadios(statusRaw)
 	if err != nil {
@@ -262,12 +261,12 @@ func TestPrepareJoinDisplace(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			s, d, _, radios := seedDualAPService(t, tc.wireless, true)
 			req := JoinRequest{SSID: "HotelWiFi", Security: SecurityOpen, Caller: netip.MustParseAddr(tc.callerIP), Acknowledge: tc.acknowledge}
-			plan, err := s.prepareJoin(context.Background(), req, radios, tc.bands)
+			plan, err := s.prepareJoin(t.Context(), req, radios, tc.bands)
 			if tc.wantErr != nil {
 				if !errors.Is(err, tc.wantErr) {
 					t.Fatalf("got err %v, want %v", err, tc.wantErr)
 				}
-				if pending, _ := d.Pending(context.Background(), "wireless"); pending {
+				if pending, _ := d.Pending(t.Context(), "wireless"); pending {
 					t.Fatal("refusal staged writes")
 				}
 				return
@@ -368,7 +367,7 @@ func TestDisplaceProbeExpectations(t *testing.T) {
 			if tc.mutate != nil {
 				tc.mutate(ubus)
 			}
-			if got := s.apsProven(context.Background(), expect); got != tc.pass {
+			if got := s.apsProven(t.Context(), expect); got != tc.pass {
 				t.Fatalf("apsProven=%v, want %v", got, tc.pass)
 			}
 		})

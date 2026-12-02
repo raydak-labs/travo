@@ -98,7 +98,7 @@ func (r reader) ReadSystemLog(context.Context) (string, error) { return r.text, 
 
 func TestServiceReturnsReadError(t *testing.T) {
 	s := &Service{Log: reader{err: errors.New("timeout")}}
-	if _, err := s.Query(context.Background(), Query{}); err == nil {
+	if _, err := s.Query(t.Context(), Query{}); err == nil {
 		t.Fatal("want error")
 	}
 }

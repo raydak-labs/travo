@@ -78,7 +78,7 @@ func TestUCIExitOneNotFoundClassification(t *testing.T) {
 			d := &Device{Run: func(context.Context, string, ...string) (string, int, error) {
 				return "", 1, failedCommand("uci", tc.diagnostic, tc.args...)
 			}}
-			_, err := d.run(context.Background(), TierRead, "uci", tc.args...)
+			_, err := d.run(t.Context(), TierRead, "uci", tc.args...)
 			if err == nil {
 				t.Fatal("exit 1 returned no error")
 			}
@@ -92,7 +92,7 @@ func TestUCIExitOneNotFoundClassification(t *testing.T) {
 func TestSetRefusesMissingSection(t *testing.T) {
 	var calls []call
 	d := &Device{Run: fake(&calls, nil, "-q get")}
-	err := d.Set(context.Background(), "network", "nope", "proto", "dhcp")
+	err := d.Set(t.Context(), "network", "nope", "proto", "dhcp")
 	if !errors.Is(err, device.ErrNotFound) {
 		t.Fatalf("got %v", err)
 	}
@@ -106,7 +106,7 @@ func TestSetRefusesMissingSection(t *testing.T) {
 func TestEveryCallCarriesDeadline(t *testing.T) {
 	var calls []call
 	d := &Device{Run: fake(&calls, map[string]string{"ubus call network.device status {}": `{"up":true}`}, "")}
-	ctx := context.Background()
+	ctx := t.Context()
 	_ = d.SetType(ctx, "network", "wwan", "interface")
 	_ = d.AddToList(ctx, "dhcp", "x", "server", "1.1.1.1")
 	_ = d.Commit(ctx, "network")
@@ -121,7 +121,7 @@ func TestEveryCallCarriesDeadline(t *testing.T) {
 func TestCallRejectsNonJSON(t *testing.T) {
 	var calls []call
 	d := &Device{Run: fake(&calls, map[string]string{"ubus call a.b c {}": "oops"}, "")}
-	if _, err := d.Call(context.Background(), "a.b", "c", nil); err == nil {
+	if _, err := d.Call(t.Context(), "a.b", "c", nil); err == nil {
 		t.Fatal("accepted non-JSON reply")
 	}
 }
@@ -130,7 +130,7 @@ func TestCallDoesNotMapDifferentDiagnosticContainingNotFound(t *testing.T) {
 	d := &Device{Run: func(context.Context, string, ...string) (string, int, error) {
 		return "", 1, failedCommand("ubus", "Command failed: Not found; retry later")
 	}}
-	_, err := d.Call(context.Background(), "network.interface.wg0", "status", nil)
+	_, err := d.Call(t.Context(), "network.interface.wg0", "status", nil)
 	if errors.Is(err, device.ErrNotFound) {
 		t.Fatalf("unrecognized diagnostic mapped to ErrNotFound: %v", err)
 	}
@@ -139,18 +139,18 @@ func TestCallDoesNotMapDifferentDiagnosticContainingNotFound(t *testing.T) {
 func TestDefaultRouteReadsKernelTable(t *testing.T) {
 	var calls []call
 	d := &Device{Run: fake(&calls, map[string]string{"ip -4 route show default": "default via 192.168.8.1 dev wlan0\n"}, "")}
-	ok, err := d.HasDefaultRoute(context.Background())
+	ok, err := d.HasDefaultRoute(t.Context())
 	if err != nil || !ok {
 		t.Fatalf("%v %v", ok, err)
 	}
 	d2 := &Device{Run: fake(&calls, nil, "")}
-	if ok, _ := d2.HasDefaultRoute(context.Background()); ok {
+	if ok, _ := d2.HasDefaultRoute(t.Context()); ok {
 		t.Fatal("empty table reported as route")
 	}
 }
 
 func TestExecRunnerHonoursTimeout(t *testing.T) {
-	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
+	ctx, cancel := context.WithTimeout(t.Context(), 50*time.Millisecond)
 	defer cancel()
 	start := time.Now()
 	_, _, err := runner.Exec(ctx, "sleep", "5")

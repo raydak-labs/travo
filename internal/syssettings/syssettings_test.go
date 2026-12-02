@@ -43,7 +43,7 @@ func seeded(t *testing.T) (*Service, *applier) {
 		t.Fatal(err)
 	}
 	d := mock.New()
-	if err := d.Load(context.Background(), "system", secs); err != nil {
+	if err := d.Load(t.Context(), "system", secs); err != nil {
 		t.Fatal(err)
 	}
 	a := &applier{d: d}
@@ -52,7 +52,7 @@ func seeded(t *testing.T) (*Service, *applier) {
 
 func TestGetReadsTheDeviceCapture(t *testing.T) {
 	s, _ := seeded(t)
-	got, err := s.Get(context.Background())
+	got, err := s.Get(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -67,9 +67,9 @@ func TestGetReadsTheDeviceCapture(t *testing.T) {
 
 func TestPutBackTheGetBodyWritesNothing(t *testing.T) {
 	s, a := seeded(t)
-	cur, _ := s.Get(context.Background())
+	cur, _ := s.Get(t.Context())
 	s.OnChange = func(Settings) { t.Fatal("notified without a change") }
-	if _, err := s.Set(context.Background(), cur); err != nil {
+	if _, err := s.Set(t.Context(), cur); err != nil {
 		t.Fatal(err)
 	}
 	if a.calls != 0 {
@@ -81,7 +81,7 @@ func TestSetWritesHostnameZoneAndServers(t *testing.T) {
 	s, a := seeded(t)
 	var notified []string
 	s.OnChange = func(st Settings) { notified = append(notified, st.Timezone) }
-	got, err := s.Set(context.Background(), Settings{
+	got, err := s.Set(t.Context(), Settings{
 		Hostname: "travo", Zonename: "Europe/Berlin",
 		NTP: NTP{Enabled: false, Servers: []string{"192.168.1.10", "time.example.org"}},
 	})
@@ -104,7 +104,7 @@ func TestSetWritesHostnameZoneAndServers(t *testing.T) {
 
 func TestSetCreatesAMissingNTPSection(t *testing.T) {
 	d := mock.New()
-	ctx := context.Background()
+	ctx := t.Context()
 	if err := d.Load(ctx, "system", []device.Section{{Name: "@system[0]", Type: "system", Options: map[string]string{"hostname": "OpenWrt", "zonename": "UTC", "timezone": "GMT0"}}}); err != nil {
 		t.Fatal(err)
 	}
@@ -121,7 +121,7 @@ func TestSetCreatesAMissingNTPSection(t *testing.T) {
 func TestSetReturnsApplyFailure(t *testing.T) {
 	s, a := seeded(t)
 	a.err = errors.New("foreign staged changes")
-	_, err := s.Set(context.Background(), Settings{Hostname: "x", Zonename: "UTC", NTP: NTP{Servers: []string{}}})
+	_, err := s.Set(t.Context(), Settings{Hostname: "x", Zonename: "UTC", NTP: NTP{Servers: []string{}}})
 	if err == nil {
 		t.Fatal("want the apply error")
 	}

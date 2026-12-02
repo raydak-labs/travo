@@ -172,7 +172,7 @@ func TestListSkipsFailedSources(t *testing.T) {
 		DataBudget:   func(context.Context) (datausage.State, error) { return datausage.StateExceeded, boom },
 		MemAvailable: func(context.Context) (uint64, error) { return 0, boom },
 	}}
-	l, err := s.List(context.Background())
+	l, err := s.List(t.Context())
 	if err != nil || len(l.Alerts) != 0 {
 		t.Fatalf("%v %v", l, err)
 	}

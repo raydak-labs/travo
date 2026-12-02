@@ -7,6 +7,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/raydak-labs/travo/internal/auth"
@@ -121,14 +122,14 @@ func TestDashboardEventsIdleHeartbeat(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := &server{sessions: store, clock: clock}
-	svc := newDashboardEventService(context.Background(), 8, nil)
+	svc := newDashboardEventService(t.Context(), 8, nil)
 	sub, err := svc.subscribe()
 	if err != nil {
 		t.Fatal(err)
 	}
 	w := newRecordingResponseWriter()
 	heartbeat := make(chan time.Time, 1)
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(t.Context())
 	done := make(chan struct{})
 	go func() {
 		s.serveDashboardEvents(ctx, w, sub, authed{token: token}, heartbeat, time.Second)
@@ -177,59 +178,53 @@ func (w *blockingResponseWriter) arm() {
 }
 
 func TestDashboardEventsSlowSubscriberDoesNotBlockHealthy(t *testing.T) {
-	svc := newDashboardEventService(context.Background(), 8, []dashboardEventSource{{
-		name: "throughput", interval: time.Hour,
-		read: func(ctx context.Context) (any, error) { <-ctx.Done(); return nil, ctx.Err() },
-	}})
-	slowSub, _ := svc.subscribe()
-	healthySub, _ := svc.subscribe()
-	store := auth.NewStore(zeroEntropy())
-	clock := &fakeClock{t: time.Now()}
-	token, _, _ := store.Create(clock.Now())
-	s := &server{sessions: store, clock: clock}
-	slow := &blockingResponseWriter{recordingResponseWriter: newRecordingResponseWriter(), entered: make(chan struct{}, 1)}
-	healthy := newRecordingResponseWriter()
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-	slowDone := make(chan struct{})
-	healthyDone := make(chan struct{})
-	go func() {
-		s.serveDashboardEvents(ctx, slow, slowSub, authed{token: token}, nil, 20*time.Millisecond)
-		close(slowDone)
-	}()
-	go func() {
-		s.serveDashboardEvents(ctx, healthy, healthySub, authed{token: token}, nil, 20*time.Millisecond)
-		close(healthyDone)
-	}()
-	<-slow.changed
-	<-healthy.changed
-	slow.arm()
-	run := svc.currentRun()
-	svc.publish(run, 0, dashboardEvent{name: "throughput", data: throughputBody{Interfaces: []throughput.Rate{{Name: "one"}}}})
+	synctest.Test(t, func(t *testing.T) {
+		svc := newDashboardEventService(t.Context(), 8, []dashboardEventSource{{
+			name: "throughput", interval: time.Hour,
+			read: func(ctx context.Context) (any, error) { <-ctx.Done(); return nil, ctx.Err() },
+		}})
+		slowSub, _ := svc.subscribe()
+		healthySub, _ := svc.subscribe()
+		store := auth.NewStore(zeroEntropy())
+		clock := &fakeClock{t: time.Now()}
+		token, _, _ := store.Create(clock.Now())
+		s := &server{sessions: store, clock: clock}
+		slow := &blockingResponseWriter{recordingResponseWriter: newRecordingResponseWriter(), entered: make(chan struct{}, 1)}
+		healthy := newRecordingResponseWriter()
+		ctx, cancel := context.WithCancel(t.Context())
+		defer cancel()
+		slowDone := make(chan struct{})
+		healthyDone := make(chan struct{})
+		go func() {
+			s.serveDashboardEvents(ctx, slow, slowSub, authed{token: token}, nil, 20*time.Millisecond)
+			close(slowDone)
+		}()
+		go func() {
+			s.serveDashboardEvents(ctx, healthy, healthySub, authed{token: token}, nil, 20*time.Millisecond)
+			close(healthyDone)
+		}()
+		<-slow.changed
+		<-healthy.changed
+		slow.arm()
+		run := svc.currentRun()
+		svc.publish(run, 0, dashboardEvent{name: "throughput", data: throughputBody{Interfaces: []throughput.Rate{{Name: "one"}}}})
 
-	select {
-	case <-slow.entered:
-	case <-time.After(time.Second):
-		t.Fatal("slow subscriber did not enter its blocked write")
-	}
-	svc.publish(run, 0, dashboardEvent{name: "throughput", data: throughputBody{Interfaces: []throughput.Rate{{Name: "two"}}}})
-	select {
-	case <-slowDone:
-	case <-time.After(time.Second):
-		t.Fatal("slow subscriber was not disconnected at its write deadline")
-	}
-	select {
-	case <-healthyDone:
-		t.Fatal("healthy subscriber was disconnected with the slow one")
-	default:
-	}
-	waitForWrite(t, healthy, func(body string) bool { return strings.Contains(body, `"name":"two"`) })
-	cancel()
-	<-healthyDone
-	_, body, _ := healthy.snapshot()
-	if !strings.Contains(body, `"name":"two"`) {
-		t.Fatalf("healthy subscriber missed the newest event: %q", body)
-	}
+		<-slow.entered
+		svc.publish(run, 0, dashboardEvent{name: "throughput", data: throughputBody{Interfaces: []throughput.Rate{{Name: "two"}}}})
+		<-slowDone
+		select {
+		case <-healthyDone:
+			t.Fatal("healthy subscriber was disconnected with the slow one")
+		default:
+		}
+		waitForWrite(t, healthy, func(body string) bool { return strings.Contains(body, `"name":"two"`) })
+		cancel()
+		<-healthyDone
+		_, body, _ := healthy.snapshot()
+		if !strings.Contains(body, `"name":"two"`) {
+			t.Fatalf("healthy subscriber missed the newest event: %q", body)
+		}
+	})
 }
 
 func waitForWrite(t *testing.T, w *recordingResponseWriter, done func(string) bool) {

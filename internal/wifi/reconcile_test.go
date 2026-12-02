@@ -1,7 +1,6 @@
 package wifi
 
 import (
-	"context"
 	"errors"
 	"maps"
 	"net/netip"
@@ -155,7 +154,7 @@ func TestJoinMoveLockout(t *testing.T) {
 		{"192.168.1.200", false, true}, // unknown fails closed
 	} {
 		s, _, _ := apService(t, apUbus(t))
-		plan, err := s.prepareJoin(context.Background(), JoinRequest{SSID: "Uplink2G", Security: SecurityOpen, Caller: netip.MustParseAddr(tc.caller), Acknowledge: tc.ack}, radios, []string{"2g"})
+		plan, err := s.prepareJoin(t.Context(), JoinRequest{SSID: "Uplink2G", Security: SecurityOpen, Caller: netip.MustParseAddr(tc.caller), Acknowledge: tc.ack}, radios, []string{"2g"})
 		if errors.Is(err, lockout.ErrLockoutRisk) != tc.refused {
 			t.Fatalf("%s: %v", tc.caller, err)
 		}
@@ -166,7 +165,7 @@ func TestJoinMoveLockout(t *testing.T) {
 }
 
 func TestJoinWithMoveRollsBackWhenTheAPStaysDown(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	service, _ := noSTAScanService(t)
 	req := bandOnlyRequest(t, service, "2g")
 	req.Acknowledge = true
@@ -192,7 +191,7 @@ func TestJoinWithMoveRollsBackWhenTheAPStaysDown(t *testing.T) {
 // bandOnlyRequest joins the first open or WPA2 network the service's scan sees on band only.
 func bandOnlyRequest(t *testing.T, service *Service, band string) JoinRequest {
 	t.Helper()
-	scan, err := service.Scan(context.Background())
+	scan, err := service.Scan(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}

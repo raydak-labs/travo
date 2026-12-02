@@ -25,7 +25,7 @@ func TestRealWireGuardRollback(t *testing.T) {
 	}
 	runWGCommand(t, "reload_config")
 	runWGCommand(t, "ubus", "-t", "3", "call", "network", "reload")
-	if err := waitWireGuardEndpoint(context.Background(), wgBaseline); err != nil {
+	if err := waitWireGuardEndpoint(t.Context(), wgBaseline); err != nil {
 		t.Fatal(err)
 	}
 
@@ -45,13 +45,13 @@ func TestRealWireGuardRollback(t *testing.T) {
 				runWGCommand(t, "uci", "commit", "network")
 				runWGCommand(t, "reload_config")
 				runWGCommand(t, "ubus", "-t", "3", "call", "network", "reload")
-				if err := waitWireGuardLinkAbsent(context.Background()); err != nil {
+				if err := waitWireGuardLinkAbsent(t.Context()); err != nil {
 					t.Fatal(err)
 				}
 			}
 
 			probeFailure := errors.New("synthetic probe failure after the new peer is live")
-			st, err := m.BeginWireGuard(context.Background(), "test peer switch", func(ctx context.Context) error {
+			st, err := m.BeginWireGuard(t.Context(), "test peer switch", func(ctx context.Context) error {
 				if err := m.Device.Set(ctx, "network", "wg0", "disabled", "0"); err != nil {
 					return err
 				}
@@ -88,7 +88,7 @@ func TestRealWireGuardRollback(t *testing.T) {
 				if _, err := os.Stat("/sys/class/net/wg0"); !errors.Is(err, os.ErrNotExist) {
 					t.Fatalf("disabled wg0 device remains: %v", err)
 				}
-			} else if err := waitWireGuardEndpoint(context.Background(), wgBaseline); err != nil {
+			} else if err := waitWireGuardEndpoint(t.Context(), wgBaseline); err != nil {
 				t.Fatal(err)
 			}
 			if guarded(t, m) {
@@ -127,7 +127,7 @@ func triggerWireGuardRestore(t *testing.T, m *Manager, spawner *wgIntegrationSpa
 		if err := proc.Kill(); err != nil {
 			t.Fatal(err)
 		}
-		if err := waitWireGuardCondition(context.Background(), func() bool {
+		if err := waitWireGuardCondition(t.Context(), func() bool {
 			return !ProcAlive(spawner.pid, filepath.Join(m.Dir, st.ID, "watchdog.sh"))
 		}); err != nil {
 			t.Fatal(err)
@@ -138,7 +138,7 @@ func triggerWireGuardRestore(t *testing.T, m *Manager, spawner *wgIntegrationSpa
 		// Construct a new manager to exercise startup from the persisted state.
 		recovered := realManager(MinWindow)
 		recovered.Dir, recovered.Guards = m.Dir, m.Guards
-		outcomes, err := recovered.Recover(context.Background(), ProcAlive)
+		outcomes, err := recovered.Recover(t.Context(), ProcAlive)
 		if err != nil || len(outcomes) != 1 {
 			t.Fatalf("recovery: %+v %v", outcomes, err)
 		}
