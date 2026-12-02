@@ -242,8 +242,8 @@ mkdir -p "$ucbin"
 cp "$mockbin/wget" "$ucbin/uclient-fetch"
 cp "$mockbin/usign" "$ucbin/usign"
 [ ! -e "$mockbin/sha256sum" ] || cp "$mockbin/sha256sum" "$ucbin/sha256sum"
-# Hide any system wget by building a minimal PATH with tar/sed/mktemp/sh/etc.
-for tool in sh tar sed head grep cp rm chmod mkdir cat cmp uname id tr wc find mktemp dirname; do
+# Minimal PATH without wget so bootstrap.sh falls back to uclient-fetch (gzip needed by GNU tar on Linux).
+for tool in sh tar gzip sed head grep cp rm chmod mkdir cat cmp uname id tr wc find mktemp dirname; do
   p=$(command -v "$tool")
   ln -sf "$p" "$ucbin/$tool"
 done
