@@ -21,50 +21,26 @@ import (
 
 	"github.com/raydak-labs/travo/internal/adguard"
 	"github.com/raydak-labs/travo/internal/api"
-	"github.com/raydak-labs/travo/internal/apitokens"
 	"github.com/raydak-labs/travo/internal/app"
 	"github.com/raydak-labs/travo/internal/auth"
 	"github.com/raydak-labs/travo/internal/auth/epochfile"
 	"github.com/raydak-labs/travo/internal/captive"
 	"github.com/raydak-labs/travo/internal/connectivity"
-	"github.com/raydak-labs/travo/internal/datausage"
 	"github.com/raydak-labs/travo/internal/device"
 	"github.com/raydak-labs/travo/internal/device/cli"
-	"github.com/raydak-labs/travo/internal/dhcpserver"
-	"github.com/raydak-labs/travo/internal/diagnostics"
 	"github.com/raydak-labs/travo/internal/dnslayer"
-	"github.com/raydak-labs/travo/internal/factoryreset"
 	"github.com/raydak-labs/travo/internal/guard"
 	"github.com/raydak-labs/travo/internal/hook"
-	"github.com/raydak-labs/travo/internal/ifrestart"
-	"github.com/raydak-labs/travo/internal/lanaddress"
 	"github.com/raydak-labs/travo/internal/lifecycle"
-	"github.com/raydak-labs/travo/internal/netview"
-	"github.com/raydak-labs/travo/internal/portfwd"
 	"github.com/raydak-labs/travo/internal/reboot"
-	"github.com/raydak-labs/travo/internal/sqm"
-	"github.com/raydak-labs/travo/internal/sshkeys"
 	"github.com/raydak-labs/travo/internal/static"
-	"github.com/raydak-labs/travo/internal/syssettings"
-	"github.com/raydak-labs/travo/internal/systemlog"
 	"github.com/raydak-labs/travo/internal/throughput"
 	"github.com/raydak-labs/travo/internal/tlscert"
 	"github.com/raydak-labs/travo/internal/trust"
 	"github.com/raydak-labs/travo/internal/txn"
 	"github.com/raydak-labs/travo/internal/updateapply"
 	"github.com/raydak-labs/travo/internal/updatecheck"
-	"github.com/raydak-labs/travo/internal/updatestage"
-	"github.com/raydak-labs/travo/internal/uplinkview"
 	"github.com/raydak-labs/travo/internal/version"
-	"github.com/raydak-labs/travo/internal/vpnkill"
-	"github.com/raydak-labs/travo/internal/vpnprofiles"
-	"github.com/raydak-labs/travo/internal/vpnstatus"
-	"github.com/raydak-labs/travo/internal/vpntunnel"
-	"github.com/raydak-labs/travo/internal/wifi"
-	"github.com/raydak-labs/travo/internal/wifiprofiles"
-	"github.com/raydak-labs/travo/internal/wifireconnect"
-	"github.com/raydak-labs/travo/internal/wol"
-	"github.com/raydak-labs/travo/packaging"
 )
 
 func main() {
@@ -253,227 +229,45 @@ func run(addr, listenTLS, proxyListen string, useMock, firstRun bool, hostAllow 
 		}
 		captiveAccept = captive.NewAcceptor(shared, renewer, captive.KernelPortalEdge())
 	}
-	backup, _ := deps.Device.(device.ConfigBackupper)
-	profiles := vpnprofiles.New(filepath.Join(deps.Paths.State, "vpn-profiles.json"))
-	var vpnStatus api.VPNStatusReader
-	var vpnTunnel api.VPNTunnelSetter
-	var vpnSplit api.VPNSplit
-	var vpnKill api.VPNKillSwitch
-	if wg, ok := deps.Device.(device.WireGuardReader); ok {
-		statusStart := time.Now()
-		keys, hasKeys := deps.Device.(device.WireGuardKeyWriter)
-		control, hasControl := deps.Device.(device.WireGuardControl)
-		routes, hasRoutes := deps.Device.(device.DefaultRouteReader)
-		if hasKeys && hasControl && hasRoutes && deps.Txn != nil {
-			tunnel := vpntunnel.New(deps.Device, keys, deps.Device, control, wg, routes, profiles, deps.Txn, clock.Now)
-			vpnTunnel, vpnSplit = tunnel, tunnel
-		}
-		vpnStatus = vpnstatus.New(deps.Device, deps.Device, wg, profiles, clock.Now, func() time.Duration {
-			return time.Since(statusStart)
-		})
-		if deps.Txn != nil {
-			vpnKill = &vpnkill.Service{UCI: deps.Device, Tunnel: vpnStatus, Txns: deps.Txn}
-		}
-	}
-	var vpnDNS api.VPNDNS
-	if vpnStatus != nil {
-		svc := newVPNDNS(deps, dnsLayers, vpnStatus, profiles)
-		vpnDNS = svc
-		workers.Go("vpn-dns-layer", lifecycle.Every(15*time.Second, func(c context.Context) {
-			if _, err := svc.Reconcile(c); err != nil && c.Err() == nil {
-				slog.Warn("vpn dns layer", "err", err)
-			}
-		}))
-	}
-	var wireless api.WiFiService
-	var wirelessJoin api.WiFiJoiner
-	var association wifiprofiles.AssociationReader
-	var uplink wifireconnect.Uplink
-	var wirelessAPs api.WiFiAPEditor
-	var wirelessGuest api.WiFiGuestEditor
-	var wirelessMAC api.WiFiMACEditor
-	var wirelessDisconnect api.WiFiDisconnector
-	var staLockout ifrestart.STALockout
-	if scanner, ok := deps.Device.(device.WirelessScanner); ok {
-		service := wifi.New(ctx, deps.Device, scanner)
-		wireless = service
-		association = service
-		routes, hasRoutes := deps.Device.(device.DefaultRouteReader)
-		keys, hasKeys := deps.Device.(device.WirelessKeyWriter)
-		links, hasLinks := deps.Device.(device.LinkIndexReader)
-		neighbours, hasNeighbours := deps.Device.(device.NeighbourReader)
-		if hasRoutes && hasKeys && hasLinks && hasNeighbours {
-			joined := service.WithJoin(wifi.JoinDeps{UCI: deps.Device, Ubus: deps.Device, Routes: routes, Links: links, Keys: keys, Neighbours: neighbours, Txns: deps.Txn})
-			wirelessJoin, uplink, wirelessAPs, wirelessGuest, wirelessMAC, staLockout = joined, joined, joined, joined, joined, joined
-			wirelessDisconnect = joined
-		}
-	}
-	savedUplinks := wifiprofiles.New(filepath.Join(deps.Paths.State, "wifi-profiles.json"), wirelessJoin, association)
-	var reconnect api.WiFiReconnectReader
-	if recovery, ok := deps.Device.(device.UplinkReconnector); ok && uplink != nil {
-		svc := wifireconnect.New(filepath.Join(deps.Paths.State, "wifi-reconnect.json"), uplink, deps.Device, deps.Guards, recovery, clock.Now)
-		reconnect = svc
-		workers.Go("wifi-reconnect", lifecycle.Every(wifireconnect.Interval, svc.Tick))
-	}
 
-	if useMock {
-		releaseSource = "off"
-	}
-	updates := updatecheck.New(ctx, releaseSource, version.Version, filepath.Join(deps.Paths.State, "update-check.json"), clock.Now, http.DefaultTransport)
-	var updateStage api.UpdateStager
-	var stageLease updateapply.Stage
-	if verifier, ok := deps.Device.(device.ReleaseVerifier); ok && runtime.GOOS == "linux" && runtime.GOARCH == "arm64" && os.Geteuid() == 0 && releaseSource != "off" {
-		stage, err := updatestage.Open(ctx, updatestage.Root, releaseSource, packaging.UpdatePublicKey, updatestage.ReleaseClient(), verifier, updates.EligibleVersion, clock.Now)
-		if err != nil {
-			slog.Warn("release staging unavailable", "err", err)
-		} else {
-			updateStage = stage
-			stageLease = stage
-			defer func() {
-				if err := stage.Close(); err != nil {
-					slog.Warn("release staging cleanup", "err", err)
-				}
-			}()
-			workers.Go("release-stage-expiry", lifecycle.Every(time.Minute, func(context.Context) { stage.Sweep() }))
-		}
-	}
-	var updater api.UpdateApplier
-	if router, ok := deps.Device.(updateapply.Router); ok && !useMock && runtime.GOOS == "linux" && runtime.GOARCH == "arm64" && os.Geteuid() == 0 {
-		svc := updateapply.New(deps.Guards, router, stageLease, version.Version)
-		updater = svc
-		if _, err := svc.Recover(); err != nil && !errors.Is(err, updateapply.ErrBusy) {
-			slog.Warn("update recovery", "err", err)
-		}
-	}
-	var adguardSvc api.AdGuard
-	var adguardDoH api.AdGuardDoH
-	var adguardTopology api.AdGuardTopology
+	vpn := startVPN(deps, dnsLayers, workers, clock)
+	wifiSvc := startWiFi(ctx, deps, workers, clock)
+	updates := startUpdates(ctx, deps, workers, clock, useMock, releaseSource)
+	defer updates.close()
+
 	aghService := startAdGuard(ctx, deps, dnsLayers, workers, connection)
-	if aghService != nil {
-		adguardSvc = aghService
-		adguardTopology = aghService
-		adguardDoH = &adguard.Upstreams{Client: &http.Client{Timeout: 15 * time.Second}, Base: adguard.AdminURL, Idle: aghService.Idle}
-	}
 	exclusive := new(sync.Mutex) // failover and Tailscale exclude each other (docs/adr/0018)
-	var failoverSvc api.Failover
 	fo := startFailover(deps, connection, workers, exclusive)
-	if fo != nil {
-		failoverSvc = fo
-	}
 	var tailscaleSvc api.Tailscale
-	if svc := startTailscale(deps, dnsLayers, workers, connection, vpnStatus, fo, exclusive); svc != nil {
+	if svc := startTailscale(deps, dnsLayers, workers, connection, vpn.status, fo, exclusive); svc != nil {
 		tailscaleSvc = svc
 	}
-	apiDeps := api.Deps{
-		DaemonContext:   ctx,
-		VPNProfiles:     profiles,
-		VPNStatus:       vpnStatus,
-		VPNTunnel:       vpnTunnel,
-		VPNSplit:        vpnSplit,
-		VPNKillSwitch:   vpnKill,
-		VPNDNS:          vpnDNS,
-		UpdateApply:     updater,
-		UpdateStage:     updateStage,
-		Rebooter:        rebooter,
-		BootID:          bootID,
-		Backup:          backup,
-		Updates:         updates,
-		Connectivity:    connection,
-		Captive:         captiveAssist,
-		CaptiveRenew:    captiveRenew,
-		CaptiveAccept:   captiveAccept,
-		WiFi:            wireless,
-		WiFiJoin:        wirelessJoin,
-		WiFiProfiles:    savedUplinks,
-		AdGuard:         adguardSvc,
-		AdGuardDoH:      adguardDoH,
-		AdGuardTopology: adguardTopology,
-		Tailscale:       tailscaleSvc,
-		WiFiReconnect:   reconnect,
-		WiFiAPs:         wirelessAPs,
-		WiFiGuest:       wirelessGuest,
-		WiFiMAC:         wirelessMAC,
-		WiFiDisconnect:  wirelessDisconnect,
-		USBTether:       newUSBTether(deps),
-		Failover:        failoverSvc,
-		Throughput:      sampler,
-		Version:         version.Version, Accounts: deps.Accounts, Ubus: deps.Device, Txns: deps.Txn,
-		Sessions: sessions, Limiter: limiter, Clock: clock,
-		Tokens:    apitokens.New(filepath.Join(deps.Paths.State, "api-tokens.json")),
-		Trusted:   provider.Allowed,
-		RouterIPs: provider.RouterIPs, HostAllow: hostAllow,
-		SaveEpoch: func(n uint64) error { return epochfile.Save(deps.Paths.EpochFile(), n) },
-		UI:        uiHandler(staticDir),
-	}
-	cron := cronService(deps)
-	if svc := startWiFiSchedule(ctx, deps, cron, hooks, wirelessAPs); svc != nil {
-		apiDeps.WiFiSchedule = svc
-	}
-	if svc := startLEDs(deps, cron, hooks); svc != nil {
-		apiDeps.LEDs = svc
-	}
-	if svc := startButtons(ctx, deps, hooks, vpnTunnel, wirelessGuest); svc != nil {
-		apiDeps.Buttons = svc
-	}
-	var usage *datausage.Service
-	settings := &syssettings.Service{UCI: deps.Device, Apply: deps.Txn}
-	if history := startStatsHistory(deps, workers); history != nil {
-		followTimezone(ctx, settings, history)
-		apiDeps.StatsHistory = history
-		usage = &datausage.Service{History: history, Path: filepath.Join(deps.Paths.State, "data-budget.json"), Now: time.Now}
-		apiDeps.DataUsage = usage
-	}
-	apiDeps.SystemSettings = settings
-	apiDeps.OpenWrtUpdates = newOpenWrtUpdates(deps)
-	apiDeps.Alerts = newAlerts(deps, aghService, reconnect, usage, fw, wirelessAPs)
-	if f, ok := deps.Device.(sshkeys.File); ok {
-		apiDeps.SSHKeys = &sshkeys.Service{File: f}
-	}
-	if r, ok := deps.Device.(factoryreset.Resetter); ok {
-		apiDeps.FactoryReset = &factoryreset.Service{Device: r, Guards: deps.Guards, Stopped: workers.Stopped}
-	}
-	if fw != nil {
-		apiDeps.Firmware = fw
-	}
-	if r, ok := deps.Device.(systemlog.Reader); ok {
-		apiDeps.SystemLog = &systemlog.Service{Log: r}
-	}
-	apiDeps.Clients = newClients(deps)
-	apiDeps.NetworkView = &netview.Service{UCI: deps.Device, Ubus: deps.Device}
-	uplinks := &uplinkview.Service{Ubus: deps.Device, UCI: deps.Device}
-	if links, ok := deps.Device.(device.NetLinkReader); ok {
-		uplinks.Links = links
-	}
-	if routes, ok := deps.Device.(device.DefaultRouteReader); ok {
-		uplinks.Routes = routes
-	}
-	if fo != nil {
-		uplinks.Failover = fo
-	}
-	apiDeps.Uplinks = uplinks
-	if r, ok := deps.Device.(device.InterfaceRestarter); ok {
-		apiDeps.InterfaceRestart = &ifrestart.Service{Device: r, Ubus: deps.Device, Guards: deps.Guards, Lockout: staLockout,
-			Now: clock.Now, Sleep: ifrestart.SleepContext, Wait: ifrestart.DefaultWait, Poll: ifrestart.DefaultPoll}
-	}
-	if d, ok := deps.Device.(device.Diagnoser); ok {
-		apiDeps.Diagnostics = &diagnostics.Service{Device: d}
-	}
-	if deps.Txn != nil {
-		leases, _ := deps.Device.(device.DHCPLeaseReader)
-		apiDeps.DHCP = &dhcpserver.Service{UCI: deps.Device, Leases: leases, Reload: deps.Device, Txns: deps.Txn}
-		apiDeps.WAN = newWAN(deps)
-		apiDeps.IPv6 = newIPv6(deps)
-		apiDeps.DDNS = newDDNS(deps, connection)
-		apiDeps.Catalog = newCatalog(deps, connection)
-		sqmServices, _ := deps.Device.(device.Services)
-		apiDeps.SQM = &sqm.Service{UCI: deps.Device, Packages: deps.Packages, Services: sqmServices, Apply: deps.Txn}
-		apiDeps.PortForwards = &portfwd.Service{UCI: deps.Device, Txns: deps.Txn}
-		apiDeps.LAN = &lanaddress.Service{UCI: deps.Device, Ubus: deps.Device, Txns: deps.Txn, Now: time.Now,
-			OnMoved: func(c context.Context) { _ = provider.Refresh(c, deps.Device) }}
-	}
-	if w, ok := deps.Device.(device.WakeSender); ok {
-		apiDeps.WakeOnLAN = &wol.Service{Ubus: deps.Device, Sender: w}
-	}
+	apiDeps := buildAPIDeps(apiWiring{
+		ctx:           ctx,
+		deps:          deps,
+		workers:       workers,
+		clock:         clock,
+		sessions:      sessions,
+		limiter:       limiter,
+		provider:      provider,
+		hostAllow:     hostAllow,
+		staticDir:     staticDir,
+		rebooter:      rebooter,
+		bootID:        bootID,
+		hooks:         hooks,
+		fw:            fw,
+		sampler:       sampler,
+		connection:    connection,
+		captiveAssist: captiveAssist,
+		captiveRenew:  captiveRenew,
+		captiveAccept: captiveAccept,
+		vpn:           vpn,
+		wifi:          wifiSvc,
+		updates:       updates,
+		agh:           aghService,
+		fo:            fo,
+		tailscale:     tailscaleSvc,
+	})
 	h, _ := api.New(apiDeps)
 	var certs *tlscert.Source
 	if listenTLS != "" {
