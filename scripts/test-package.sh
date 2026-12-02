@@ -146,7 +146,21 @@ for bad_host in -bad bad- bad.host ''; do
 done
 out=$(dx 'sh /tmp/tg/install.sh --uninstall --keep-hostname 2>&1; echo rc=$?')
 echo "$out" | grep -qx 'rc=2' || fail "--uninstall --keep-hostname not refused with exit 2: $out"
-echo "ok: invalid hostname flags refused"
+for bad_tz in -UTC ../etc/passwd /UTC UTC/ 'Europe Berlin'; do
+  out=$(dx "sh /tmp/tg/install.sh --timezone '$bad_tz' 2>&1; echo rc=\$?")
+  echo "$out" | grep -qx 'rc=2' || fail "invalid --timezone '$bad_tz' not refused with exit 2: $out"
+done
+for bad_combo in "--uninstall --password" "--uninstall --timezone UTC"; do
+  out=$(dx "sh /tmp/tg/install.sh $bad_combo 2>&1; echo rc=\$?")
+  echo "$out" | grep -qx 'rc=2' || fail "'$bad_combo' not refused with exit 2: $out"
+done
+out=$(docker exec -e TRAVO_ROOT_PASSWORD="short77" "$NAME" sh -c 'sh /tmp/tg/install.sh 2>&1; echo rc=$?')
+echo "$out" | grep -qx 'rc=1' || fail "short TRAVO_ROOT_PASSWORD not refused with exit 1: $out"
+echo "$out" | grep -q '8 to 128' || fail "short password refusal has no length message: $out"
+out=$(dx 'sh /tmp/tg/install.sh --timezone Mars/Olympus 2>&1; echo rc=$?')
+echo "$out" | grep -qx 'rc=1' || fail "unknown --timezone Mars/Olympus not refused with exit 1: $out"
+echo "$out" | grep -q 'unknown time zone' || fail "unknown timezone refusal has no reason: $out"
+echo "ok: invalid hostname, timezone and short root password flags refused"
 dx '[ ! -e /usr/bin/travo ]' || fail "a refused install left files behind"
 
 # Signature cases 1 and 2 (3 is the install below). Each runs install.sh and prints rc=<exit code>.
@@ -336,5 +350,22 @@ dx 'uci changes' | grep -q . && fail "--hostname install left uncommitted UCI ch
 wait_health "after hostname-only first install" 80
 dx 'sh /tmp/tg/install.sh --uninstall --purge'
 echo "ok: custom hostname preserved and --hostname applied without dropping SSH"
+
+step "root password and timezone setup"
+out=$(docker exec -e TRAVO_ROOT_PASSWORD="TestPassword123!" "$NAME" sh /tmp/tg/install.sh --keep-lan --keep-hostname --timezone Europe/Berlin)
+echo "$out" | grep -q 'Root password updated\.' || fail "install summary did not report root password update: $out"
+echo "$out" | grep -q 'Timezone: Europe/Berlin\.' || fail "install summary did not report timezone: $out"
+[ "$(dx 'uci -q get system.@system[0].zonename')" = Europe/Berlin ] || fail "--timezone did not set zonename"
+[ "$(dx 'uci -q get system.@system[0].timezone')" = "CET-1CEST,M3.5.0,M10.5.0/3" ] || fail "--timezone did not set POSIX timezone"
+dx 'uci changes' | grep -q . && fail "--timezone install left uncommitted UCI changes"
+# shellcheck disable=SC2016 # expands in the container
+dx '[ -n "$(awk -F: '\''$1=="root"{print $2}'\'' /etc/shadow)" ]' || fail "root password hash not written to /etc/shadow"
+dx 'ubus call session login '\''{"username":"root","password":"TestPassword123!","timeout":1}'\'' >/dev/null' || fail "rpcd login failed with password set by install.sh"
+dx 'sh /tmp/tg/install.sh --timezone UTC'
+[ "$(dx 'uci -q get system.@system[0].zonename')" = UTC ] || fail "reinstall --timezone UTC did not update zonename"
+[ "$(dx 'uci -q get system.@system[0].timezone')" = GMT0 ] || fail "reinstall --timezone UTC did not update POSIX timezone"
+dx 'ubus call session login '\''{"username":"root","password":"TestPassword123!","timeout":1}'\'' >/dev/null' || fail "reinstall without --password altered root password"
+dx 'sh /tmp/tg/install.sh --uninstall --purge'
+echo "ok: root password and timezone applied and verified via rpcd"
 
 step "package test passed"

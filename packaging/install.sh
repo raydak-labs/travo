@@ -8,7 +8,9 @@
 #        | --adguard-bundle FILE (offline AdGuard Home package from the same release, docs/adr/0020)
 #        | --lan CIDR (router address on a first install, default 192.168.50.1/24) | --keep-lan
 #        | --hostname NAME (router hostname on a first install, default travo) | --keep-hostname
-#        | --wifi (ask for the WiFi password) | --wifi-name NAME (default Travo).
+#        | --wifi (ask for the WiFi password) | --wifi-name NAME (default Travo)
+#        | --password (ask for the root/admin password, or TRAVO_ROOT_PASSWORD)
+#        | --timezone TZ (IANA time zone, e.g. Europe/Berlin or UTC).
 # First install on a factory router (docs/adr/0034): the LAN moves off OpenWrt's 192.168.1.1/24,
 # which hotel and home networks often use too, the hostname moves off OpenWrt to travo, and with
 # --wifi or TRAVO_WIFI_PASSWORD the WiFi comes up as one WPA2/WPA3 network on every band.
@@ -32,7 +34,7 @@ die() {
 }
 
 usage() {
-  echo "usage: install.sh [--force] [--insecure] [--rotate-key] [--port N] [--adguard-bundle FILE] [--lan CIDR | --keep-lan] [--hostname NAME | --keep-hostname] [--wifi] [--wifi-name NAME] | --uninstall [--purge]" >&2
+  echo "usage: install.sh [--force] [--insecure] [--rotate-key] [--port N] [--adguard-bundle FILE] [--lan CIDR | --keep-lan] [--hostname NAME | --keep-hostname] [--wifi] [--wifi-name NAME] [--password] [--timezone TZ] | --uninstall [--purge]" >&2
   exit 2
 }
 
@@ -185,6 +187,7 @@ install() {
   rm -f "$here/.on-disk" "$here/.listed"
   version=$(cat VERSION)
   stage_adguard_bundle
+  resolve_timezone
 
   load_port80
   mkdir -p /etc/travo-guards
@@ -222,6 +225,7 @@ install() {
   # the keep-list carried its guard across the flash. Cleared by name, never by glob.
   rm -f /etc/travo-guards/firmware-upgrade-in-progress
   install_ports "$version"
+  apply_root_password
   first_run
 }
 
@@ -248,6 +252,21 @@ valid_hostname() {
 valid_cidr() {
   printf '%s' "$1" | grep -Eq '^([0-9]{1,3}\.){3}[0-9]{1,3}/([89]|[12][0-9]|30)$' || return 1
   for octet in $(printf '%s' "${1%/*}" | tr . ' '); do [ "$octet" -le 255 ] || return 1; done
+}
+
+valid_timezone() {
+  [ -n "$1" ] && [ "${#1}" -le 64 ] || return 1
+  case "$1" in
+    -*|*..*|/*|*/) return 1 ;;
+    *[!A-Za-z0-9_/+.-]*) return 1 ;;
+  esac
+}
+
+resolve_timezone() {
+  [ -n "$timezone_target" ] || return 0
+  timezone_posix=$("$here/root/usr/bin/$NAME" --posix-timezone "$timezone_target" 2>/dev/null) ||
+    die "unknown time zone '$timezone_target'"
+  [ -n "$timezone_posix" ] || die "unknown time zone '$timezone_target'"
 }
 
 # The router's own WiFi is untouched since firstboot: every AP bridged into lan off and open.
@@ -320,59 +339,102 @@ read_wifi_key() {
   [ "$wifi_key" = "$again" ] || die "the two passwords differ"
 }
 
-# Apply Travo defaults over factory LAN, hostname and WiFi. LAN/WiFi reloads run detached
-# so SSH isn't dropped mid-script; Travo restarts after to refresh its TLS cert and host_allow.
+read_root_password() {
+  [ -n "${TRAVO_ROOT_PASSWORD:-}" ] && { root_password=$TRAVO_ROOT_PASSWORD; return; }
+  [ -t 0 ] || die "--password needs a terminal to ask for the password, or TRAVO_ROOT_PASSWORD"
+  stty -echo
+  printf 'Root password (8 to 128 characters): ' >&2
+  IFS= read -r root_password || root_password=
+  printf '\nRepeat it: ' >&2
+  IFS= read -r again || again=
+  stty echo
+  printf '\n' >&2
+  [ "$root_password" = "$again" ] || die "the two passwords differ"
+}
+
+validate_root_password() {
+  nl=$(printf '\n_')
+  nl=${nl%_}
+  cr=$(printf '\r')
+  case "$1" in
+    *"$nl"*|*"$cr"*) die "the root password must not contain line breaks" ;;
+  esac
+  [ "${#1}" -ge 8 ] && [ "${#1}" -le 128 ] || die "the root password needs 8 to 128 characters"
+}
+
+apply_root_password() {
+  [ -n "$root_password" ] || return 0
+  command -v passwd >/dev/null 2>&1 || die "passwd not found"
+  printf '%s\n%s\n' "$root_password" "$root_password" | passwd root >/dev/null 2>&1 ||
+    die "could not set the root password"
+  echo "Root password updated."
+}
+
+# Apply Travo defaults over factory LAN, hostname and WiFi on first install, plus explicit
+# timezone setup. LAN/WiFi reloads run detached so SSH isn't dropped mid-script; Travo
+# restarts after to refresh its TLS cert and host_allow.
 first_run() {
-  [ "$first_install" = 1 ] || return 0
   new_lan=
-  if [ "$keep_lan" = 0 ] && [ "$(uci -q get network.lan.ipaddr || true)" = "$FACTORY_LAN" ]; then
-    if uplink_overlaps "$lan_target"; then
-      echo "install.sh: an uplink already uses addresses in $lan_target; the LAN stays $FACTORY_LAN (pass --lan)" >&2
-    else
-      new_lan=$lan_target
-      printf 'del_list network.lan.ipaddr=%s\nadd_list network.lan.ipaddr=%s\n' "$FACTORY_LAN" "$new_lan" |
-        uci batch || die "could not stage the LAN address"
-    fi
-  fi
   new_hostname=
   host_allow_changed=0
-  if [ "$keep_hostname" = 0 ] && [ "$hostname_target" != "$FACTORY_HOSTNAME" ] &&
-     [ "$(uci -q get system.@system[0].hostname || true)" = "$FACTORY_HOSTNAME" ]; then
-    new_hostname=$hostname_target
-    printf 'set system.@system[0].hostname=%s\n' "$(uci_quote "$new_hostname")" |
-      uci batch || die "could not stage the hostname"
-    if [ "$(uci -q get "$NAME.main.host_allow" || true)" = openwrt.lan ]; then
-      # shellcheck disable=SC2018,SC2019 # BusyBox tr has no [:upper:]; hostnames are ASCII
-      new_host_allow=$(printf '%s' "$new_hostname" | tr 'A-Z' 'a-z').lan
-      printf 'set %s.main.host_allow=%s\n' "$NAME" "$(uci_quote "$new_host_allow")" |
-        uci batch || die "could not stage host_allow"
-      host_allow_changed=1
-    fi
-  fi
   wifi_on=0
-  if [ -n "$wifi_key" ]; then
-    if wifi_factory; then
-      stage_wifi
-      wifi_on=1
-    else
-      echo "install.sh: the WiFi is not as OpenWrt ships it (or has no access point); it stays as it is" >&2
+  if [ "$first_install" = 1 ]; then
+    if [ "$keep_lan" = 0 ] && [ "$(uci -q get network.lan.ipaddr || true)" = "$FACTORY_LAN" ]; then
+      if uplink_overlaps "$lan_target"; then
+        echo "install.sh: an uplink already uses addresses in $lan_target; the LAN stays $FACTORY_LAN (pass --lan)" >&2
+      else
+        new_lan=$lan_target
+        printf 'del_list network.lan.ipaddr=%s\nadd_list network.lan.ipaddr=%s\n' "$FACTORY_LAN" "$new_lan" |
+          uci batch || die "could not stage the LAN address"
+      fi
+    fi
+    if [ "$keep_hostname" = 0 ] && [ "$hostname_target" != "$FACTORY_HOSTNAME" ] &&
+       [ "$(uci -q get system.@system[0].hostname || true)" = "$FACTORY_HOSTNAME" ]; then
+      new_hostname=$hostname_target
+      printf 'set system.@system[0].hostname=%s\n' "$(uci_quote "$new_hostname")" |
+        uci batch || die "could not stage the hostname"
+      if [ "$(uci -q get "$NAME.main.host_allow" || true)" = openwrt.lan ]; then
+        # shellcheck disable=SC2018,SC2019 # BusyBox tr has no [:upper:]; hostnames are ASCII
+        new_host_allow=$(printf '%s' "$new_hostname" | tr 'A-Z' 'a-z').lan
+        printf 'set %s.main.host_allow=%s\n' "$NAME" "$(uci_quote "$new_host_allow")" |
+          uci batch || die "could not stage host_allow"
+        host_allow_changed=1
+      fi
+    fi
+    if [ -n "$wifi_key" ]; then
+      if wifi_factory; then
+        stage_wifi
+        wifi_on=1
+      else
+        echo "install.sh: the WiFi is not as OpenWrt ships it (or has no access point); it stays as it is" >&2
+      fi
     fi
   fi
-  [ -n "$new_lan" ] || [ -n "$new_hostname" ] || [ "$wifi_on" = 1 ] || return 0
+  new_timezone=
+  if [ -n "$timezone_target" ]; then
+    new_timezone=$timezone_target
+    printf 'set system.@system[0].zonename=%s\nset system.@system[0].timezone=%s\n' \
+      "$(uci_quote "$new_timezone")" "$(uci_quote "$timezone_posix")" |
+      uci batch || die "could not stage the timezone"
+  fi
+  [ -n "$new_lan" ] || [ -n "$new_hostname" ] || [ -n "$new_timezone" ] || [ "$wifi_on" = 1 ] || return 0
   # Commit only what changed: a router without radios has no wireless config to commit.
   [ -z "$new_lan" ] || uci commit network || die "could not save the LAN address"
-  [ -z "$new_hostname" ] || uci commit system || die "could not save the hostname"
+  if [ -n "$new_hostname" ] || [ -n "$new_timezone" ]; then
+    uci commit system || die "could not save the system settings"
+  fi
   [ "$host_allow_changed" = 0 ] || uci commit "$NAME" || die "could not save host_allow"
   [ "$wifi_on" = 0 ] || uci commit wireless || die "could not save the WiFi settings"
   [ -z "$new_lan" ] || echo "The router's address becomes ${new_lan%/*}: open http://${new_lan%/*}/ once your device has a new address (unplug and replug the cable, or rejoin the WiFi)."
   [ -z "$new_hostname" ] || echo "Hostname: $new_hostname."
+  [ -z "$new_timezone" ] || echo "Timezone: $new_timezone."
   [ "$wifi_on" = 0 ] || echo "WiFi: $wifi_name on every band (WPA2/WPA3)."
   if [ -n "$new_lan" ] || [ "$wifi_on" = 1 ]; then
     echo "Applying the network settings now; this SSH session may drop."
     # 9>&-: the detached job must not keep the installer's lock.
     (sleep 2; reload_config; sleep 15; /etc/init.d/$NAME restart) </dev/null >/dev/null 2>&1 9>&- &
   else
-    reload_config || /etc/init.d/system reload || echo "install.sh: warning: could not reload hostname config" >&2
+    reload_config || /etc/init.d/system reload || echo "install.sh: warning: could not reload system config" >&2
     if [ "$host_allow_changed" = 1 ]; then
       if /etc/init.d/$NAME restart 9>&-; then
         wait_healthy "$version" || echo "install.sh: warning: $NAME did not come back after hostname update" >&2
@@ -429,13 +491,16 @@ uninstall() {
   echo "$NAME removed"
 }
 
-force=0 purge=0 insecure=0 rotate=0 new_key=0 mode=install keep_lan=0 keep_hostname=0 hostname_set=0 ask_wifi=0
+force=0 purge=0 insecure=0 rotate=0 new_key=0 mode=install keep_lan=0 keep_hostname=0 hostname_set=0 ask_wifi=0 ask_password=0
 alternate_port=
 adguard_bundle=
 lan_target=$DEFAULT_LAN
 hostname_target=$DEFAULT_HOSTNAME
 wifi_name=$DEFAULT_SSID
 wifi_key=
+root_password=
+timezone_target=
+timezone_posix=
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --uninstall) mode=uninstall ;;
@@ -475,12 +540,18 @@ while [ "$#" -gt 0 ]; do
       [ "$#" -gt 0 ] && [ -n "$1" ] && [ "${#1}" -le 32 ] || usage
       wifi_name=$1
       ;;
+    --password) ask_password=1 ;;
+    --timezone)
+      shift
+      { [ "$#" -gt 0 ] && valid_timezone "$1"; } || usage
+      timezone_target=$1
+      ;;
     *) usage ;;
   esac
   shift
 done
 [ "$purge" = 0 ] || [ "$mode" = uninstall ] || usage
-[ "$mode" = install ] || { [ "$insecure" = 0 ] && [ "$rotate" = 0 ] && [ -z "$alternate_port" ] && [ -z "$adguard_bundle" ] && [ "$keep_hostname" = 0 ] && [ "$hostname_set" = 0 ] && [ "$ask_wifi" = 0 ]; } || usage
+[ "$mode" = install ] || { [ "$insecure" = 0 ] && [ "$rotate" = 0 ] && [ -z "$alternate_port" ] && [ -z "$adguard_bundle" ] && [ "$keep_hostname" = 0 ] && [ "$hostname_set" = 0 ] && [ "$ask_wifi" = 0 ] && [ "$ask_password" = 0 ] && [ -z "$timezone_target" ]; } || usage
 
 [ "$(id -u)" = 0 ] || die "must run as root"
 mkdir -p /var/lock
@@ -496,5 +567,9 @@ if [ "$mode" = install ] && { [ "$ask_wifi" = 1 ] || [ -n "${TRAVO_WIFI_PASSWORD
   read_wifi_key
   case "$wifi_key" in *[!\ -~]*) die "the WiFi password must be printable ASCII" ;; esac
   [ "${#wifi_key}" -ge 8 ] && [ "${#wifi_key}" -le 63 ] || die "the WiFi password needs 8 to 63 characters"
+fi
+if [ "$mode" = install ] && { [ "$ask_password" = 1 ] || [ -n "${TRAVO_ROOT_PASSWORD:-}" ]; }; then
+  read_root_password
+  validate_root_password "$root_password"
 fi
 "$mode"

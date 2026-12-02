@@ -31,6 +31,25 @@ Made for travellers who are not network admins, and for power users who want a c
 
 ## Install
 
+### Direct on an online router
+
+On an OpenWrt router with internet access, as root:
+
+```sh
+wget -qO- https://raw.githubusercontent.com/raydak-labs/travo/main/packaging/bootstrap.sh | sh
+```
+
+To configure WiFi, root password, timezone, or AdGuard Home in one pass (download first so interactive prompts have a terminal):
+
+```sh
+wget -qO /tmp/bootstrap.sh https://raw.githubusercontent.com/raydak-labs/travo/main/packaging/bootstrap.sh
+sh /tmp/bootstrap.sh --with-adguard -- --wifi --password --timezone Europe/Berlin
+```
+
+`bootstrap.sh` accepts `--version vX.Y.Z` (default: latest release) and `--with-adguard` (downloads the release's offline AdGuard Home bundle too), verifies the release signature and checksums with `usign` before running `install.sh`, forwards all other options to `install.sh`, and cleans up its temporary directory in `/tmp`.
+
+### Offline (copy from your computer)
+
 1. Download `travo-<version>-aarch64.tar.gz` and `checksums.txt.sig` from the [latest release](https://github.com/raydak-labs/travo/releases/latest).
 2. Copy both to the router, for example `scp -O travo-*.tar.gz checksums.txt.sig root@192.168.1.1:/tmp/`.
 3. On the router, as root:
@@ -47,6 +66,8 @@ The installer checks the release signature with the router's `usign` before it c
 |---|---|
 | `--port N` | Serve Travo on `http://<router>:N` and leave LuCI on port 80 |
 | `--wifi` | Turn on the router's WiFi: asks for a password, the network is called **Travo** on every band (WPA2/WPA3). `--wifi-name NAME` picks another name; `TRAVO_WIFI_PASSWORD` skips the question in scripts |
+| `--password` | Set the router's root/admin password (8–128 characters): asks interactively, or set `TRAVO_ROOT_PASSWORD` in scripts |
+| `--timezone TZ` | Set the router's IANA time zone (e.g. `Europe/Berlin`, `America/New_York`, `UTC`) and its OpenWrt POSIX TZ string |
 | `--lan CIDR` / `--keep-lan` | The router's address. A first install moves OpenWrt's `192.168.1.1/24`, which hotel networks often use too, to `192.168.50.1/24` |
 | `--hostname NAME` / `--keep-hostname` | First-install hostname (default `travo`, replaces factory `OpenWrt` only) |
 | `--adguard-bundle <file>` | Install AdGuard Home offline from the release's `adguardhome-*.apk` |

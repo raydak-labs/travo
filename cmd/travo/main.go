@@ -34,6 +34,7 @@ import (
 	"github.com/raydak-labs/travo/internal/lifecycle"
 	"github.com/raydak-labs/travo/internal/reboot"
 	"github.com/raydak-labs/travo/internal/static"
+	"github.com/raydak-labs/travo/internal/syssettings"
 	"github.com/raydak-labs/travo/internal/throughput"
 	"github.com/raydak-labs/travo/internal/tlscert"
 	"github.com/raydak-labs/travo/internal/trust"
@@ -56,6 +57,7 @@ func main() {
 	proxyListen := flag.String("adguard-proxy-listen", "", "AdGuard Home proxy address; empty = --listen host on port 3001, off disables")
 	recoverUpdate := flag.Bool("recover-update", false, "recover an interrupted update locally")
 	bundlePin := flag.Bool("adguard-bundle-pin", false, "print the offline AdGuard Home bundle pin (sha256 and file name) and exit")
+	posixTZ := flag.String("posix-timezone", "", "print the OpenWrt POSIX TZ string for an IANA zone name and exit")
 	hookAction := flag.String("hook", "", "ask the running daemon to perform a hook action (cron jobs, button scripts) and exit")
 	hookSocketPath := flag.String("hook-socket", hook.SocketPath, "hook socket the --hook client connects to")
 	flag.Parse()
@@ -64,6 +66,9 @@ func main() {
 	}
 	if *bundlePin {
 		os.Exit(printBundlePin(os.Stdout))
+	}
+	if *posixTZ != "" {
+		os.Exit(printPOSIXTimezone(os.Stdout, *posixTZ))
 	}
 	if *worker || *recoverUpdate {
 		if err := runUpdateCommand(*worker, *awaitAck); err != nil {
@@ -103,6 +108,20 @@ func printBundlePin(w io.Writer) int {
 		return 1
 	}
 	if _, err := fmt.Fprintf(w, "%s  %s\n", adguard.BundleSHA256, adguard.BundleName); err != nil {
+		return 1
+	}
+	return 0
+}
+
+// printPOSIXTimezone prints the OpenWrt POSIX TZ string for an IANA zone name for install.sh;
+// 1 when the zone is unknown.
+func printPOSIXTimezone(w io.Writer, name string) int {
+	tz, ok := syssettings.POSIXTimezone(name)
+	if !ok {
+		fmt.Fprintf(os.Stderr, "unknown time zone: %s\n", name)
+		return 1
+	}
+	if _, err := fmt.Fprintln(w, tz); err != nil {
 		return 1
 	}
 	return 0
