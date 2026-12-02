@@ -75,9 +75,20 @@ let {
 } = $props();
 
 const summary = apiQuery(() => getWiFiQueryKey(), fetchWifi);
-const profiles = apiQuery(() => getWiFiProfilesQueryKey(), fetchWifiProfiles);
+const uplinkPart = () => part === 'uplink';
+const profiles = apiQuery(
+  () => getWiFiProfilesQueryKey(),
+  fetchWifiProfiles,
+  undefined,
+  uplinkPart,
+);
 // The worker ticks every minute; a 30 s poll shows each attempt within one tick.
-const reconnect = apiQuery(() => getWiFiReconnectQueryKey(), fetchWifiReconnect, 30_000);
+const reconnect = apiQuery(
+  () => getWiFiReconnectQueryKey(),
+  fetchWifiReconnect,
+  30_000,
+  uplinkPart,
+);
 const request = new AbortController();
 // The optional initial values exist for deterministic SSR state tests; normal routes start idle.
 // svelte-ignore state_referenced_locally
@@ -237,6 +248,7 @@ async function poll() {
 }
 
 // A settled change may have moved the uplink or the APs: reread every card that shows them.
+// The remount (apVersion) also drops the cards' unsaved drafts so they refill from the reread.
 function refreshAfterChange() {
   void invalidate(getWiFiQueryKey(), getWiFiProfilesQueryKey());
   apVersion++;
