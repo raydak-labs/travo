@@ -71,6 +71,8 @@ func (s *server) enableFailover(ctx context.Context, in *failoverEnableInput) (*
 		return nil, fail(http.StatusConflict, "failover_offline", failover.ErrOffline.Error())
 	case errors.Is(err, failover.ErrSameSubnet):
 		return nil, fail(http.StatusConflict, "failover_same_subnet", err.Error())
+	case errors.Is(err, failover.ErrSameMetric):
+		return nil, fail(http.StatusConflict, "failover_same_metric", err.Error())
 	case errors.Is(err, failover.ErrMangleIncompatible):
 		return nil, fail(http.StatusConflict, "failover_mangle_incompatible", failover.ErrMangleIncompatible.Error())
 	case errors.Is(err, failover.ErrTailscale):

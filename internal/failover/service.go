@@ -213,6 +213,9 @@ func (s *Service) Enable(ctx context.Context, uplinks []string) (txn.Status, err
 	if err := s.refuseSharedSubnet(ctx, uplinks); err != nil {
 		return txn.Status{}, err
 	}
+	if err := s.refuseSharedMetric(ctx, uplinks); err != nil {
+		return txn.Status{}, err
+	}
 	if err := s.install(ctx); err != nil {
 		return txn.Status{}, err
 	}

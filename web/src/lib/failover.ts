@@ -58,6 +58,8 @@ export function failoverRefusal(code: string | undefined): { message?: string; e
       return { error: m.failover_tailscale_conflict() };
     case 'failover_same_subnet':
       return { error: m.failover_same_subnet() };
+    case 'failover_same_metric':
+      return { error: m.failover_same_metric() };
     case 'failover_mangle_incompatible':
       return { error: m.failover_mangle_incompatible() };
     case 'validation':

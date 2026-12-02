@@ -80,6 +80,7 @@ describe('failover helpers', () => {
       'turn off its autostart',
     );
     expect(failoverRefusal('failover_same_subnet').error).toContain('same network');
+    expect(failoverRefusal('failover_same_metric').error).toContain('Join the WiFi uplink again');
     expect(failoverRefusal('failover_mangle_incompatible').error).toContain('firewall');
     expect(failoverRefusal('failover_no_change').message).toBeDefined();
     expect(failoverRolledBack({})).toBe('Failover did not verify; the previous settings are back.');

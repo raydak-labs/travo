@@ -42,6 +42,10 @@ func enabledUplinkSTAs(wireless []device.Section) []device.Section {
 	return slices.DeleteFunc(uplinkSections(wireless), func(s device.Section) bool { return s.Options["disabled"] == "1" })
 }
 
+// UplinkMetric is the interface metric Join writes on network.wwan so wan (0),
+// usbtether (10) and wwan (20) keep distinct default routes in main (ADR 0018).
+const UplinkMetric = "20"
+
 type uciWrite struct{ action, config, section, option, value string }
 
 func planJoin(wireless, network, firewall []device.Section, req JoinRequest, radio string) (writes []uciWrite, before, after []lockout.AP, err error) {
@@ -56,8 +60,14 @@ func planJoin(wireless, network, firewall []device.Section, req JoinRequest, rad
 	if err != nil {
 		return nil, before, after, err
 	}
-	if !hasSection(network, "wwan") {
-		writes = append(writes, uciWrite{"type", "network", "wwan", "", "interface"}, uciWrite{"set", "network", "wwan", "proto", "dhcp"})
+	if i := slices.IndexFunc(network, func(s device.Section) bool { return s.Name == "wwan" }); i < 0 {
+		writes = append(writes,
+			uciWrite{"type", "network", "wwan", "", "interface"},
+			uciWrite{"set", "network", "wwan", "proto", "dhcp"},
+			uciWrite{"set", "network", "wwan", "metric", UplinkMetric},
+		)
+	} else if network[i].Options["metric"] != UplinkMetric {
+		writes = append(writes, uciWrite{"set", "network", "wwan", "metric", UplinkMetric})
 	}
 	wan := firewall[zone]
 	if !slices.Contains(wan.Lists["network"], "wwan") && !slices.Contains(strings.Fields(wan.Options["network"]), "wwan") {
