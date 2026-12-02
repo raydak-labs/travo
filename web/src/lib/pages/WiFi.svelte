@@ -1,14 +1,11 @@
 <script lang="ts">
-import Radar from '@lucide/svelte/icons/radar';
 import RefreshCw from '@lucide/svelte/icons/refresh-cw';
-import { onDestroy, onMount, untrack } from 'svelte';
+import { onDestroy, onMount } from 'svelte';
 import Button from '#lib/components/ui/button/button.svelte';
-import * as Dialog from '#lib/components/ui/dialog';
 import {
   confirmTransaction,
   getTransaction,
   type JoinWiFiData,
-  type Network,
   rollbackTransaction,
   type ScanResult,
   type Sta,
@@ -25,11 +22,9 @@ import {
   fetchWifi,
   fetchWifiProfiles,
   fetchWifiReconnect,
-  fetchWifiScan,
   forgetWifiProfile,
   joinWifi,
   reorderWifiProfiles,
-  saveWifiProfile,
   selectWifiProfile,
 } from '../api/wifi';
 import { m } from '../paraglide/messages.js';
@@ -37,34 +32,30 @@ import { apiQuery, invalidate, loadView } from '../query';
 import CardGrid from '../ui/CardGrid.svelte';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
-import EmptyState from '../ui/EmptyState.svelte';
 import LoadState from '../ui/LoadState.svelte';
 import type { LoadStatus } from '../ui/load-status';
 import { notify } from '../ui/notify';
 import PageHeader from '../ui/PageHeader.svelte';
 import Section from '../ui/Section.svelte';
 import { transactionToast } from '../ui/transaction-toast.svelte';
-import { wifiScanErrorMessage } from '../wifi';
 import { type JoinEvent, type JoinState, joinPhase, reduceJoin } from '../wifi-join';
-import { savedChangeError, saveError } from '../wifi-profiles';
+import { savedChangeError } from '../wifi-profiles';
 import WiFiAccessPoints from './WiFiAccessPoints.svelte';
-import WiFiJoinDialog from './WiFiJoinDialog.svelte';
+import WiFiConnectDialog from './WiFiConnectDialog.svelte';
 import WiFiReconnect from './WiFiReconnect.svelte';
 import WiFiSavedUplinks from './WiFiSavedUplinks.svelte';
-import WiFiScanList from './WiFiScanList.svelte';
 import WiFiScheduleCard from './WiFiScheduleCard.svelte';
 import WiFiSetupCard from './WiFiSetupCard.svelte';
 import WiFiSummary from './WiFiSummary.svelte';
 import WiFiUplinkMAC from './WiFiUplinkMAC.svelte';
 import WiFiUplinkStatus from './WiFiUplinkStatus.svelte';
 
-const idle: LoadStatus = { state: 'ready' };
 // `access` is the WiFi page (networks this router offers); `uplink` is the WiFi part of the
 // Internet page (networks it joins). Both share the join/AP transaction handling below.
 let {
   part = 'access',
   connectOpen = $bindable(false),
-  initialScanStatus = idle,
+  initialScanStatus,
   initialScanData,
 }: {
   part?: 'access' | 'uplink';
@@ -92,8 +83,6 @@ const reconnect = apiQuery(
 const request = new AbortController();
 // The optional initial values exist for deterministic SSR state tests; normal routes start idle.
 // svelte-ignore state_referenced_locally
-let scanStatus = $state<LoadStatus>(initialScanStatus);
-// svelte-ignore state_referenced_locally
 let scanData = $state<ScanResult | undefined>(initialScanData);
 
 onDestroy(() => {
@@ -101,8 +90,6 @@ onDestroy(() => {
   activePoll?.abort();
 });
 
-let selected = $state<Network>();
-let joinTrigger = $state<HTMLElement | null>(null);
 let joining = $state<JoinState>({ state: 'idle' });
 let commandPending = $state(false);
 let activePoll: AbortController | undefined;
@@ -316,44 +303,6 @@ async function changeProfiles(
     profileBusy = false;
   }
 }
-
-// Saving stores credentials only; the live uplink is untouched.
-async function saveProfile(body: JoinWiFiData['body']): Promise<string | undefined> {
-  try {
-    const response = await saveWifiProfile(body, request.signal);
-    if (!response.data) return saveError((response.error as { code?: string } | undefined)?.code);
-    void invalidate(getWiFiProfilesQueryKey());
-    return undefined;
-  } catch {
-    return saveError(undefined);
-  }
-}
-
-// Every opening scans afresh: the list is only useful while it is current. The element that
-// opened the picker (the Connect to WiFi button) takes the focus back when the join dialog closes.
-let connectTrigger: HTMLElement | null = null;
-$effect(() => {
-  if (!connectOpen) return;
-  untrack(() => {
-    if (document.activeElement instanceof HTMLElement) connectTrigger = document.activeElement;
-    void scan();
-  });
-});
-
-async function scan() {
-  if (scanStatus.state === 'loading') return;
-  scanStatus = { state: 'loading' };
-  try {
-    const result = await fetchWifiScan(request.signal);
-    if (request.signal.aborted) return;
-    scanData = result;
-    scanStatus = { state: 'ready' };
-  } catch (error) {
-    if (!request.signal.aborted) {
-      scanStatus = { state: 'error', message: wifiScanErrorMessage(error) };
-    }
-  }
-}
 </script>
 
 {#if part === 'access'}
@@ -426,39 +375,13 @@ async function scan() {
 </div>
 {/if}
 
-<Dialog.Root bind:open={connectOpen}>
-<Dialog.Content portalProps={{ disabled: typeof window === "undefined" }}
- class="flex max-h-[85vh] w-[min(92vw,36rem)] flex-col gap-4 rounded-lg border border-border bg-surface p-4 text-fg">
-  <div class="flex min-h-8 items-center justify-between gap-3 pr-10">
-    <Dialog.Title level={2} class="text-lg font-semibold">{m.wifi_connect()}</Dialog.Title>
-    {#if scanStatus.state !== 'error'}
-      <Button variant="outline" size="sm" type="button" disabled={scanStatus.state === 'loading'}
-        aria-busy={scanStatus.state === 'loading'} onclick={scan}>
-        <RefreshCw aria-hidden="true" class={scanStatus.state === 'loading' ? 'animate-spin' : ''} />{m.wifi_scan()}
-      </Button>
-    {/if}
-  </div>
-  <Dialog.Description class="text-sm text-muted-foreground">{m.wifi_connect_description()}</Dialog.Description>
-  <div class="min-h-0 overflow-y-auto">
-    {#if !scanData && scanStatus.state === 'loading'}
-      <!-- The Scan button keeps a short label, so the first scan says here that it takes a while. -->
-      <div role="status" aria-live="polite" aria-busy="true">
-        <EmptyState icon={Radar} title={m.wifi_scanning()} />
-      </div>
-    {:else}
-      <LoadState status={scanStatus} retry={scan} stale={scanData !== undefined}>
-        {#if scanData}
-          <WiFiScanList result={scanData} join={(network) => { connectOpen = false; joinTrigger = connectTrigger; selected = network; }} {busy} />
-        {:else}
-          <EmptyState icon={Radar} title={m.wifi_scanning()} />
-        {/if}
-      </LoadState>
-    {/if}
-  </div>
-</Dialog.Content>
-</Dialog.Root>
-
-{#if selected}
-  <WiFiJoinDialog {...{ network: selected, summary: summary.data, returnFocus: joinTrigger, busy: joining.state === 'joining', submit: submitJoin, save: saveProfile, close: () => { selected = undefined; } }} />
-{/if}
+<WiFiConnectDialog
+  bind:open={connectOpen}
+  bind:scanData
+  {initialScanStatus}
+  summary={summary.data}
+  {busy}
+  joining={joining.state === 'joining'}
+  submit={submitJoin}
+/>
 <ConfirmDialog confirm={dialog} />
