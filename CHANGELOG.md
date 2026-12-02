@@ -2,6 +2,39 @@
 
 Versions 0.1.0 to 0.5.0 below are releases of travo-greenfield, the rewrite that became Travo 0.11.0. Travo 0.10.3 and earlier are described in their [GitHub releases](https://github.com/raydak-labs/travo/releases); their code is on the `legacy` branch.
 
+## [0.17.0](https://github.com/raydak-labs/travo/compare/v0.16.0...v0.17.0) (2026-12-02)
+
+
+### Features
+
+* **failover:** configurable uplink priority order with mwan3 sync ([#368](https://github.com/raydak-labs/travo/issues/368)) ([7ddb998](https://github.com/raydak-labs/travo/commit/7ddb998fc3513dbedc6e6c16969c16a4a84b4d1a))
+* **install:** support full initial setup and direct-from-router bootstrap ([#367](https://github.com/raydak-labs/travo/issues/367)) ([b584ff9](https://github.com/raydak-labs/travo/commit/b584ff906be6afe6c61c551b747df80a3ec5f87b))
+* **packaging:** enable OpenWrt attendedsysupgrade login check on first install ([#364](https://github.com/raydak-labs/travo/issues/364)) ([880c5f6](https://github.com/raydak-labs/travo/commit/880c5f6307a4ce62c593c8a2bf5cef1f5adda253))
+* **wifi:** support joining WPA3-only (SAE) uplinks ([#365](https://github.com/raydak-labs/travo/issues/365)) ([4076f6b](https://github.com/raydak-labs/travo/commit/4076f6b3ddf2a5b830e3f30bf05f1076d13c0eea))
+
+
+### Bug Fixes
+
+* **failover:** give wwan metric 20 and refuse shared uplink metrics ([#366](https://github.com/raydak-labs/travo/issues/366)) ([9aac154](https://github.com/raydak-labs/travo/commit/9aac15410aa230f7b305ee9c9b32044d60cc4b66))
+
+
+### Refactoring
+
+* **adguard:** extract install and recovery into install.go ([a74304d](https://github.com/raydak-labs/travo/commit/a74304d28d422432f0ad5c612ef42c91a9e84214))
+* **cmd:** extract daemon wiring helpers from main.go ([54f7386](https://github.com/raydak-labs/travo/commit/54f738629d873cbb8c774b89fc493da223adacd1))
+* **dnslayer:** split PushIf tests into pushif_test.go ([cdd5e6f](https://github.com/raydak-labs/travo/commit/cdd5e6fc25e1e3ccaba9e82f8026dad6ebe26f43))
+* **e2e:** extract HTTP seams and helpers from components.spec.ts ([0fd556b](https://github.com/raydak-labs/travo/commit/0fd556b792305d8a7b1e43181e26914beee4365a))
+* **reboot:** split settle tests into settle_test.go ([975e631](https://github.com/raydak-labs/travo/commit/975e6315a2619ad009b0b147b29f42986ed11242))
+* **tailscale:** extract install and lifecycle into lifecycle.go ([069613e](https://github.com/raydak-labs/travo/commit/069613e3b45e7d22dce28bcf21195dc61d635294))
+* **txn:** extract confirm, rollback, and lookup into confirm.go ([c561cce](https://github.com/raydak-labs/travo/commit/c561cce6657c78abb95c9d96c7be1733f055301f))
+* **txn:** split confirm, rollback, and recovery tests into confirm_test.go ([0235166](https://github.com/raydak-labs/travo/commit/02351660b3692641d2ebfb361a39d0164b814e2b))
+* **updateapply:** extract worker execution into worker.go ([ea4fd6e](https://github.com/raydak-labs/travo/commit/ea4fd6e9260e4b3afd17e3a3d462ac27b3281433))
+* **vpndns:** split reconcile tests into reconcile_test.go ([dcb7089](https://github.com/raydak-labs/travo/commit/dcb7089fd21ae58e225db838dcaaecd963d735e0))
+* **vpntunnel:** share test helpers in helpers_test.go ([ec00d67](https://github.com/raydak-labs/travo/commit/ec00d67e4d194c319fa1055c40240d2175be8258))
+* **web:** extract dashboard-events test harness into test-utils ([d6b2a90](https://github.com/raydak-labs/travo/commit/d6b2a9039eaff90ef27846889bfb994a5bd059f4))
+* **web:** extract WiFiConnectDialog from WiFi.svelte ([8bd4209](https://github.com/raydak-labs/travo/commit/8bd4209af8e1e6608b78ecaff113706a9ae3f381))
+* **wifi:** split disconnect summary tests and helpers ([555d15c](https://github.com/raydak-labs/travo/commit/555d15c14c68317dbf92e1f83ee40b930b80749a))
+
 ## [0.16.0](https://github.com/raydak-labs/travo/compare/v0.15.0...v0.16.0) (2026-12-02)
 
 
