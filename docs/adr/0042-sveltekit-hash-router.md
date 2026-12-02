@@ -42,5 +42,4 @@ URLs, pages, guard decisions, returnTo, nav and the legacy paths are the same. `
 
 - A route is a folder plus a `ROUTE_LIST` entry (type-checked) and, for the nav, one entry in the shell. Kit provides `beforeNavigate`, scroll and focus handling, and nested layouts if a page needs them.
 - `svelte-kit sync` runs in `postinstall` and before `svelte-check`. Generated files live in `web/.svelte-kit/` (git-ignored, excluded from biome).
-- `runed` 0.35.1 declares an optional peer `@sveltejs/kit@^2.21`; pnpm warns, and no Kit-specific runed API is used.
 - The nested static paths, the CSP hashes and the update to and from a nested UI need the router: hardware playbook in [testing.md](../testing.md).

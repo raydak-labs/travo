@@ -36,20 +36,22 @@ func TestParseAcceptsRealKeysWithOpenSSHFingerprints(t *testing.T) {
 
 func TestParseRefuses(t *testing.T) {
 	blob := strings.Fields(ed25519)[1]
+	shortEd25519 := base64.StdEncoding.EncodeToString([]byte("\x00\x00\x00\x0bssh-ed25519\x00\x00\x00\x04test"))
 	for name, line := range map[string]string{
-		"empty":           "",
-		"type only":       "ssh-ed25519",
-		"unknown type":    "ssh-dss " + blob,
-		"options":         `command="/bin/sh" ` + ed25519,
-		"from option":     `from="10.0.0.1" ` + ed25519,
-		"newline":         ed25519 + "\nssh-ed25519 " + blob,
-		"carriage return": ed25519 + "\r",
-		"nul":             ed25519 + "\x00",
-		"bad base64":      "ssh-ed25519 !!!",
-		"type mismatch":   "ssh-rsa " + blob,
-		"control in note": "ssh-ed25519 " + blob + " a\x1bb",
-		"too long":        "ssh-ed25519 " + blob + " " + strings.Repeat("x", maxLine),
-		"truncated blob":  "ssh-ed25519 AAAA",
+		"empty":              "",
+		"type only":          "ssh-ed25519",
+		"unknown type":       "ssh-dss " + blob,
+		"options":            `command="/bin/sh" ` + ed25519,
+		"from option":        `from="10.0.0.1" ` + ed25519,
+		"newline":            ed25519 + "\nssh-ed25519 " + blob,
+		"carriage return":    ed25519 + "\r",
+		"nul":                ed25519 + "\x00",
+		"bad base64":         "ssh-ed25519 !!!",
+		"type mismatch":      "ssh-rsa " + blob,
+		"control in note":    "ssh-ed25519 " + blob + " a\x1bb",
+		"too long":           "ssh-ed25519 " + blob + " " + strings.Repeat("x", maxLine),
+		"truncated blob":     "ssh-ed25519 AAAA",
+		"malformed key body": "ssh-ed25519 " + shortEd25519,
 	} {
 		if _, err := Parse(line); !errors.Is(err, ErrInvalid) {
 			t.Errorf("%s: err %v", name, err)
