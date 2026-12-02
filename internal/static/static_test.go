@@ -299,3 +299,11 @@ func TestGzipVariantNotRegular(t *testing.T) {
 		t.Fatalf("%d encoding=%q", rec.Code, rec.Header().Get("Content-Encoding"))
 	}
 }
+
+func TestFileNameNeedsLeadingSlash(t *testing.T) {
+	for _, p := range []string{"", "*", "xapp/version.json", "xindex.html"} {
+		if name, ok := fileName(p); ok {
+			t.Errorf("fileName(%q) = %q, want refused", p, name)
+		}
+	}
+}
