@@ -88,10 +88,52 @@ jobs:
             echo "gomod=$(go env GOMODCACHE)"
             echo "gobuild=$(go env GOCACHE)"
             echo "pnpm=$(pnpm -C web store path --silent)"
-            echo "pw_ver=$(node -p "require('./web/package.json').devDependencies['@playwright/test']")"
           } >> "$GITHUB_OUTPUT"
       - id: cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ${{ steps.dirs.outputs.gomod }}
+            ${{ steps.dirs.outputs.gobuild }}
+            ${{ steps.dirs.outputs.pnpm }}
+          key: build-${{ runner.os }}-${{ hashFiles('mise.toml', 'go.sum', 'web/pnpm-lock.yaml') }}-${{ github.sha }}
+          restore-keys: |
+            build-${{ runner.os }}-${{ hashFiles('mise.toml', 'go.sum', 'web/pnpm-lock.yaml') }}-
+            build-${{ runner.os }}-
+      - run: mise run check
+      - run: govulncheck ./...
+      - if: github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ${{ steps.dirs.outputs.gomod }}
+            ${{ steps.dirs.outputs.gobuild }}
+            ${{ steps.dirs.outputs.pnpm }}
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+
+  # Browser E2E (Playwright + axe): runs only on release-please PRs or manual workflow_dispatch
+  # to keep regular PR CI fast.
+  e2e:
+    needs: changes
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.head_ref, 'release-please--')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0 tools from mise.toml
+        with:
+          cache_save: false
+      - id: dirs
+        run: |
+          {
+            echo "gomod=$(go env GOMODCACHE)"
+            echo "gobuild=$(go env GOCACHE)"
+            echo "pnpm=$(pnpm -C web store path --silent)"
+            echo "pw_ver=$(node -p "require('./web/package.json').devDependencies['@playwright/test']")"
+          } >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ${{ steps.dirs.outputs.gomod }}
@@ -106,22 +148,13 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.dirs.outputs.pw_ver }}
-      - run: mise run check
-      - run: govulncheck ./...
+      - run: mise run web:install
       - if: steps.pw-cache.outputs.cache-hit != 'true'
         run: pnpm -C web exec playwright install --with-deps chromium
       - if: steps.pw-cache.outputs.cache-hit == 'true'
         run: pnpm -C web exec playwright install-deps chromium
       - run: mise run e2e
-      - if: github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ${{ steps.dirs.outputs.gomod }}
-            ${{ steps.dirs.outputs.gobuild }}
-            ${{ steps.dirs.outputs.pnpm }}
-          key: ${{ steps.cache.outputs.cache-primary-key }}
-      - if: github.ref == 'refs/heads/main' && steps.pw-cache.outputs.cache-hit != 'true'
+      - if: (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') && steps.pw-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
@@ -220,7 +253,7 @@ jobs:
 
   check:
     if: always()
-    needs: [changes, app, integration, actionlint, renovate-config, zizmor]
+    needs: [changes, app, e2e, integration, actionlint, renovate-config, zizmor]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
