@@ -517,6 +517,7 @@
   "wifi_security_open": "Open",
   "wifi_security_wpa2": "WPA2",
   "wifi_security_wpa2_wpa3": "WPA2/WPA3",
+  "wifi_security_wpa3": "WPA3",
   "wifi_security_other": "Other",
   "wifi_channel": "Ch {channel}",
   "wifi_hidden": "Hidden networks ({count})",

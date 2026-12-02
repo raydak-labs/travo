@@ -56,7 +56,7 @@ export type AccessPoint = {
     frequency_mhz: number;
     quality: number;
     quality_max: number;
-    security: 'open' | 'wpa2' | 'wpa2_wpa3' | 'other';
+    security: 'open' | 'wpa2' | 'wpa2_wpa3' | 'wpa3' | 'other';
     signal_dbm: number;
 };
 
@@ -903,7 +903,7 @@ export type JoinWiFiInputBody = {
      */
     acknowledge_lockout?: boolean;
     bssid?: string;
-    security: 'open' | 'wpa2' | 'wpa2_wpa3' | 'other';
+    security: 'open' | 'wpa2' | 'wpa2_wpa3' | 'wpa3' | 'other';
     ssid: string;
 };
 
@@ -1074,7 +1074,7 @@ export type Network = {
     access_points: Array<AccessPoint>;
     bands: Array<'2g' | '5g' | '6g'>;
     best_signal_dbm: number;
-    security: 'open' | 'wpa2' | 'wpa2_wpa3' | 'other';
+    security: 'open' | 'wpa2' | 'wpa2_wpa3' | 'wpa3' | 'other';
     ssid: string;
 };
 
@@ -1872,7 +1872,7 @@ export type WiFiProfileList = {
 export type WiFiProfileSummary = {
     bssid?: string;
     id: string;
-    security: 'open' | 'wpa2' | 'wpa2_wpa3';
+    security: 'open' | 'wpa2' | 'wpa2_wpa3' | 'wpa3';
     ssid: string;
 };
 
@@ -1992,7 +1992,7 @@ export type JoinWiFiInputBodyWritable = {
     acknowledge_lockout?: boolean;
     bssid?: string;
     key?: string;
-    security: 'open' | 'wpa2' | 'wpa2_wpa3' | 'other';
+    security: 'open' | 'wpa2' | 'wpa2_wpa3' | 'wpa3' | 'other';
     ssid: string;
 };
 

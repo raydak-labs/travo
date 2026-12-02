@@ -310,8 +310,8 @@ func TestSecurityFromCapturedShapes(t *testing.T) {
 	}
 	for _, tc := range []struct{ file, ssid, want string }{
 		{"wifi-scan/security/iwinfo-scan-phy1-ap0-open.json", "TravoScanOpen", "open"},
-		{"wifi-scan/security/iwinfo-scan-phy0-sta0-sae.json", "PhoneSAE", "other"},
-		{"wifi-scan/security/iwinfo-scan-phy1-ap0-sae.json", "PhoneSAE", "other"},
+		{"wifi-scan/security/iwinfo-scan-phy0-sta0-sae.json", "PhoneSAE", "wpa3"},
+		{"wifi-scan/security/iwinfo-scan-phy1-ap0-sae.json", "PhoneSAE", "wpa3"},
 	} {
 		if got := securityLabel(capturedEncryption(t, tc.file, tc.ssid)); got != tc.want {
 			t.Fatalf("%s %s: %s, want %s", tc.file, tc.ssid, got, tc.want)

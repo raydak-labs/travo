@@ -19,7 +19,7 @@ type Network struct {
 	SSID          string        `json:"ssid"`
 	Bands         []string      `json:"bands" nullable:"false" enum:"2g,5g,6g"`
 	BestSignalDBM int           `json:"best_signal_dbm"`
-	Security      string        `json:"security" enum:"open,wpa2,wpa2_wpa3,other"`
+	Security      string        `json:"security" enum:"open,wpa2,wpa2_wpa3,wpa3,other"`
 	AccessPoints  []AccessPoint `json:"access_points" nullable:"false"`
 }
 
@@ -31,7 +31,7 @@ type AccessPoint struct {
 	SignalDBM    int    `json:"signal_dbm"`
 	Quality      int    `json:"quality"`
 	QualityMax   int    `json:"quality_max"`
-	Security     string `json:"security" enum:"open,wpa2,wpa2_wpa3,other"`
+	Security     string `json:"security" enum:"open,wpa2,wpa2_wpa3,wpa3,other"`
 }
 
 type RadioScan struct {
@@ -197,6 +197,9 @@ func securityLabel(encryption facts.Encryption) string {
 	}
 	if slices.Contains(encryption.Authentication, "sae") && slices.Contains(encryption.Authentication, "psk") {
 		return "wpa2_wpa3"
+	}
+	if slices.Equal(encryption.Authentication, []string{"sae"}) {
+		return "wpa3"
 	}
 	if slices.Equal(encryption.Authentication, []string{"psk"}) && slices.Contains(encryption.WPA, 2) {
 		return "wpa2"

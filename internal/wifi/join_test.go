@@ -67,6 +67,21 @@ func TestJoinPlan(t *testing.T) {
 		!slices.ContainsFunc(writes, func(w uciWrite) bool { return w.config == "firewall" && w.action == "list" && w.value == "wwan" }) {
 		t.Fatal(writes, err)
 	}
+	wpa3Req := JoinRequest{SSID: "PhoneSAE", Key: "example-only", Security: SecurityWPA3}
+	wpa3Wireless := configFixture(t, "wireless", "wifi-scan/no-sta/uci-show-wireless.txt")
+	wpa3Writes, _, _, err := planJoin(wpa3Wireless, network, firewall, wpa3Req, "radio0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(wpa3Writes, uciWrite{"set", "wireless", "wwan", "encryption", "sae"}) {
+		t.Fatalf("wpa3 plan missing encryption=sae: %#v", wpa3Writes)
+	}
+	if !slices.Contains(wpa3Writes, uciWrite{"key", "wireless", "wwan", "key", ""}) {
+		t.Fatalf("wpa3 plan missing secret key write: %#v", wpa3Writes)
+	}
+	if slices.ContainsFunc(wpa3Writes, func(w uciWrite) bool { return w.value == wpa3Req.Key }) {
+		t.Fatalf("wpa3 plan leaked key in plain write: %#v", wpa3Writes)
+	}
 }
 func firewallWithoutUplink(sections []device.Section) []device.Section {
 	for i := range sections {
@@ -358,6 +373,8 @@ func TestJoinValidation(t *testing.T) {
 		{JoinRequest{SSID: "Test", Security: SecurityWPA2}, "wifi_key_required"},
 		{JoinRequest{SSID: "Test", Security: SecurityWPA2, Key: "seven77"}, "wifi_key_invalid"},
 		{JoinRequest{SSID: "Test", Security: SecurityWPA2, Key: strings.Repeat("x", 64)}, "wifi_key_invalid"},
+		{JoinRequest{SSID: "Test", Security: SecurityWPA3}, "wifi_key_required"},
+		{JoinRequest{SSID: "Test", Security: SecurityWPA3, Key: "seven77"}, "wifi_key_invalid"},
 		{JoinRequest{SSID: "Test", Security: SecurityOpen, Key: "secret"}, "wifi_key_not_allowed"},
 	} {
 		var v ValidationError
