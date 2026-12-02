@@ -35,6 +35,8 @@ export function securityLabel(security: AccessPoint['security']): string {
       return m.wifi_security_wpa2();
     case 'wpa2_wpa3':
       return m.wifi_security_wpa2_wpa3();
+    case 'wpa3':
+      return m.wifi_security_wpa3();
     default:
       return m.wifi_security_other();
   }

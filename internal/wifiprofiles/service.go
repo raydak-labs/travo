@@ -37,7 +37,7 @@ type Summary struct {
 	ID       string        `json:"id"`
 	SSID     string        `json:"ssid"`
 	BSSID    string        `json:"bssid,omitempty"`
-	Security wifi.Security `json:"security" enum:"open,wpa2,wpa2_wpa3"`
+	Security wifi.Security `json:"security" enum:"open,wpa2,wpa2_wpa3,wpa3"`
 }
 
 // List is in priority order; ConnectedID is null unless association is proven.

@@ -360,3 +360,21 @@ func TestPublicShapesHaveNoKey(t *testing.T) {
 		}
 	}
 }
+
+func TestWPA3ProfileCreateAndSelect(t *testing.T) {
+	ctx := t.Context()
+	s, path, joiner := newService(t)
+	want := wifi.JoinRequest{SSID: "PhoneSAE", Security: wifi.SecurityWPA3, Key: secret}
+	summary := mustCreate(t, s, want)
+	if summary.Security != wifi.SecurityWPA3 {
+		t.Fatalf("security: got %q, want %q", summary.Security, wifi.SecurityWPA3)
+	}
+	restarted := New(path, joiner, fixedAssociation{err: wifi.ErrUnavailable})
+	st, err := restarted.Select(ctx, summary.ID)
+	if err != nil || st.State != txn.Pending {
+		t.Fatalf("select wpa3 profile: %+v, %v", st, err)
+	}
+	if len(joiner.calls) != 1 || joiner.calls[0] != want {
+		t.Fatalf("join calls: %+v, want [%+v]", joiner.calls, want)
+	}
+}

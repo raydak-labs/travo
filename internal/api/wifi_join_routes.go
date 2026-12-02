@@ -18,7 +18,7 @@ type joinWiFiInput struct {
 		SSID     string        `json:"ssid"`
 		BSSID    string        `json:"bssid,omitempty"`
 		Key      string        `json:"key,omitempty" writeOnly:"true"`
-		Security wifi.Security `json:"security" enum:"open,wpa2,wpa2_wpa3,other"`
+		Security wifi.Security `json:"security" enum:"open,wpa2,wpa2_wpa3,wpa3,other"`
 		// Only a join that moves the AP off the uplink radio can need it (invariants §2).
 		AcknowledgeLockout bool `json:"acknowledge_lockout,omitempty" doc:"Join even if moving the access point may disconnect the caller"`
 	}

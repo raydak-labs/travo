@@ -23,6 +23,7 @@ describe('WiFi labels', () => {
     expect(securityLabel('open')).toBe('Open');
     expect(securityLabel('wpa2')).toBe('WPA2');
     expect(securityLabel('wpa2_wpa3')).toBe('WPA2/WPA3');
+    expect(securityLabel('wpa3')).toBe('WPA3');
     expect(securityLabel('other')).toBe('Other');
   });
 

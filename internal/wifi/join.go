@@ -36,6 +36,7 @@ const (
 	SecurityOpen     Security = "open"
 	SecurityWPA2     Security = "wpa2"
 	SecurityWPA2WPA3 Security = "wpa2_wpa3"
+	SecurityWPA3     Security = "wpa3"
 	SecurityOther    Security = "other"
 )
 
@@ -95,7 +96,7 @@ func (r JoinRequest) validate() error {
 		if r.Key != "" {
 			return ValidationError{"wifi_key_not_allowed"}
 		}
-	case SecurityWPA2, SecurityWPA2WPA3:
+	case SecurityWPA2, SecurityWPA2WPA3, SecurityWPA3:
 		if r.Key == "" {
 			return ValidationError{"wifi_key_required"}
 		}

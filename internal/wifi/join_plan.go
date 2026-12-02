@@ -106,7 +106,9 @@ func planSTA(wireless, sta []device.Section, req JoinRequest, radio string) ([]u
 	case SecurityWPA2:
 		encryption = "psk2"
 	case SecurityWPA2WPA3:
-		encryption = "sae-mixed" // UNVERIFIED on hardware.
+		encryption = "sae-mixed"
+	case SecurityWPA3:
+		encryption = "sae"
 	}
 	set("encryption", encryption)
 	set("disabled", "0")
