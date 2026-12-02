@@ -2,10 +2,11 @@
 // dist/ so the device server can serve them precompressed. csp.json itself is never gzipped.
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { constants, gzipSync } from 'node:zlib';
 import { inlineScriptHashes } from './csp-hash.mjs';
 
-const dist = new URL('../dist', import.meta.url).pathname;
+const dist = fileURLToPath(new URL('../dist', import.meta.url));
 const exts = /\.(html|js|css|svg|json|txt|map)$/;
 const CSP_FILE = 'csp.json';
 
