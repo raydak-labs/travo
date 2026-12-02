@@ -241,10 +241,10 @@ link_runtime() {
   if command -v shasum >/dev/null 2>&1; then
     ln -sf "$(command -v shasum)" "$dest/shasum"
   fi
+  [ ! -e "$mockbin/sha256sum" ] || cp "$mockbin/sha256sum" "$dest/sha256sum"
   if command -v sha256sum >/dev/null 2>&1 && [ ! -e "$dest/sha256sum" ]; then
     ln -sf "$(command -v sha256sum)" "$dest/sha256sum"
   fi
-  [ ! -e "$mockbin/sha256sum" ] || cp "$mockbin/sha256sum" "$dest/sha256sum"
   cp "$mockbin/usign" "$dest/usign"
 }
 
