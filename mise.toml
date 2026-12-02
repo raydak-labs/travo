@@ -10,7 +10,7 @@ shellcheck = "0.11.0"
 
 [tasks.check]
 description = "Everything CI checks"
-depends = ["check:go", "check:sh", "check:web", "check:gen", "check:size"]
+depends = ["check:go", "check:sh", "check:web", "check:gen", "check:size", "test:bootstrap"]
 
 [tasks."pre-commit"]
 description = "Fast check on staged files only (gofmt, biome, shellcheck)"
@@ -47,7 +47,7 @@ golangci-lint run
 [tasks."check:sh"]
 description = "sh -n and shellcheck (POSIX sh) on install, init and helper scripts"
 run = '''
-set -- packaging/install.sh packaging/port80.sh packaging/files/etc/init.d/travo packaging/files/etc/uci-defaults/90-travo packaging/files/etc/hotplug.d/button/50-travo scripts/*.sh scripts/lib/*.sh
+set -- packaging/install.sh packaging/port80.sh packaging/bootstrap.sh packaging/files/etc/init.d/travo packaging/files/etc/uci-defaults/90-travo packaging/files/etc/hotplug.d/button/50-travo scripts/*.sh scripts/lib/*.sh
 for f in "$@"; do sh -n "$f"; done
 shellcheck -s sh "$@"
 '''
@@ -122,6 +122,10 @@ go run ./cmd/mkpkg -out "dist/travo-$VERSION-aarch64.tar.gz" -version "$VERSION"
 [tasks."adguard-bundle"]
 description = "Download the offline AdGuard Home package for the release into dist/ (docs/adr/0020); prints its path"
 run = "scripts/fetch-adguard-bundle.sh"
+
+[tasks."test:bootstrap"]
+description = "Offline unit tests for packaging/bootstrap.sh and install.sh argument validation"
+run = "scripts/test-bootstrap.sh"
 
 [tasks."test:update"]
 description = "Apply and recover signed update payloads in a booted OpenWrt container"
