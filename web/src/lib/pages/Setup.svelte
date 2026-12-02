@@ -30,7 +30,7 @@ async function submit(event?: SubmitEvent) {
   pending = true;
   const result = await session.setup(password);
   pending = false;
-  // Success, already_set and session_not_kept change the session state; App's guard effect
+  // Success, already_set and session_not_kept change the session state; the shell's guard effect (+layout.svelte)
   // navigates (session_not_kept to login, which shows its message).
   if (!result.ok && result.code !== 'already_set' && result.code !== 'session_not_kept') {
     failure = setupMessage(result.code);

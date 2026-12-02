@@ -98,7 +98,7 @@ async function finish(
 }
 
 export const session = {
-  // Pages never navigate after an auth call: the state changes and App's guard effect moves on.
+  // Pages never navigate after an auth call: the state changes and the shell's guard effect (+layout.svelte) moves on.
   get state(): AuthState {
     return state;
   },
