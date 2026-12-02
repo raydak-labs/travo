@@ -7,7 +7,7 @@ vi.hoisted(() => {
 
 import { onlineManager, QueryObserver } from '@tanstack/svelte-query';
 import { apiQueryOptions, loadView, queryClient } from './query';
-import { resetQueries } from './query.test-helper';
+import { resetQueries, seedQuery } from './query.test-helper';
 
 // The Svelte wrapper needs a client-side component; the observer runs the same options.
 function mount<T>(fetch: (signal: AbortSignal) => Promise<T>, interval?: number) {
@@ -151,5 +151,11 @@ describe('apiQuery', () => {
     } finally {
       onlineManager.setOnline(true);
     }
+  });
+
+  it('forgets seeded defaults on reset, so later reads are not kept fresh forever', () => {
+    seedQuery(['test'], 'seeded');
+    resetQueries();
+    expect(queryClient.getQueryDefaults(['test']).staleTime).toBeUndefined();
   });
 });
