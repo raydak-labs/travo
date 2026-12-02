@@ -1,152 +1,31 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createClient } from './api/gen/client';
-import { createDashboardEvents } from './dashboard-events.svelte';
+import {
+  bodyFor,
+  CONNECTIVITY,
+  connectivityBody,
+  controlledSSE,
+  EVENTS,
+  eventually,
+  flush,
+  GETS,
+  type Harness,
+  harness,
+  json,
+  paths,
+  RESOURCES,
+  resourcesBody,
+  THROUGHPUT,
+  throughputBody,
+  UPLINKS,
+  uplinksBody,
+} from './dashboard-events.test-utils';
 import { deferred } from './deferred.test-utils';
 
-const CONNECTIVITY = '/api/v1/dashboard/connectivity';
-const RESOURCES = '/api/v1/system/info';
-const THROUGHPUT = '/api/v1/dashboard/throughput';
-const UPLINKS = '/api/v1/dashboard/uplinks';
-const EVENTS = '/api/v1/dashboard/events';
-const GETS = [CONNECTIVITY, RESOURCES, THROUGHPUT];
-
-const connectivityBody = {
-  active_interface: 'wan',
-  medium: 'ethernet',
-  carrier: true,
-  internet: 'online',
-};
-const resourcesBody = { hostname: 'router', uptime_seconds: 10 };
-// DashboardUplinks shape; values follow the AXT1800 interface dump, details trimmed to null.
-const uplinksBody = {
-  uplinks: [
-    { name: 'wan', configured: true, up: false, device: null, ipv4: null, ssid: null, kind: null },
-    {
-      name: 'wwan',
-      configured: true,
-      up: true,
-      device: 'phy0-sta0',
-      ipv4: '192.168.90.241/24',
-      ssid: null,
-      kind: null,
-    },
-    {
-      name: 'usbtether',
-      configured: false,
-      up: false,
-      device: null,
-      ipv4: null,
-      ssid: null,
-      kind: null,
-    },
-  ],
-  failover: null,
-};
-const throughputBody = {
-  interfaces: [{ name: 'wan', rx_bytes_per_second: 1, tx_bytes_per_second: 2 }],
-};
-
-function json(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { 'Content-Type': 'application/json' },
-  });
-}
-
-function bodyFor(path: string): Response {
-  if (path === CONNECTIVITY) return json(connectivityBody);
-  if (path === RESOURCES) return json(resourcesBody);
-  if (path === THROUGHPUT) return json(throughputBody);
-  if (path === UPLINKS) return json(uplinksBody);
-  return json({ error: 'not found' }, 404);
-}
-
-function controlledSSE(contentType = 'text/event-stream') {
-  let controller!: ReadableStreamDefaultController<Uint8Array>;
-  const body = new ReadableStream<Uint8Array>({
-    start(stream) {
-      controller = stream;
-    },
-  });
-  const encoder = new TextEncoder();
-  return {
-    response: new Response(body, { status: 200, headers: { 'Content-Type': contentType } }),
-    comment(text = 'connected') {
-      controller.enqueue(encoder.encode(`: ${text}\n\n`));
-    },
-    event(name: string, data: unknown) {
-      controller.enqueue(encoder.encode(`event: ${name}\ndata: ${JSON.stringify(data)}\n\n`));
-    },
-    close() {
-      controller.close();
-    },
-    error(error: Error) {
-      controller.error(error);
-    },
-  };
-}
-
-type Handler = (request: Request) => Response | Promise<Response>;
-
-function harness(handler: Handler) {
-  const requests: Request[] = [];
-  const fetchFn = vi.fn(async (request: Request) => {
-    requests.push(request);
-    return handler(request);
-  });
-  const client = createClient({
-    baseUrl: 'http://daemon.test',
-    credentials: 'same-origin',
-    fetch: fetchFn as unknown as typeof fetch,
-  });
-  let generation = 1;
-  const expire = vi.fn(() => {
-    generation += 1;
-  });
-  const dashboard = createDashboardEvents({
-    client: () => client,
-    generation: () => generation,
-    expire,
-  });
-  return {
-    dashboard,
-    expire,
-    requests,
-    get generation() {
-      return generation;
-    },
-    setGeneration(value: number) {
-      generation = value;
-    },
-  };
-}
-
-type Harness = ReturnType<typeof harness>;
 let active: Harness | undefined;
-
-function paths(h: Harness, path: string): Request[] {
-  return h.requests.filter((request) => new URL(request.url).pathname === path);
-}
 
 function current(): Harness {
   if (!active) throw new Error('test harness not initialized');
   return active;
-}
-
-async function flush(): Promise<void> {
-  for (let i = 0; i < 12; i++) await Promise.resolve();
-}
-
-async function eventually(assertion: () => void): Promise<void> {
-  for (let i = 0; i < 20; i++) {
-    await flush();
-    try {
-      assertion();
-      return;
-    } catch (error) {
-      if (i === 19) throw error;
-    }
-  }
 }
 
 beforeEach(() => {
