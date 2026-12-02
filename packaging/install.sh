@@ -254,7 +254,6 @@ valid_cidr() {
   for octet in $(printf '%s' "${1%/*}" | tr . ' '); do [ "$octet" -le 255 ] || return 1; done
 }
 
-# IANA zone name (e.g. Europe/Berlin, UTC, Etc/GMT+2): safe chars, no leading '-' or '..'.
 valid_timezone() {
   [ -n "$1" ] && [ "${#1}" -le 64 ] || return 1
   case "$1" in
@@ -263,7 +262,6 @@ valid_timezone() {
   esac
 }
 
-# Resolves the OpenWrt POSIX TZ string from the verified release binary's embedded tzdata table.
 resolve_timezone() {
   [ -n "$timezone_target" ] || return 0
   timezone_posix=$("$here/root/usr/bin/$NAME" --posix-timezone "$timezone_target" 2>/dev/null) ||

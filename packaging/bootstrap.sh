@@ -126,7 +126,6 @@ insecure=0
 rotate=0
 after_ddash=0
 
-# Parse bootstrap flags while preserving all forwarded install.sh arguments verbatim in "$@".
 n=$#
 while [ "$n" -gt 0 ]; do
   arg=$1

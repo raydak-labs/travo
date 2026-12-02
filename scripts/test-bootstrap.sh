@@ -81,8 +81,6 @@ FIXTURE_ROOT=$tmp/fixtures
 export FIXTURE_ROOT
 BASE_URL=http://fixture.test
 
-# Helper: build a signed release fixture under $FIXTURE_ROOT/v<ver>/
-# Args: <ver> <key_id> [tamper_install=0] [with_bundle=1]
 make_release() {
   ver=$1
   key_id=$2
@@ -158,7 +156,6 @@ mkdir -p "$STATE_DIR"
 export TRAVO_STATE_DIR="$STATE_DIR"
 export TRAVO_RELEASE_BASE_URL=$BASE_URL
 
-# Snapshot existing /tmp/travo-bootstrap.* dirs to verify zero leaks.
 count_boot_tmp() {
   find /tmp -maxdepth 1 -name 'travo-bootstrap.*' 2>/dev/null | wc -l | tr -d ' '
 }
