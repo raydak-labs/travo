@@ -43,7 +43,7 @@ var ErrShadow = errors.New("no usable root entry in shadow")
 // ParseShadow reports whether root has a password. An EMPTY field means none (rpcd then
 // accepts any password); `!`, `*`, `x` and hashes mean set or locked, never open.
 func ParseShadow(content string) (bool, error) {
-	for _, line := range strings.Split(content, "\n") {
+	for line := range strings.SplitSeq(content, "\n") {
 		f := strings.Split(strings.TrimSuffix(line, "\r"), ":")
 		if f[0] != "root" {
 			continue

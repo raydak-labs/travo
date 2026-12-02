@@ -60,7 +60,7 @@ type commandCall struct {
 
 func readFixture(t *testing.T, state, name string) []byte {
 	t.Helper()
-	b, err := os.ReadFile(filepath.Join("../../testdata/device/axt1800-25.12.6/wireguard", state, name))
+	b, err := os.ReadFile(filepath.Join("..", "..", "testdata", "device", "axt1800-25.12.6", "wireguard", state, name))
 	if err != nil {
 		t.Fatal(err)
 	}

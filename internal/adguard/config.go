@@ -110,7 +110,7 @@ func parse(yaml []byte) (parsed, error) {
 		return parsed{}, err
 	}
 	if http.start > dns.start {
-		return parsed{}, fmt.Errorf("%w: http: after dns:", ErrUnknownShape)
+		return parsed{}, fmt.Errorf("%w: http section after dns section", ErrUnknownShape)
 	}
 	if p.http, p.listen.HTTP, err = scalar(p.lines, http, "address"); err != nil {
 		return parsed{}, err

@@ -86,7 +86,7 @@ func TestSettingsReadsTheCapture(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := DHCPView{DHCPSettings: DHCPSettings{Enabled: true, Start: 100, Limit: 150, LeaseTime: "12h"},
+	want := DHCPView{Enabled: true, Start: 100, Limit: 150, LeaseTime: "12h",
 		Subnet: "192.168.1.0/24", First: "192.168.1.100", Last: "192.168.1.249", CallerLease: true}
 	if v != want {
 		t.Fatalf("%+v", v)

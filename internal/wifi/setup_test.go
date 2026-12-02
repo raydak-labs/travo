@@ -28,7 +28,7 @@ func TestPlanSetup(t *testing.T) {
 			radioOff[i].Options = map[string]string{"band": "2g", "disabled": "1"}
 		}
 	}
-	guestOnly := slices.DeleteFunc(slices.Clone(factory), func(s device.Section) bool { return isAP(s) })
+	guestOnly := slices.DeleteFunc(slices.Clone(factory), isAP)
 	setUp := withOption(withOption(dualAPWireless(t), "default_radio0", "key", req.Key), "default_radio1", "key", req.Key)
 	for _, tc := range []struct {
 		name     string

@@ -34,7 +34,7 @@ func BuildQuery(id uint16, name string) ([]byte, error) {
 	binary.BigEndian.PutUint16(b[0:], id)
 	b[2] = 0x01                          // RD
 	binary.BigEndian.PutUint16(b[4:], 1) // QDCOUNT
-	for _, label := range strings.Split(strings.TrimSuffix(name, "."), ".") {
+	for label := range strings.SplitSeq(strings.TrimSuffix(name, "."), ".") {
 		if label == "" || len(label) > 63 {
 			return nil, fmt.Errorf("bad DNS label in %q", name)
 		}
@@ -84,20 +84,20 @@ func UDPProbe(addr string, timeout time.Duration) func(context.Context) error {
 		var d net.Dialer
 		conn, err := d.DialContext(ctx, "udp", addr)
 		if err != nil {
-			return fmt.Errorf("%w: %v", ErrProbe, err)
+			return fmt.Errorf("%w: %w", ErrProbe, err)
 		}
-		defer conn.Close()
+		defer func() { _ = conn.Close() }()
 		if dl, ok := ctx.Deadline(); ok {
 			_ = conn.SetDeadline(dl)
 		}
 		if _, err := conn.Write(q); err != nil {
-			return fmt.Errorf("%w: %v", ErrProbe, err)
+			return fmt.Errorf("%w: %w", ErrProbe, err)
 		}
 		buf := make([]byte, 1500)
 		for {
 			n, err := conn.Read(buf)
 			if err != nil {
-				return fmt.Errorf("%w: %v", ErrProbe, err)
+				return fmt.Errorf("%w: %w", ErrProbe, err)
 			}
 			code, err := ParseReplyCode(id, buf[:n])
 			if err != nil {

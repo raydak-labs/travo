@@ -2,6 +2,7 @@ package wifi
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"strings"
 	"testing"
@@ -107,7 +108,7 @@ func TestPlanGuestRefusesForeignSectionOnOwnedName(t *testing.T) {
 	c, live := guestFixtures(t)
 	c.firewall = append(c.firewall, vpnkill.VPNZone(c.firewall)...)
 	c.firewall = append(c.firewall, device.Section{Name: vpnkill.GuestForward, Type: "rule", Options: map[string]string{}})
-	if _, _, _, err := planGuest(c, live, GuestRequest{SSID: "Guests", Key: "example-only", Enabled: true}); err != ErrGuestConflict {
+	if _, _, _, err := planGuest(c, live, GuestRequest{SSID: "Guests", Key: "example-only", Enabled: true}); !errors.Is(err, ErrGuestConflict) {
 		t.Fatal(err)
 	}
 }
@@ -115,11 +116,11 @@ func TestPlanGuestRefusesForeignSectionOnOwnedName(t *testing.T) {
 func TestPlanGuestRefusedWhileAdGuardOwnsPort53(t *testing.T) {
 	c, live := guestFixtures(t)
 	c.travo = []device.Section{{Name: "main", Type: "travo", Options: map[string]string{"adguard_topology": "expert"}}}
-	if _, _, _, err := planGuest(c, live, GuestRequest{SSID: "Guests", Key: "example-only", Enabled: true}); err != ErrGuestAdGuardExpert {
+	if _, _, _, err := planGuest(c, live, GuestRequest{SSID: "Guests", Key: "example-only", Enabled: true}); !errors.Is(err, ErrGuestAdGuardExpert) {
 		t.Fatalf("a new guest pool would get no DNS in the expert topology: %v", err)
 	}
 	c.dhcp = append(c.dhcp, device.Section{Name: "guest", Type: "dhcp", Options: map[string]string{"interface": "guest"}})
-	if _, _, _, err := planGuest(c, live, GuestRequest{SSID: "Guests", Key: "example-only", Enabled: true}); err == ErrGuestAdGuardExpert {
+	if _, _, _, err := planGuest(c, live, GuestRequest{SSID: "Guests", Key: "example-only", Enabled: true}); errors.Is(err, ErrGuestAdGuardExpert) {
 		t.Fatal("an existing guest pool was bound at the switch; editing it stays allowed")
 	}
 }

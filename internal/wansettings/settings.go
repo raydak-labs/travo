@@ -81,7 +81,7 @@ func read(network []device.Section) (current, error) {
 	if !ok || s.Options["device"] == "" {
 		return current{}, ErrForeign
 	}
-	c := current{View: View{Proto: s.Options["proto"], DNS: []string{}, Device: s.Options["device"]}}
+	c := current{Proto: s.Options["proto"], DNS: []string{}, Device: s.Options["device"]}
 	switch c.Proto {
 	case ProtoDHCP:
 	case ProtoStatic:
@@ -140,8 +140,8 @@ func configuredPrefix(addr, netmask string) (netip.Prefix, bool) {
 }
 
 var (
-	pppoeUser     = regexp.MustCompile(`^[!-~]{1,128}$`)
-	pppoePassword = regexp.MustCompile(`^[ -~]{1,128}$`)
+	pppoeUser     = regexp.MustCompile(`^[\x21-\x7e]{1,128}$`)
+	pppoePassword = regexp.MustCompile(`^[\x20-\x7e]{1,128}$`)
 )
 
 // Validate checks a request; network supplies the local prefixes a static wan must not

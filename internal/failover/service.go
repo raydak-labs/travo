@@ -37,7 +37,7 @@ var (
 	ErrBusy    = errors.New("a failover install or service change did not finish")
 	ErrNotUp   = errors.New("failover did not verify after apply")
 	// ErrTailscale: Tailscale's nftables rules in ip mangle break mwan3 (ADR 0018).
-	ErrTailscale = errors.New("Tailscale is running or starts at boot; stop it and disable its autostart, or remove Tailscale, before enabling failover")
+	ErrTailscale = errors.New("cannot enable failover while Tailscale is running or starts at boot; stop it and disable its autostart, or remove Tailscale, first")
 )
 
 // Transactions is the slice of txn.Manager the apply needs.

@@ -40,12 +40,12 @@ func (f *fakeTxns) Begin(ctx context.Context, _ string, configs []string, stage 
 		}
 		_ = f.d.Load(ctx, Config, before)
 		_ = f.d.Commit(ctx, Config)
-		return txn.Status{Meta: txn.Meta{ID: "0123456789abcdef"}, State: txn.RolledBack}, fmt.Errorf("%w: %w", txn.ErrProbeFailed, f.probeErr) // as txn.Manager wraps it
+		return txn.Status{ID: "0123456789abcdef", State: txn.RolledBack}, fmt.Errorf("%w: %w", txn.ErrProbeFailed, f.probeErr) // as txn.Manager wraps it
 	}
 	if f.hold {
 		_ = f.guards.Acquire(txn.GuardName)
 	}
-	return txn.Status{Meta: txn.Meta{ID: "0123456789abcdef", Configs: configs}, State: txn.Pending}, nil
+	return txn.Status{ID: "0123456789abcdef", Configs: configs, State: txn.Pending}, nil
 }
 
 type rig struct {

@@ -174,7 +174,7 @@ func TestWireGuardUplinkBaselineSelection(t *testing.T) {
 			m.Spawner = checkingSpawner{Spawner: m.Spawner, check: func(dir string) error {
 				spawned = true
 				if _, err := os.Stat(filepath.Join(dir, "restore-uplink")); !errors.Is(err, os.ErrNotExist) {
-					return fmt.Errorf("expected no uplink marker: %v", err)
+					return fmt.Errorf("expected no uplink marker: %w", err)
 				}
 				return nil
 			}}

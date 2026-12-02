@@ -38,7 +38,7 @@ func syncDir(path string) error {
 	if err != nil {
 		return err
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	return f.Sync()
 }
 
@@ -61,7 +61,7 @@ func copyFile(src, dst string, mode os.FileMode) error {
 	if err != nil {
 		return err
 	}
-	defer in.Close()
+	defer func() { _ = in.Close() }()
 	out, err := os.OpenFile(dst, os.O_CREATE|os.O_EXCL|os.O_WRONLY, mode)
 	if err != nil {
 		return err
@@ -101,7 +101,7 @@ func (l layout) replacementManifest(next []string) ([]byte, error) {
 	if !slices.Equal(entries, expected) {
 		return nil, errors.New("installed manifest does not match owned files")
 	}
-	result := append(allowed, uiPaths(l.ui, next)...)
+	result := slices.Concat(allowed, uiPaths(l.ui, next))
 	slices.Sort(result)
 	return []byte(strings.Join(result, "\n") + "\n"), nil
 }
@@ -152,8 +152,8 @@ func space(allocations []allocation) error {
 }
 
 func (l layout) prepare(payload, recovery string) error {
-	incomingBin := filepath.Join(payload, "root/usr/bin/travo")
-	incomingUI := filepath.Join(payload, "root/www/travo")
+	incomingBin := filepath.Join(payload, "root", "usr", "bin", "travo")
+	incomingUI := filepath.Join(payload, "root", "www", "travo")
 	next, err := tree(incomingUI)
 	if err != nil {
 		return err
@@ -186,7 +186,7 @@ func (l layout) prepare(payload, recovery string) error {
 	if err != nil {
 		return err
 	}
-	if err = space([]allocation{
+	if err := space([]allocation{
 		{l.root, oldBin + oldUI + oldManifest + newBin + newUI + rec + uint64(len(manifest)) + 65536},
 		{filepath.Dir(l.binary), max(oldBin, newBin)},
 		{filepath.Dir(l.ui), max(oldUI, newUI)},
@@ -194,31 +194,31 @@ func (l layout) prepare(payload, recovery string) error {
 	}); err != nil {
 		return err
 	}
-	if err = os.MkdirAll(l.root, 0700); err != nil {
+	if err := os.MkdirAll(l.root, 0700); err != nil {
 		return err
 	}
-	if err = syncDir(filepath.Dir(l.root)); err != nil {
+	if err := syncDir(filepath.Dir(l.root)); err != nil {
 		return err
 	}
-	if err = l.cleanScratch(); err != nil {
+	if err := l.cleanScratch(); err != nil {
 		return err
 	}
-	if err = os.Mkdir(l.path("next"), 0700); err != nil {
+	if err := os.Mkdir(l.path("next"), 0700); err != nil {
 		return err
 	}
-	if err = os.Mkdir(l.path("rollback"), 0700); err != nil {
+	if err := os.Mkdir(l.path("rollback"), 0700); err != nil {
 		return err
 	}
-	if err = copyFile(recovery, l.path("recovery"), 0700); err != nil {
+	if err := copyFile(recovery, l.path("recovery"), 0700); err != nil {
 		return err
 	}
-	if err = copyFile(incomingBin, l.path("next", "binary"), 0755); err != nil {
+	if err := copyFile(incomingBin, l.path("next", "binary"), 0755); err != nil {
 		return err
 	}
-	if err = copyTree(incomingUI, l.path("next", "ui")); err != nil {
+	if err := copyTree(incomingUI, l.path("next", "ui")); err != nil {
 		return err
 	}
-	if err = atomicfile.Write(l.path("next", "manifest"), manifest, 0600); err != nil {
+	if err := atomicfile.Write(l.path("next", "manifest"), manifest, 0600); err != nil {
 		return err
 	}
 	return l.saveRollback()

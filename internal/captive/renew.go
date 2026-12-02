@@ -131,14 +131,14 @@ func (r *Renewer) Renew(ctx context.Context) error {
 	}
 	if err := r.lease.RenewLease(ctx, "wwan"); err != nil {
 		// A timeout or odd reply may still have reached netifd: outcome unknown, keep the guard.
-		return fmt.Errorf("%w: renew: %v (guard kept)", ErrRenewUnproven, err)
+		return fmt.Errorf("%w: renew: %w (guard kept)", ErrRenewUnproven, err)
 	}
 	// From here the lease may have changed: only proof releases the guard. A caller that
 	// goes away must not strand the guard, so the bounded wait ignores its cancellation.
 	ctx = context.WithoutCancel(ctx)
 	defer r.conn.Invalidate()
 	if err := r.sleep(ctx, renewSettle); err != nil {
-		return fmt.Errorf("%w: %v (guard kept)", ErrRenewUnproven, err)
+		return fmt.Errorf("%w: %w (guard kept)", ErrRenewUnproven, err)
 	}
 	deadline := r.now().Add(RenewWait - renewSettle)
 	for {
@@ -150,7 +150,7 @@ func (r *Renewer) Renew(ctx context.Context) error {
 			return fmt.Errorf("%w (guard kept)", ErrRenewUnproven)
 		}
 		if err := r.sleep(ctx, renewPoll); err != nil {
-			return fmt.Errorf("%w: %v (guard kept)", ErrRenewUnproven, err)
+			return fmt.Errorf("%w: %w (guard kept)", ErrRenewUnproven, err)
 		}
 	}
 }

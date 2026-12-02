@@ -21,8 +21,7 @@ import (
 )
 
 func TestDashboardEventServiceSharesProducersAndStops(t *testing.T) {
-	daemon, cancel := context.WithCancel(context.Background())
-	defer cancel()
+	daemon := t.Context()
 	started := make(chan string, 6)
 	calls := map[string]*atomic.Int32{}
 	sources := make([]dashboardEventSource, 0, 3)
@@ -189,7 +188,7 @@ func TestDashboardEventServicePublishesWithoutSlowSubscriber(t *testing.T) {
 	run := svc.currentRun()
 	published := make(chan struct{})
 	go func() {
-		for i := 0; i < 100; i++ {
+		for i := range 100 {
 			svc.publish(run, 0, dashboardEvent{name: "throughput", data: throughputBody{Interfaces: []throughput.Rate{{Name: fmt.Sprint(i)}}}})
 		}
 		close(published)
@@ -218,7 +217,7 @@ func TestDashboardEventServiceCapacityAndDaemonCancellation(t *testing.T) {
 	daemon, cancel := context.WithCancel(context.Background())
 	svc := newDashboardEventService(daemon, 8, nil)
 	subs := make([]*dashboardSubscription, 0, 8)
-	for i := 0; i < 8; i++ {
+	for i := range 8 {
 		sub, err := svc.subscribe()
 		if err != nil {
 			t.Fatalf("subscriber %d: %v", i, err)
@@ -267,7 +266,7 @@ func TestDashboardEventsThroughProductionMiddleware(t *testing.T) {
 	ts := httptest.NewServer(e.h)
 	defer ts.Close()
 	resp := openEventStream(t, ts.URL, cookie)
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if got := resp.Header.Get("Content-Type"); got != "text/event-stream" {
 		t.Fatalf("Content-Type = %q", got)
 	}
@@ -324,7 +323,7 @@ func TestDashboardEventsSourceUnavailable(t *testing.T) {
 		source, _ := data["source"].(string)
 		unavailable[source] = true
 	}
-	resp.Body.Close()
+	_ = resp.Body.Close()
 	if !unavailable["resources"] || !unavailable["throughput"] || !unavailable["alerts"] || !unavailable["uplinks"] || !unavailable["clients"] {
 		t.Fatalf("source_unavailable events = %v", unavailable)
 	}
@@ -335,9 +334,14 @@ func TestDashboardEventsCapacity(t *testing.T) {
 	cookie, _ := e.login()
 	ts := httptest.NewServer(e.h)
 	defer ts.Close()
-	for i := 0; i < 8; i++ {
-		stream := openEventStream(t, ts.URL, cookie)
-		defer stream.Body.Close()
+	streams := make([]*http.Response, 0, 8)
+	defer func() {
+		for _, stream := range streams {
+			_ = stream.Body.Close()
+		}
+	}()
+	for range 8 {
+		streams = append(streams, openEventStream(t, ts.URL, cookie))
 	}
 	req, _ := http.NewRequest(http.MethodGet, ts.URL+"/api/v1/dashboard/events", nil)
 	req.AddCookie(&http.Cookie{Name: plainCookieName, Value: cookie})
@@ -346,7 +350,7 @@ func TestDashboardEventsCapacity(t *testing.T) {
 		t.Fatal(err)
 	}
 	body, _ := io.ReadAll(ninth.Body)
-	ninth.Body.Close()
+	_ = ninth.Body.Close()
 	if ninth.StatusCode != http.StatusServiceUnavailable || ninth.Header.Get("Content-Type") != "application/json" || !strings.Contains(string(body), `"code":"stream_capacity"`) {
 		t.Fatalf("ninth stream: %d %s %s", ninth.StatusCode, ninth.Header.Get("Content-Type"), body)
 	}
@@ -393,7 +397,7 @@ func TestDashboardEventsRevocationAndDaemonShutdown(t *testing.T) {
 		case <-time.After(2 * time.Second):
 			t.Fatal("HTTP shutdown did not drain after daemon cancellation")
 		}
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		ts.Close()
 	})
 }

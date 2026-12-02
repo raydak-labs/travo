@@ -86,10 +86,8 @@ func validate(l Layer) error {
 	if additive[l.Name] && l.NoResolv {
 		return fmt.Errorf("%s: additive layer cannot set noresolv", l.Name)
 	}
-	for _, s := range l.Servers {
-		if s == "" {
-			return fmt.Errorf("%s: empty server entry", l.Name)
-		}
+	if slices.Contains(l.Servers, "") {
+		return fmt.Errorf("%s: empty server entry", l.Name)
 	}
 	return nil
 }
@@ -188,7 +186,7 @@ func Check(r Record) error {
 	seen := map[Name]bool{}
 	for _, l := range r.Layers {
 		if err := validate(l); err != nil {
-			return fmt.Errorf("%w: %v", ErrBadRecord, err)
+			return fmt.Errorf("%w: %w", ErrBadRecord, err)
 		}
 		if seen[l.Name] {
 			return fmt.Errorf("%w: duplicate layer %q", ErrBadRecord, l.Name)

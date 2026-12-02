@@ -47,7 +47,7 @@ func TestVPNSplitRoutes(t *testing.T) {
 			t.Fatalf("%s: %d %s", body, code, out)
 		}
 	}
-	fake.st = txn.Status{Meta: txn.Meta{ID: "0123456789abcdef", Summary: "Configure split tunnel"}, State: txn.Pending}
+	fake.st = txn.Status{ID: "0123456789abcdef", Summary: "Configure split tunnel", State: txn.Pending}
 	if code, out := post(`{"routes":["10.9.0.0/16"]}`); code != http.StatusAccepted || !slices.Equal(fake.got, []netip.Prefix{netip.MustParsePrefix("10.9.0.0/16")}) {
 		t.Fatalf("%d %s", code, out)
 	}

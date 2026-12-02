@@ -14,9 +14,7 @@ func race(n int, run func(i int) error) (won int32, errs []error) {
 	var mu sync.Mutex
 	start := make(chan struct{})
 	for i := range n {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			<-start
 			if err := run(i); err == nil {
 				atomic.AddInt32(&won, 1)
@@ -25,7 +23,7 @@ func race(n int, run func(i int) error) (won int32, errs []error) {
 				errs = append(errs, err)
 				mu.Unlock()
 			}
-		}()
+		})
 	}
 	close(start)
 	wg.Wait()

@@ -32,7 +32,7 @@ func (s *server) registerConnectivity(a huma.API) {
 
 // getDashboardConnectivity never mutates: the captive state is read from the layer stack.
 func (s *server) getDashboardConnectivity(ctx context.Context, _ *struct{}) (*connectivityOutput, error) {
-	out := DashboardConnectivity{Status: connectivity.Status{Internet: connectivity.Unknown}}
+	out := DashboardConnectivity{Internet: connectivity.Unknown}
 	if s.Connectivity != nil {
 		out.Status = s.Connectivity.Status(ctx)
 	}

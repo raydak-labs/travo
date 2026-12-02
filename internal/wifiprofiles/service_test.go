@@ -305,7 +305,6 @@ func TestSelectSnapshotAndUnchangedStore(t *testing.T) {
 	ctx := context.Background()
 	s, path, joiner := newService(t)
 	a := mustCreate(t, s, home)
-	before, _ := os.ReadFile(path)
 	release := make(chan struct{})
 	joined := make(chan struct{})
 	joiner.join = func(wifi.JoinRequest) (txn.Status, error) {
@@ -338,7 +337,7 @@ func TestSelectSnapshotAndUnchangedStore(t *testing.T) {
 	// Selecting another profile leaves stored credentials and order untouched.
 	b := mustCreate(t, s, home)
 	joiner.join = nil
-	before, _ = os.ReadFile(path)
+	before, _ := os.ReadFile(path)
 	if st, err := s.Select(ctx, b.ID); err != nil || st.State != txn.Pending {
 		t.Fatal(st, err)
 	}

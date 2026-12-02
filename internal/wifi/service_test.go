@@ -82,7 +82,7 @@ func summaryUbus(t *testing.T, wireless string) *fakeUbus {
 	}}
 }
 
-func boolPtr(v bool) *bool { return &v }
+//go:fix inline
 
 func TestSummaryConnected(t *testing.T) {
 	u := summaryUbus(t, "wifi-scan/connected/wireless-status.json")
@@ -94,8 +94,8 @@ func TestSummaryConnected(t *testing.T) {
 	}
 	want := Summary{
 		Radios: []RadioInfo{{Name: "radio0", Band: "5g", Up: true}, {Name: "radio1", Band: "2g", Up: true}},
-		STAs:   []STA{{Section: "wwan", Radio: "radio0", SSID: "HomeUplink", Ifname: "phy0-sta0", Uplink: true, Associated: boolPtr(true)}},
-		APs:    []AP{{Section: "default_radio1", Radio: "radio1", SSID: "TravelAP", Ifname: "phy1-ap0", Up: boolPtr(true)}},
+		STAs:   []STA{{Section: "wwan", Radio: "radio0", SSID: "HomeUplink", Ifname: "phy0-sta0", Uplink: true, Associated: new(true)}},
+		APs:    []AP{{Section: "default_radio1", Radio: "radio1", SSID: "TravelAP", Ifname: "phy1-ap0", Up: new(true)}},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %#v\nwant %#v", got, want)
@@ -177,7 +177,7 @@ func TestSummaryUplinkNeedsTheWirelessConfig(t *testing.T) {
 		{name: "listed STA, config unreadable", status: "wifi-scan/connected/wireless-status.json", uciPort: true, wantShows: 1, wantErr: ErrUnavailable},
 		{name: "no listed STA, config unreadable", status: "wifi-scan/no-sta/wireless-status.json", uciPort: true, wantSTAs: []STA{}},
 		{name: "listed STA, no UCI port", status: "wifi-scan/connected/wireless-status.json",
-			wantSTAs: []STA{{Section: "wwan", Radio: "radio0", SSID: "HomeUplink", Ifname: "phy0-sta0", Associated: boolPtr(true)}}},
+			wantSTAs: []STA{{Section: "wwan", Radio: "radio0", SSID: "HomeUplink", Ifname: "phy0-sta0", Associated: new(true)}}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			deps := JoinDeps{}

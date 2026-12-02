@@ -46,7 +46,7 @@ func (f *fakeTxns) Get(id string) (txn.Status, error) {
 	if id != "0123456789abcdef" {
 		return txn.Status{}, txn.ErrNotFound
 	}
-	return txn.Status{Meta: txn.Meta{ID: id}, State: f.state}, nil
+	return txn.Status{ID: id, State: f.state}, nil
 }
 
 // movingUbus answers the captured interface dump; when moves is set and network.lan holds

@@ -137,7 +137,9 @@ func TestRevokeRevokeAllAndSweep(t *testing.T) {
 	if _, ok := s.Lookup(b, now); !ok {
 		t.Fatal("other session lost")
 	}
-	s.Create(now.Add(-2 * Lifetime))
+	if _, _, err := s.Create(now.Add(-2 * Lifetime)); err != nil {
+		t.Fatal(err)
+	}
 	s.Sweep(now)
 	if s.Len() != 1 {
 		t.Fatalf("sweep left %d", s.Len())
@@ -150,7 +152,7 @@ func TestRevokeRevokeAllAndSweep(t *testing.T) {
 
 func TestRateLimiterBurstRefillAndSweep(t *testing.T) {
 	r, now := NewRateLimiter(), time.Now()
-	for i := 0; i < 5; i++ {
+	for i := range 5 {
 		if !r.Allow("1.2.3.4", now) {
 			t.Fatalf("attempt %d denied inside burst", i)
 		}

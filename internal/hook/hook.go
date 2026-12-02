@@ -134,7 +134,7 @@ func (s *Server) Serve(ctx context.Context, l net.Listener) {
 }
 
 func (s *Server) handle(ctx context.Context, conn net.Conn) {
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 	_ = conn.SetDeadline(time.Now().Add(ClientTimeout))
 	line, err := bufio.NewReader(io.LimitReader(conn, 64)).ReadString('\n')
 	if err != nil {
@@ -144,11 +144,11 @@ func (s *Server) handle(ctx context.Context, conn net.Conn) {
 	a, ok := s.action(name)
 	if !actionName.MatchString(name) || !ok {
 		slog.Warn("hook: unknown action", "action", name)
-		fmt.Fprint(conn, "error unknown-action\n")
+		_, _ = fmt.Fprint(conn, "error unknown-action\n")
 		return
 	}
 	reply := s.run(ctx, name, a)
-	fmt.Fprint(conn, reply+"\n")
+	_, _ = fmt.Fprint(conn, reply+"\n")
 }
 
 func (s *Server) run(ctx context.Context, name string, a Action) (reply string) {
@@ -179,7 +179,7 @@ func Call(path, action string, timeout time.Duration) error {
 	if err != nil {
 		return fmt.Errorf("daemon not reachable: %w", err)
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 	_ = conn.SetDeadline(time.Now().Add(timeout))
 	if _, err := fmt.Fprint(conn, action+"\n"); err != nil {
 		return err

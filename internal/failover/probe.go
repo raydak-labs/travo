@@ -42,8 +42,7 @@ func probeErr(check ProbeCheck, format string, args ...any) error {
 
 // logProbeFailure names the last failed check before the transaction rolls back (#277).
 func logProbeFailure(last error) {
-	var pe *ProbeError
-	if errors.As(last, &pe) {
+	if pe, ok := errors.AsType[*ProbeError](last); ok {
 		slog.Warn("failover: apply probe failed; rolling back", "check", pe.Check, "err", pe.Err)
 		return
 	}

@@ -14,7 +14,7 @@ import (
 func TestDirectApplyCommitsAndReloads(t *testing.T) {
 	t.Parallel()
 	m, d := setup(t, time.Second)
-	_ = d.Device.SetType(ctx, "dhcp", "s", "x")
+	_ = d.SetType(ctx, "dhcp", "s", "x")
 	_ = d.Device.Commit(ctx, "dhcp")
 	if err := m.Apply(ctx, []string{"dhcp"}, stageSet(d, "dhcp")); err != nil {
 		t.Fatal(err)
@@ -40,7 +40,7 @@ func TestDirectApplyRefusesConnectivityConfigs(t *testing.T) {
 func TestDirectApplyRevertsOnStageAndCommitError(t *testing.T) {
 	t.Parallel()
 	m, d := setup(t, time.Second)
-	_ = d.Device.SetType(ctx, "dhcp", "s", "x")
+	_ = d.SetType(ctx, "dhcp", "s", "x")
 	_ = d.Device.Commit(ctx, "dhcp")
 	err := m.Apply(ctx, []string{"dhcp"}, func(ctx context.Context) error {
 		_ = stageSet(d, "dhcp")(ctx)
@@ -64,7 +64,7 @@ func TestDirectApplyRevertsOnStageAndCommitError(t *testing.T) {
 func TestDirectApplyRefusesForeignStaged(t *testing.T) {
 	t.Parallel()
 	m, d := setup(t, time.Second)
-	_ = d.Device.SetType(ctx, "dhcp", "s", "x")
+	_ = d.SetType(ctx, "dhcp", "s", "x")
 	if err := m.Apply(ctx, []string{"dhcp"}, stageSet(d, "dhcp")); !errors.Is(err, ErrForeignStaged) {
 		t.Fatal(err)
 	}
@@ -93,7 +93,7 @@ func TestApplyWithLocksRefusesConnectivityConfigsAndBadLockNames(t *testing.T) {
 func TestApplyWithLocksTakesSortedLocksOnce(t *testing.T) {
 	t.Parallel()
 	m, d := setup(t, 60*time.Second)
-	_ = d.Device.SetType(ctx, "dhcp", "s", "x")
+	_ = d.SetType(ctx, "dhcp", "s", "x")
 	_ = d.Device.Commit(ctx, "dhcp")
 	var begun <-chan error
 	err := m.ApplyWithLocks(ctx, []string{"dhcp"}, []string{"network"}, func(lctx context.Context) error {
@@ -115,7 +115,7 @@ func TestApplyWithLocksTakesSortedLocksOnce(t *testing.T) {
 func TestApplyWithLocksLeavesLockOnlyConfigsAlone(t *testing.T) {
 	t.Parallel()
 	m, d := setup(t, time.Second)
-	_ = d.Device.SetType(ctx, "dhcp", "s", "x")
+	_ = d.SetType(ctx, "dhcp", "s", "x")
 	_ = d.Device.Commit(ctx, "dhcp")
 	_ = stageSet(d, "network")(ctx) // someone else's staged edit
 	if err := m.ApplyWithLocks(ctx, []string{"dhcp"}, []string{"network"}, stageSet(d, "dhcp")); err != nil {
@@ -140,7 +140,7 @@ func TestApplyWithLocksLeavesLockOnlyConfigsAlone(t *testing.T) {
 func TestApplyWithLocksBlocksWireGuardBeginUntilReloaded(t *testing.T) {
 	t.Parallel()
 	m, d := setup(t, 60*time.Second)
-	_ = d.Device.SetType(ctx, "dhcp", "s", "x")
+	_ = d.SetType(ctx, "dhcp", "s", "x")
 	_ = d.Device.Commit(ctx, "dhcp")
 	var begun <-chan error
 	err := m.ApplyWithLocks(ctx, []string{"dhcp"}, []string{"network"}, func(lctx context.Context) error {

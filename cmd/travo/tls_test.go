@@ -19,7 +19,7 @@ func freeAddr(t *testing.T) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer l.Close()
+	defer func() { _ = l.Close() }()
 	return l.Addr().String()
 }
 
@@ -43,11 +43,11 @@ func TestTLSListenerServesTheSameHandlerWithTheGeneratedCertificate(t *testing.T
 	pool.AddCert(cert.Leaf)
 	client := &http.Client{Timeout: 2 * time.Second, Transport: &http.Transport{TLSClientConfig: &tls.Config{RootCAs: pool, ServerName: "localhost"}}}
 	var body []byte
-	for i := 0; i < 50; i++ { // the listener starts in a goroutine
+	for range 50 { // the listener starts in a goroutine
 		resp, err := client.Get("https://" + addr + "/")
 		if err == nil {
 			body, _ = io.ReadAll(resp.Body)
-			resp.Body.Close()
+			_ = resp.Body.Close()
 			break
 		}
 		time.Sleep(20 * time.Millisecond)

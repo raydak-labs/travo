@@ -84,7 +84,7 @@ func TestRealApply(t *testing.T) {
 	if err := s.prepare(next, os.Args[0]); err != nil {
 		t.Fatal(err)
 	}
-	j := journal{ApplyStatus: ApplyStatus{ID: strings.Repeat("b", 32), Version: "1.2.346", State: "applying"}, Phase: "switching", PreviousVersion: s.version, Endpoint: "http://127.0.0.1:8097/api/health"}
+	j := journal{ID: strings.Repeat("b", 32), Version: "1.2.346", State: "applying", Phase: "switching", PreviousVersion: s.version, Endpoint: "http://127.0.0.1:8097/api/health"}
 	if err := s.save(j); err != nil {
 		t.Fatal(err)
 	}
@@ -128,7 +128,7 @@ func await(t *testing.T, s *Service, want string) {
 		if state == want && !guarded {
 			lock, err := s.acquire()
 			if err == nil {
-				lock.Close()
+				_ = lock.Close()
 				return
 			}
 		}

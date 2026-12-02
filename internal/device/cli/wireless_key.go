@@ -8,7 +8,7 @@ import (
 )
 
 var wirelessSection = regexp.MustCompile(`^(?:[A-Za-z0-9_]+|@wifi-iface\[-?[0-9]+\])$`)
-var wirelessPassphrase = regexp.MustCompile(`^[ -~]{8,63}$`)
+var wirelessPassphrase = regexp.MustCompile(`^[\x20-\x7e]{8,63}$`)
 var errStageWirelessKey = errors.New("uci: failed to stage wireless key")
 
 func (d *Device) SetWirelessKey(ctx context.Context, section, key string) error {

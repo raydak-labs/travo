@@ -1,6 +1,8 @@
 [tools]
 actionlint = "1.7.12"
 go = "1.27.4"
+"go:golang.org/x/vuln/cmd/govulncheck" = "1.10.0"
+golangci-lint = "2.15.0"
 minisign = "0.12"
 node = "26.13.1"
 pnpm = "12.23.0"
@@ -11,11 +13,13 @@ description = "Everything CI checks"
 depends = ["check:go", "check:sh", "check:web", "check:gen", "check:size"]
 
 [tasks."check:go"]
-description = "gofmt, vet, tests"
+description = "gofmt, mod tidy, vet, race tests, golangci-lint"
 run = '''
 test -z "$(gofmt -l .)"
+go mod tidy -diff
 go vet ./...
-go test ./...
+go test -race ./...
+golangci-lint run
 '''
 
 [tasks."check:sh"]

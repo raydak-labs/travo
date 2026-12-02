@@ -33,7 +33,7 @@ func read(t *testing.T, name string) string {
 func stockExamples(t *testing.T) string {
 	t.Helper()
 	var b strings.Builder
-	for _, l := range strings.Split(read(t, "portfwd/rom-firewall-redirect-examples.txt"), "\n") {
+	for l := range strings.SplitSeq(read(t, "portfwd/rom-firewall-redirect-examples.txt"), "\n") {
 		f := strings.Fields(strings.TrimPrefix(l, "#"))
 		switch {
 		case strings.HasPrefix(l, "#config"):
@@ -80,7 +80,7 @@ func (f *fakeTxns) Begin(ctx context.Context, summary string, configs []string, 
 	if err := f.d.Commit(ctx, "firewall"); err != nil {
 		return txn.Status{}, err
 	}
-	return txn.Status{Meta: txn.Meta{ID: "0123456789abcdef"}, State: txn.Pending}, nil
+	return txn.Status{ID: "0123456789abcdef", State: txn.Pending}, nil
 }
 
 func setup(t *testing.T, foreign bool) (*Service, *mock.Device, *fakeTxns) {

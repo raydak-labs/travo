@@ -48,7 +48,7 @@ func TestVPNTunnelMutation(t *testing.T) {
 			if enabled {
 				t.Fatal("disable decoded as enable")
 			}
-			result := txn.Status{Meta: txn.Meta{ID: "1234567890abcdef"}, State: state}
+			result := txn.Status{ID: "1234567890abcdef", State: state}
 			if state == txn.Pending {
 				return result, nil
 			}

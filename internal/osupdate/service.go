@@ -155,7 +155,7 @@ func HTTPFetch(client *http.Client) func(context.Context, string) ([]byte, error
 		if err != nil {
 			return nil, errors.Join(ErrOffline, err)
 		}
-		defer resp.Body.Close()
+		defer func() { _ = resp.Body.Close() }()
 		if resp.StatusCode != http.StatusOK {
 			return nil, fmt.Errorf("%w: release index answered %d", ErrFailed, resp.StatusCode)
 		}

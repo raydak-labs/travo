@@ -126,7 +126,9 @@ func printBundlePin(w io.Writer) int {
 		fmt.Fprintln(os.Stderr, "this build has no AdGuard Home bundle pin")
 		return 1
 	}
-	fmt.Fprintf(w, "%s  %s\n", adguard.BundleSHA256, adguard.BundleName)
+	if _, err := fmt.Fprintf(w, "%s  %s\n", adguard.BundleSHA256, adguard.BundleName); err != nil {
+		return 1
+	}
 	return 0
 }
 
@@ -154,7 +156,7 @@ func uiHandler(dir string) http.Handler {
 // splitList splits a comma-separated flag, dropping blanks.
 func splitList(s string) []string {
 	var out []string
-	for _, p := range strings.Split(s, ",") {
+	for p := range strings.SplitSeq(s, ",") {
 		if p = strings.TrimSpace(p); p != "" {
 			out = append(out, p)
 		}

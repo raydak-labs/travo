@@ -26,7 +26,7 @@ func TestBeginRecordsSettleMarkers(t *testing.T) {
 		for name, want := range map[string]string{"settle-uplink": "wwan\nphy0-sta0\n", "settle-radios": "radio0\nradio1\n"} {
 			got, err := os.ReadFile(filepath.Join(dir, name))
 			if err != nil || string(got) != want {
-				return fmt.Errorf("%s = %q (%v), want %q", name, got, err, want)
+				return fmt.Errorf("%s = %q (%w), want %q", name, got, err, want)
 			}
 		}
 		return nil
@@ -109,8 +109,8 @@ esac
 				return strings.TrimSpace(string(b))
 			}
 			var ipCalls, radioCalls int
-			fmt.Sscan(read("ipcalls"), &ipCalls)
-			fmt.Sscan(read("radiocalls"), &radioCalls)
+			_, _ = fmt.Sscan(read("ipcalls"), &ipCalls)
+			_, _ = fmt.Sscan(read("radiocalls"), &radioCalls)
 			result, _ := os.ReadFile(filepath.Join(dir, "result"))
 			if string(result) != "restored\n" || read("calls") != strings.TrimSpace(tc.wantCalls) ||
 				ipCalls < tc.wantIPAtLeast || radioCalls < tc.wantRadioAtLeast {

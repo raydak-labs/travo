@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"sort"
 	"sync"
 
@@ -117,9 +118,7 @@ func clone(c *config) *config {
 	}
 	for k, s := range c.sections {
 		cp := device.Section{Name: s.Name, Type: s.Type, Options: map[string]string{}, Lists: map[string][]string{}}
-		for ok, ov := range s.Options {
-			cp.Options[ok] = ov
-		}
+		maps.Copy(cp.Options, s.Options)
 		for lk, lv := range s.Lists {
 			cp.Lists[lk] = append([]string(nil), lv...)
 		}

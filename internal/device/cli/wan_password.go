@@ -9,7 +9,7 @@ import (
 	"github.com/raydak-labs/travo/internal/device"
 )
 
-var printableSecret = regexp.MustCompile(`^[ -~]{1,128}$`)
+var printableSecret = regexp.MustCompile(`^[\x20-\x7e]{1,128}$`)
 
 var (
 	errStageWANPassword  = errors.New("uci: failed to stage wan password")

@@ -44,7 +44,7 @@ func (*Mock) Upgradable(context.Context) ([]Upgrade, error) { return []Upgrade{}
 // `<name>-<new> <arch> {<origin>} (<license>) [upgradable from: <name>-<old>]`.
 func ParseAPKUpgradable(out string) ([]Upgrade, error) {
 	ups := []Upgrade{}
-	for _, line := range strings.Split(out, "\n") {
+	for line := range strings.SplitSeq(out, "\n") {
 		line = strings.TrimSpace(line)
 		if line == "" {
 			continue
@@ -78,7 +78,7 @@ func splitAPKName(s string) (name, version string, ok bool) {
 // ParseOPKGUpgradable parses `name - installed - available` lines.
 func ParseOPKGUpgradable(out string) ([]Upgrade, error) {
 	ups := []Upgrade{}
-	for _, line := range strings.Split(out, "\n") {
+	for line := range strings.SplitSeq(out, "\n") {
 		line = strings.TrimSpace(line)
 		if line == "" {
 			continue

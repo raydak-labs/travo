@@ -22,7 +22,7 @@ type fakeDHCP struct {
 
 func (f *fakeDHCP) Settings(_ context.Context, caller netip.Addr) (dhcpserver.DHCPView, error) {
 	f.caller = caller
-	return dhcpserver.DHCPView{DHCPSettings: dhcpserver.DHCPSettings{Enabled: true, Start: 100, Limit: 150, LeaseTime: "12h"}, Subnet: "192.168.1.0/24"}, f.err
+	return dhcpserver.DHCPView{Enabled: true, Start: 100, Limit: 150, LeaseTime: "12h", Subnet: "192.168.1.0/24"}, f.err
 }
 
 func (f *fakeDHCP) SetSettings(_ context.Context, in dhcpserver.DHCPSettings, caller netip.Addr) (dhcpserver.DHCPView, error) {

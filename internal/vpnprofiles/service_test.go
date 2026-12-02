@@ -36,7 +36,7 @@ func TestParse(t *testing.T) {
 		"peers":          input() + strings.Repeat("[Peer]\nPublicKey="+key(3)+"\nAllowedIPs=::/0\n", maxPeers),
 	} {
 		t.Run(name, func(t *testing.T) {
-			if _, err := Parse(raw); err != ErrInvalid {
+			if _, err := Parse(raw); !errors.Is(err, ErrInvalid) {
 				t.Fatal("expected generic error", err)
 			}
 		})

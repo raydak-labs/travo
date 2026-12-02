@@ -11,9 +11,9 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
-	"runtime"
-	"sort"
+	"slices"
 	"strings"
 )
 
@@ -28,11 +28,16 @@ func main() {
 }
 
 func run(w io.Writer) error {
-	z, err := zip.OpenReader(filepath.Join(runtime.GOROOT(), "lib", "time", "zoneinfo.zip"))
+	out, err := exec.Command("go", "env", "GOROOT").Output()
 	if err != nil {
 		return err
 	}
-	defer z.Close()
+	goroot := strings.TrimSpace(string(out))
+	z, err := zip.OpenReader(filepath.Join(goroot, "lib", "time", "zoneinfo.zip"))
+	if err != nil {
+		return err
+	}
+	defer func() { _ = z.Close() }()
 	lines := []string{}
 	for _, f := range z.File {
 		if !canonical(f.Name) {
@@ -43,7 +48,7 @@ func run(w io.Writer) error {
 			return err
 		}
 		data, err := io.ReadAll(rc)
-		rc.Close()
+		_ = rc.Close()
 		if err != nil {
 			return err
 		}
@@ -53,7 +58,7 @@ func run(w io.Writer) error {
 		}
 		lines = append(lines, f.Name+"\t"+tz)
 	}
-	sort.Strings(lines)
+	slices.Sort(lines)
 	_, err = fmt.Fprintln(w, strings.Join(lines, "\n"))
 	return err
 }
@@ -73,10 +78,10 @@ func footer(data []byte) (string, bool) {
 		return "", false
 	}
 	body := data[:len(data)-1]
-	i := bytes.LastIndexByte(body, '\n')
-	if i < 0 {
+	_, after, ok := bytes.CutLast(body, []byte{'\n'})
+	if !ok {
 		return "", false
 	}
-	tz := string(body[i+1:])
+	tz := string(after)
 	return tz, tz != ""
 }

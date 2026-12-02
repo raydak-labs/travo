@@ -36,7 +36,7 @@ func TestOverlappingSetsDoNotDeadlock(t *testing.T) {
 	var l Locks
 	var wg sync.WaitGroup
 	sets := [][]string{{"network", "firewall"}, {"firewall", "network"}, {"dhcp", "network"}}
-	for i := 0; i < 200; i++ {
+	for range 200 {
 		for _, s := range sets {
 			wg.Add(1)
 			go func(s []string) {

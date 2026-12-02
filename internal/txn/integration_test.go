@@ -169,7 +169,7 @@ start_service() {
 	if err := os.WriteFile("/etc/init.d/txnitest", []byte(script), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	defer os.Remove("/etc/init.d/txnitest")
+	defer func() { _ = os.Remove("/etc/init.d/txnitest") }()
 	before := uciGet(t, "dhcp.lan.leasetime")
 	if out, err := exec.Command("/etc/init.d/txnitest", "start").CombinedOutput(); err != nil {
 		t.Fatalf("%v %s", err, out)

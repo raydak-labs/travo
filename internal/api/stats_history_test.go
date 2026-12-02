@@ -27,7 +27,7 @@ func (f *fakeStatsHistory) Reset() error { f.resets++; return f.resetErr }
 func TestStatsHistoryContract(t *testing.T) {
 	const path = "/api/v1/stats/history"
 	unavailable := newEnv(t)
-	cookie, csrf := unavailable.login()
+	cookie, _ := unavailable.login()
 	if rec := unavailable.do(req{method: "GET", path: path, cookie: cookie}); rec.Code != http.StatusServiceUnavailable || errCode(t, rec) != "stats_history_unavailable" {
 		t.Fatalf("nil store: %d %s", rec.Code, rec.Body)
 	}
@@ -38,7 +38,7 @@ func TestStatsHistoryContract(t *testing.T) {
 	if rec := e.do(req{method: "GET", path: path}); rec.Code != http.StatusUnauthorized {
 		t.Fatalf("unauthenticated: %d", rec.Code)
 	}
-	cookie, csrf = e.login()
+	cookie, csrf := e.login()
 	rec := e.do(req{method: "GET", path: path + "?hours=6", cookie: cookie})
 	var body statsHistoryBody
 	if rec.Code != http.StatusOK || json.Unmarshal(rec.Body.Bytes(), &body) != nil {

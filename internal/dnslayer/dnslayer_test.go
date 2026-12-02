@@ -146,10 +146,10 @@ func TestPropertyRandomSequences(t *testing.T) {
 		l.DisableRebind = n == Captive && rng.IntN(2) == 0
 		return l
 	}
-	for iter := 0; iter < 3000; iter++ {
+	for iter := range 3000 {
 		var r *Record
 		active := map[Name]Layer{}
-		for step := 0; step < 14; step++ {
+		for range 14 {
 			n := names[rng.IntN(len(names))]
 			if rng.IntN(3) != 0 {
 				l := gen(n)

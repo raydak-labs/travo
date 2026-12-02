@@ -123,7 +123,7 @@ func (s *Service) planExpert(ctx context.Context, cur []byte) (topoState, []byte
 	var cfg [3][]device.Section
 	for i, name := range []string{"dhcp", "network", TopologyConfig} {
 		secs, err := s.UCI.Show(ctx, name)
-		if err != nil && !(name == TopologyConfig && errors.Is(err, device.ErrNotFound)) {
+		if err != nil && (name != TopologyConfig || !errors.Is(err, device.ErrNotFound)) {
 			return topoState{}, nil, err
 		}
 		cfg[i] = secs

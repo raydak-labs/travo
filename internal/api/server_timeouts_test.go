@@ -49,7 +49,7 @@ func TestDashboardStreamOutlivesServerWriteTimeout(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	lines := bufio.NewReader(resp.Body)
 	if line, err := lines.ReadString('\n'); err != nil || line != ": connected\n" {
 		t.Fatalf("first line %q, %v", line, err)
@@ -97,7 +97,7 @@ func TestBodyReadTimeoutOutlivesServerReadTimeout(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	got, _ := io.ReadAll(resp.Body)
 	if resp.StatusCode != http.StatusOK || !strings.Contains(string(got), `"Size":20`) {
 		t.Fatalf("%d %s", resp.StatusCode, got)

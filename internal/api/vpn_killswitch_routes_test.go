@@ -42,7 +42,7 @@ func TestVPNKillSwitchRoutes(t *testing.T) {
 	if got := post(`{}`); got.Code != http.StatusBadRequest && got.Code != http.StatusUnprocessableEntity {
 		t.Fatalf("missing enabled: %d %s", got.Code, got.Body)
 	}
-	fake.st = txn.Status{Meta: txn.Meta{ID: "0123456789abcdef", Started: time.Unix(0, 0).UTC(), Summary: "Enable VPN kill switch", WindowSeconds: 60}, State: txn.Pending}
+	fake.st = txn.Status{ID: "0123456789abcdef", Started: time.Unix(0, 0).UTC(), Summary: "Enable VPN kill switch", WindowSeconds: 60, State: txn.Pending}
 	if got := post(`{"enabled":true}`); got.Code != http.StatusAccepted || !strings.Contains(got.Body.String(), `"state":"pending"`) {
 		t.Fatalf("%d %s", got.Code, got.Body)
 	}

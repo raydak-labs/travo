@@ -72,7 +72,7 @@ func sameOrigin(r *http.Request) bool {
 func stripCookie(h http.Header, name string) {
 	var keep []string
 	for _, line := range h.Values("Cookie") {
-		for _, part := range strings.Split(line, ";") {
+		for part := range strings.SplitSeq(line, ";") {
 			if k, _, _ := strings.Cut(strings.TrimSpace(part), "="); strings.TrimSpace(k) != name && strings.TrimSpace(part) != "" {
 				keep = append(keep, strings.TrimSpace(part))
 			}

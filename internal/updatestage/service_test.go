@@ -59,9 +59,9 @@ func TestStageLifecycle(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer s.Close()
+	defer func() { _ = s.Close() }()
 	if rival, err := Open(context.Background(), root, "owner/repo", "test key", client, verifier, eligible, time.Now); err == nil {
-		rival.Close()
+		_ = rival.Close()
 		t.Fatal("second service locked active staging root")
 	}
 	if _, err := s.Stage(context.Background(), "1.2.2"); !errors.Is(err, ErrChanged) {

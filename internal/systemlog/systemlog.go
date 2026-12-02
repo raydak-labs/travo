@@ -118,11 +118,11 @@ func Select(text string, q Query) LogPage {
 	needle := strings.ToLower(q.Contains)
 	lines := strings.Split(strings.TrimRight(text, "\n"), "\n")
 	out := LogPage{Entries: []LogEntry{}}
-	for i := len(lines) - 1; i >= 0; i-- {
-		if lines[i] == "" {
+	for _, line := range slices.Backward(lines) {
+		if line == "" {
 			continue
 		}
-		e := Parse(lines[i])
+		e := Parse(line)
 		if !keep(e, maxSeverity, needle) {
 			continue
 		}

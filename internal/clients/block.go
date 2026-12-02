@@ -46,7 +46,7 @@ func Blocked(firewall []device.Section) []string {
 
 func sameRule(a, b device.Section) bool {
 	return a.Type == b.Type && maps.Equal(a.Options, b.Options) &&
-		maps.EqualFunc(a.Lists, b.Lists, func(x, y []string) bool { return slices.Equal(x, y) })
+		maps.EqualFunc(a.Lists, b.Lists, slices.Equal)
 }
 
 // StageBlock writes the block rule; it reports false when the exact rule already exists.

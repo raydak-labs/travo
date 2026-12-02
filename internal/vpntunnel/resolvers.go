@@ -44,7 +44,7 @@ func recordedResolvers(network []device.Section) (resolvers []netip.Addr, record
 		case raw == noResolvers:
 			return nil, true, nil
 		}
-		for _, v := range strings.Fields(raw) {
+		for v := range strings.FieldsSeq(raw) {
 			a, perr := netip.ParseAddr(v)
 			if perr != nil || a.Zone() != "" {
 				return nil, false, errUnavailable

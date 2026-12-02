@@ -132,7 +132,7 @@ func TestWiFiProfileRoutes(t *testing.T) {
 	} {
 		w.status, w.err = txn.Status{State: tc.state}, tc.err
 		if tc.state != "" {
-			w.status.Meta.ID = "1234567890abcdef"
+			w.status.ID = "1234567890abcdef"
 		}
 		r := w.call(http.MethodPost, "/"+homeID+"/select", "")
 		if r.code != tc.http || (tc.code != "" && r.field(t, "code") != tc.code) || (tc.state != "" && r.field(t, "state") != string(tc.state)) {

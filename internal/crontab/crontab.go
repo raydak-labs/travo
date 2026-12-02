@@ -32,7 +32,7 @@ func end(owner string) string   { return "# travo:" + owner + " end" }
 func Lines(content, owner string) []string {
 	var out []string
 	in := false
-	for _, l := range strings.Split(content, "\n") {
+	for l := range strings.SplitSeq(content, "\n") {
 		switch {
 		case l == begin(owner):
 			in = true
@@ -58,7 +58,7 @@ func Replace(content, owner string, lines []string) (string, error) {
 	}
 	kept := []string{}
 	in := false
-	for _, l := range strings.Split(strings.TrimSuffix(content, "\n"), "\n") {
+	for l := range strings.SplitSeq(strings.TrimSuffix(content, "\n"), "\n") {
 		switch {
 		case l == begin(owner):
 			in = true

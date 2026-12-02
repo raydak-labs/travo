@@ -9,7 +9,7 @@ import (
 func TestStopCancelsAndWaits(t *testing.T) {
 	g := New(context.Background())
 	var done atomic.Int32
-	for i := 0; i < 3; i++ {
+	for range 3 {
 		g.Go("w", func(ctx context.Context) { <-ctx.Done(); done.Add(1) })
 	}
 	g.Stop()

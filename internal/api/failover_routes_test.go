@@ -48,7 +48,7 @@ func TestFailoverRoutes(t *testing.T) {
 			t.Fatalf("%s: %d %s", bad, got.Code, got.Body)
 		}
 	}
-	fake.tx = txn.Status{Meta: txn.Meta{ID: "0123456789abcdef", Started: time.Unix(0, 0).UTC(), Summary: "Enable failover", WindowSeconds: 60}, State: txn.Pending}
+	fake.tx = txn.Status{ID: "0123456789abcdef", Started: time.Unix(0, 0).UTC(), Summary: "Enable failover", WindowSeconds: 60, State: txn.Pending}
 	if got := post(`{"uplinks":["wwan","wan"]}`); got.Code != http.StatusAccepted || !slices.Equal(fake.uplinks, []string{"wwan", "wan"}) {
 		t.Fatalf("%d %s %v", got.Code, got.Body, fake.uplinks)
 	}

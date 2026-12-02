@@ -234,7 +234,7 @@ func TestDashboardEventsCarryTailscale(t *testing.T) {
 	server := httptest.NewServer(e.h)
 	defer server.Close()
 	resp := openEventStream(t, server.URL, cookie)
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	reader := bufio.NewReader(resp.Body)
 	_ = readSSEFrame(t, reader)
 	for range 10 {

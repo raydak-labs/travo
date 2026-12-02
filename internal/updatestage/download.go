@@ -43,7 +43,7 @@ func download(ctx context.Context, client *http.Client, url, destination string,
 	if err != nil {
 		return err
 	}
-	defer res.Body.Close()
+	defer func() { _ = res.Body.Close() }()
 	if res.StatusCode != http.StatusOK || res.ContentLength > limit {
 		return errors.New("release asset unavailable or oversized")
 	}

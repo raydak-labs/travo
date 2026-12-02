@@ -62,7 +62,7 @@ func (o *OPKG) Version(ctx context.Context, pkg string) (string, error) {
 // ParseOPKGList parses `opkg list-installed` lines of the form `name - version`.
 func ParseOPKGList(out string) ([]Package, error) {
 	pkgs := []Package{}
-	for _, line := range strings.Split(out, "\n") {
+	for line := range strings.SplitSeq(out, "\n") {
 		line = strings.TrimSpace(line)
 		if line == "" {
 			continue

@@ -235,7 +235,7 @@ func lastOutcome(t *testing.T, s *Service) Outcome {
 
 func TestFireAppliesAndConfirms(t *testing.T) {
 	s, _, aps, txns, registered := newService(t)
-	aps.status = txn.Status{Meta: txn.Meta{ID: "abc"}, State: txn.Pending}
+	aps.status = txn.Status{ID: "abc", State: txn.Pending}
 	r := rule("0a0b0c0d")
 	r.AcknowledgeLockout = true
 	if err := saveAndFire(t, s, registered, r, "wifi-schedule-0a0b0c0d-off"); err != nil {
@@ -265,7 +265,7 @@ func TestFireOutcomes(t *testing.T) {
 		"lockout":          {func(_ *Service, a *fakeAPs) { a.err = lockout.ErrLockoutRisk }, "off", SkippedLockout},
 		"pending txn":      {func(_ *Service, a *fakeAPs) { a.err = wifi.ErrTransactionPending }, "off", SkippedBusy},
 		"probe failed": {func(_ *Service, a *fakeAPs) {
-			a.status, a.err = txn.Status{Meta: txn.Meta{ID: "x"}, State: txn.RolledBack}, errors.New("probe")
+			a.status, a.err = txn.Status{ID: "x", State: txn.RolledBack}, errors.New("probe")
 		}, "off", RolledBack},
 		"radio in use": {func(_ *Service, a *fakeAPs) { a.err = wifi.ErrRadioInUse }, "off", Failed},
 		"paused rule":  {func(s *Service, _ *fakeAPs) { pauseAll(t, s) }, "off", Unchanged},

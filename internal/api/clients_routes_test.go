@@ -43,7 +43,7 @@ func (f *fakeClients) SetBlocked(_ context.Context, _ string, blocked bool, call
 	if f.err != nil {
 		return txn.Status{}, f.err
 	}
-	return txn.Status{Meta: txn.Meta{ID: "0123456789abcdef", Configs: []string{"firewall"}, WindowSeconds: 60}, State: txn.Pending}, nil
+	return txn.Status{ID: "0123456789abcdef", Configs: []string{"firewall"}, WindowSeconds: 60, State: txn.Pending}, nil
 }
 
 func (f *fakeClients) Kick(_ context.Context, _ string, caller netip.Addr) error {
