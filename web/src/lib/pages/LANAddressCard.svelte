@@ -12,6 +12,7 @@ import {
   moveOutcome,
   moveURL,
 } from '../api/lan';
+import { formFrom } from '../form.svelte';
 import { m } from '../paraglide/messages.js';
 import { apiQuery, invalidate, loadView } from '../query';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
@@ -28,7 +29,6 @@ const loader = apiQuery(() => getLanAddressQueryKey(), fetchLAN);
 const confirm = createConfirm();
 const request = new AbortController();
 let address = $state('');
-let filled = false;
 let sending = $state(false);
 // Set once the change left this page: where to go and when the window closes.
 let moving = $state<{ url: string; old: string; deadline: number }>();
@@ -58,14 +58,14 @@ onDestroy(() => {
   txn.stop();
 });
 
+formFrom(loader, (data) => {
+  address = data.address;
+});
+
 let adopted = '';
 $effect(() => {
   const data = loader.data;
   if (!data) return;
-  if (!filled) {
-    filled = true;
-    address = data.address;
-  }
   if (data.pending && data.pending.id !== adopted && !txn.busy) {
     adopted = data.pending.id;
     void txn.set(true);

@@ -19,6 +19,14 @@ Use `@tanstack/svelte-query` 6 with one `QueryClient` (`web/src/lib/query.ts`, `
 
 The dashboard's SSE store (`dashboard-events.svelte.ts`) stays as it is: it owns one stream per session generation, versions each source so a push supersedes an in-flight read, and falls back to polling while disconnected. Writing those values into the query cache would add observers on the dashboard without removing that ownership logic.
 
+## Mutations
+
+Single-request saves and deletes use `apiMutation` (`web/src/lib/query.ts`, built on `createMutation` with the same `queryClient` and `networkMode: 'always'`). Each `api/` wrapper still returns `{ error }` or data without throwing; `apiMutation` converts `{ error }` into a mutation failure, ignores overlapping submits while `isPending`, drives the progress/success/error toasts via `notify`, and invalidates the listed query keys on success. Pages bind `disabled={mutation.isPending}` and call `mutation.mutate(...)`.
+
+Forms that fill once per load and refill after a save use `formFrom(query, fill)` (`web/src/lib/form.svelte.ts`) so a background reload never wipes edits and a save refills once the invalidated query settles with a new reference.
+
+Guarded transactions (`createTunnelControl`: apply, confirm, rollback) and multi-step poll flows stay outside `createMutation`: they span several requests and a confirmation window rather than a single mutation.
+
 ## Consequences
 
 - `createLoader` is gone; Query handles polling, request dedup across components, and invalidation.

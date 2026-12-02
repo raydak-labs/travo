@@ -11,61 +11,63 @@ import * as Table from '#lib/components/ui/table';
 import { addDNSName, type DnsName, fetchDNSNames, removeDNSName } from '../api/dhcp';
 import { listDnsNamesQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
 import { m } from '../paraglide/messages.js';
-import { apiQuery, invalidate, loadView } from '../query';
+import { apiMutation, apiQuery, loadView } from '../query';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
 import EmptyState from '../ui/EmptyState.svelte';
 import LoadState from '../ui/LoadState.svelte';
-import { notify } from '../ui/notify';
 import Section from '../ui/Section.svelte';
 
 const names = apiQuery(() => listDnsNamesQueryKey(), fetchDNSNames);
 const confirm = createConfirm();
 let name = $state('');
 let ip = $state('');
-let busy = $state(false);
 let invalid = $state(false);
+let adding = $state(false);
 
 function label(entry: DnsName): string {
   return entry.names.join(' ');
 }
 
-async function add(event: SubmitEvent) {
+const addMutation = apiMutation<{ name: string; ip: string }, { entry: DnsName }>({
+  fn: (vars) => addDNSName(vars.name, vars.ip),
+  success: ({ entry }) => m.dns_names_added({ name: label(entry), ip: entry.ip }),
+  invalidate: [listDnsNamesQueryKey()],
+  onSuccess: () => {
+    name = '';
+    ip = '';
+    adding = false;
+  },
+});
+
+const removeMutation = apiMutation({
+  fn: (entry: DnsName) => removeDNSName(entry.id),
+  success: (_data, entry) => m.dns_names_removed({ name: label(entry) }),
+  invalidate: [listDnsNamesQueryKey()],
+  invalidateOnError: true,
+});
+
+const busy = $derived(addMutation.isPending || removeMutation.isPending);
+
+function add(event: SubmitEvent) {
   event.preventDefault();
   if (busy) return;
   invalid = name.trim() === '' || ip.trim() === '';
   if (invalid) return;
-  busy = true;
-  const result = await addDNSName(name, ip);
-  busy = false;
-  if ('error' in result) {
-    notify.error(result.error);
-    return;
-  }
-  name = '';
-  ip = '';
-  adding = false;
-  notify.success(m.dns_names_added({ name: label(result.entry), ip: result.entry.ip }));
-  void invalidate(listDnsNamesQueryKey());
+  addMutation.mutate({ name, ip });
 }
 
 async function remove(entry: DnsName) {
+  if (busy) return;
   const ok = await confirm.ask({
     title: m.dns_names_remove_title({ name: label(entry) }),
     description: m.dns_names_remove_body(),
     action: m.dns_names_remove(),
     tone: 'danger',
   });
-  if (!ok) return;
-  busy = true;
-  const result = await removeDNSName(entry.id);
-  busy = false;
-  if ('error' in result) notify.error(result.error);
-  else notify.success(m.dns_names_removed({ name: label(entry) }));
-  void invalidate(listDnsNamesQueryKey());
+  if (ok) removeMutation.mutate(entry);
 }
 const formId = $props.id();
-let adding = $state(false);
 </script>
 
 <Section title={m.dns_names_title()} description={m.dns_names_intro()}>

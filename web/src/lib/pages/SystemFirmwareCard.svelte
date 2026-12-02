@@ -15,7 +15,7 @@ import type { FirmwareImage } from '../api/gen';
 import { getFirmwareQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
 import { formatBytes } from '../format';
 import { m } from '../paraglide/messages.js';
-import { apiQuery, invalidate, loadView } from '../query';
+import { apiMutation, apiQuery, invalidate, loadView } from '../query';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
 import LoadState from '../ui/LoadState.svelte';
@@ -32,14 +32,36 @@ let fileInput = $state<HTMLInputElement | null>(null);
 let uploaded = $state<FirmwareImage>();
 let keepSettings = $state(true);
 let typed = $state('');
-let busy = $state(false);
 let started = $state(false);
 const image = $derived(uploaded ?? status.data?.staged);
 const maxBytes = $derived(status.data?.max_image_bytes ?? 0);
 const canKeep = $derived(image?.validation.allow_backup === true);
 const keep = $derived(keepSettings && canKeep);
 
-async function upload(event: SubmitEvent) {
+const uploadMutation = apiMutation<File, { image: FirmwareImage }>({
+  fn: (file) => uploadFirmware(file),
+  onSuccess: (data) => {
+    uploaded = data.image;
+    typed = '';
+  },
+  onError: () => {
+    // The daemon dropped the previous image before taking this one: show what it holds now.
+    uploaded = undefined;
+    void invalidate(getFirmwareQueryKey());
+  },
+});
+
+const flashMutation = apiMutation({
+  fn: (vars: { sha256: string; keep: boolean; typed: string }) =>
+    applyFirmware(vars.sha256, vars.keep, vars.typed),
+  onSuccess: () => {
+    started = true;
+  },
+});
+
+const busy = $derived(uploadMutation.isPending || flashMutation.isPending);
+
+function upload(event: SubmitEvent) {
   event.preventDefault();
   const file = files?.[0];
   if (busy || !file) return;
@@ -48,18 +70,7 @@ async function upload(event: SubmitEvent) {
     notify.error(m.firmware_err_no_room());
     return;
   }
-  busy = true;
-  const result = await uploadFirmware(file);
-  busy = false;
-  if ('error' in result) {
-    // The daemon dropped the previous image before taking this one: show what it holds now.
-    uploaded = undefined;
-    void invalidate(getFirmwareQueryKey());
-    notify.error(result.error);
-    return;
-  }
-  uploaded = result.image;
-  typed = '';
+  uploadMutation.mutate(file);
 }
 
 async function flash(event: SubmitEvent) {
@@ -71,15 +82,7 @@ async function flash(event: SubmitEvent) {
     action: m.firmware_action(),
     tone: 'danger',
   });
-  if (!ok) return;
-  busy = true;
-  const result = await applyFirmware(image.sha256, keep, typed);
-  busy = false;
-  if ('error' in result) {
-    notify.error(result.error);
-    return;
-  }
-  started = true;
+  if (ok) flashMutation.mutate({ sha256: image.sha256, keep, typed });
 }
 </script>
 

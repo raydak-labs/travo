@@ -7,12 +7,13 @@ import { setWanSettings } from '../api/gen';
 import { getWanSettingsQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
 import {
   fetchWAN,
-  formFrom,
   requestFrom,
   type WanForm,
   type WanProto,
+  formFrom as wanFormFrom,
   wanRefusal,
 } from '../api/wan';
+import { formFrom } from '../form.svelte';
 import { m } from '../paraglide/messages.js';
 import { apiQuery, invalidate, loadView } from '../query';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
@@ -33,7 +34,9 @@ let form = $state<WanForm>({
   username: '',
   password: '',
 });
-let filled = false;
+const formSync = formFrom(wan, (data) => {
+  form = wanFormFrom(data);
+});
 const txn = createTunnelControl(() => invalidate(getWanSettingsQueryKey()), {
   submit: (_enabled, signal) => setWanSettings({ body: requestFrom(form), signal }),
   refusal: wanRefusal,
@@ -57,15 +60,7 @@ $effect(() => {
   const t = txn.transaction;
   if (!t || t.state === 'pending' || t.state === 'restoring' || t.id === settledID) return;
   settledID = t.id;
-  filled = false;
-});
-
-// Fill the form once per load cycle; a later reload must not wipe edits.
-$effect(() => {
-  const data = wan.data;
-  if (!data || filled) return;
-  filled = true;
-  form = formFrom(data);
+  formSync.refill();
 });
 
 const protos: [WanProto, () => string][] = [

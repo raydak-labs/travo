@@ -4,16 +4,24 @@ import Input from '#lib/components/ui/input/input.svelte';
 import Label from '#lib/components/ui/label/label.svelte';
 import { phraseMatches, RESET_PHRASE, requestFactoryReset } from '../api/factory-reset';
 import { m } from '../paraglide/messages.js';
+import { apiMutation } from '../query';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
 import Notice from '../ui/Notice.svelte';
-import { notify } from '../ui/notify';
 import Section from '../ui/Section.svelte';
 
 const confirm = createConfirm();
 let typed = $state('');
-let busy = $state(false);
 let started = $state(false);
+
+const resetMutation = apiMutation({
+  fn: (phrase: string) => requestFactoryReset(phrase),
+  onSuccess: () => {
+    typed = '';
+    started = true;
+  },
+});
+const busy = $derived(resetMutation.isPending);
 
 async function reset(event: SubmitEvent) {
   event.preventDefault();
@@ -24,16 +32,7 @@ async function reset(event: SubmitEvent) {
     action: m.reset_action(),
     tone: 'danger',
   });
-  if (!ok) return;
-  busy = true;
-  const result = await requestFactoryReset(typed);
-  busy = false;
-  if ('error' in result) {
-    notify.error(result.error);
-    return;
-  }
-  typed = '';
-  started = true;
+  if (ok) resetMutation.mutate(typed);
 }
 </script>
 

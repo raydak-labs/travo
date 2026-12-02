@@ -4,12 +4,12 @@ import Input from '#lib/components/ui/input/input.svelte';
 import Switch from '#lib/components/ui/switch/switch.svelte';
 import { type DhcpView, fetchDHCP, saveDHCP, turnsOff, validLeaseTime } from '../api/dhcp';
 import { getDhcpSettingsQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import { formFrom } from '../form.svelte';
 import { m } from '../paraglide/messages.js';
-import { apiQuery, invalidate, loadView } from '../query';
+import { apiMutation, apiQuery, loadView } from '../query';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
 import LoadState from '../ui/LoadState.svelte';
-import { notify } from '../ui/notify';
 import Section from '../ui/Section.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
 
@@ -19,25 +19,30 @@ let enabled = $state(true);
 let start = $state(100);
 let limit = $state(150);
 let leasetime = $state('');
-let filled = false;
-let busy = $state(false);
 let failure = $state<string>();
 // The last state the daemon reported: a successful save's answer until the next load, so a
 // failed refresh never compares a turn-off against stale data.
 let saved = $state<DhcpView>();
 const baseline = $derived(saved ?? loader.data);
 
-// Fill the form once from the first successful load; a later reload must not wipe edits.
-$effect(() => {
-  const data = loader.data;
-  if (!data || filled) return;
-  filled = true;
+const formSync = formFrom(loader, (data) => {
   saved = undefined;
   enabled = data.enabled;
   start = data.start;
   limit = data.limit;
   leasetime = data.leasetime;
 });
+
+const saveMutation = apiMutation({
+  fn: (next: Parameters<typeof saveDHCP>[0]) => saveDHCP(next),
+  success: () => m.dhcp_saved(),
+  invalidate: [getDhcpSettingsQueryKey()],
+  onSuccess: ({ view }) => {
+    saved = view;
+    formSync.refill();
+  },
+});
+const busy = $derived(saveMutation.isPending);
 
 async function save(event: SubmitEvent) {
   event.preventDefault();
@@ -60,18 +65,7 @@ async function save(event: SubmitEvent) {
         }
       : { title: m.dhcp_confirm_title(), description: m.dhcp_confirm(), action: m.dhcp_save() },
   );
-  if (!ok) return;
-  busy = true;
-  const result = await saveDHCP(next);
-  busy = false;
-  if ('error' in result) {
-    notify.error(result.error);
-    return;
-  }
-  saved = result.view;
-  filled = false;
-  notify.success(m.dhcp_saved());
-  void invalidate(getDhcpSettingsQueryKey());
+  if (ok) saveMutation.mutate(next);
 }
 const formId = $props.id();
 </script>

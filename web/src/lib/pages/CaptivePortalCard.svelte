@@ -9,6 +9,7 @@ import {
 } from '../api/gen';
 import { acceptError, acceptMessage, captiveError, formatCountdown, renewError } from '../captive';
 import { m } from '../paraglide/messages.js';
+import { apiMutation } from '../query';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
 import { notify } from '../ui/notify';
@@ -18,46 +19,67 @@ import Status from '../ui/Status.svelte';
 // Shown only when an action exists (captiveCardVisible); refresh re-reads connectivity.
 let { info, refresh }: { info: DashboardConnectivity; refresh: () => void } = $props();
 
-let busy = $state(false);
 const confirm = createConfirm();
 
-async function run(
+async function unwrap(
+  action: () => Promise<{ data?: unknown; error?: { code?: string } }>,
+  describe = captiveError,
+) {
+  try {
+    const response = await action();
+    return response.data ? { data: response.data } : { error: describe(response.error?.code) };
+  } catch {
+    return { error: describe(undefined) };
+  }
+}
+
+const actionMutation = apiMutation<
+  {
+    action: () => Promise<{ data?: unknown; error?: { code?: string } }>;
+    done: string;
+    describe?: typeof captiveError;
+  },
+  { data: unknown }
+>({
+  fn: ({ action, describe }) => unwrap(action, describe),
+  success: (_data, { done }) => done,
+  onSettled: () => refresh(),
+});
+
+// The walk can take up to 30 s: one toast turns from progress into its result.
+const autoLoginMutation = apiMutation<void, { outcome: Parameters<typeof acceptMessage>[0] }>({
+  fn: async () => {
+    try {
+      const response = await autoAcceptCaptivePortal();
+      if (response.data) return { outcome: response.data.outcome };
+      return { error: acceptError(response.error?.code) };
+    } catch {
+      return { error: acceptError(undefined) };
+    }
+  },
+  toastId: 'captive-accept',
+  progress: () => m.captive_accept_running(),
+  onSuccess: ({ outcome }) => {
+    const result = acceptMessage(outcome);
+    notify[result.kind](result.text, 'captive-accept');
+  },
+  onSettled: () => refresh(),
+});
+
+const busy = $derived(actionMutation.isPending || autoLoginMutation.isPending);
+
+function run(
   action: () => Promise<{ data?: unknown; error?: { code?: string } }>,
   done: string,
   describe = captiveError,
 ) {
   if (busy) return;
-  busy = true;
-  try {
-    const response = await action();
-    if (response.data) notify.success(done);
-    else notify.error(describe(response.error?.code));
-  } catch {
-    notify.error(describe(undefined));
-  } finally {
-    busy = false;
-    refresh();
-  }
+  actionMutation.mutate({ action, done, describe });
 }
 
-// The walk can take up to 30 s: one toast turns from progress into its result.
-async function autoLogin() {
+function autoLogin() {
   if (busy) return;
-  busy = true;
-  const id = 'captive-accept';
-  notify.progress(m.captive_accept_running(), id);
-  try {
-    const response = await autoAcceptCaptivePortal();
-    if (response.data) {
-      const result = acceptMessage(response.data.outcome);
-      notify[result.kind](result.text, id);
-    } else notify.error(acceptError(response.error?.code), id);
-  } catch {
-    notify.error(acceptError(undefined), id);
-  } finally {
-    busy = false;
-    refresh();
-  }
+  autoLoginMutation.mutate();
 }
 
 // The bypass pauses filtering and VPN DNS, so it is asked first; restoring is the safe side.
@@ -67,7 +89,7 @@ async function bypass() {
     description: m.captive_bypass_body(),
     action: m.captive_dns_bypass(),
   });
-  if (ok) void run(() => enableCaptiveDnsBypass(), m.captive_dns_bypassed());
+  if (ok) run(() => enableCaptiveDnsBypass(), m.captive_dns_bypassed());
 }
 </script>
 
