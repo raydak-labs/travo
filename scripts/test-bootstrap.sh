@@ -231,6 +231,159 @@ log=$tmp/run7.log
 PATH="$ucbin" TEST_INSTALL_LOG=$log sh packaging/bootstrap.sh --force --version 0.16.0
 grep -qx 'VERSION=0.16.0' "$log" || fail "uclient-fetch fallback failed"
 
+link_runtime() {
+  dest=$1
+  mkdir -p "$dest"
+  for tool in sh tar gzip sed head grep cp rm chmod mkdir cat cmp uname id tr wc find mktemp dirname readlink; do
+    p=$(command -v "$tool")
+    ln -sf "$p" "$dest/$tool"
+  done
+  if command -v shasum >/dev/null 2>&1; then
+    ln -sf "$(command -v shasum)" "$dest/shasum"
+  fi
+  if command -v sha256sum >/dev/null 2>&1 && [ ! -e "$dest/sha256sum" ]; then
+    ln -sf "$(command -v sha256sum)" "$dest/sha256sum"
+  fi
+  [ ! -e "$mockbin/sha256sum" ] || cp "$mockbin/sha256sum" "$dest/sha256sum"
+  cp "$mockbin/usign" "$dest/usign"
+}
+
+step "bootstrap: plain wget does not run curl"
+plainbin=$tmp/plainbin
+mkdir -p "$plainbin"
+cat >"$plainbin/curl" <<'EOF'
+#!/bin/sh
+printf '%s\n' "$*" >>"$CURL_LOG"
+echo "curl invoked" >&2
+exit 1
+EOF
+chmod +x "$plainbin/curl"
+CURL_LOG=$tmp/curl-plain.log
+: >"$CURL_LOG"
+export CURL_LOG
+log=$tmp/run-plain.log
+PATH="$plainbin:$PATH" TEST_INSTALL_LOG=$log sh packaging/bootstrap.sh --force --version 0.16.0
+grep -qx 'VERSION=0.16.0' "$log" || fail "plain wget download failed"
+[ ! -s "$CURL_LOG" ] || fail "curl ran for a wget that is not uclient-fetch: $(cat "$CURL_LOG")"
+
+step "bootstrap: uclient-fetch wget uses curl for release downloads"
+ubin=$tmp/ubin
+link_runtime "$ubin"
+cat >"$ubin/uclient-fetch" <<'EOF'
+#!/bin/sh
+printf '%s\n' "$*" >>"$UCLIENT_LOG"
+echo "uclient-fetch started" >&2
+exit 1
+EOF
+chmod +x "$ubin/uclient-fetch"
+ln -s uclient-fetch "$ubin/wget"
+cat >"$ubin/curl" <<'EOF'
+#!/bin/sh
+set -eu
+printf '%s\n' "$*" >>"$CURL_LOG"
+out=
+url=
+fail=0
+location=0
+while [ "$#" -gt 0 ]; do
+  arg=$1
+  shift
+  case "$arg" in
+    --fail) fail=1 ;;
+    --location) location=1 ;;
+    --silent|--show-error) ;;
+    --output)
+      [ "$#" -gt 0 ] || exit 1
+      out=$1
+      shift
+      ;;
+    --output=*) out=${arg#--output=} ;;
+    --*) echo "curl mock: unknown option $arg" >&2; exit 1 ;;
+    -*)
+      flags=${arg#-}
+      while [ -n "$flags" ]; do
+        c=$(printf '%.1s' "$flags")
+        flags=${flags#?}
+        case "$c" in
+          f) fail=1 ;;
+          L) location=1 ;;
+          s|S) ;;
+          o)
+            if [ -n "$flags" ]; then
+              out=$flags
+              flags=
+            else
+              [ "$#" -gt 0 ] || exit 1
+              out=$1
+              shift
+            fi
+            ;;
+          *) echo "curl mock: unknown flag -$c" >&2; exit 1 ;;
+        esac
+      done
+      ;;
+    *) url=$arg ;;
+  esac
+done
+[ "$fail" = 1 ] || { echo "curl mock: missing --fail" >&2; exit 1; }
+[ "$location" = 1 ] || { echo "curl mock: missing --location" >&2; exit 1; }
+[ -n "$out" ] || { echo "curl mock: missing output file" >&2; exit 1; }
+rel=${url#http://fixture.test/}
+[ "$rel" != "$url" ] || { echo "mock curl: unexpected url $url" >&2; exit 1; }
+src=$FIXTURE_ROOT/$rel
+[ -f "$src" ] || exit 1
+cp "$src" "$out"
+EOF
+chmod +x "$ubin/curl"
+UCLIENT_LOG=$tmp/uclient.log
+CURL_LOG=$tmp/curl-uclient.log
+: >"$UCLIENT_LOG"
+: >"$CURL_LOG"
+export UCLIENT_LOG CURL_LOG
+log=$tmp/run-uclient-curl.log
+PATH="$ubin" TEST_INSTALL_LOG=$log sh packaging/bootstrap.sh --force
+grep -qx 'VERSION=0.16.0' "$log" || fail "curl download failed: $(cat "$log")"
+[ ! -s "$UCLIENT_LOG" ] || fail "uclient-fetch was started: $(cat "$UCLIENT_LOG")"
+[ "$(wc -l <"$CURL_LOG" | tr -d ' ')" -ge 3 ] || fail "curl did not perform the release downloads: $(cat "$CURL_LOG")"
+
+step "bootstrap: failed curl prints its stderr and does not start uclient-fetch"
+fbin=$tmp/failcurl
+link_runtime "$fbin"
+cp "$ubin/uclient-fetch" "$fbin/uclient-fetch"
+ln -s uclient-fetch "$fbin/wget"
+cat >"$fbin/curl" <<'EOF'
+#!/bin/sh
+echo "curl: (28) Operation timed out" >&2
+exit 1
+EOF
+chmod +x "$fbin/curl"
+UCLIENT_LOG=$tmp/uclient-fail.log
+: >"$UCLIENT_LOG"
+export UCLIENT_LOG
+if PATH="$fbin" sh packaging/bootstrap.sh --force --version 0.16.0 2>"$tmp/err-curl"; then
+  fail "failing curl was not refused"
+fi
+grep -q 'failed to download' "$tmp/err-curl" || fail "missing download error: $(cat "$tmp/err-curl")"
+grep -q 'curl: (28) Operation timed out' "$tmp/err-curl" || fail "curl stderr missing: $(cat "$tmp/err-curl")"
+[ ! -s "$UCLIENT_LOG" ] || fail "uclient-fetch started after curl failed: $(cat "$UCLIENT_LOG")"
+[ "$(count_boot_tmp)" = "$before_tmp" ] || fail "bootstrap leaked temp dir on curl failure"
+
+step "bootstrap: failed wget prints its stderr"
+wbin=$tmp/failwget
+mkdir -p "$wbin"
+cat >"$wbin/wget" <<'EOF'
+#!/bin/sh
+echo "wget: fixture download failed" >&2
+exit 1
+EOF
+chmod +x "$wbin/wget"
+if PATH="$wbin:$PATH" sh packaging/bootstrap.sh --force --version 0.16.0 2>"$tmp/err-wget"; then
+  fail "failing wget was not refused"
+fi
+grep -q 'failed to download' "$tmp/err-wget" || fail "missing download error: $(cat "$tmp/err-wget")"
+grep -q 'wget: fixture download failed' "$tmp/err-wget" || fail "wget stderr missing: $(cat "$tmp/err-wget")"
+[ "$(count_boot_tmp)" = "$before_tmp" ] || fail "bootstrap leaked temp dir on wget failure"
+
 step "bootstrap: invalid --version rejected"
 for bad_ver in '../evil' '1.0/2' '-1.0' 'notaversion'; do
   if sh packaging/bootstrap.sh --force --version "$bad_ver" 2>/dev/null; then
