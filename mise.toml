@@ -12,6 +12,28 @@ shellcheck = "0.11.0"
 description = "Everything CI checks"
 depends = ["check:go", "check:sh", "check:web", "check:gen", "check:size"]
 
+[tasks."pre-commit"]
+description = "Fast check on staged files only (gofmt, biome, shellcheck)"
+run = '''
+go_files=$(git diff --cached --name-only --diff-filter=ACMR -- '*.go')
+if [ -n "$go_files" ]; then
+  unformatted=$(printf '%s\n' "$go_files" | xargs gofmt -l)
+  if [ -n "$unformatted" ]; then
+    printf 'gofmt needed:\n%s\n' "$unformatted" >&2
+    exit 1
+  fi
+fi
+sh_files=$(git diff --cached --name-only --diff-filter=ACMR -- '*.sh' packaging/files/etc/init.d/travo packaging/files/etc/uci-defaults/90-travo packaging/files/etc/hotplug.d/button/50-travo)
+if [ -n "$sh_files" ]; then
+  printf '%s\n' "$sh_files" | xargs -n 1 sh -n
+  printf '%s\n' "$sh_files" | xargs shellcheck -s sh
+fi
+web_files=$(git diff --cached --name-only --diff-filter=ACMR -- 'web/*')
+if [ -n "$web_files" ]; then
+  pnpm -C web exec biome check --staged --no-errors-on-unmatched
+fi
+'''
+
 [tasks."check:go"]
 description = "gofmt, mod tidy, vet, race tests, golangci-lint"
 run = '''

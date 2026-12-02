@@ -23,6 +23,14 @@ Unit-green does not mean it works. Several real bugs shipped green because a fix
 
 Scripts parse; guard paths under `/etc/travo-guards/`; every route is in the spec; auth covers every route (walk the live route table); strict-PUT coverage; spec field names match models; no feature writes UCI outside the transaction module; generated files (OpenAPI, TS client) have no diff.
 
+## Pre-commit hook
+
+`mise run check` is the full gate before every commit. For a fast check on staged files only (`gofmt`, `biome check --staged`, and `shellcheck` on staged shell scripts), install a git pre-commit hook backed by the `pre-commit` mise task:
+
+```sh
+mise generate git-pre-commit --write --task=pre-commit
+```
+
 ## Mock mode
 
 `--mock` runs the whole daemon against the mock `Device`, scripted from fixtures. Frontend development needs no device.
