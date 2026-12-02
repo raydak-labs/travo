@@ -36,6 +36,11 @@ the same subnet; an uplink inside the LAN's subnet breaks routing. The guarded L
   - With `--wifi` (asks on the terminal) or `TRAVO_WIFI_PASSWORD`, factory APs get the same
     settings as the UI setup (`--wifi-name`, default `Travo`). The key reaches `uci batch`
     through stdin, never argv. The password is checked before anything is installed.
+  - Explicitly requested setup options also apply when passed (on first install or reinstall):
+    `--password` (or `TRAVO_ROOT_PASSWORD`, 8–128 characters, fed to `passwd root` on stdin,
+    never argv or logs) sets the root/admin password; `--timezone TZ` resolves the OpenWrt POSIX
+    TZ string from the verified binary (`travo --posix-timezone`) and writes
+    `system.@system[0].zonename` and `system.@system[0].timezone`.
   - UCI is committed after the install is healthy and LuCI has moved. When LAN or WiFi changed,
     `reload_config` then runs detached after the installer exits, since it drops an SSH session on
     the LAN, followed by one restart of Travo so its self-signed certificate and host allowlist
