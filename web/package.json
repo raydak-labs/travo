@@ -2,6 +2,9 @@
   "name": "travo-web",
   "private": true,
   "type": "module",
+  "imports": {
+    "#lib/*": "./src/lib/*"
+  },
   "scripts": {
     "gen": "openapi-ts",
     "postinstall": "svelte-kit sync && paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide",

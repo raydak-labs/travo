@@ -1,6 +1,6 @@
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
-import Separator from '$lib/components/ui/separator/separator.svelte';
+import Separator from '#lib/components/ui/separator/separator.svelte';
 
 describe('Separator', () => {
   it.each(['horizontal', 'vertical'] as const)(

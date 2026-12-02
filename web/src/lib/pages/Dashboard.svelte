@@ -1,8 +1,8 @@
 <script lang="ts">
 import Wifi from '@lucide/svelte/icons/wifi';
 import { onDestroy } from 'svelte';
-import Button from '$lib/components/ui/button/button.svelte';
-import * as Collapsible from '$lib/components/ui/collapsible';
+import Button from '#lib/components/ui/button/button.svelte';
+import * as Collapsible from '#lib/components/ui/collapsible';
 import {
   getIpv6SettingsQueryKey,
   getVpnStatusQueryKey,

@@ -1,8 +1,8 @@
 <script lang="ts">
 import FileUp from '@lucide/svelte/icons/file-up';
-import Button from '$lib/components/ui/button/button.svelte';
-import Input from '$lib/components/ui/input/input.svelte';
-import Label from '$lib/components/ui/label/label.svelte';
+import Button from '#lib/components/ui/button/button.svelte';
+import Input from '#lib/components/ui/input/input.svelte';
+import Label from '#lib/components/ui/label/label.svelte';
 import {
   applyFirmware,
   boardMatches,

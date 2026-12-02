@@ -2,8 +2,8 @@
 import Radar from '@lucide/svelte/icons/radar';
 import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 import { onDestroy, onMount, untrack } from 'svelte';
-import Button from '$lib/components/ui/button/button.svelte';
-import * as Dialog from '$lib/components/ui/dialog';
+import Button from '#lib/components/ui/button/button.svelte';
+import * as Dialog from '#lib/components/ui/dialog';
 import {
   confirmTransaction,
   getTransaction,

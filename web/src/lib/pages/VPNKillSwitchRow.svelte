@@ -1,6 +1,6 @@
 <script lang="ts">
 import { onDestroy } from 'svelte';
-import Switch from '$lib/components/ui/switch/switch.svelte';
+import Switch from '#lib/components/ui/switch/switch.svelte';
 import '../api/client';
 import { setVpnKillSwitch, type TunnelStatus } from '../api/gen';
 import { getVpnKillSwitchQueryKey } from '../api/gen/@tanstack/svelte-query.gen';

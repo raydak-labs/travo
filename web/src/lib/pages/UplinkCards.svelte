@@ -2,7 +2,7 @@
 import Cable from '@lucide/svelte/icons/cable';
 import Smartphone from '@lucide/svelte/icons/smartphone';
 import Wifi from '@lucide/svelte/icons/wifi';
-import Button from '$lib/components/ui/button/button.svelte';
+import Button from '#lib/components/ui/button/button.svelte';
 import type { DashboardUplinks } from '../api/gen';
 import { formatBitRate } from '../format';
 import { m } from '../paraglide/messages.js';

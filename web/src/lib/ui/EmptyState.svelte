@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { Component, Snippet } from 'svelte';
-import * as Empty from '$lib/components/ui/empty';
+import * as Empty from '#lib/components/ui/empty';
 
 // "Nothing here yet" content. A failed load is never empty: LoadState shows that.
 let {

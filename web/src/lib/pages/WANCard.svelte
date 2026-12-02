@@ -1,7 +1,7 @@
 <script lang="ts">
 import { onDestroy } from 'svelte';
-import Button from '$lib/components/ui/button/button.svelte';
-import Input from '$lib/components/ui/input/input.svelte';
+import Button from '#lib/components/ui/button/button.svelte';
+import Input from '#lib/components/ui/input/input.svelte';
 
 import { setWanSettings } from '../api/gen';
 import { getWanSettingsQueryKey } from '../api/gen/@tanstack/svelte-query.gen';

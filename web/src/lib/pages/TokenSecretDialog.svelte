@@ -1,8 +1,8 @@
 <script lang="ts">
-import Button from '$lib/components/ui/button/button.svelte';
-import * as Dialog from '$lib/components/ui/dialog';
-import Input from '$lib/components/ui/input/input.svelte';
-import Label from '$lib/components/ui/label/label.svelte';
+import Button from '#lib/components/ui/button/button.svelte';
+import * as Dialog from '#lib/components/ui/dialog';
+import Input from '#lib/components/ui/input/input.svelte';
+import Label from '#lib/components/ui/label/label.svelte';
 import type { ApiTokenCreated } from '../api/gen';
 import { copyText } from '../clipboard';
 import { m } from '../paraglide/messages.js';

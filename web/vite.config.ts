@@ -23,8 +23,6 @@ export default defineConfig(async ({ mode }) => {
       tailwindcss(),
       ...(await sveltekit({
         adapter: adapter({ pages: 'dist', assets: 'dist' }),
-        // Kit 3 prefers `#lib` subpath imports; the copied shadcn-svelte components import `$lib`.
-        alias: { $lib: 'src/lib' },
         // No leading underscore: internal/static serves only this nested tree (ADR 0042).
         appDir: 'app',
         router: { type: 'hash' },

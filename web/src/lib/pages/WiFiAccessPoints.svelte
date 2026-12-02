@@ -1,10 +1,10 @@
 <script lang="ts">
 import RadioTower from '@lucide/svelte/icons/radio-tower';
-import Button from '$lib/components/ui/button/button.svelte';
-import * as Dialog from '$lib/components/ui/dialog';
-import Input from '$lib/components/ui/input/input.svelte';
-import Label from '$lib/components/ui/label/label.svelte';
-import Switch from '$lib/components/ui/switch/switch.svelte';
+import Button from '#lib/components/ui/button/button.svelte';
+import * as Dialog from '#lib/components/ui/dialog';
+import Input from '#lib/components/ui/input/input.svelte';
+import Label from '#lib/components/ui/label/label.svelte';
+import Switch from '#lib/components/ui/switch/switch.svelte';
 import type { TxnBody } from '../api/gen';
 import {
   getWiFiAccessPointsQueryKey,

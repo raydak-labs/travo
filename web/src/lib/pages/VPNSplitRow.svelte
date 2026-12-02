@@ -1,9 +1,9 @@
 <script lang="ts">
 import { onDestroy } from 'svelte';
-import Button from '$lib/components/ui/button/button.svelte';
-import * as Dialog from '$lib/components/ui/dialog';
-import Label from '$lib/components/ui/label/label.svelte';
-import Textarea from '$lib/components/ui/textarea/textarea.svelte';
+import Button from '#lib/components/ui/button/button.svelte';
+import * as Dialog from '#lib/components/ui/dialog';
+import Label from '#lib/components/ui/label/label.svelte';
+import Textarea from '#lib/components/ui/textarea/textarea.svelte';
 import '../api/client';
 import { setVpnSplit } from '../api/gen';
 import { getVpnSplitQueryKey } from '../api/gen/@tanstack/svelte-query.gen';

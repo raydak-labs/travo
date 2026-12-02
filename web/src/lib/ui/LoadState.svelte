@@ -1,8 +1,8 @@
 <script lang="ts">
 import CircleAlert from '@lucide/svelte/icons/circle-alert';
 import type { Snippet } from 'svelte';
-import Button from '$lib/components/ui/button/button.svelte';
-import Skeleton from '$lib/components/ui/skeleton/skeleton.svelte';
+import Button from '#lib/components/ui/button/button.svelte';
+import Skeleton from '#lib/components/ui/skeleton/skeleton.svelte';
 import { m } from '../paraglide/messages.js';
 import type { LoadStatus } from './load-status';
 import Status from './Status.svelte';

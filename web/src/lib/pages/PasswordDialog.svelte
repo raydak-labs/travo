@@ -1,7 +1,7 @@
 <script lang="ts">
 import KeyRound from '@lucide/svelte/icons/key-round';
-import Button from '$lib/components/ui/button/button.svelte';
-import * as Dialog from '$lib/components/ui/dialog';
+import Button from '#lib/components/ui/button/button.svelte';
+import * as Dialog from '#lib/components/ui/dialog';
 import { type AuthMessage, passwordMessage } from '../auth-messages';
 import { m } from '../paraglide/messages.js';
 import { passwordRulesOk } from '../password-rules';

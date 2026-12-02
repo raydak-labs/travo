@@ -1,6 +1,6 @@
 <script lang="ts">
 import Bookmark from '@lucide/svelte/icons/bookmark';
-import Button from '$lib/components/ui/button/button.svelte';
+import Button from '#lib/components/ui/button/button.svelte';
 import type { WiFiProfileList, WiFiProfileSummary } from '../api/gen';
 import { m } from '../paraglide/messages.js';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';

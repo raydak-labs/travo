@@ -1,7 +1,7 @@
 <script lang="ts">
-import Button from '$lib/components/ui/button/button.svelte';
-import Input from '$lib/components/ui/input/input.svelte';
-import Label from '$lib/components/ui/label/label.svelte';
+import Button from '#lib/components/ui/button/button.svelte';
+import Input from '#lib/components/ui/input/input.svelte';
+import Label from '#lib/components/ui/label/label.svelte';
 import { phraseMatches, RESET_PHRASE, requestFactoryReset } from '../api/factory-reset';
 import { m } from '../paraglide/messages.js';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';

@@ -1,6 +1,6 @@
 <script lang="ts">
 import { onDestroy } from 'svelte';
-import Button from '$lib/components/ui/button/button.svelte';
+import Button from '#lib/components/ui/button/button.svelte';
 import '../api/client';
 import Globe from '@lucide/svelte/icons/globe';
 import { applyTailscaleFirewall, type TailscaleSettings, type TailscaleStatus } from '../api/gen';

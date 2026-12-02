@@ -3,12 +3,12 @@ import ArrowRightLeft from '@lucide/svelte/icons/arrow-right-left';
 import Plus from '@lucide/svelte/icons/plus';
 import Trash2 from '@lucide/svelte/icons/trash-2';
 import { onDestroy } from 'svelte';
-import Badge from '$lib/components/ui/badge/badge.svelte';
-import Button from '$lib/components/ui/button/button.svelte';
-import * as Dialog from '$lib/components/ui/dialog';
-import Input from '$lib/components/ui/input/input.svelte';
-import Label from '$lib/components/ui/label/label.svelte';
-import * as Table from '$lib/components/ui/table';
+import Badge from '#lib/components/ui/badge/badge.svelte';
+import Button from '#lib/components/ui/button/button.svelte';
+import * as Dialog from '#lib/components/ui/dialog';
+import Input from '#lib/components/ui/input/input.svelte';
+import Label from '#lib/components/ui/label/label.svelte';
+import * as Table from '#lib/components/ui/table';
 import { clientName, fetchClients } from '../api/clients';
 import { addPortForward, deletePortForward } from '../api/gen';
 import {

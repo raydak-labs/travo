@@ -4,8 +4,8 @@ import Info from '@lucide/svelte/icons/info';
 import OctagonX from '@lucide/svelte/icons/octagon-x';
 import X from '@lucide/svelte/icons/x';
 import { onMount } from 'svelte';
-import Button from '$lib/components/ui/button/button.svelte';
-import { Spinner } from '$lib/components/ui/spinner';
+import Button from '#lib/components/ui/button/button.svelte';
+import { Spinner } from '#lib/components/ui/spinner';
 import { m } from '../paraglide/messages.js';
 import type { TxnPhase } from './transaction-toast.svelte';
 

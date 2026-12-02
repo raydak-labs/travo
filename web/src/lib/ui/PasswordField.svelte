@@ -1,6 +1,6 @@
 <script lang="ts">
-import * as Field from '$lib/components/ui/field';
-import Input from '$lib/components/ui/input/input.svelte';
+import * as Field from '#lib/components/ui/field';
+import Input from '#lib/components/ui/input/input.svelte';
 
 let {
   id,

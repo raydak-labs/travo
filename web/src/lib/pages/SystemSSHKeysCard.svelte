@@ -2,11 +2,11 @@
 import KeySquare from '@lucide/svelte/icons/key-square';
 import Plus from '@lucide/svelte/icons/plus';
 import Trash2 from '@lucide/svelte/icons/trash-2';
-import Button from '$lib/components/ui/button/button.svelte';
-import * as Dialog from '$lib/components/ui/dialog';
-import Label from '$lib/components/ui/label/label.svelte';
-import * as Table from '$lib/components/ui/table';
-import Textarea from '$lib/components/ui/textarea/textarea.svelte';
+import Button from '#lib/components/ui/button/button.svelte';
+import * as Dialog from '#lib/components/ui/dialog';
+import Label from '#lib/components/ui/label/label.svelte';
+import * as Table from '#lib/components/ui/table';
+import Textarea from '#lib/components/ui/textarea/textarea.svelte';
 import type { PublicKey } from '../api/gen';
 import { getSshKeysQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
 import { addSSHKey, fetchSSHKeys, pastedKey, removeSSHKey } from '../api/ssh-keys';

@@ -1,5 +1,5 @@
 <script lang="ts">
-import Button from '$lib/components/ui/button/button.svelte';
+import Button from '#lib/components/ui/button/button.svelte';
 import { fetchDeviceSettings, saveDeviceSettings } from '../api/system-settings';
 import { m } from '../paraglide/messages.js';
 import {

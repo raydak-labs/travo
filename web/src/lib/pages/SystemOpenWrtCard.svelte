@@ -1,8 +1,8 @@
 <script lang="ts">
 import ChevronRight from '@lucide/svelte/icons/chevron-right';
 import ExternalLink from '@lucide/svelte/icons/external-link';
-import Button from '$lib/components/ui/button/button.svelte';
-import * as Collapsible from '$lib/components/ui/collapsible';
+import Button from '#lib/components/ui/button/button.svelte';
+import * as Collapsible from '#lib/components/ui/collapsible';
 import type { OpenWrtCheck } from '../api/gen';
 import { getOpenWrtUpdatesQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
 import {

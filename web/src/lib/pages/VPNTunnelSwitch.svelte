@@ -1,5 +1,5 @@
 <script lang="ts">
-import Switch from '$lib/components/ui/switch/switch.svelte';
+import Switch from '#lib/components/ui/switch/switch.svelte';
 import type { TunnelStatus } from '../api/gen';
 import { m } from '../paraglide/messages.js';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';

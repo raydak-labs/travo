@@ -37,8 +37,8 @@ const TONES = {
 <script lang="ts">
 import type { Snippet } from 'svelte';
 import type { HTMLAttributes } from 'svelte/elements';
-import * as Alert from '$lib/components/ui/alert';
-import { cn } from '$lib/utils.js';
+import * as Alert from '#lib/components/ui/alert';
+import { cn } from '#lib/utils.js';
 
 let {
   tone,

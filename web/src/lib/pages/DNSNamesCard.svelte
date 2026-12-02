@@ -2,12 +2,12 @@
 import Plus from '@lucide/svelte/icons/plus';
 import Tag from '@lucide/svelte/icons/tag';
 import Trash2 from '@lucide/svelte/icons/trash-2';
-import Badge from '$lib/components/ui/badge/badge.svelte';
-import Button from '$lib/components/ui/button/button.svelte';
-import * as Dialog from '$lib/components/ui/dialog';
-import Input from '$lib/components/ui/input/input.svelte';
-import Label from '$lib/components/ui/label/label.svelte';
-import * as Table from '$lib/components/ui/table';
+import Badge from '#lib/components/ui/badge/badge.svelte';
+import Button from '#lib/components/ui/button/button.svelte';
+import * as Dialog from '#lib/components/ui/dialog';
+import Input from '#lib/components/ui/input/input.svelte';
+import Label from '#lib/components/ui/label/label.svelte';
+import * as Table from '#lib/components/ui/table';
 import { addDNSName, type DnsName, fetchDNSNames, removeDNSName } from '../api/dhcp';
 import { listDnsNamesQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
 import { m } from '../paraglide/messages.js';

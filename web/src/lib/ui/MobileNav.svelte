@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { Snippet } from 'svelte';
-import * as Sheet from '$lib/components/ui/sheet';
+import * as Sheet from '#lib/components/ui/sheet';
 import logo from '../assets/logo.webp';
 import { m } from '../paraglide/messages.js';
 

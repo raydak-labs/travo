@@ -1,6 +1,6 @@
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
-import Spinner from '$lib/components/ui/spinner/spinner.svelte';
+import Spinner from '#lib/components/ui/spinner/spinner.svelte';
 
 describe('Spinner', () => {
   it('announces loading by default', () => {

@@ -1,6 +1,6 @@
 <script lang="ts">
-import Button from '$lib/components/ui/button/button.svelte';
-import Input from '$lib/components/ui/input/input.svelte';
+import Button from '#lib/components/ui/button/button.svelte';
+import Input from '#lib/components/ui/input/input.svelte';
 import type { SetWiFiUplinkMacData, TxnBody } from '../api/gen';
 import { getWiFiUplinkMacQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
 import { fetchUplinkMAC, updateUplinkMAC } from '../api/wifi';

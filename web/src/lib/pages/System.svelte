@@ -1,6 +1,6 @@
 <script lang="ts">
 import Download from '@lucide/svelte/icons/download';
-import Button from '$lib/components/ui/button/button.svelte';
+import Button from '#lib/components/ui/button/button.svelte';
 import '../api/client';
 import { getSystemInfoQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
 import { downloadSystemBackup, fetchSystemInfo } from '../api/system';

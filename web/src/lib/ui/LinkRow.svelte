@@ -1,7 +1,7 @@
 <script lang="ts">
 import ChevronRight from '@lucide/svelte/icons/chevron-right';
 import type { Snippet } from 'svelte';
-import * as Item from '$lib/components/ui/item';
+import * as Item from '#lib/components/ui/item';
 
 // A settings row that opens another page: the whole row is the link (stretched over the row)
 // and ends in a chevron. A control (switch, value) sits above the link, so using it does not

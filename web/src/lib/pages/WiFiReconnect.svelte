@@ -1,5 +1,5 @@
 <script lang="ts">
-import Button from '$lib/components/ui/button/button.svelte';
+import Button from '#lib/components/ui/button/button.svelte';
 import type { ScanResult, WiFiProfileSummary, WiFiReconnectStatus } from '../api/gen';
 import { m } from '../paraglide/messages.js';
 import type { LoadStatus } from '../ui/load-status';
