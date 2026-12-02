@@ -22,7 +22,7 @@ async function submit(event?: SubmitEvent) {
   pending = true;
   const result = await session.login(password);
   pending = false;
-  // Success and setup_required change the session state; App's guard effect navigates.
+  // Success and setup_required change the session state; the shell's guard effect (+layout.svelte) navigates.
   if (!result.ok && result.code !== 'setup_required') failure = loginMessage(result.code);
 }
 </script>
