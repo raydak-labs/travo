@@ -14,18 +14,15 @@ export async function fetchUplinkPriority(signal?: AbortSignal, requestClient: C
   return data;
 }
 
-/** True when two uplink orders are identical. */
 export function sameUplinkOrder(a: readonly Uplink[], b: readonly Uplink[]): boolean {
   return a.length === b.length && a.every((u, i) => u === b[i]);
 }
 
-/** Rollback message for an uplink priority change; names any failover probe check if reported. */
 export function uplinkPriorityRolledBack(result: Pick<TxnBody, 'reason' | 'detail'>): string {
   if (result.reason) return failoverRolledBack(result);
   return m.uplink_priority_rolled_back();
 }
 
-/** Maps a refused PUT /uplinks/priority to its message. */
 export function uplinkPriorityRefusal(code: string | undefined): {
   message?: string;
   error?: string;

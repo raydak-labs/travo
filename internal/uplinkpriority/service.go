@@ -14,20 +14,15 @@ import (
 )
 
 const (
-	// ProbeWait bounds the post-apply route verification.
-	ProbeWait = 20 * time.Second
-	// ProbeSettle lets netifd settle after reload_config before checking the kernel route.
+	ProbeWait   = 20 * time.Second
 	ProbeSettle = 2 * time.Second
 	probeTick   = time.Second
 )
 
-// Transactions is the slice of txn.Manager a priority change needs.
 type Transactions interface {
 	Begin(ctx context.Context, summary string, configs []string, stage func(context.Context) error, probe txn.Probe) (txn.Status, error)
 }
 
-// FailoverSync is the optional slice of failover.Service used to keep mwan3 in sync
-// when failover is enabled.
 type FailoverSync interface {
 	LoadSettings() (failover.Settings, error)
 	StagePlan(ctx context.Context, current []device.Section, plan failover.Plan) error
@@ -35,12 +30,10 @@ type FailoverSync interface {
 	SaveOrder(uplinks []string) error
 }
 
-// Priority is the API response/request payload shape.
 type Priority struct {
 	Order []string `json:"order" minItems:"3" maxItems:"3" enum:"wan,wwan,usbtether" nullable:"false" doc:"Uplinks in priority order (wan, wwan, usbtether)"`
 }
 
-// Service reads and applies uplink priority changes through guarded transactions.
 type Service struct {
 	UCI      device.UCI
 	Routes   device.DefaultRouteReader
@@ -50,7 +43,6 @@ type Service struct {
 	ProbeWait, ProbeSettle, Tick time.Duration
 }
 
-// Get returns the persisted uplink priority order, or DefaultOrder() when unset.
 func (s *Service) Get(ctx context.Context) (Priority, error) {
 	if s.UCI == nil {
 		return Priority{}, ErrUnavailable
@@ -62,8 +54,6 @@ func (s *Service) Get(ctx context.Context) (Priority, error) {
 	return Priority{Order: ReadOrder(travo)}, nil
 }
 
-// Set persists a new uplink priority order, updates existing network.<if>.metric options,
-// and syncs mwan3 member metrics when failover is enabled, all in one guarded transaction.
 func (s *Service) Set(ctx context.Context, order []string) (txn.Status, error) {
 	if s.UCI == nil || s.Txns == nil {
 		return txn.Status{}, ErrUnavailable
