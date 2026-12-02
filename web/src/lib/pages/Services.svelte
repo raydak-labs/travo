@@ -18,12 +18,11 @@ import {
   getSqmQueryKey,
 } from '../api/gen/@tanstack/svelte-query.gen';
 import { m } from '../paraglide/messages.js';
-import { apiQuery, invalidate, loadView } from '../query';
+import { apiMutation, apiQuery, invalidate, loadView } from '../query';
 import { href } from '../router';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
 import LoadState from '../ui/LoadState.svelte';
-import { notify } from '../ui/notify';
 import PageHeader from '../ui/PageHeader.svelte';
 import ServiceTile from '../ui/ServiceTile.svelte';
 import Status from '../ui/Status.svelte';
@@ -33,7 +32,27 @@ import Status from '../ui/Status.svelte';
 const adguard = apiQuery(() => getAdGuardQueryKey(), fetchAdGuard, 10000);
 const catalog = apiQuery(() => getServicesCatalogQueryKey(), fetchCatalog);
 const confirm = createConfirm();
-let pending = $state<string>();
+
+const catalogMutation = apiMutation({
+  fn: ({ item, action }: { item: CatalogItem; action: CatalogAction }) =>
+    changeCatalog(item.id, action),
+  toastId: 'catalog',
+  progress: ({ item, action }) =>
+    action === 'install' ? m.catalog_installing({ name: name(item) }) : m.catalog_applying(),
+  success: (_data, { item }) => m.catalog_done({ name: name(item) }),
+  invalidate: ({ item }) =>
+    item.id === 'sqm'
+      ? [getServicesCatalogQueryKey(), getSqmQueryKey()]
+      : [getServicesCatalogQueryKey()],
+  onError: (_err, { item }) => {
+    void invalidate(
+      ...(item.id === 'sqm'
+        ? [getServicesCatalogQueryKey(), getSqmQueryKey()]
+        : [getServicesCatalogQueryKey()]),
+    );
+  },
+});
+const busy = $derived(catalogMutation.isPending);
 
 const names: Record<string, () => string> = {
   sqm: m.catalog_sqm,
@@ -85,23 +104,10 @@ function question(it: CatalogItem, action: CatalogAction) {
 }
 
 async function run(it: CatalogItem, action: CatalogAction) {
-  if (pending) return;
+  if (busy) return;
   const q = question(it, action);
   if (q && !(await confirm.ask(q))) return;
-  pending = it.id;
-  notify.progress(
-    action === 'install' ? m.catalog_installing({ name: name(it) }) : m.catalog_applying(),
-    'catalog',
-  );
-  const result = await changeCatalog(it.id, action);
-  pending = undefined;
-  if ('error' in result) notify.error(result.error, 'catalog');
-  else notify.success(m.catalog_done({ name: name(it) }), 'catalog');
-  await invalidate(
-    ...(it.id === 'sqm'
-      ? [getServicesCatalogQueryKey(), getSqmQueryKey()]
-      : [getServicesCatalogQueryKey()]),
-  );
+  catalogMutation.mutate({ item: it, action });
 }
 </script>
 
@@ -152,7 +158,7 @@ async function run(it: CatalogItem, action: CatalogAction) {
               <DropdownMenu.Root>
                 <DropdownMenu.Trigger>
                   {#snippet child({ props })}
-                    <Button {...props} variant="ghost" size="icon" class="ml-auto" aria-label={m.table_row_menu({ name: name(it) })} disabled={pending !== undefined}>
+                    <Button {...props} variant="ghost" size="icon" class="ml-auto" aria-label={m.table_row_menu({ name: name(it) })} disabled={busy}>
                       <EllipsisVertical aria-hidden="true" size={16} />
                     </Button>
                   {/snippet}
@@ -188,7 +194,7 @@ async function run(it: CatalogItem, action: CatalogAction) {
         {#each available as it (it.id)}
           <ServiceTile title={name(it)} description={about[it.id]?.()}>
             {#snippet actions()}
-              <Button variant="outline" size="sm" type="button" disabled={pending !== undefined} onclick={() => run(it, 'install')}>{m.catalog_install_size({ size: sizeMiB(it.size_bytes) })}</Button>
+              <Button variant="outline" size="sm" type="button" disabled={busy} onclick={() => run(it, 'install')}>{m.catalog_install_size({ size: sizeMiB(it.size_bytes) })}</Button>
             {/snippet}
           </ServiceTile>
         {/each}

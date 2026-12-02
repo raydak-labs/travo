@@ -23,16 +23,16 @@ import {
   uplinkTotals,
   usedPercent,
 } from '../data-usage';
+import { formFrom } from '../form.svelte';
 import { formatBytes } from '../format';
 import { m } from '../paraglide/messages.js';
-import { apiQuery, invalidate, loadView } from '../query';
+import { apiMutation, apiQuery, loadView } from '../query';
 import { summarize } from '../stats-history';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
 import EmptyState from '../ui/EmptyState.svelte';
 import GroupHeading from '../ui/GroupHeading.svelte';
 import LoadState from '../ui/LoadState.svelte';
-import { notify } from '../ui/notify';
 import Section from '../ui/Section.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
 import Status from '../ui/Status.svelte';
@@ -53,14 +53,9 @@ let form = $state({
   startDay: 1,
   uplinks: [...ALL_UPLINKS] as string[],
 });
-let filled = false;
-let busy = $state(false);
 
-// Fill the form once per load; a later reload must not wipe edits.
-$effect(() => {
-  const b = loader.data?.budget;
-  if (!b || filled) return;
-  filled = true;
+const formSync = formFrom(loader, (data) => {
+  const b = data.budget;
   form = {
     enabled: b.enabled,
     gib: b.limit_bytes > 0 ? bytesToGib(b.limit_bytes) : 10,
@@ -69,6 +64,19 @@ $effect(() => {
     uplinks: [...b.uplinks],
   };
 });
+
+const saved = { invalidate: [getDataUsageQueryKey()], onSuccess: () => formSync.refill() };
+const saveBudget = apiMutation<DataUsageBudget, { view: DataUsageView }>({
+  ...saved,
+  fn: (budget) => saveDataBudget(budget),
+  success: () => m.usage_budget_saved(),
+});
+const clearBudget = apiMutation<void, { view: DataUsageView }>({
+  ...saved,
+  fn: () => clearDataBudget(),
+  success: () => m.usage_reset_done(),
+});
+const busy = $derived(saveBudget.isPending || clearBudget.isPending);
 
 const stateKind: Record<DataUsageView['budget_state'], StatusKind> = {
   off: 'neutral',
@@ -108,22 +116,6 @@ function when(at: number): string {
   return new Date(at * 1000).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 }
 
-async function finish(
-  action: () => Promise<{ view: DataUsageView } | { error: string }>,
-  done: string,
-) {
-  busy = true;
-  const result = await action();
-  busy = false;
-  if ('error' in result) {
-    notify.error(result.error);
-    return;
-  }
-  notify.success(done);
-  filled = false;
-  void invalidate(getDataUsageQueryKey());
-}
-
 function save(event: SubmitEvent) {
   event.preventDefault();
   if (busy) return;
@@ -134,7 +126,7 @@ function save(event: SubmitEvent) {
     start_day: form.startDay,
     uplinks: ALL_UPLINKS.filter((u) => form.uplinks.includes(u)),
   };
-  void finish(() => saveDataBudget(budget), m.usage_budget_saved());
+  saveBudget.mutate(budget);
 }
 
 async function reset() {
@@ -144,7 +136,7 @@ async function reset() {
     action: m.usage_reset(),
     tone: 'danger',
   });
-  if (ok && !busy) void finish(clearDataBudget, m.usage_reset_done());
+  if (ok) clearBudget.mutate();
 }
 const formId = $props.id();
 </script>

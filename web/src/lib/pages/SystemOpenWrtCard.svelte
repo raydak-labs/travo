@@ -11,32 +11,26 @@ import {
   runOpenWrtCheck,
 } from '../api/openwrt-updates';
 import { m } from '../paraglide/messages.js';
-import { apiQuery, loadView } from '../query';
+import { apiMutation, apiQuery, loadView } from '../query';
 import LoadState from '../ui/LoadState.svelte';
-import { notify } from '../ui/notify';
 import Section from '../ui/Section.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
 
 const last = apiQuery(() => getOpenWrtUpdatesQueryKey(), fetchOpenWrtUpdates);
 let fresh = $state<OpenWrtCheck>();
-let busy = $state(false);
 const result = $derived(fresh ?? last.data);
 // The link names this host: LuCI listens next to Travo (server rendering has no location).
 const luci = typeof window === 'undefined' ? '' : attendedSysupgradeURL(window.location);
 
-async function check(refreshLists: boolean) {
-  if (busy) return;
-  busy = true;
-  const outcome = await runOpenWrtCheck(refreshLists);
-  busy = false;
-  if ('error' in outcome) {
-    notify.error(outcome.error);
-    return;
-  }
-  fresh = outcome.result;
-  const r = outcome.result;
-  notify.success(r.in_series || r.next_series ? m.osupdate_found() : m.osupdate_current());
-}
+const checkMutation = apiMutation<boolean, { result: OpenWrtCheck }>({
+  fn: (refreshLists) => runOpenWrtCheck(refreshLists),
+  success: ({ result: r }) =>
+    r.in_series || r.next_series ? m.osupdate_found() : m.osupdate_current(),
+  onSuccess: ({ result: r }) => {
+    fresh = r;
+  },
+});
+const busy = $derived(checkMutation.isPending);
 </script>
 
 {#snippet fact(label: string, value: string)}
@@ -82,7 +76,7 @@ async function check(refreshLists: boolean) {
     {/if}
   </LoadState>
   {#snippet footer()}
-    <Button variant="outline" type="button" disabled={busy} onclick={() => check(true)}>{m.osupdate_check_refresh()}</Button>
-    <Button variant="default" type="button" disabled={busy} onclick={() => check(false)}>{m.osupdate_check()}</Button>
+    <Button variant="outline" type="button" disabled={busy} onclick={() => checkMutation.mutate(true)}>{m.osupdate_check_refresh()}</Button>
+    <Button variant="default" type="button" disabled={busy} onclick={() => checkMutation.mutate(false)}>{m.osupdate_check()}</Button>
   {/snippet}
 </Section>

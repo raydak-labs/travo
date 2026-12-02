@@ -5,18 +5,29 @@ import Label from '#lib/components/ui/label/label.svelte';
 import { dohPresets, fetchDoH, saveDoH, validDoH } from '../api/doh';
 import { getAdGuardDohQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
 import { m } from '../paraglide/messages.js';
-import { apiQuery, invalidate, loadView } from '../query';
+import { apiMutation, apiQuery, loadView } from '../query';
 import LoadState from '../ui/LoadState.svelte';
-import { notify } from '../ui/notify';
 import Section from '../ui/Section.svelte';
 import Status from '../ui/Status.svelte';
 
 const loader = apiQuery(() => getAdGuardDohQueryKey(), fetchDoH);
 let url = $state('');
-let busy = $state(false);
 let failure = $state<string>();
 
-async function save(event: SubmitEvent) {
+const saveMutation = apiMutation({
+  fn: (next: string) => saveDoH(next),
+  toastId: 'doh',
+  // AdGuard tests the server first (up to its 10 s upstream timeout).
+  progress: () => m.doh_testing(),
+  success: () => m.doh_saved(),
+  invalidate: [getAdGuardDohQueryKey()],
+  onSuccess: () => {
+    url = '';
+  },
+});
+const busy = $derived(saveMutation.isPending);
+
+function save(event: SubmitEvent) {
   event.preventDefault();
   if (busy) return;
   const next = url.trim();
@@ -25,18 +36,7 @@ async function save(event: SubmitEvent) {
     return;
   }
   failure = undefined;
-  busy = true;
-  // AdGuard tests the server first (up to its 10 s upstream timeout).
-  notify.progress(m.doh_testing(), 'doh');
-  const result = await saveDoH(next);
-  busy = false;
-  if ('error' in result) {
-    notify.error(result.error, 'doh');
-    return;
-  }
-  notify.success(m.doh_saved(), 'doh');
-  url = '';
-  void invalidate(getAdGuardDohQueryKey());
+  saveMutation.mutate(next);
 }
 </script>
 

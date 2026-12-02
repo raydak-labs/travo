@@ -5,10 +5,10 @@ import Switch from '#lib/components/ui/switch/switch.svelte';
 import Textarea from '#lib/components/ui/textarea/textarea.svelte';
 import { getSystemSettingsQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
 import { fetchDeviceSettings, saveDeviceSettings, validHostname } from '../api/system-settings';
+import { formFrom } from '../form.svelte';
 import { m } from '../paraglide/messages.js';
-import { apiQuery, invalidate, loadView } from '../query';
+import { apiMutation, apiQuery, loadView } from '../query';
 import LoadState from '../ui/LoadState.svelte';
-import { notify } from '../ui/notify';
 import Section from '../ui/Section.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
 
@@ -17,22 +17,24 @@ let hostname = $state('');
 let zonename = $state('');
 let ntpEnabled = $state(true);
 let servers = $state('');
-let filled = false;
-let busy = $state(false);
 let failure = $state<string>();
 
-// Fill the form once from the first successful load; a later reload must not wipe edits.
-$effect(() => {
-  const data = loader.data;
-  if (!data || filled) return;
-  filled = true;
+const formSync = formFrom(loader, (data) => {
   hostname = data.settings.hostname;
   zonename = data.settings.zonename;
   ntpEnabled = data.settings.ntp.enabled;
   servers = data.settings.ntp.servers.join('\n');
 });
 
-async function save(event: SubmitEvent) {
+const saveMutation = apiMutation({
+  fn: (vars: Parameters<typeof saveDeviceSettings>) => saveDeviceSettings(...vars),
+  success: () => m.settings_saved(),
+  invalidate: [getSystemSettingsQueryKey()],
+  onSuccess: () => formSync.refill(),
+});
+const busy = $derived(saveMutation.isPending);
+
+function save(event: SubmitEvent) {
   event.preventDefault();
   const current = loader.data?.settings;
   if (!current || busy) return;
@@ -44,17 +46,8 @@ async function save(event: SubmitEvent) {
     failure = m.settings_zone_invalid();
     return;
   }
-  busy = true;
   failure = undefined;
-  const result = await saveDeviceSettings(current, { hostname, zonename, ntpEnabled, servers });
-  busy = false;
-  if ('error' in result) {
-    notify.error(result.error);
-    return;
-  }
-  filled = false;
-  notify.success(m.settings_saved());
-  void invalidate(getSystemSettingsQueryKey());
+  saveMutation.mutate([current, { hostname, zonename, ntpEnabled, servers }]);
 }
 const formId = $props.id();
 </script>

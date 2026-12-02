@@ -13,12 +13,11 @@ import {
 import { getButtonsQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
 import { runTime } from '../api/wifi-schedule';
 import { m } from '../paraglide/messages.js';
-import { apiQuery, invalidate, loadView } from '../query';
+import { apiMutation, apiQuery, loadView } from '../query';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
 import EmptyState from '../ui/EmptyState.svelte';
 import LoadState from '../ui/LoadState.svelte';
-import { notify } from '../ui/notify';
 import Section from '../ui/Section.svelte';
 import SelectField from '../ui/SelectField.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
@@ -26,7 +25,12 @@ import Status from '../ui/Status.svelte';
 
 const loader = apiQuery(() => getButtonsQueryKey(), fetchButtons);
 const confirm = createConfirm();
-let busy = $state(false);
+const saveMutation = apiMutation({
+  fn: ({ name, action }: { name: string; action: ButtonAction }) => saveButtonAction(name, action),
+  success: () => m.buttons_saved(),
+  invalidate: [getButtonsQueryKey()],
+});
+const busy = $derived(saveMutation.isPending);
 
 async function save(name: string, action: ButtonAction) {
   if (busy) return;
@@ -40,15 +44,7 @@ async function save(name: string, action: ButtonAction) {
     });
     if (!ok) return;
   }
-  busy = true;
-  const result = await saveButtonAction(name, action);
-  busy = false;
-  if ('error' in result) {
-    notify.error(result.error);
-    return;
-  }
-  notify.success(m.buttons_saved());
-  void invalidate(getButtonsQueryKey());
+  saveMutation.mutate({ name, action });
 }
 // Device-tree labels are lowercase kernel names (`reset`, `switch`); show them as words.
 const buttonName = (name: string) => name.charAt(0).toUpperCase() + name.slice(1);

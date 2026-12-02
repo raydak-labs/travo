@@ -13,55 +13,54 @@ import {
   setLEDOff,
   setLEDsOff,
 } from '../api/leds';
+import { formFrom } from '../form.svelte';
 import { m } from '../paraglide/messages.js';
-import { apiQuery, invalidate, loadView } from '../query';
+import { apiMutation, apiQuery, loadView } from '../query';
 import EmptyState from '../ui/EmptyState.svelte';
 import LoadState from '../ui/LoadState.svelte';
-import { notify } from '../ui/notify';
 import Section from '../ui/Section.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
 import Status from '../ui/Status.svelte';
 
 const loader = apiQuery(() => getLedsQueryKey(), fetchLEDs);
-let busy = $state(false);
-// Start from data that is already loaded (no flash of the defaults); else the effect fills it.
-let form = $state<LedSchedule>(
-  loader.data ? { ...loader.data.schedule } : { enabled: false, off_at: '23:00', on_at: '07:00' },
-);
-let filled = loader.data !== undefined;
-const problem = $derived(scheduleProblem(form));
-
-// Fill the schedule once from the first load; a later reload must not wipe edits.
-$effect(() => {
-  const data = loader.data;
-  if (!data || filled) return;
-  filled = true;
+let form = $state<LedSchedule>({ enabled: false, off_at: '23:00', on_at: '07:00' });
+const formSync = formFrom(loader, (data) => {
   form = { ...data.schedule };
 });
+const problem = $derived(scheduleProblem(form));
 
-async function run(action: () => ReturnType<typeof setLEDsOff>, done: string) {
-  if (busy) return;
-  busy = true;
-  const result = await action();
-  busy = false;
-  if ('error' in result) {
-    notify.error(result.error);
-    return;
-  }
-  notify.success(done);
-  void invalidate(getLedsQueryKey());
-}
+const mutation = apiMutation({
+  fn: ({
+    action,
+  }: {
+    action: () => ReturnType<typeof setLEDsOff>;
+    done: string;
+    refill?: boolean;
+  }) => action(),
+  success: (_data, { done }) => done,
+  invalidate: [getLedsQueryKey()],
+  onSuccess: (_data, { refill }) => {
+    if (refill) formSync.refill();
+  },
+});
+const busy = $derived(mutation.isPending);
 
 function toggle(off: boolean) {
-  void run(() => setLEDsOff(off), off ? m.leds_turned_off() : m.leds_turned_default());
+  mutation.mutate({
+    action: () => setLEDsOff(off),
+    done: off ? m.leds_turned_off() : m.leds_turned_default(),
+  });
 }
 
 function save(event: SubmitEvent) {
   event.preventDefault();
   if (problem) return;
   const snapshot = { ...form };
-  filled = false;
-  void run(() => saveLEDSchedule(snapshot), m.leds_schedule_saved());
+  mutation.mutate({
+    action: () => saveLEDSchedule(snapshot),
+    done: m.leds_schedule_saved(),
+    refill: true,
+  });
 }
 const formId = $props.id();
 </script>
@@ -85,7 +84,7 @@ const formId = $props.id();
             <SettingsRow label={ledLabel(led.name)} description={led.name} for="led-{led.name}">
               {#snippet control()}
                 <Switch id="led-{led.name}" disabled={busy}
-                  bind:checked={() => !led.held_off, (on) => void run(() => setLEDOff(led.name, !on), on ? m.leds_one_default({ name: ledLabel(led.name) }) : m.leds_one_off({ name: ledLabel(led.name) }))} />
+                  bind:checked={() => !led.held_off, (on) => mutation.mutate({ action: () => setLEDOff(led.name, !on), done: on ? m.leds_one_default({ name: ledLabel(led.name) }) : m.leds_one_off({ name: ledLabel(led.name) }) })} />
               {/snippet}
             </SettingsRow>
           {/each}

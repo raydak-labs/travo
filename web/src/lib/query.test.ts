@@ -5,9 +5,10 @@ vi.hoisted(() => {
   Object.assign(globalThis, { window: globalThis });
 });
 
-import { onlineManager, QueryObserver } from '@tanstack/svelte-query';
-import { apiQueryOptions, loadView, queryClient } from './query';
+import { MutationObserver, onlineManager, QueryObserver } from '@tanstack/svelte-query';
+import { apiMutationOptions, apiQueryOptions, loadView, queryClient } from './query';
 import { resetQueries, seedQuery } from './query.test-helper';
+import { notify } from './ui/notify';
 
 // The Svelte wrapper needs a client-side component; the observer runs the same options.
 function mount<T>(fetch: (signal: AbortSignal) => Promise<T>, interval?: number) {
@@ -166,5 +167,74 @@ describe('apiQuery', () => {
     seedQuery(['test'], 'seeded');
     resetQueries();
     expect(queryClient.getQueryDefaults(['test']).staleTime).toBeUndefined();
+  });
+});
+
+describe('apiMutation', () => {
+  beforeEach(() => {
+    resetQueries();
+    vi.restoreAllMocks();
+  });
+
+  it('shows progress and success toasts and invalidates keys on success', async () => {
+    const progress = vi.spyOn(notify, 'progress').mockImplementation(() => '');
+    const success = vi.spyOn(notify, 'success').mockImplementation(() => '');
+    const fetchRead = vi.fn().mockResolvedValueOnce('before').mockResolvedValueOnce('after');
+    const read = new QueryObserver(queryClient, apiQueryOptions(['item'], fetchRead));
+    const destroyRead = read.subscribe(() => {});
+    await vi.waitFor(() => expect(read.getCurrentResult().data).toBe('before'));
+
+    const onSuccess = vi.fn();
+    const observer = new MutationObserver(
+      queryClient,
+      apiMutationOptions({
+        fn: async (val: string) => ({ saved: val }),
+        toastId: 'save-item',
+        progress: 'Saving...',
+        success: ({ saved }) => `Saved ${saved}`,
+        invalidate: [['item']],
+        onSuccess,
+      }),
+    );
+    const destroy = observer.subscribe(() => {});
+    try {
+      await observer.mutate('next');
+      expect(progress).toHaveBeenCalledWith('Saving...', 'save-item');
+      expect(success).toHaveBeenCalledWith('Saved next', 'save-item');
+      expect(onSuccess).toHaveBeenCalledWith({ saved: 'next' }, 'next');
+      await vi.waitFor(() => expect(read.getCurrentResult().data).toBe('after'));
+    } finally {
+      destroy();
+      destroyRead();
+    }
+  });
+
+  it('maps { error } return values to error toasts without invalidating by default', async () => {
+    const errorToast = vi.spyOn(notify, 'error').mockImplementation(() => '');
+    const fetchRead = vi.fn().mockResolvedValue('initial');
+    const read = new QueryObserver(queryClient, apiQueryOptions(['item'], fetchRead));
+    const destroyRead = read.subscribe(() => {});
+    await vi.waitFor(() => expect(read.getCurrentResult().data).toBe('initial'));
+
+    const onError = vi.fn();
+    const observer = new MutationObserver(
+      queryClient,
+      apiMutationOptions({
+        fn: async () => ({ error: 'invalid value' }),
+        toastId: 'save-item',
+        invalidate: [['item']],
+        onError,
+      }),
+    );
+    const destroy = observer.subscribe(() => {});
+    try {
+      await expect(observer.mutate(undefined)).rejects.toThrow('invalid value');
+      expect(errorToast).toHaveBeenCalledWith('invalid value', 'save-item');
+      expect(onError).toHaveBeenCalledWith('invalid value', undefined);
+      expect(fetchRead).toHaveBeenCalledTimes(1);
+    } finally {
+      destroy();
+      destroyRead();
+    }
   });
 });

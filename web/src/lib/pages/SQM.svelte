@@ -18,10 +18,10 @@ import {
   saveSQM,
   sqmInterfaceOptions,
 } from '../api/sqm';
+import { formFrom } from '../form.svelte';
 import { m } from '../paraglide/messages.js';
-import { apiQuery, invalidate, loadView } from '../query';
+import { apiMutation, apiQuery, loadView } from '../query';
 import LoadState from '../ui/LoadState.svelte';
-import { notify } from '../ui/notify';
 import PageHeader from '../ui/PageHeader.svelte';
 import Section from '../ui/Section.svelte';
 import SelectField from '../ui/SelectField.svelte';
@@ -40,15 +40,23 @@ let form = $state<SqmSettings>({
   linklayer: 'none',
   overhead: 0,
 });
-let filled = false;
-let busy = $state(false);
 
-$effect(() => {
-  const data = sqm.data;
-  if (!data || filled) return;
-  filled = true;
+const formSync = formFrom(sqm, (data) => {
   form = { ...data };
 });
+
+const saveMutation = apiMutation({
+  fn: (next: SqmSettings) => saveSQM(next),
+  toastId: 'sqm',
+  progress: () => m.sqm_applying(),
+  success: () => m.sqm_saved(),
+  invalidate: [getSqmQueryKey()],
+  onSuccess: ({ settings }) => {
+    form = { ...settings };
+    formSync.refill();
+  },
+});
+const busy = $derived(saveMutation.isPending);
 
 const interfaceOptions = $derived(sqmInterfaceOptions(net.data?.interfaces ?? [], form.interface));
 
@@ -58,21 +66,9 @@ const linklayerLabels: Record<SqmSettings['linklayer'], () => string> = {
   atm: m.sqm_linklayer_atm,
 };
 
-async function save(event: SubmitEvent) {
+function save(event: SubmitEvent) {
   event.preventDefault();
-  if (busy) return;
-  busy = true;
-  notify.progress(m.sqm_applying(), 'sqm');
-  const result = await saveSQM(form);
-  busy = false;
-  if ('error' in result) {
-    notify.error(result.error, 'sqm');
-    return;
-  }
-  notify.success(m.sqm_saved(), 'sqm');
-  form = { ...result.settings };
-  filled = true;
-  void invalidate(getSqmQueryKey());
+  saveMutation.mutate({ ...form });
 }
 
 const formId = $props.id();

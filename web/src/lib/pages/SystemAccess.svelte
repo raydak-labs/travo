@@ -18,12 +18,11 @@ import {
   tokenName,
 } from '../api/tokens';
 import { m } from '../paraglide/messages.js';
-import { apiQuery, invalidate, loadView } from '../query';
+import { apiMutation, apiQuery, loadView } from '../query';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
 import EmptyState from '../ui/EmptyState.svelte';
 import LoadState from '../ui/LoadState.svelte';
-import { notify } from '../ui/notify';
 import PageHeader from '../ui/PageHeader.svelte';
 import Section from '../ui/Section.svelte';
 import Status from '../ui/Status.svelte';
@@ -34,12 +33,34 @@ import TokenSecretDialog from './TokenSecretDialog.svelte';
 const tokens = apiQuery(() => getApiTokensQueryKey(), fetchTokens);
 let name = $state('');
 let scope = $state<TokenScope>('read');
-let busy = $state(false);
 let failure = $state<string>();
 let created = $state<ApiTokenCreated>();
 const confirm = createConfirm();
 const formId = $props.id();
 let creating = $state(false);
+
+const createMutation = apiMutation<
+  { valid: string; scope: TokenScope },
+  { created: ApiTokenCreated }
+>({
+  fn: (vars) => createToken(vars.valid, vars.scope),
+  invalidate: [getApiTokensQueryKey()],
+  onSuccess: (data) => {
+    name = '';
+    scope = 'read';
+    creating = false;
+    created = data.created;
+  },
+});
+
+const revokeMutation = apiMutation({
+  fn: (token: Token) => revokeToken(token.id),
+  success: (_data, token) => m.tokens_revoked({ name: token.name }),
+  invalidate: [getApiTokensQueryKey()],
+  invalidateOnError: true,
+});
+
+const busy = $derived(createMutation.isPending || revokeMutation.isPending);
 
 function openCreate() {
   name = '';
@@ -64,7 +85,7 @@ function createdLabel(iso: string): string {
     : date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 }
 
-async function create(event: SubmitEvent) {
+function create(event: SubmitEvent) {
   event.preventDefault();
   if (busy) return;
   const valid = tokenName(name);
@@ -72,35 +93,19 @@ async function create(event: SubmitEvent) {
     failure = tokenError('invalid_request');
     return;
   }
-  busy = true;
   failure = undefined;
-  const result = await createToken(valid, scope);
-  busy = false;
-  if ('error' in result) {
-    notify.error(result.error);
-    return;
-  }
-  name = '';
-  scope = 'read';
-  creating = false;
-  created = result.created;
-  void invalidate(getApiTokensQueryKey());
+  createMutation.mutate({ valid, scope });
 }
 
 async function revoke(token: Token) {
+  if (busy) return;
   const ok = await confirm.ask({
     title: m.tokens_revoke_title({ name: token.name }),
     description: m.tokens_revoke_body(),
     action: m.tokens_revoke(),
     tone: 'danger',
   });
-  if (!ok) return;
-  busy = true;
-  const result = await revokeToken(token.id);
-  busy = false;
-  if ('error' in result) notify.error(result.error);
-  else notify.success(m.tokens_revoked({ name: token.name }));
-  void invalidate(getApiTokensQueryKey());
+  if (ok) revokeMutation.mutate(token);
 }
 </script>
 

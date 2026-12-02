@@ -1,7 +1,15 @@
-import { createQuery, QueryClient, type QueryKey, queryOptions } from '@tanstack/svelte-query';
+import {
+  createMutation,
+  createQuery,
+  type MutationOptions,
+  QueryClient,
+  type QueryKey,
+  queryOptions,
+} from '@tanstack/svelte-query';
 import { errorMessage, type LoadStatus } from './ui/load-status';
+import { notify } from './ui/notify';
 
-// The router answers on the LAN even when the browser thinks it is offline, so reads never pause.
+// The router answers on the LAN even when the browser thinks it is offline, so reads and writes never pause.
 // No focus or reconnect refetch: a refetch error would swap a form being edited for the error row.
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -10,6 +18,10 @@ export const queryClient = new QueryClient({
       networkMode: 'always',
       refetchOnWindowFocus: false,
       refetchOnReconnect: false,
+    },
+    mutations: {
+      retry: false,
+      networkMode: 'always',
     },
   },
 });
@@ -97,4 +109,118 @@ export function invalidate(...keys: QueryKey[]): Promise<void> {
   return Promise.all(keys.map((queryKey) => queryClient.invalidateQueries({ queryKey }))).then(
     () => undefined,
   );
+}
+
+class MutationRefusal extends Error {}
+
+export type ApiMutationResult<T> = T | { error: string };
+
+export type ApiMutationConfig<TVars, TData> = {
+  /** API wrapper call returning data or `{ error }`; expected failures are values, not throws. */
+  fn: (vars: TVars) => Promise<ApiMutationResult<TData>>;
+  /** Query keys invalidated on success (or on error too when `invalidateOnError` is true). */
+  invalidate?: QueryKey[] | ((vars: TVars, data: TData) => QueryKey[]);
+  invalidateOnError?: boolean;
+  /** Optional toast id so progress, success and error reuse one toast. */
+  toastId?: string;
+  /** Optional progress toast shown when the mutation starts. */
+  progress?: string | ((vars: TVars) => string);
+  /** Optional success toast shown when the mutation succeeds. */
+  success?: string | ((data: TData, vars: TVars) => string);
+  /** Optional hook after success (before invalidation finishes). */
+  onSuccess?: (data: TData, vars: TVars) => void;
+  /** Optional hook after an error (toast is already shown). */
+  onError?: (error: string, vars: TVars) => void;
+  /** Optional hook after either outcome (e.g. refreshing an external SSE store). */
+  onSettled?: (vars: TVars) => void;
+};
+
+/** Options for one single-request save built on TanStack Mutation. */
+export function apiMutationOptions<TVars = void, TData = unknown>(
+  config: ApiMutationConfig<TVars, TData>,
+): MutationOptions<TData, unknown, TVars> {
+  return {
+    mutationFn: async (vars: TVars) => {
+      const result = await config.fn(vars);
+      if (
+        result !== null &&
+        typeof result === 'object' &&
+        'error' in result &&
+        typeof result.error === 'string'
+      ) {
+        throw new MutationRefusal(result.error);
+      }
+      return result as TData;
+    },
+    onMutate: (vars: TVars) => {
+      if (config.progress !== undefined && config.toastId !== undefined) {
+        const text =
+          typeof config.progress === 'function' ? config.progress(vars) : config.progress;
+        notify.progress(text, config.toastId);
+      }
+    },
+    onSuccess: (data: TData, vars: TVars) => {
+      if (config.success !== undefined) {
+        const text =
+          typeof config.success === 'function' ? config.success(data, vars) : config.success;
+        if (text) notify.success(text, config.toastId);
+      }
+      config.onSuccess?.(data, vars);
+      if (config.invalidate) {
+        const keys =
+          typeof config.invalidate === 'function'
+            ? config.invalidate(vars, data)
+            : config.invalidate;
+        void invalidate(...keys);
+      }
+    },
+    onError: (err: unknown, vars: TVars) => {
+      const message = err instanceof MutationRefusal ? err.message : errorMessage(err);
+      notify.error(message, config.toastId);
+      config.onError?.(message, vars);
+      if (config.invalidateOnError && Array.isArray(config.invalidate)) {
+        void invalidate(...config.invalidate);
+      }
+    },
+    onSettled: (_data: TData | undefined, _error: unknown, vars: TVars) => {
+      config.onSettled?.(vars);
+    },
+  };
+}
+
+/**
+ * A mutation for one single-request save. Wraps the `api/` result union (`{ error }` or data),
+ * deduplicates concurrent submits while pending, shows toasts and invalidates the listed keys.
+ */
+export function apiMutation<TVars = void, TData = unknown>(
+  config: ApiMutationConfig<TVars, TData>,
+) {
+  const mutation = createMutation<TData, unknown, TVars>(
+    () => apiMutationOptions(config),
+    () => queryClient,
+  );
+  return {
+    get isPending() {
+      return mutation.isPending;
+    },
+    get isError() {
+      return mutation.isError;
+    },
+    get isSuccess() {
+      return mutation.isSuccess;
+    },
+    get data() {
+      return mutation.data;
+    },
+    get variables() {
+      return mutation.variables;
+    },
+    mutate(vars: TVars) {
+      if (mutation.isPending) return;
+      mutation.mutate(vars);
+    },
+    reset() {
+      mutation.reset();
+    },
+  };
 }

@@ -27,7 +27,7 @@ import { wake } from '../api/wol';
 import type { ClientEdit } from '../clients';
 import { connectionStatus } from '../clients';
 import { m } from '../paraglide/messages.js';
-import { apiQuery, invalidate, loadView } from '../query';
+import { apiMutation, apiQuery, invalidate, loadView } from '../query';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
 import EmptyState from '../ui/EmptyState.svelte';
@@ -44,14 +44,37 @@ const list = apiQuery(() => listClientsQueryKey(), fetchClients, 10000);
 const reservations = apiQuery(() => listReservationsQueryKey(), fetchReservations);
 const confirm = createConfirm();
 let editing = $state<LanClient>();
-let busy = $state(false);
-// The client the guarded block toggle acts on; set before each request, which `busy` serialises.
+// The client the guarded block toggle acts on; set before each request, which `block.busy` serialises.
 let target = $state<LanClient>();
 
 function refresh() {
-  void invalidate(listClientsQueryKey());
-  void invalidate(listReservationsQueryKey());
+  void invalidate(listClientsQueryKey(), listReservationsQueryKey());
 }
+
+const kickMutation = apiMutation({
+  fn: ({ mac }: { mac: string; name: string }) => kick(mac),
+  success: (_data, { name }) => m.clients_kicked({ name }),
+  invalidate: [listClientsQueryKey(), listReservationsQueryKey()],
+  invalidateOnError: true,
+});
+
+// Wake-on-LAN sends one packet and changes nothing: no confirm, no refresh.
+const wakeMutation = apiMutation({
+  fn: ({ mac }: { mac: string; name: string }) => wake(mac),
+  success: (data, { name }) =>
+    m.wol_sent({ target: name, interfaces: data.wake.interfaces.join(', ') }),
+});
+
+const unreserveMutation = apiMutation({
+  fn: (r: Reservation) => unreserve(r.mac),
+  success: () => m.clients_reservation_removed(),
+  invalidate: [listClientsQueryKey(), listReservationsQueryKey()],
+  invalidateOnError: true,
+});
+
+const busy = $derived(
+  kickMutation.isPending || wakeMutation.isPending || unreserveMutation.isPending,
+);
 
 const block = createTunnelControl(refresh, {
   submit: (blocked, signal) =>
@@ -101,6 +124,7 @@ async function toggleBlock(c: LanClient) {
 }
 
 async function disconnect(c: LanClient) {
+  if (busy) return;
   const name = clientName(c);
   const ok = await confirm.ask({
     title: m.clients_kick_title({ name }),
@@ -108,22 +132,12 @@ async function disconnect(c: LanClient) {
     action: m.clients_kick(),
     tone: 'danger',
   });
-  if (!ok) return;
-  busy = true;
-  const result = await kick(c.mac);
-  busy = false;
-  if ('error' in result) notify.error(result.error);
-  else notify.success(m.clients_kicked({ name }));
-  refresh();
+  if (ok) kickMutation.mutate({ mac: c.mac, name });
 }
 
-// Wake-on-LAN sends one packet and changes nothing: no confirm, no refresh.
-async function wakeUp(mac: string, name: string) {
-  busy = true;
-  const result = await wake(mac);
-  busy = false;
-  if ('error' in result) notify.error(result.error);
-  else notify.success(m.wol_sent({ target: name, interfaces: result.wake.interfaces.join(', ') }));
+function wakeUp(mac: string, name: string) {
+  if (busy) return;
+  wakeMutation.mutate({ mac, name });
 }
 
 async function save(edit: ClientEdit): Promise<string | undefined> {
@@ -134,6 +148,7 @@ async function save(edit: ClientEdit): Promise<string | undefined> {
 }
 
 async function removeReservation(r: Reservation) {
+  if (busy) return;
   const name = reservationName(r);
   const ok = await confirm.ask({
     title: m.clients_reservation_remove_title({ name }),
@@ -141,13 +156,7 @@ async function removeReservation(r: Reservation) {
     action: m.clients_reservation_remove(),
     tone: 'danger',
   });
-  if (!ok) return;
-  busy = true;
-  const result = await unreserve(r.mac);
-  busy = false;
-  if ('error' in result) notify.error(result.error);
-  else notify.success(m.clients_reservation_removed());
-  refresh();
+  if (ok) unreserveMutation.mutate(r);
 }
 </script>
 

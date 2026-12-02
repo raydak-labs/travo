@@ -11,60 +11,62 @@ import type { PublicKey } from '../api/gen';
 import { getSshKeysQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
 import { addSSHKey, fetchSSHKeys, pastedKey, removeSSHKey } from '../api/ssh-keys';
 import { m } from '../paraglide/messages.js';
-import { apiQuery, invalidate, loadView } from '../query';
+import { apiMutation, apiQuery, loadView } from '../query';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
 import EmptyState from '../ui/EmptyState.svelte';
 import LoadState from '../ui/LoadState.svelte';
-import { notify } from '../ui/notify';
 import Section from '../ui/Section.svelte';
 
 const keys = apiQuery(() => getSshKeysQueryKey(), fetchSSHKeys);
 const confirm = createConfirm();
 let text = $state('');
-let busy = $state(false);
 let invalid = $state(false);
+let adding = $state(false);
 
 function label(key: PublicKey): string {
   return key.comment || key.type;
 }
 
-async function add(event: SubmitEvent) {
+const addMutation = apiMutation<string, { key: PublicKey }>({
+  fn: (line) => addSSHKey(line),
+  success: ({ key }) => m.ssh_added({ name: label(key) }),
+  invalidate: [getSshKeysQueryKey()],
+  onSuccess: () => {
+    text = '';
+    adding = false;
+  },
+});
+
+const removeMutation = apiMutation({
+  fn: (key: PublicKey) => removeSSHKey(key.id),
+  success: (_data, key) => m.ssh_removed({ name: label(key) }),
+  invalidate: [getSshKeysQueryKey()],
+  invalidateOnError: true,
+});
+
+const busy = $derived(addMutation.isPending || removeMutation.isPending);
+
+function add(event: SubmitEvent) {
   event.preventDefault();
   if (busy) return;
   const line = pastedKey(text);
   invalid = line === undefined;
   if (!line) return;
-  busy = true;
-  const result = await addSSHKey(line);
-  busy = false;
-  if ('error' in result) {
-    notify.error(result.error);
-    return;
-  }
-  text = '';
-  adding = false;
-  notify.success(m.ssh_added({ name: label(result.key) }));
-  void invalidate(getSshKeysQueryKey());
+  addMutation.mutate(line);
 }
 
 async function remove(key: PublicKey) {
+  if (busy) return;
   const ok = await confirm.ask({
     title: m.ssh_remove_title({ name: label(key) }),
     description: m.ssh_remove_body(),
     action: m.ssh_remove(),
     tone: 'danger',
   });
-  if (!ok) return;
-  busy = true;
-  const result = await removeSSHKey(key.id);
-  busy = false;
-  if ('error' in result) notify.error(result.error);
-  else notify.success(m.ssh_removed({ name: label(key) }));
-  void invalidate(getSshKeysQueryKey());
+  if (ok) removeMutation.mutate(key);
 }
 const formId = $props.id();
-let adding = $state(false);
 </script>
 
 <Section title={m.ssh_title()} description={m.ssh_intro()}>
