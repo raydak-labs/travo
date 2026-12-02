@@ -153,6 +153,15 @@ describe('apiQuery', () => {
     }
   });
 
+  it('does not read while disabled', async () => {
+    const fn = vi.fn().mockResolvedValue('up');
+    const observer = new QueryObserver(queryClient, apiQueryOptions(['test'], fn, 1_000, false));
+    const destroy = observer.subscribe(() => {});
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(fn).not.toHaveBeenCalled();
+    destroy();
+  });
+
   it('forgets seeded defaults on reset, so later reads are not kept fresh forever', () => {
     seedQuery(['test'], 'seeded');
     resetQueries();

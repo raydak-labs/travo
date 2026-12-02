@@ -39,6 +39,7 @@ export function apiQueryOptions<T>(
   queryKey: QueryKey,
   fetch: (signal: AbortSignal) => Promise<T>,
   refetchInterval?: number,
+  enabled = true,
 ) {
   // A poll may run two intervals before it is abandoned; the next tick then starts a fresh one.
   const timeout = refetchInterval === undefined ? ONE_OFF_TIMEOUT_MS : refetchInterval * 2;
@@ -48,6 +49,7 @@ export function apiQueryOptions<T>(
     // Forms refill when a reload settles; a shared reference for equal data would skip that.
     structuralSharing: false,
     refetchInterval,
+    enabled,
     // A form fills from its first value; a cached one from an earlier visit could be outdated.
     // Query keeps the longest gcTime of a key's observers: a form must not share a polled key.
     gcTime: refetchInterval === undefined ? 0 : undefined,
@@ -62,9 +64,10 @@ export function apiQuery<T>(
   key: () => QueryKey,
   fetch: (signal: AbortSignal) => Promise<T>,
   refetchInterval?: number,
+  enabled: () => boolean = () => true,
 ) {
   return createQuery(
-    () => apiQueryOptions(key(), fetch, refetchInterval),
+    () => apiQueryOptions(key(), fetch, refetchInterval, enabled()),
     () => queryClient,
   );
 }
