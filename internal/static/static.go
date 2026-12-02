@@ -144,10 +144,10 @@ func fileName(p string) (string, bool) {
 	if p == "/" {
 		return "index.html", true
 	}
-	if !IsAppFile(p[1:]) && !flat.MatchString(p) {
+	name, ok := strings.CutPrefix(p, "/")
+	if !ok || (!IsAppFile(name) && !flat.MatchString(p)) {
 		return "", false
 	}
-	name := p[1:]
 	if name == cspFile || strings.HasSuffix(name, ".gz") {
 		return "", false
 	}
