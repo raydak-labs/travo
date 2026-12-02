@@ -16,7 +16,7 @@ import { MediaQuery } from 'svelte/reactivity';
 import Button from '#lib/components/ui/button/button.svelte';
 import * as Collapsible from '#lib/components/ui/collapsible';
 import { Toaster } from '#lib/components/ui/sonner';
-import { goto } from '$app/navigation';
+import { afterNavigate, goto } from '$app/navigation';
 import { page } from '$app/state';
 import '../app.css';
 import '#lib/api/client';
@@ -197,9 +197,7 @@ $effect(() => {
   void navigate(shown, { replace: true });
 });
 
-// Close the drawer after navigating.
-$effect(() => {
-  void requested;
+afterNavigate(() => {
   drawerOpen = false;
 });
 </script>
