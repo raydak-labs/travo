@@ -27,7 +27,6 @@ import Status from '../ui/Status.svelte';
 const loader = apiQuery(() => getButtonsQueryKey(), fetchButtons);
 const confirm = createConfirm();
 let busy = $state(false);
-// Edited action per switch; a switch without an entry shows its saved action.
 
 async function save(name: string, action: ButtonAction) {
   if (busy) return;

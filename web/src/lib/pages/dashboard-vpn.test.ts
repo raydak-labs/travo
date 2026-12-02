@@ -42,10 +42,6 @@ function dashboard(
   );
 }
 
-const _button = (label: string) => new RegExp(`<button[^>]*>${label}</button>`);
-const _disabledButton = (label: string) =>
-  new RegExp(`<button[^>]*disabled=""[^>]*>${label}</button>`);
-
 describe('Dashboard VPN quick action', () => {
   beforeEach(() => {
     vi.stubGlobal('document', { documentElement: { getAttribute: () => null } });
