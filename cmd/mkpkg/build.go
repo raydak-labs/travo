@@ -46,6 +46,8 @@ func Build(w io.Writer, files []File, mtime time.Time) error {
 			Uid:      0, Gid: 0,
 			Uname: "root", Gname: "root",
 			ModTime: mtime,
+			// The update stager accepts USTAR only; a name that needs PAX fails here, not on the router.
+			Format: tar.FormatUSTAR,
 		}
 		if err := tw.WriteHeader(h); err != nil {
 			return err
@@ -73,6 +75,15 @@ type Inputs struct {
 	Files  []File
 }
 
+// gitMode is the mode git can record: 0755 when any exec bit is set, else 0644. The tarball
+// then does not depend on the build host's umask.
+func gitMode(m fs.FileMode) fs.FileMode {
+	if m&0o111 != 0 {
+		return 0o755
+	}
+	return 0o644
+}
+
 const (
 	binaryTarget = "/usr/bin/travo"
 	webTarget    = "/www/travo/"
@@ -84,10 +95,10 @@ func Assemble(in Inputs) []File {
 	var root []File // Name = absolute target path
 	root = append(root, File{Name: binaryTarget, Mode: 0o755, Body: in.Binary})
 	for _, f := range in.Web {
-		root = append(root, File{Name: webTarget + f.Name, Mode: f.Mode, Body: f.Body})
+		root = append(root, File{Name: webTarget + f.Name, Mode: 0o644, Body: f.Body})
 	}
 	for _, f := range in.Files {
-		root = append(root, File{Name: "/" + f.Name, Mode: f.Mode, Body: f.Body})
+		root = append(root, File{Name: "/" + f.Name, Mode: gitMode(f.Mode), Body: f.Body})
 	}
 	sort.Slice(root, func(i, j int) bool { return root[i].Name < root[j].Name })
 
