@@ -44,9 +44,23 @@ valid_version() {
   esac
 }
 
+wget_is_uclient() {
+  bin=$(command -v wget) || return 1
+  [ -L "$bin" ] || return 1
+  target=$(readlink "$bin" 2>/dev/null) || return 1
+  case "$target" in
+    *uclient-fetch*) return 0 ;;
+  esac
+  return 1
+}
+
 detect_downloader() {
   if command -v wget >/dev/null 2>&1; then
-    downloader=wget
+    if wget_is_uclient && command -v curl >/dev/null 2>&1; then
+      downloader=curl
+    else
+      downloader=wget
+    fi
   elif command -v uclient-fetch >/dev/null 2>&1; then
     downloader=uclient-fetch
   else
@@ -57,11 +71,23 @@ detect_downloader() {
 fetch() {
   url=$1
   out=$2
-  if [ "$downloader" = wget ]; then
-    wget -q -O "$out" "$url"
+  fetch_err=$tmpdir/fetch.err
+  rm -f "$fetch_err"
+  if [ "$downloader" = curl ]; then
+    curl -fsSL -o "$out" "$url" 2>"$fetch_err"
+  elif [ "$downloader" = wget ]; then
+    wget -q -O "$out" "$url" 2>"$fetch_err"
   else
-    uclient-fetch -q -O "$out" "$url"
+    uclient-fetch -q -O "$out" "$url" 2>"$fetch_err"
   fi
+}
+
+fail_download() {
+  echo "bootstrap.sh: $1" >&2
+  if [ -s "$tmpdir/fetch.err" ]; then
+    cat "$tmpdir/fetch.err" >&2
+  fi
+  exit 1
 }
 
 check_prereqs() {
@@ -85,7 +111,7 @@ resolve_latest_tag() {
   else
     api_url="https://api.github.com/repos/$REPO/releases/latest"
   fi
-  fetch "$api_url" "$tmpdir/latest.json" || die "could not fetch latest release info from $api_url"
+  fetch "$api_url" "$tmpdir/latest.json" || fail_download "could not fetch latest release info from $api_url"
   tag=$(sed -n 's/.*"tag_name"[ 	]*:[ 	]*"\([^"]*\)".*/\1/p' "$tmpdir/latest.json" | head -n 1)
   [ -n "$tag" ] || die "could not read tag_name from $api_url"
   version=${tag#v}
@@ -197,14 +223,17 @@ fi
 
 tarball="travo-${version}-aarch64.tar.gz"
 echo "Downloading Travo $tag ($tarball)..."
-fetch "$download_base/$tarball" "$tmpdir/$tarball" || die "failed to download $tarball from $download_base"
+fetch "$download_base/$tarball" "$tmpdir/$tarball" || fail_download "failed to download $tarball from $download_base"
 
 if ! fetch "$download_base/checksums.txt.sig" "$tmpdir/checksums.txt.sig"; then
   rm -f "$tmpdir/checksums.txt.sig"
   if [ "$insecure" = 1 ]; then
     echo "bootstrap.sh: WARNING: could not download checksums.txt.sig; continuing due to --insecure" >&2
+    if [ -s "$tmpdir/fetch.err" ]; then
+      cat "$tmpdir/fetch.err" >&2
+    fi
   else
-    die "failed to download checksums.txt.sig from $download_base (use --insecure to bypass)"
+    fail_download "failed to download checksums.txt.sig from $download_base (use --insecure to bypass)"
   fi
 fi
 
