@@ -173,8 +173,8 @@ let adding = $state(false);
         <Input id="{formId}-name" bind:value={form.name} maxlength={64} autocomplete="off" disabled={txn.busy} placeholder="NAS" />
       </div>
       <div class="grid gap-2">
-        <Label>{m.port_forwards_proto()}</Label>
-        <SelectField bind:value={form.proto} disabled={txn.busy} class="w-full"
+        <Label for="{formId}-proto">{m.port_forwards_proto()}</Label>
+        <SelectField id="{formId}-proto" bind:value={form.proto} disabled={txn.busy} class="w-full"
           options={protos.map(([value, text]) => ({ value, label: text() }))} />
       </div>
       <div class="grid gap-2">

@@ -48,6 +48,7 @@ async function save(name: string, action: ButtonAction) {
 }
 // Device-tree labels are lowercase kernel names (`reset`, `switch`); show them as words.
 const buttonName = (name: string) => name.charAt(0).toUpperCase() + name.slice(1);
+const sectionId = $props.id();
 </script>
 
 <Section title={m.buttons_title()}>
@@ -59,13 +60,15 @@ const buttonName = (name: string) => name.charAt(0).toUpperCase() + name.slice(1
         <div role="group" aria-label={m.buttons_title()}>
           {#each loader.data.buttons as button (button.name)}
             {@const last = button.last ? m.buttons_last({ time: runTime(button.last.at, undefined), position: positionLabel(button.last.position), outcome: outcomeLabel(button.last.outcome) }) : ''}
+            {@const controlId = `${sectionId}-${button.name}`}
             <SettingsRow
               label={buttonName(button.label || button.name)}
+              for={button.configurable ? controlId : undefined}
               description={button.configurable ? [m.buttons_switch_hint(), last].filter(Boolean).join(' ') : m.buttons_stock_hint()}
             >
               {#snippet control()}
                 {#if button.configurable}
-                  <SelectField value={button.action} disabled={busy} class="w-48"
+                  <SelectField id={controlId} value={button.action} disabled={busy} class="w-48"
                     onchange={(v) => void save(button.name, v as ButtonAction)}
                     options={buttonActions.map((a) => ({ value: a, label: actionLabel(a) }))} />
                 {:else}
