@@ -5,8 +5,9 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"syscall"
 	"time"
+
+	"golang.org/x/sys/unix"
 )
 
 // AdminURL is AGH's admin API on loopback (ADR 0006); the gated proxy forwards here too.
@@ -54,8 +55,8 @@ func FreeBytes(paths ...string) func() (uint64, error) {
 	return func() (uint64, error) {
 		var last error
 		for _, p := range paths {
-			var st syscall.Statfs_t
-			if err := syscall.Statfs(p, &st); err != nil {
+			var st unix.Statfs_t
+			if err := unix.Statfs(p, &st); err != nil {
 				last = err
 				continue
 			}

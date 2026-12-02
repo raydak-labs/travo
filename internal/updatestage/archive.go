@@ -12,7 +12,6 @@ import (
 	"io"
 	"os"
 	"path"
-	"path/filepath"
 	"slices"
 	"strings"
 
@@ -114,8 +113,16 @@ func extract(ctx context.Context, archive, destination string, signed []byte, ve
 	}
 	defer func() { _ = gzipReader.Close() }()
 	gzipReader.Multistream(false)
+	if err := os.MkdirAll(destination, 0700); err != nil {
+		return err
+	}
+	root, err := os.OpenRoot(destination)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = root.Close() }()
 	expanded := &io.LimitedReader{R: cancelReader{ctx, gzipReader}, N: expandedLimit + 1}
-	if err := extractMembers(expanded, destination, signed, hashes); err != nil {
+	if err := extractMembers(expanded, root, signed, hashes); err != nil {
 		return err
 	}
 	var trailing [1]byte
@@ -125,10 +132,10 @@ func extract(ctx context.Context, archive, destination string, signed []byte, ve
 	if _, err := compressed.ReadByte(); err != io.EOF {
 		return errArchive
 	}
-	return verifyMetadata(destination, version, hashes)
+	return verifyMetadata(root, version, hashes)
 }
 
-func extractMembers(reader io.Reader, destination string, signed []byte, hashes map[string]string) error {
+func extractMembers(reader io.Reader, root *os.Root, signed []byte, hashes map[string]string) error {
 	seen := make(map[string]bool, len(hashes)+1)
 	for {
 		header, err := readHeader(reader)
@@ -145,7 +152,7 @@ func extractMembers(reader io.Reader, destination string, signed []byte, hashes 
 		}
 		seen[name] = true
 		member := &io.LimitedReader{R: reader, N: header.Size}
-		if err := extractMember(member, destination, header, signed, hashes); err != nil {
+		if err := extractMember(member, root, header, signed, hashes); err != nil {
 			return err
 		}
 		padding := (512 - header.Size%512) % 512
@@ -195,7 +202,7 @@ func readZeroes(reader io.Reader, buf []byte) bool {
 	return true
 }
 
-func extractMember(reader io.Reader, destination string, header *tar.Header, signed []byte, hashes map[string]string) error {
+func extractMember(reader io.Reader, root *os.Root, header *tar.Header, signed []byte, hashes map[string]string) error {
 	name := header.Name
 	if name == "checksums.txt" {
 		if header.Size != int64(len(signed)) {
@@ -210,12 +217,17 @@ func extractMember(reader io.Reader, destination string, header *tar.Header, sig
 	if hashes[name] == "" {
 		return errArchive
 	}
-	dest := filepath.Join(destination, filepath.FromSlash(name))
-	if err := os.MkdirAll(filepath.Dir(dest), 0700); err != nil {
+	if dir := path.Dir(name); dir != "." {
+		if err := root.MkdirAll(dir, 0700); err != nil {
+			return err
+		}
+	}
+	file, err := root.OpenFile(name, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
+	if err != nil {
 		return err
 	}
 	hash := sha256.New()
-	if err := writeBounded(dest, io.TeeReader(reader, hash), header.Size); err != nil {
+	if err := writeBoundedFile(file, io.TeeReader(reader, hash), header.Size); err != nil {
 		return err
 	}
 	if hex.EncodeToString(hash.Sum(nil)) != hashes[name] {
@@ -224,20 +236,20 @@ func extractMember(reader io.Reader, destination string, header *tar.Header, sig
 	return nil
 }
 
-func verifyMetadata(destination, version string, hashes map[string]string) error {
-	raw, err := os.ReadFile(filepath.Join(destination, "VERSION"))
+func verifyMetadata(root *os.Root, version string, hashes map[string]string) error {
+	raw, err := root.ReadFile("VERSION")
 	if err != nil || string(raw) != version+"\n" {
 		return errArchive
 	}
-	var root []string
+	var rootFiles []string
 	for name := range hashes {
 		if target, ok := strings.CutPrefix(name, "root"); ok {
-			root = append(root, target)
+			rootFiles = append(rootFiles, target)
 		}
 	}
-	slices.Sort(root)
-	raw, err = os.ReadFile(filepath.Join(destination, "manifest.txt"))
-	if err != nil || string(raw) != strings.Join(root, "\n")+"\n" {
+	slices.Sort(rootFiles)
+	raw, err = root.ReadFile("manifest.txt")
+	if err != nil || string(raw) != strings.Join(rootFiles, "\n")+"\n" {
 		return errArchive
 	}
 	return nil

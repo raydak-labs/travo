@@ -6,33 +6,40 @@ import (
 	"io/fs"
 	"os"
 	"path"
-	"path/filepath"
 	"slices"
 	"strings"
 )
 
-// tree lists the regular files under path as slash-separated relative names, sorted. The UI is
-// a tree of plain directories and regular files (SvelteKit's app/immutable/..., docs/adr/0042):
-// a symlink, special file, or name with a leading dot, ".." (install.sh never removes such a
-// path) or a line break is refused.
-func tree(path string) ([]string, error) {
-	st, err := os.Lstat(path)
+func openDirRoot(dir string) (*os.Root, error) {
+	st, err := os.Lstat(dir)
 	if err != nil {
 		return nil, err
 	}
 	if !st.IsDir() {
-		return nil, fmt.Errorf("expected directory: %s", path)
+		return nil, fmt.Errorf("expected directory: %s", dir)
 	}
+	return os.OpenRoot(dir)
+}
+
+// tree lists the regular files under dir as slash-separated relative names, sorted. The UI is
+// a tree of plain directories and regular files (SvelteKit's app/immutable/..., docs/adr/0042):
+// a symlink, special file, or name with a leading dot, ".." (install.sh never removes such a
+// path) or a line break is refused.
+func tree(dir string) ([]string, error) {
+	root, err := openDirRoot(dir)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = root.Close() }()
+	return treeRoot(root)
+}
+
+func treeRoot(root *os.Root) ([]string, error) {
 	var files []string
-	err = filepath.WalkDir(path, func(p string, d fs.DirEntry, err error) error {
-		if err != nil || p == path {
+	err := fs.WalkDir(root.FS(), ".", func(rel string, d fs.DirEntry, err error) error {
+		if err != nil || rel == "." {
 			return err
 		}
-		rel, err := filepath.Rel(path, p)
-		if err != nil {
-			return err
-		}
-		rel = filepath.ToSlash(rel)
 		if strings.HasPrefix(d.Name(), ".") || strings.Contains(d.Name(), "..") || strings.ContainsAny(d.Name(), "\r\n") {
 			return fmt.Errorf("unexpected UI file: %s", rel)
 		}
@@ -69,45 +76,67 @@ func dirs(files []string) []string {
 }
 
 func copyTree(src, dst string) error {
-	files, err := tree(src)
+	srcRoot, err := openDirRoot(src)
 	if err != nil {
 		return err
 	}
+	defer func() { _ = srcRoot.Close() }()
+	files, err := treeRoot(srcRoot)
+	if err != nil {
+		return err
+	}
+	return copyListedTree(srcRoot, files, dst)
+}
+
+func copyListedTree(srcRoot *os.Root, files []string, dst string) error {
 	if err := os.Mkdir(dst, 0755); err != nil {
 		return err
 	}
+	dstRoot, err := openDirRoot(dst)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = dstRoot.Close() }()
 	subdirs := dirs(files)
 	for _, d := range subdirs {
-		if err := os.Mkdir(filepath.Join(dst, filepath.FromSlash(d)), 0755); err != nil {
+		if err := dstRoot.Mkdir(d, 0755); err != nil {
 			return err
 		}
 	}
 	for _, f := range files {
-		if err := copyFile(filepath.Join(src, filepath.FromSlash(f)), filepath.Join(dst, filepath.FromSlash(f)), 0644); err != nil {
+		if err := copyRootFile(srcRoot, f, dstRoot, f, 0644); err != nil {
 			return err
 		}
 	}
 	for _, d := range slices.Backward(subdirs) {
-		if err := syncDir(filepath.Join(dst, filepath.FromSlash(d))); err != nil {
+		if err := syncRootDir(dstRoot, d); err != nil {
 			return err
 		}
 	}
-	return syncDir(dst)
+	return syncRootDir(dstRoot, ".")
 }
 
-func treeBytes(path string) (uint64, error) {
-	files, err := tree(path)
+func treeBytes(dir string) (uint64, error) {
+	root, err := openDirRoot(dir)
+	if err != nil {
+		return 0, err
+	}
+	defer func() { _ = root.Close() }()
+	files, err := treeRoot(root)
 	if err != nil {
 		return 0, err
 	}
 	// One block per directory, the root included.
 	total := uint64(4096) * uint64(1+len(dirs(files)))
 	for _, f := range files {
-		bytes, err := fileBytes(filepath.Join(path, filepath.FromSlash(f)))
+		st, err := root.Lstat(f)
 		if err != nil {
 			return 0, err
 		}
-		total += bytes
+		if !st.Mode().IsRegular() {
+			return 0, fmt.Errorf("expected regular file: %s", f)
+		}
+		total += uint64(st.Size()) + 4096
 	}
 	return total, nil
 }

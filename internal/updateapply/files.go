@@ -8,9 +8,9 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
-	"syscall"
 
 	"github.com/raydak-labs/travo/internal/atomicfile"
+	"golang.org/x/sys/unix"
 )
 
 const freeFloor = 20 << 20
@@ -42,6 +42,15 @@ func syncDir(path string) error {
 	return f.Sync()
 }
 
+func syncRootDir(root *os.Root, name string) error {
+	f, err := root.Open(name)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = f.Close() }()
+	return f.Sync()
+}
+
 func regular(path string) (os.FileInfo, error) {
 	f, err := os.Lstat(path)
 	if err != nil {
@@ -54,15 +63,62 @@ func regular(path string) (os.FileInfo, error) {
 }
 
 func copyFile(src, dst string, mode os.FileMode) error {
-	if _, err := regular(src); err != nil {
+	srcRoot, err := os.OpenRoot(filepath.Dir(src))
+	if err != nil {
 		return err
 	}
-	in, err := os.Open(src)
+	defer func() { _ = srcRoot.Close() }()
+	dstRoot, err := os.OpenRoot(filepath.Dir(dst))
+	if err != nil {
+		return err
+	}
+	defer func() { _ = dstRoot.Close() }()
+	return copyRootFile(srcRoot, filepath.Base(src), dstRoot, filepath.Base(dst), mode)
+}
+
+// openRegularNoFollow walks rel under root without following any symlink (os.Root alone
+// follows symlinks whose target stays inside the root) and verifies the opened descriptor
+// is a regular file.
+func openRegularNoFollow(root *os.Root, rel string) (*os.File, error) {
+	dir, err := root.Open(".")
+	if err != nil {
+		return nil, err
+	}
+	parts := strings.Split(rel, "/")
+	for _, part := range parts[:len(parts)-1] {
+		fd, err := unix.Openat(int(dir.Fd()), part, unix.O_RDONLY|unix.O_DIRECTORY|unix.O_NOFOLLOW|unix.O_CLOEXEC, 0)
+		_ = dir.Close()
+		if err != nil {
+			return nil, err
+		}
+		dir = os.NewFile(uintptr(fd), part)
+	}
+	base := parts[len(parts)-1]
+	fd, err := unix.Openat(int(dir.Fd()), base, unix.O_RDONLY|unix.O_NOFOLLOW|unix.O_CLOEXEC, 0)
+	_ = dir.Close()
+	if err != nil {
+		return nil, err
+	}
+	f := os.NewFile(uintptr(fd), rel)
+	var st unix.Stat_t
+	if err := unix.Fstat(fd, &st); err != nil {
+		_ = f.Close()
+		return nil, err
+	}
+	if st.Mode&unix.S_IFMT != unix.S_IFREG {
+		_ = f.Close()
+		return nil, fmt.Errorf("expected regular file: %s", rel)
+	}
+	return f, nil
+}
+
+func copyRootFile(srcRoot *os.Root, srcName string, dstRoot *os.Root, dstName string, mode os.FileMode) error {
+	in, err := openRegularNoFollow(srcRoot, srcName)
 	if err != nil {
 		return err
 	}
 	defer func() { _ = in.Close() }()
-	out, err := os.OpenFile(dst, os.O_CREATE|os.O_EXCL|os.O_WRONLY, mode)
+	out, err := dstRoot.OpenFile(dstName, os.O_CREATE|os.O_EXCL|os.O_WRONLY, mode)
 	if err != nil {
 		return err
 	}
@@ -125,19 +181,20 @@ func space(allocations []allocation) error {
 	volumes := map[uint64]volume{}
 	for _, a := range allocations {
 		path := a.path
-		st, err := os.Stat(path)
-		for errors.Is(err, os.ErrNotExist) && path != filepath.Dir(path) {
+		var st unix.Stat_t
+		err := unix.Stat(path, &st)
+		for errors.Is(err, unix.ENOENT) && path != filepath.Dir(path) {
 			path = filepath.Dir(path)
-			st, err = os.Stat(path)
+			err = unix.Stat(path, &st)
 		}
 		if err != nil {
 			return err
 		}
-		var fs syscall.Statfs_t
-		if err := syscall.Statfs(path, &fs); err != nil {
+		var fs unix.Statfs_t
+		if err := unix.Statfs(path, &fs); err != nil {
 			return err
 		}
-		dev := uint64(st.Sys().(*syscall.Stat_t).Dev)
+		dev := uint64(st.Dev)
 		v := volumes[dev]
 		v.free = uint64(fs.Bavail) * uint64(fs.Bsize)
 		v.needed += a.bytes
