@@ -9,7 +9,7 @@ import (
 )
 
 func running(suffix string, enabled bool) Status {
-	return Status{Installed: true, Running: true, Backend: Backend{State: StateRunning, MagicDNS: MagicDNS{Enabled: enabled, Suffix: suffix}}}
+	return Status{Installed: true, Running: true, State: StateRunning, MagicDNS: MagicDNS{Enabled: enabled, Suffix: suffix}}
 }
 
 func TestWant(t *testing.T) {
@@ -30,7 +30,7 @@ func TestWant(t *testing.T) {
 			t.Errorf("%s: %+v %v", name, l, known)
 		}
 	}
-	if _, known := Want(Status{Installed: true, Running: true, Backend: Backend{State: "Starting"}}); known {
+	if _, known := Want(Status{Installed: true, Running: true, State: "Starting"}); known {
 		t.Error("transient state decided")
 	}
 }

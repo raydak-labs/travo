@@ -6,7 +6,6 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/raydak-labs/travo/internal/device"
 	"github.com/raydak-labs/travo/internal/txn"
 	"github.com/raydak-labs/travo/internal/vpnstatus"
 )
@@ -144,7 +143,6 @@ func (f fakeTunnel) Status(context.Context) (vpnstatus.TunnelStatus, error) {
 }
 
 type stageNow struct {
-	dev     device.UCI
 	summary string
 }
 

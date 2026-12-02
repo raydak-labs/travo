@@ -39,7 +39,7 @@ func TestParseLineShapes(t *testing.T) {
 }
 
 func TestEveryCapturedLineParses(t *testing.T) {
-	for _, line := range strings.Split(strings.TrimRight(capture(t), "\n"), "\n") {
+	for line := range strings.SplitSeq(strings.TrimRight(capture(t), "\n"), "\n") {
 		e := Parse(line)
 		if e.Time == "" || e.Level == "" || e.Facility == "" {
 			t.Errorf("did not parse: %q", line)

@@ -161,7 +161,7 @@ func TestPlanGuestRefusals(t *testing.T) {
 			if tc.mutate != nil {
 				tc.mutate(&c, &live)
 			}
-			if _, _, _, err := planGuest(c, live, tc.req); !errors.Is(err, tc.err) && err != tc.err {
+			if _, _, _, err := planGuest(c, live, tc.req); !errors.Is(err, tc.err) {
 				t.Fatal(err)
 			}
 		})

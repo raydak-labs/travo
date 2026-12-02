@@ -2,6 +2,7 @@ package cli
 
 import (
 	"context"
+	"errors"
 	"os"
 	"slices"
 	"testing"
@@ -36,7 +37,7 @@ func TestLinkIndices(t *testing.T) {
 				if err != nil || got["phy0-sta0"] <= 0 || len(got) != 8 {
 					t.Fatalf("link indices %v: %v", got, err)
 				}
-			} else if got != nil || err != errLinkIndices {
+			} else if got != nil || !errors.Is(err, errLinkIndices) {
 				t.Fatalf("expected untrusted listing to be rejected: %v %v", got, err)
 			}
 		})

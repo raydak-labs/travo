@@ -27,7 +27,7 @@ func (d *fileDevice) Commit(ctx context.Context, cfg string) error {
 	if d.commitErr != nil {
 		return d.commitErr
 	}
-	if p, _ := d.Device.Pending(ctx, cfg); p {
+	if p, _ := d.Pending(ctx, cfg); p {
 		if err := os.WriteFile(filepath.Join(d.cfgDir, cfg), []byte("changed\n"), 0o600); err != nil {
 			return err
 		}
@@ -76,7 +76,7 @@ func setup(t *testing.T, window time.Duration) (*Manager, *fileDevice) {
 	}
 	d := &fileDevice{Device: mock.New(), cfgDir: cfgDir}
 	for _, c := range []string{"network", "wireless"} {
-		_ = d.Device.SetType(ctx, c, "s", "x")
+		_ = d.SetType(ctx, c, "s", "x")
 		_ = d.Device.Commit(ctx, c)
 	}
 	var n atomic.Int64
@@ -85,7 +85,7 @@ func setup(t *testing.T, window time.Duration) (*Manager, *fileDevice) {
 		Guards:    guard.Dir{Path: filepath.Join(root, "guards"), Now: time.Now},
 		Dir:       filepath.Join(root, "txn"),
 		ConfigDir: cfgDir, Reload: []string{"true"}, UCI: "true",
-		Spawner:     &shortSpawner{ShellSpawner: ShellSpawner{Shell: shell, RunTimeout: 10 * time.Second}, window: window},
+		Spawner:     &shortSpawner{Shell: shell, RunTimeout: 10 * time.Second, window: window},
 		Clock:       &stepClock{},
 		NewID:       func() string { return fmt.Sprintf("%016x", n.Add(1)) },
 		Window:      MinWindow,
@@ -97,7 +97,7 @@ func setup(t *testing.T, window time.Duration) (*Manager, *fileDevice) {
 }
 
 func stageSet(d *fileDevice, cfg string) func(context.Context) error {
-	return func(ctx context.Context) error { return d.Device.Set(ctx, cfg, "s", "k", "v") }
+	return func(ctx context.Context) error { return d.Set(ctx, cfg, "s", "k", "v") }
 }
 
 func content(t *testing.T, m *Manager, cfg string) string {
@@ -123,7 +123,7 @@ func guarded(t *testing.T, m *Manager) bool {
 
 func waitFor(t *testing.T, cond func() bool) {
 	t.Helper()
-	for i := 0; i < 100; i++ {
+	for range 100 {
 		if cond() {
 			return
 		}
@@ -311,7 +311,7 @@ func TestRefusals(t *testing.T) {
 	if _, err := m.Begin(ctx, "t", []string{"network"}, func(context.Context) error { return nil }, nil); !errors.Is(err, ErrNoChanges) {
 		t.Errorf("no changes: %v", err)
 	}
-	_ = d.Device.Set(ctx, "network", "s", "foreign", "1")
+	_ = d.Set(ctx, "network", "s", "foreign", "1")
 	if _, err := m.Begin(ctx, "t", []string{"network"}, stageSet(d, "network"), nil); err == nil {
 		t.Error("committed foreign staged changes")
 	}
@@ -349,7 +349,7 @@ func TestSecondTransactionWhilePendingIsRefused(t *testing.T) {
 func TestAbsentConfigIsDeletedOnRestore(t *testing.T) {
 	t.Parallel()
 	m, d := setup(t, 60*time.Second)
-	_ = d.Device.SetType(ctx, "travo", "s", "x")
+	_ = d.SetType(ctx, "travo", "s", "x")
 	_ = d.Device.Commit(ctx, "travo") // known to uci, but no file on disk yet
 	st, err := m.Begin(ctx, "t", []string{"travo"}, stageSet(d, "travo"), nil)
 	if err != nil || content(t, m, "travo") != "changed\n" {

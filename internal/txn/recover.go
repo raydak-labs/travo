@@ -76,7 +76,7 @@ func (m *Manager) Recover(ctx context.Context, alive Alive) ([]Status, error) {
 func (m *Manager) discardUnstarted(ctx context.Context, id string) error {
 	b, err := os.ReadFile(m.path(id, "configs"))
 	if err == nil {
-		for _, c := range strings.Fields(string(b)) {
+		for c := range strings.FieldsSeq(string(b)) {
 			_ = m.Device.Revert(ctx, c)
 		}
 	}

@@ -89,11 +89,11 @@ func (s *Service) acquire() (*os.File, error) {
 	f := os.NewFile(uintptr(fd), s.lock)
 	st, err := f.Stat()
 	if err != nil || !st.Mode().IsRegular() || st.Sys().(*syscall.Stat_t).Uid != 0 {
-		f.Close()
+		_ = f.Close()
 		return nil, ErrUnavailable
 	}
 	if err = syscall.Flock(fd, syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
-		f.Close()
+		_ = f.Close()
 		if errors.Is(err, syscall.EWOULDBLOCK) {
 			return nil, ErrBusy
 		}
@@ -215,7 +215,7 @@ func (s *Service) Begin(ctx context.Context, version string) (*Accepted, error) 
 	if err != nil {
 		return nil, err
 	}
-	defer lock.Close()
+	defer func() { _ = lock.Close() }()
 	present, err := s.guarded()
 	if err != nil {
 		return nil, err
@@ -265,13 +265,13 @@ func (s *Service) Begin(ctx context.Context, version string) (*Accepted, error) 
 	if err != nil {
 		return nil, err
 	}
-	if err = s.save(j); err != nil {
+	if err := s.save(j); err != nil {
 		return nil, err
 	}
-	if err = s.guards.Acquire(GuardName); err != nil {
+	if err := s.guards.Acquire(GuardName); err != nil {
 		return nil, err
 	}
-	if err = syncDir(s.guards.Path); err != nil {
+	if err := syncDir(s.guards.Path); err != nil {
 		return nil, err
 	}
 	ack, err := s.spawn(lock, true)
@@ -291,7 +291,7 @@ func (s *Service) spawn(lock *os.File, activation bool) (*os.File, error) {
 		if err != nil {
 			return nil, err
 		}
-		defer reader.Close()
+		defer func() { _ = reader.Close() }()
 		args = append(args, "--update-await-ack")
 	}
 	cmd := exec.Command(s.path("recovery"), args...)
@@ -303,7 +303,7 @@ func (s *Service) spawn(lock *os.File, activation bool) (*os.File, error) {
 	}
 	if err := cmd.Start(); err != nil {
 		if writer != nil {
-			writer.Close()
+			_ = writer.Close()
 		}
 		return nil, err
 	}
@@ -317,7 +317,7 @@ func (s *Service) Recover() (ApplyStatus, error) {
 	if err != nil {
 		return ApplyStatus{}, err
 	}
-	defer lock.Close()
+	defer func() { _ = lock.Close() }()
 	present, err := s.guarded()
 	if err != nil {
 		return ApplyStatus{}, err
@@ -344,7 +344,7 @@ func (s *Service) RecoverLocal() error {
 	if err != nil {
 		return err
 	}
-	defer lock.Close()
+	defer func() { _ = lock.Close() }()
 	return s.work(nil)
 }
 
@@ -354,7 +354,7 @@ func (s *Service) Work(activation bool) error {
 	if lock == nil {
 		return ErrUnavailable
 	}
-	defer lock.Close()
+	defer func() { _ = lock.Close() }()
 	syscall.CloseOnExec(3)
 	st, err := lock.Stat()
 	if err != nil {
@@ -366,7 +366,7 @@ func (s *Service) Work(activation bool) error {
 	}
 	// The inherited open description already holds the lock. This also checks
 	// that a caller cannot supply an unrelated descriptor while an update runs.
-	if err = syscall.Flock(3, syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
+	if err := syscall.Flock(3, syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
 		return err
 	}
 	if !activation {
@@ -379,7 +379,7 @@ func (s *Service) Work(activation bool) error {
 	if ack == nil {
 		return ErrUnavailable
 	}
-	defer ack.Close()
+	defer func() { _ = ack.Close() }()
 	return s.work(ack)
 }
 
@@ -414,7 +414,7 @@ func (s *Service) work(ack *os.File) error {
 			return s.finalize(j, "aborted")
 		}
 		j.Phase = "switching"
-		if err = s.save(j); err != nil {
+		if err := s.save(j); err != nil {
 			return err
 		}
 		if err = s.switchAssets(&j, "next", j.Version); err == nil {

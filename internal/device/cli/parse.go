@@ -13,7 +13,7 @@ import (
 func ParseShow(config, out string) ([]device.Section, error) {
 	var order []string
 	byName := map[string]*device.Section{}
-	for _, line := range strings.Split(out, "\n") {
+	for line := range strings.SplitSeq(out, "\n") {
 		line = strings.TrimSpace(line)
 		if line == "" {
 			continue

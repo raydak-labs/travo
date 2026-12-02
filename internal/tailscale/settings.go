@@ -17,7 +17,7 @@ var (
 	ErrExitNodeUnknown  = errors.New("the exit node is not offered by any peer")
 	ErrExitNodeConflict = errors.New("the WireGuard tunnel is enabled; it and a Tailscale exit node both claim the default route")
 	ErrExitNodeOffline  = errors.New("no Internet through the exit node; the previous settings are back")
-	ErrUnavailable      = errors.New("Tailscale settings are unavailable")
+	ErrUnavailable      = errors.New("cannot read Tailscale settings")
 )
 
 // Settings is the user-facing slice of the prefs; GET and PUT share this shape.
@@ -114,7 +114,7 @@ func (s *Service) checkTunnel(ctx context.Context) error {
 	}
 	st, err := s.Tunnel.Status(ctx)
 	if err != nil {
-		return fmt.Errorf("%w: WireGuard status: %v", ErrUnavailable, err)
+		return fmt.Errorf("%w: WireGuard status: %w", ErrUnavailable, err)
 	}
 	if st.State != vpnstatus.Disabled && st.State != vpnstatus.Configured {
 		return ErrExitNodeConflict
@@ -147,7 +147,7 @@ func (s *Service) lanPrefix(ctx context.Context) (string, error) {
 	}
 	network, err := s.UCI.Show(ctx, "network")
 	if err != nil {
-		return "", fmt.Errorf("%w: %v", ErrUnavailable, err)
+		return "", fmt.Errorf("%w: %w", ErrUnavailable, err)
 	}
 	p, err := LANPrefix(network)
 	if err != nil {
@@ -187,7 +187,7 @@ func (s *Service) ApplyFirewall(ctx context.Context) (txn.Status, error) {
 	want := FirewallSections(st.Settings.AdvertiseLAN)
 	current, err := s.UCI.Show(ctx, "firewall")
 	if err != nil {
-		return txn.Status{}, fmt.Errorf("%w: %v", ErrUnavailable, err)
+		return txn.Status{}, fmt.Errorf("%w: %w", ErrUnavailable, err)
 	}
 	if err := CheckFirewall(current); err != nil {
 		return txn.Status{}, err

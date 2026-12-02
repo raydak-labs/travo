@@ -44,12 +44,8 @@ func edit(secs []device.Section, name string, opts map[string]string) []device.S
 		return append(out, device.Section{Name: name, Type: "interface", Options: opts})
 	}
 	o := map[string]string{}
-	for k, v := range out[i].Options {
-		o[k] = v
-	}
-	for k, v := range opts {
-		o[k] = v
-	}
+	maps.Copy(o, out[i].Options)
+	maps.Copy(o, opts)
 	out[i].Options = o
 	return out
 }

@@ -8,6 +8,7 @@ package alerts
 import (
 	"context"
 	"log/slog"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -170,7 +171,7 @@ func timePtr(t time.Time) *time.Time {
 // writable flash file system. OpenWrt falls back to a tmpfs overlay when the flash
 // overlay cannot mount, and every change is then lost on reboot.
 func Degraded(mounts string) bool {
-	for _, line := range strings.Split(mounts, "\n") {
+	for line := range strings.SplitSeq(mounts, "\n") {
 		f := strings.Fields(line)
 		if len(f) < 4 || f[1] != "/overlay" {
 			continue
@@ -178,12 +179,7 @@ func Degraded(mounts string) bool {
 		if f[2] == "tmpfs" || f[2] == "ramfs" {
 			return true
 		}
-		for _, opt := range strings.Split(f[3], ",") {
-			if opt == "ro" {
-				return true
-			}
-		}
-		return false
+		return slices.Contains(strings.Split(f[3], ","), "ro")
 	}
 	return false // no overlay (x86 ext4 image, dev machine): nothing to degrade
 }

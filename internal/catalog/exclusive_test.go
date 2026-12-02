@@ -45,13 +45,11 @@ func TestConcurrentInstallsAreSerialised(t *testing.T) {
 			}
 			return 64 * MiB, nil
 		}
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			if err := s.Install(context.Background(), id); err != nil {
 				t.Error(err)
 			}
-		}()
+		})
 	}
 	wg.Wait()
 	if peak != 1 || checksWhileBusy != 0 {

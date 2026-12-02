@@ -73,7 +73,7 @@ func TestUSBTetherSetRoute(t *testing.T) {
 	if got := post(`{"enabled":true,"device":"usb0;reboot"}`); got.Code != http.StatusBadRequest {
 		t.Fatalf("bad device: %d %s", got.Code, got.Body)
 	}
-	fake.tx = txn.Status{Meta: txn.Meta{ID: "0123456789abcdef", Started: time.Unix(0, 0).UTC(), Summary: "Enable USB tethering uplink on usb0", WindowSeconds: 60}, State: txn.Pending}
+	fake.tx = txn.Status{ID: "0123456789abcdef", Started: time.Unix(0, 0).UTC(), Summary: "Enable USB tethering uplink on usb0", WindowSeconds: 60, State: txn.Pending}
 	if got := post(`{"enabled":true,"device":"usb0"}`); got.Code != http.StatusAccepted || !strings.Contains(got.Body.String(), `"state":"pending"`) || fake.req != (usbtether.Request{Enabled: true, Device: "usb0"}) {
 		t.Fatalf("%d %s %+v", got.Code, got.Body, fake.req)
 	}

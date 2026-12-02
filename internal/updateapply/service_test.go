@@ -17,7 +17,7 @@ import (
 func fixtureService(t *testing.T) *Service {
 	t.Helper()
 	root := t.TempDir()
-	return &Service{layout: layout{root: root, binary: filepath.Join(root, "binary"), ui: filepath.Join(root, "www"), manifest: filepath.Join(root, "manifest"), lock: filepath.Join(root, "lock")}, guards: guard.Dir{Path: filepath.Join(root, "guards"), Now: time.Now}}
+	return &Service{root: root, binary: filepath.Join(root, "binary"), ui: filepath.Join(root, "www"), manifest: filepath.Join(root, "manifest"), lock: filepath.Join(root, "lock"), guards: guard.Dir{Path: filepath.Join(root, "guards"), Now: time.Now}}
 }
 
 func TestHealthEndpoint(t *testing.T) {
@@ -41,7 +41,7 @@ func TestInvalidJournalRetainsGuard(t *testing.T) {
 	if err := s.guards.Acquire(GuardName); err != nil {
 		t.Fatal(err)
 	}
-	j := journal{ApplyStatus: ApplyStatus{ID: strings.Repeat("a", 32), Version: "1.2.3", State: "succeeded"}, Phase: "switching", PreviousVersion: "1.2.2", Endpoint: "http://127.0.0.1:80/api/health"}
+	j := journal{ID: strings.Repeat("a", 32), Version: "1.2.3", State: "succeeded", Phase: "switching", PreviousVersion: "1.2.2", Endpoint: "http://127.0.0.1:80/api/health"}
 	if err := s.save(j); err != nil {
 		t.Fatal(err)
 	}
@@ -59,7 +59,7 @@ func TestInheritedAcknowledgement(t *testing.T) {
 			t.Fatal(err)
 		}
 		pipe := os.NewFile(4, "test acknowledgement")
-		defer pipe.Close()
+		defer func() { _ = pipe.Close() }()
 		if !acknowledge(pipe) {
 			t.Fatal("did not accept acknowledgement")
 		}
@@ -69,8 +69,8 @@ func TestInheritedAcknowledgement(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer read.Close()
-	defer write.Close()
+	defer func() { _ = read.Close() }()
+	defer func() { _ = write.Close() }()
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestInheritedAcknowledgement$")
@@ -92,8 +92,8 @@ func TestWaitsForOriginalProcess(t *testing.T) {
 	if err := child.Start(); err != nil {
 		t.Fatal(err)
 	}
-	defer child.Wait()
-	defer child.Process.Kill()
+	defer func() { _ = child.Wait() }()
+	defer func() { _ = child.Process.Kill() }()
 	process, err := processAt(child.Process.Pid)
 	if err != nil || process.PID == 0 {
 		t.Fatal(process, err)

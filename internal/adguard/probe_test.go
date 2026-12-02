@@ -59,7 +59,7 @@ func fakeDNS(t *testing.T, rcode byte) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { pc.Close() })
+	t.Cleanup(func() { _ = pc.Close() })
 	go func() {
 		buf := make([]byte, 512)
 		for {
@@ -86,7 +86,7 @@ func TestUDPProbeAgainstLocalServer(t *testing.T) {
 	// nothing listening: AGH stopped
 	pc, _ := net.ListenPacket("udp", "127.0.0.1:0")
 	addr := pc.LocalAddr().String()
-	pc.Close()
+	_ = pc.Close()
 	if err := UDPProbe(addr, 200*time.Millisecond)(context.Background()); !errors.Is(err, ErrProbe) {
 		t.Fatal("no listener is a failure:", err)
 	}

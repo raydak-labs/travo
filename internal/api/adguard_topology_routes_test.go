@@ -33,7 +33,7 @@ func TestAdGuardTopologyRoute(t *testing.T) {
 	if rec := e.do(req{method: "PUT", path: "/api/v1/adguard/topology", body: `{"mode":"auto"}`, cookie: cookie, csrf: csrf}); rec.Code != http.StatusUnprocessableEntity && rec.Code != http.StatusBadRequest {
 		t.Fatalf("unknown mode: %d", rec.Code)
 	}
-	f.st, f.err = txn.Status{Meta: txn.Meta{ID: "0123456789abcdef"}, State: txn.RolledBack}, errors.Join(txn.ErrProbeFailed, adguard.ErrProbe)
+	f.st, f.err = txn.Status{ID: "0123456789abcdef", State: txn.RolledBack}, errors.Join(txn.ErrProbeFailed, adguard.ErrProbe)
 	rec = e.do(req{method: "PUT", path: "/api/v1/adguard/topology", body: `{"mode":"expert"}`, cookie: cookie, csrf: csrf})
 	if rec.Code != http.StatusAccepted || !strings.Contains(rec.Body.String(), `"state":"rolled_back"`) {
 		t.Fatalf("a failed probe reports the rolled back transaction: %d %s", rec.Code, rec.Body)

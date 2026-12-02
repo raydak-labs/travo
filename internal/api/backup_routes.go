@@ -41,7 +41,7 @@ func (s *server) getSystemBackup(ctx context.Context, _ *struct{}) (*backupOutpu
 		return nil, backupFailed
 	}
 	// Once opened, the archive can be streamed from its descriptor after unlinking.
-	defer os.RemoveAll(dir)
+	defer func() { _ = os.RemoveAll(dir) }()
 	path := filepath.Join(dir, "config.tar.gz")
 	if err := s.Backup.BackupConfig(ctx, path); err != nil || ctx.Err() != nil {
 		return nil, backupFailed
@@ -52,7 +52,7 @@ func (s *server) getSystemBackup(ctx context.Context, _ *struct{}) (*backupOutpu
 	}
 	info, err := file.Stat()
 	if err != nil || !info.Mode().IsRegular() || info.Size() == 0 {
-		file.Close()
+		_ = file.Close()
 		return nil, backupFailed
 	}
 	return &backupOutput{
@@ -61,7 +61,7 @@ func (s *server) getSystemBackup(ctx context.Context, _ *struct{}) (*backupOutpu
 		CacheControl:       "no-store",
 		ContentLength:      info.Size(),
 		Body: func(ctx huma.Context) {
-			defer file.Close()
+			defer func() { _ = file.Close() }()
 			_, _ = io.Copy(ctx.BodyWriter(), file)
 		},
 	}, nil

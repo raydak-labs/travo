@@ -15,7 +15,7 @@ func TestSetTypeUpsertsAndSetNeedsSection(t *testing.T) {
 	if err := d.Set(ctx, "network", "wwan", "proto", "dhcp"); !errors.Is(err, device.ErrNotFound) {
 		t.Fatalf("got %v", err)
 	}
-	for i := 0; i < 2; i++ { // upsert: second call must not error
+	for range 2 { // upsert: second call must not error
 		if err := d.SetType(ctx, "network", "wwan", "interface"); err != nil {
 			t.Fatal(err)
 		}

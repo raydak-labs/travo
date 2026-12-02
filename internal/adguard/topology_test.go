@@ -40,7 +40,7 @@ func (f *fakeTxns) Begin(ctx context.Context, summary string, configs []string, 
 }
 
 func (f *fakeTxns) Get(string) (txn.Status, error) {
-	return txn.Status{Meta: txn.Meta{ID: topoTxnID}, State: f.getState}, f.getErr
+	return txn.Status{ID: topoTxnID, State: f.getState}, f.getErr
 }
 
 func (f *fakeTxns) Apply(ctx context.Context, configs []string, stage func(context.Context) error) error {

@@ -93,7 +93,7 @@ func (d *DNS) SetDefault(ctx context.Context, on bool) error {
 		return d.save(dnsState{UserOff: true})
 	}
 	if err := d.Probe(ctx); err != nil {
-		return fmt.Errorf("%w: %v", ErrNotAnswering, err)
+		return fmt.Errorf("%w: %w", ErrNotAnswering, err)
 	}
 	if err := d.Layers.Push(ctx, DNSLayer); err != nil {
 		return err

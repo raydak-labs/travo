@@ -77,8 +77,10 @@ func TestHTTPProbeUsesFreshConnection(t *testing.T) {
 	}))
 	defer server.Close()
 	probe := NewHTTPProbe(server.URL, time.Second)
-	if probe(t.Context()).Internet != Online || probe(t.Context()).Internet != Online {
-		t.Fatal("expected online")
+	for range 2 {
+		if probe(t.Context()).Internet != Online {
+			t.Fatal("expected online")
+		}
 	}
 	if first, second := receive(t, addresses), receive(t, addresses); first == second {
 		t.Fatal("probe reused a connection")

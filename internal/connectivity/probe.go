@@ -39,7 +39,7 @@ func NewHTTPProbe(url string, timeout time.Duration) Probe {
 		if err != nil {
 			return Result{Internet: Offline}
 		}
-		defer res.Body.Close()
+		defer func() { _ = res.Body.Close() }()
 		switch {
 		case res.StatusCode == http.StatusNoContent:
 			return Result{Internet: Online}

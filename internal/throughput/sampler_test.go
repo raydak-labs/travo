@@ -17,7 +17,7 @@ func TestCapturedCounters(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer file.Close()
+	defer func() { _ = file.Close() }()
 	rows := map[string][]sample{}
 	scan := bufio.NewScanner(file)
 	for scan.Scan() {

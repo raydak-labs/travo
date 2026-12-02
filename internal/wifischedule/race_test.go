@@ -24,7 +24,7 @@ func TestFireRacingAnotherGuardedOperationHasOneWinner(t *testing.T) {
 		dir := guard.Dir{Path: filepath.Join(t.TempDir(), "guards"), Now: time.Now}
 		s.Guards = dir
 		aps.begin = func(ctx context.Context) error { return dir.AcquireExclusive(txn.GuardName, txn.Conflicts(ctx)) }
-		aps.status = txn.Status{Meta: txn.Meta{ID: "abc"}, State: txn.Pending}
+		aps.status = txn.Status{ID: "abc", State: txn.Pending}
 		var otherErr error
 		var wg sync.WaitGroup
 		start := make(chan struct{})

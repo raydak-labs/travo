@@ -125,7 +125,7 @@ func TestFlagsAlwaysPinDNSOff(t *testing.T) {
 }
 
 func TestCurrentDesiredDropsUnknownExitNode(t *testing.T) {
-	b := Backend{Prefs: Prefs{ExitNode: "nGone"}, ExitNodes: []ExitNode{{Node: Node{ID: "nA", IPs: []string{"100.64.0.2"}}}}}
+	b := Backend{Prefs: Prefs{ExitNode: "nGone"}, ExitNodes: []ExitNode{{ID: "nA", IPs: []string{"100.64.0.2"}}}}
 	if d := CurrentDesired(b); d.ExitNodeIP != "" {
 		t.Fatalf("guessed %q", d.ExitNodeIP)
 	}

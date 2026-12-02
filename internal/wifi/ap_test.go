@@ -162,7 +162,7 @@ func TestAPValidation(t *testing.T) {
 		{APRequest{Section: "default_radio1", SSID: "ok", Key: "short"}, ValidationError{"wifi_key_invalid"}},
 		{APRequest{Section: "../x", SSID: "ok"}, ErrAPNotFound},
 	} {
-		if err := tc.req.validate(); err != tc.err {
+		if err := tc.req.validate(); !errors.Is(err, tc.err) {
 			t.Fatalf("%+v: %v", tc.req, err)
 		}
 	}

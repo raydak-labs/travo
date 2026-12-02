@@ -64,7 +64,7 @@ func TestDeriveMapsEverySource(t *testing.T) {
 		FailOpen:     &failOpen,
 		Reconnect:    &wifireconnect.Status{State: wifireconnect.StateExhausted, Attempts: 5, MaxAttempts: 5},
 		DataBudget:   datausage.StateWarning,
-		WiFiNotSetUp: ptr(true),
+		WiFiNotSetUp: new(true),
 	})
 	ids := []string{}
 	for _, a := range got {
@@ -177,4 +177,5 @@ func TestListSkipsFailedSources(t *testing.T) {
 		t.Fatalf("%v %v", l, err)
 	}
 }
-func ptr[T any](v T) *T { return &v }
+
+//go:fix inline

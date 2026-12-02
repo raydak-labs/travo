@@ -67,8 +67,7 @@ func TestRunInputSeparatesStderr(t *testing.T) {
 	if !ok || stderr != "first line\nsecond line" {
 		t.Fatalf("stderr %q, %v", stderr, ok)
 	}
-	var exitErr *exec.ExitError
-	if !errors.As(err, &exitErr) {
+	if _, ok := errors.AsType[*exec.ExitError](err); !ok {
 		t.Fatalf("command cause lost: %v", err)
 	}
 }

@@ -16,7 +16,7 @@ import (
 // deviceCapture reads an AXT1800 capture (testdata/device/axt1800-25.12.6/mwan3/PROVENANCE).
 func deviceCapture(t *testing.T, name string) string {
 	t.Helper()
-	b, err := os.ReadFile(filepath.Join("../../testdata/device/axt1800-25.12.6/mwan3", name))
+	b, err := os.ReadFile(filepath.Join("..", "..", "testdata", "device", "axt1800-25.12.6", "mwan3", name))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -97,7 +97,7 @@ type racingMangle struct {
 func (m *racingMangle) NftRuleset(ctx context.Context, family string) (string, error) {
 	raw, err := m.Device.NftRuleset(ctx, family)
 	if m.reads++; m.reads == 1 {
-		m.Device.NftRulesets[family] = strings.Replace(raw, `]}`, `, {"rule": {"family": "ip", "table": "mangle", "chain": "OUTPUT", "handle": 9, "expr": []}}]}`, 1)
+		m.NftRulesets[family] = strings.Replace(raw, `]}`, `, {"rule": {"family": "ip", "table": "mangle", "chain": "OUTPUT", "handle": 9, "expr": []}}]}`, 1)
 	}
 	return raw, err
 }

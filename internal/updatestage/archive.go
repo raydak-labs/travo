@@ -106,13 +106,13 @@ func extract(ctx context.Context, archive, destination string, signed []byte, ve
 	if err != nil {
 		return err
 	}
-	defer file.Close()
+	defer func() { _ = file.Close() }()
 	compressed := bufio.NewReader(cancelReader{ctx, file})
 	gzipReader, err := gzip.NewReader(compressed)
 	if err != nil {
 		return err
 	}
-	defer gzipReader.Close()
+	defer func() { _ = gzipReader.Close() }()
 	gzipReader.Multistream(false)
 	expanded := &io.LimitedReader{R: cancelReader{ctx, gzipReader}, N: expandedLimit + 1}
 	if err := extractMembers(expanded, destination, signed, hashes); err != nil {

@@ -50,7 +50,7 @@ func (s *AliasStore) read() (map[string]string, error) {
 		return map[string]string{}, nil
 	}
 	if err != nil {
-		return nil, fmt.Errorf("%w: %v", ErrStoreCorrupt, err)
+		return nil, fmt.Errorf("%w: %w", ErrStoreCorrupt, err)
 	}
 	for mac, alias := range f.Aliases {
 		if m, ok := NormalizeMAC(mac); !ok || m != mac || validAlias(alias) != nil {

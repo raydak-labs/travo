@@ -37,7 +37,7 @@ func (f *fakeAPs) SetupAPs(_ context.Context, r wifi.SetupRequest) (txn.Status, 
 func TestWiFiSetupRoute(t *testing.T) {
 	const key = "sentinel-password"
 	aps := &fakeAPs{status: txn.Status{State: txn.Pending}}
-	aps.status.Meta.ID = "1234567890abcdef"
+	aps.status.ID = "1234567890abcdef"
 	e := newEnvWithDashboard(t, nil, nil, nil, func(d *Deps) { d.WiFiAPs = aps })
 	cookie, csrf := e.login()
 	request := req{method: http.MethodPost, path: "/api/v1/wifi/setup", cookie: cookie, csrf: csrf, body: `{"ssid":"Travo","key":"` + key + `"}`}
@@ -89,7 +89,7 @@ func TestWiFiAPRoutes(t *testing.T) {
 	} {
 		aps.status, aps.err = txn.Status{State: tc.state}, tc.err
 		if tc.state != "" {
-			aps.status.Meta.ID = "1234567890abcdef"
+			aps.status.ID = "1234567890abcdef"
 		}
 		rec := e.do(request)
 		if rec.Code != tc.http || strings.Contains(rec.Body.String(), key) {

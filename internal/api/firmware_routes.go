@@ -74,8 +74,7 @@ func (s *server) firmwarePrepare(ctx huma.Context, next func(huma.Context)) {
 	}
 	if err := s.Firmware.Prepare(ctx.Context(), size); err != nil {
 		e := firmwareError(err)
-		var se *apiError
-		if errors.As(e, &se) {
+		if se, ok := errors.AsType[*apiError](e); ok {
 			writeError(ctx, se.Status, se.Code, se.Message)
 			return
 		}
@@ -105,7 +104,7 @@ func (s *server) firmwareUpload(ctx context.Context, in *firmwareUploadInput) (*
 	f := in.RawBody.Data().Image
 	// Huma leaves the decoded part open; an open descriptor would pin the tmpfs space
 	// after the next Prepare removes the path.
-	defer f.File.Close()
+	defer func() { _ = f.Close() }()
 	img, err := s.Firmware.Upload(ctx, f.File)
 	if err != nil {
 		return nil, firmwareError(err)

@@ -82,7 +82,7 @@ func TestWiFiJoinRoute(t *testing.T) {
 	} {
 		status = txn.Status{State: tc.state}
 		if tc.state != "" {
-			status.Meta.ID = "1234567890abcdef"
+			status.ID = "1234567890abcdef"
 		}
 		replyErr = tc.err
 		rec := e.do(request)

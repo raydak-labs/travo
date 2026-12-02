@@ -9,7 +9,7 @@ import (
 
 func capture(t *testing.T, name string) string {
 	t.Helper()
-	b, err := os.ReadFile(filepath.Join("../../testdata/container/openwrt-25.12.6/mwan3", name))
+	b, err := os.ReadFile(filepath.Join("..", "..", "testdata", "container", "openwrt-25.12.6", "mwan3", name))
 	if err != nil {
 		t.Fatal(err)
 	}

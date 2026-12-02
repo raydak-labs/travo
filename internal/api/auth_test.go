@@ -135,7 +135,7 @@ func TestLoginWrongPasswordAndUnsetAndDeviceError(t *testing.T) {
 
 func TestLoginRateLimit(t *testing.T) {
 	e := newEnv(t)
-	for i := 0; i < 5; i++ {
+	for i := range 5 {
 		rec := e.do(req{method: "POST", path: "/api/v1/auth/login", body: `{"password":"wrong-wrong"}`})
 		if rec.Code != http.StatusUnauthorized {
 			t.Fatalf("attempt %d: %d", i, rec.Code)
@@ -349,7 +349,7 @@ func TestSetupConcurrentExactlyOneWins(t *testing.T) {
 	e.dev.SetPassword("")
 	var wg sync.WaitGroup
 	codes := make(chan int, 4)
-	for i := 0; i < 4; i++ {
+	for i := range 4 {
 		wg.Add(1)
 		go func(i int) {
 			defer wg.Done()
@@ -388,7 +388,7 @@ func TestSetupFailsClosedWhenShadowUnreadable(t *testing.T) {
 
 func TestSetupRateLimited(t *testing.T) {
 	e := newEnv(t)
-	for i := 0; i < 5; i++ {
+	for range 5 {
 		e.do(req{method: "POST", path: "/api/v1/setup/password", body: `{"password":"x"}`})
 	}
 	rec := e.do(req{method: "POST", path: "/api/v1/setup/password", body: `{"password":"valid-password"}`})

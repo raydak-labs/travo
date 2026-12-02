@@ -125,7 +125,7 @@ type entry struct {
 
 func split(data []byte) []entry {
 	var out []entry
-	for _, raw := range strings.Split(strings.TrimRight(string(data), "\n"), "\n") {
+	for raw := range strings.SplitSeq(strings.TrimRight(string(data), "\n"), "\n") {
 		if strings.TrimSpace(raw) == "" {
 			continue
 		}

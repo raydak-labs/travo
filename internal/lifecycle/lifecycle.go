@@ -33,16 +33,14 @@ func (g *Group) Go(name string, w Worker) {
 	if g.stopped.Load() {
 		return
 	}
-	g.wg.Add(1)
-	go func() {
-		defer g.wg.Done()
+	g.wg.Go(func() {
 		defer func() {
 			if r := recover(); r != nil {
 				slog.Error("worker panic", "worker", name, "panic", r)
 			}
 		}()
 		w(g.ctx)
-	}()
+	})
 }
 
 // Stopped reports whether Stop was called; writers check it before any UCI commit.

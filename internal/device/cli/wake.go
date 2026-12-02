@@ -35,7 +35,7 @@ func (d *Device) SendWake(bridge string, broadcast netip.Addr, packet []byte) er
 	if err != nil {
 		return err
 	}
-	defer pc.Close()
+	defer func() { _ = pc.Close() }()
 	if err := pc.SetWriteDeadline(time.Now().Add(wakeTimeout)); err != nil {
 		return err
 	}

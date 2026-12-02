@@ -26,11 +26,11 @@ func lockRoot(root string) (*os.File, error) {
 	}
 	info, err = lock.Stat()
 	if err != nil || !info.Mode().IsRegular() || !privateOwner(info, 0600) {
-		lock.Close()
+		_ = lock.Close()
 		return nil, errors.New("invalid staging lock")
 	}
 	if err := syscall.Flock(int(lock.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
-		lock.Close()
+		_ = lock.Close()
 		return nil, err
 	}
 	return lock, nil

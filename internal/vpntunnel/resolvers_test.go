@@ -231,7 +231,7 @@ type observingUCI struct {
 }
 
 func (o observingUCI) look(err error) error {
-	if net, e := o.UCI.Show(context.Background(), "network"); e == nil {
+	if net, e := o.Show(context.Background(), "network"); e == nil {
 		o.seen(net)
 	}
 	return err

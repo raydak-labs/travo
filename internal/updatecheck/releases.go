@@ -85,7 +85,7 @@ func latest(ctx context.Context, transport http.RoundTripper, source string) (st
 	if err != nil {
 		return "", "unavailable"
 	}
-	defer res.Body.Close()
+	defer func() { _ = res.Body.Close() }()
 	switch res.StatusCode {
 	case http.StatusUnauthorized, http.StatusNotFound:
 		return "", "source_unavailable"

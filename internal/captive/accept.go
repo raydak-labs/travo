@@ -200,7 +200,7 @@ func (w *walk) do(ctx context.Context, kind string, p Plan) (page, error) {
 	if err != nil {
 		return page{}, err
 	}
-	defer res.Body.Close()
+	defer func() { _ = res.Body.Close() }()
 	step.Status = res.StatusCode
 	body, err := io.ReadAll(io.LimitReader(res.Body, acceptBodyCap))
 	if err != nil {

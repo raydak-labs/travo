@@ -85,8 +85,8 @@ func (l *Locks) Lock(ctx context.Context, configs []string) (context.Context, fu
 		}
 	}
 	unlock := func() {
-		for i := len(ms) - 1; i >= 0; i-- {
-			ms[i].Unlock()
+		for _, m := range slices.Backward(ms) {
+			m.Unlock()
 		}
 	}
 	return context.WithValue(ctx, heldKey, cs), unlock, nil

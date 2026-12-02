@@ -70,8 +70,7 @@ func RunInput(ctx context.Context, stdin string, name string, args ...string) (s
 	var out, errb bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &errb
 	err := cmd.Run()
-	var ee *exec.ExitError
-	if errors.As(err, &ee) {
+	if ee, ok := errors.AsType[*exec.ExitError](err); ok {
 		return out.String(), ee.ExitCode(), &CommandError{
 			Name:   name,
 			Args:   args,

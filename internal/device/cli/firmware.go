@@ -48,7 +48,7 @@ func copyFile(src io.Reader, dst string) error {
 	if err != nil {
 		return err
 	}
-	defer os.Remove(tmp.Name())
+	defer func() { _ = os.Remove(tmp.Name()) }()
 	_, err = io.Copy(tmp, src)
 	if cerr := tmp.Close(); err == nil {
 		err = cerr
@@ -64,7 +64,7 @@ func hashFile(path string) (firmware.Stored, error) {
 	if err != nil {
 		return firmware.Stored{}, err
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	h := sha256.New()
 	n, err := io.Copy(h, f)
 	if err != nil {

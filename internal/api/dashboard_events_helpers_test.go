@@ -40,7 +40,7 @@ func openEventStream(t *testing.T, base, cookie string) *http.Response {
 	}
 	if resp.StatusCode != http.StatusOK {
 		body, _ := io.ReadAll(resp.Body)
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		t.Fatalf("open stream: %d %s", resp.StatusCode, body)
 	}
 	return resp

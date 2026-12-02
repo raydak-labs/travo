@@ -24,7 +24,7 @@ func HTTPReady(client *http.Client, base string, every time.Duration) func(conte
 			}
 			select {
 			case <-ctx.Done():
-				return fmt.Errorf("%w (last: %v)", ctx.Err(), last)
+				return fmt.Errorf("%w (last: %w)", ctx.Err(), last)
 			case <-time.After(every):
 			}
 		}

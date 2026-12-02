@@ -436,12 +436,10 @@ func TestRebootConcurrentExactlyOneSchedules(t *testing.T) {
 	var wg sync.WaitGroup
 	results := make(chan error, callers)
 	for range callers {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			_, err := svc.Reboot(context.Background())
 			results <- err
-		}()
+		})
 	}
 	wg.Wait()
 	close(results)

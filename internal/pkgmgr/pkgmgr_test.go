@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -79,10 +80,8 @@ func TestInvalidNamesNeverReachTheShell(t *testing.T) {
 func TestDetectPrefersAPKThenOPKGThenFails(t *testing.T) {
 	has := func(names ...string) func(string) (string, error) {
 		return func(n string) (string, error) {
-			for _, x := range names {
-				if x == n {
-					return "/bin/" + n, nil
-				}
+			if slices.Contains(names, n) {
+				return "/bin/" + n, nil
 			}
 			return "", errors.New("missing")
 		}

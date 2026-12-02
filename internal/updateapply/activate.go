@@ -4,10 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"os"
-	"path/filepath"
 	"strconv"
 	"strings"
 	"syscall"
@@ -21,7 +21,7 @@ func (s *Service) switchAssets(j *journal, slot, version string) error {
 	if err != nil {
 		return err
 	}
-	if err = s.installAssets(slot); err != nil {
+	if err := s.installAssets(slot); err != nil {
 		return err
 	}
 	start, cancel := context.WithTimeout(context.Background(), 15*time.Second)
@@ -61,7 +61,7 @@ func (s *Service) runningPID(ctx context.Context) int {
 	if err != nil || pid <= 0 {
 		return 0
 	}
-	running, err := os.Stat(filepath.Join("/proc", strconv.Itoa(pid), "exe"))
+	running, err := os.Stat(fmt.Sprintf("/proc/%d/exe", pid))
 	if err != nil {
 		return 0
 	}
@@ -81,7 +81,7 @@ func healthyVersion(ctx context.Context, client *http.Client, endpoint, version 
 	if err != nil {
 		return false
 	}
-	defer res.Body.Close()
+	defer func() { _ = res.Body.Close() }()
 	if res.StatusCode != http.StatusOK {
 		return false
 	}
@@ -100,7 +100,7 @@ func readProcessAt(pid int, readFile func(string) ([]byte, error)) (processIdent
 	if pid == 0 {
 		return processIdentity{}, nil
 	}
-	raw, err := readFile(filepath.Join("/proc", strconv.Itoa(pid), "stat"))
+	raw, err := readFile(fmt.Sprintf("/proc/%d/stat", pid))
 	// Procfs may return ESRCH if the task exits after the file is opened.
 	if errors.Is(err, os.ErrNotExist) || errors.Is(err, syscall.ESRCH) {
 		return processIdentity{}, nil

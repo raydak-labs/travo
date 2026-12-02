@@ -114,7 +114,7 @@ func poolFits(next netip.Prefix, dhcp []device.Section) error {
 func dependents(next netip.Prefix, dhcp, firewall []device.Section) error {
 	var bad []string
 	check := func(config string, s device.Section, opt string) {
-		for _, v := range strings.Fields(s.Options[opt]) {
+		for v := range strings.FieldsSeq(s.Options[opt]) {
 			a, err := netip.ParseAddr(v)
 			if err != nil || !a.Is4() {
 				continue

@@ -33,9 +33,9 @@ func (f *fakeTxns) Begin(ctx context.Context, _ string, configs []string, stage 
 		return txn.Status{}, err
 	}
 	if f.probeErr = probe(ctx); f.probeErr != nil {
-		return txn.Status{Meta: txn.Meta{ID: "0123456789abcdef"}, State: txn.RolledBack}, txn.ErrProbeFailed
+		return txn.Status{ID: "0123456789abcdef", State: txn.RolledBack}, txn.ErrProbeFailed
 	}
-	return txn.Status{Meta: txn.Meta{ID: "0123456789abcdef"}, State: txn.Pending}, nil
+	return txn.Status{ID: "0123456789abcdef", State: txn.Pending}, nil
 }
 
 // routes scripts the kernel default route: before is read in stage, after in the probe.

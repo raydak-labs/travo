@@ -120,7 +120,7 @@ func Validate(in DHCPSettings, lan netip.Prefix) (DHCPSettings, error) {
 	}
 	if in.LeaseTime != "infinite" {
 		m := leaseTime.FindStringSubmatch(in.LeaseTime)
-		if m == nil || (m[2] == "m" && m[1] == "1") {
+		if len(m) < 3 || (m[2] == "m" && m[1] == "1") {
 			return DHCPSettings{}, &FieldError{"leasetime", "must be <n>m, <n>h or <n>d (at least 2m), or infinite"}
 		}
 	}

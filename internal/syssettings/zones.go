@@ -21,7 +21,7 @@ const (
 
 var zones = sync.OnceValue(func() map[string]string {
 	out := map[string]string{UTC: utcPOSIX}
-	for _, line := range strings.Split(strings.TrimSpace(zonesTSV), "\n") {
+	for line := range strings.SplitSeq(strings.TrimSpace(zonesTSV), "\n") {
 		name, tz, ok := strings.Cut(line, "\t")
 		if ok {
 			out[name] = tz

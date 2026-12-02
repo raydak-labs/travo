@@ -105,7 +105,8 @@ func TestTreeRefusesUnexpectedEntries(t *testing.T) {
 			return os.WriteFile(filepath.Join(dir, "a..b.js"), nil, 0o644)
 		},
 		"line break": func(dir string) error {
-			return os.WriteFile(filepath.Join(dir, "app", "a\nb.js"), nil, 0o644)
+			badName := "a\nb.js"
+			return os.WriteFile(filepath.Join(dir, "app", badName), nil, 0o644)
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -151,10 +152,10 @@ func testLayout(t *testing.T, ui map[string]string) layout {
 	t.Helper()
 	base := t.TempDir()
 	l := layout{
-		root:     filepath.Join(base, "etc/travo/update-operation"),
-		binary:   filepath.Join(base, "usr/bin/travo"),
-		ui:       filepath.Join(base, "www/travo"),
-		manifest: filepath.Join(base, "etc/travo/manifest.txt"),
+		root:     filepath.Join(base, "etc", "travo", "update-operation"),
+		binary:   filepath.Join(base, "usr", "bin", "travo"),
+		ui:       filepath.Join(base, "www", "travo"),
+		manifest: filepath.Join(base, "etc", "travo", "manifest.txt"),
 		lock:     filepath.Join(base, "lock"),
 	}
 	writeTree(t, l.ui, ui)
@@ -171,8 +172,8 @@ func testLayout(t *testing.T, ui map[string]string) layout {
 func payload(t *testing.T, ui map[string]string) (string, string) {
 	t.Helper()
 	dir := t.TempDir()
-	writeTree(t, filepath.Join(dir, "root/www/travo"), ui)
-	writeTree(t, filepath.Join(dir, "root/usr/bin"), map[string]string{"travo": "new binary"})
+	writeTree(t, filepath.Join(dir, "root", "www", "travo"), ui)
+	writeTree(t, filepath.Join(dir, "root", "usr", "bin"), map[string]string{"travo": "new binary"})
 	writeTree(t, dir, map[string]string{"recovery": "recovery"})
 	return dir, filepath.Join(dir, "recovery")
 }
@@ -181,7 +182,7 @@ func payload(t *testing.T, ui map[string]string) (string, string) {
 func TestNestedUIInstallAndRollback(t *testing.T) {
 	l := testLayout(t, oldUI)
 	dir, recovery := payload(t, kitUI)
-	if err := l.prepare(filepath.Join(dir), recovery); err != nil {
+	if err := l.prepare(dir, recovery); err != nil {
 		t.Fatal(err)
 	}
 	if err := l.installAssets("next"); err != nil {

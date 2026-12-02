@@ -279,7 +279,7 @@ func (s *Service) waitReady(ctx context.Context) error {
 		}
 		select {
 		case <-ctx.Done():
-			return fmt.Errorf("%w (last: %v)", ctx.Err(), err)
+			return fmt.Errorf("%w (last: %w)", ctx.Err(), err)
 		case <-time.After(every):
 		}
 	}
@@ -297,7 +297,7 @@ func (s *Service) waitStopped(ctx context.Context) error {
 		}
 		select {
 		case <-ctx.Done():
-			return fmt.Errorf("%w (last: running=%v err=%v)", ctx.Err(), running, err)
+			return fmt.Errorf("%w (last: running=%v err=%w)", ctx.Err(), running, err)
 		case <-time.After(s.every()):
 		}
 	}
@@ -367,8 +367,7 @@ func (s *Service) changeChecked(ctx context.Context, check, apply func(context.C
 		return err
 	}
 	if err := apply(ctx, b); err != nil {
-		var r restored
-		if errors.As(err, &r) {
+		if r, ok := errors.AsType[restored](err); ok {
 			return errors.Join(r.error, s.Guards.Release(ChangeGuard))
 		}
 		return fmt.Errorf("%w (guard %s kept)", err, ChangeGuard)

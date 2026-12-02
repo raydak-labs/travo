@@ -47,7 +47,7 @@ func TestPlanMAC(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			writes, _, err := planMAC(tc.sta, tc.req, neighbours)
-			if err != tc.err || !slices.Equal(writes, tc.want) {
+			if !errors.Is(err, tc.err) || !slices.Equal(writes, tc.want) {
 				t.Fatalf("%#v %v", writes, err)
 			}
 		})

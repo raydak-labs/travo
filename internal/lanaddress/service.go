@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/netip"
+	"slices"
 	"sync"
 	"time"
 
@@ -171,10 +172,8 @@ func (s *Service) live(ctx context.Context) ([]facts.Interface, error) {
 func Carries(live []facts.Interface, next netip.Prefix) bool {
 	for _, i := range live {
 		if i.Name == Interface && i.Up {
-			for _, p := range i.IPv4 {
-				if p == next {
-					return true
-				}
+			if slices.Contains(i.IPv4, next) {
+				return true
 			}
 		}
 	}

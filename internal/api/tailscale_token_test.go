@@ -56,9 +56,9 @@ func TestTailscaleAuthURLHiddenFromTokens(t *testing.T) {
 	server := httptest.NewServer(e.h)
 	defer server.Close()
 	session := openEventStream(t, server.URL, cookie)
-	defer session.Body.Close()
+	defer func() { _ = session.Body.Close() }()
 	token := openTokenEventStream(t, server.URL, secret)
-	defer token.Body.Close()
+	defer func() { _ = token.Body.Close() }()
 	if got := tailscaleEventAuthURL(t, bufio.NewReader(session.Body)); got != pendingAuthURL {
 		t.Errorf("session event auth_url %q", got)
 	}
@@ -76,7 +76,7 @@ func openTokenEventStream(t *testing.T, base, secret string) *http.Response {
 		t.Fatal(err)
 	}
 	if resp.StatusCode != http.StatusOK {
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		t.Fatalf("open token stream: %d", resp.StatusCode)
 	}
 	return resp

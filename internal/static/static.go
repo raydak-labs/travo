@@ -30,11 +30,12 @@ var (
 
 // CSP builds the policy; scriptHashes are 'sha256-...' source values for inline scripts.
 func CSP(scriptHashes []string) string {
-	script := "'self'"
+	var script strings.Builder
+	script.WriteString("'self'")
 	for _, h := range scriptHashes {
-		script += " '" + h + "'"
+		script.WriteString(" '" + h + "'")
 	}
-	return "default-src 'self'; script-src " + script + "; style-src 'self' 'unsafe-inline'; " +
+	return "default-src 'self'; script-src " + script.String() + "; style-src 'self' 'unsafe-inline'; " +
 		"img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
 }
 

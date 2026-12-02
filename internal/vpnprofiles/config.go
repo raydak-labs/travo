@@ -38,7 +38,7 @@ func Parse(raw string) (Config, error) {
 		return Config{}, ErrInvalid
 	}
 	var sections []map[string]string
-	for _, line := range strings.Split(raw, "\n") {
+	for line := range strings.SplitSeq(raw, "\n") {
 		line, _, _ = strings.Cut(line, "#")
 		line = strings.TrimSpace(line)
 		if line == "" {
@@ -152,7 +152,7 @@ func parsePeer(fields map[string]string) (Peer, error) {
 
 func parseList[T any](v string, parse func(string) (T, error)) ([]T, error) {
 	var values []T
-	for _, field := range strings.Split(v, ",") {
+	for field := range strings.SplitSeq(v, ",") {
 		value, err := parse(strings.TrimSpace(field))
 		if err != nil {
 			return nil, ErrInvalid
@@ -189,12 +189,12 @@ func validEndpoint(s string) bool {
 	if strings.HasPrefix(s, "[") || len(host) > 253 {
 		return false
 	}
-	for _, label := range strings.Split(strings.TrimSuffix(host, "."), ".") {
+	for label := range strings.SplitSeq(strings.TrimSuffix(host, "."), ".") {
 		if len(label) == 0 || len(label) > 63 || label[0] == '-' || label[len(label)-1] == '-' {
 			return false
 		}
 		for _, r := range asciiLower(label) {
-			if !(r >= 'a' && r <= 'z' || r >= '0' && r <= '9' || r == '-') {
+			if (r < 'a' || r > 'z') && (r < '0' || r > '9') && r != '-' {
 				return false
 			}
 		}

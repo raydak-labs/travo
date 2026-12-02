@@ -10,8 +10,7 @@ import (
 // A subscriber that joins a running stream gets the last value of each source at once,
 // instead of waiting up to one interval for the next tick (#93).
 func TestDashboardEventServicePrimesLateSubscriber(t *testing.T) {
-	daemon, cancel := context.WithCancel(context.Background())
-	defer cancel()
+	daemon := t.Context()
 	var reads atomic.Int32
 	sources := []dashboardEventSource{
 		{name: "resources", interval: time.Hour, read: func(context.Context) (any, error) {
@@ -55,8 +54,7 @@ func TestDashboardEventServicePrimesLateSubscriber(t *testing.T) {
 
 // A new run after the last subscriber left must not replay the stopped run's values.
 func TestDashboardEventServiceRestartDropsOldSnapshot(t *testing.T) {
-	daemon, cancel := context.WithCancel(context.Background())
-	defer cancel()
+	daemon := t.Context()
 	var calls atomic.Int32
 	sources := []dashboardEventSource{{name: "resources", interval: time.Hour, read: func(ctx context.Context) (any, error) {
 		if calls.Add(1) == 1 {

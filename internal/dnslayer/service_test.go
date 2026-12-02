@@ -268,7 +268,7 @@ func TestStatusIsReadOnly(t *testing.T) {
 	s, _, a := setup(t, listFixture)
 	_ = s.Push(ctx, layers[VPN])
 	n := a.n
-	for i := 0; i < 3; i++ {
+	for range 3 {
 		if _, err := s.Status(); err != nil {
 			t.Fatal(err)
 		}

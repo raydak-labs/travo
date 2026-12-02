@@ -64,7 +64,7 @@ func Open(ctx context.Context, root, source, key string, client *http.Client, ve
 		return nil, err
 	}
 	if err := cleanStale(root); err != nil {
-		lock.Close()
+		_ = lock.Close()
 		return nil, err
 	}
 	ctx, cancel := context.WithCancel(ctx)
@@ -76,15 +76,15 @@ func (s *Service) Status() StageStatus {
 	defer s.mu.Unlock()
 	switch {
 	case s.candidate != "":
-		return StageStatus{Version: versionPointer(s.candidate), Status: "verifying"}
+		return StageStatus{Version: new(s.candidate), Status: "verifying"}
 	case s.active != nil && s.now().Before(s.active.expires):
-		return StageStatus{Version: versionPointer(s.active.version), Status: "verified"}
+		return StageStatus{Version: new(s.active.version), Status: "verified"}
 	default:
 		return StageStatus{Status: "idle"}
 	}
 }
 
-func versionPointer(version string) *string { return &version }
+//go:fix inline
 
 func (s *Service) admit(version string) error {
 	s.mu.Lock()

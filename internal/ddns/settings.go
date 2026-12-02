@@ -57,7 +57,7 @@ type Request struct {
 
 var (
 	domainRE    = regexp.MustCompile(`^([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,63}$`)
-	printableRE = regexp.MustCompile(`^[ -~]{1,128}$`)
+	printableRE = regexp.MustCompile(`^[\x20-\x7e]{1,128}$`)
 )
 
 // Read derives the view from ddns config sections (nil when the config is absent).

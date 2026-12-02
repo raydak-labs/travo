@@ -13,9 +13,7 @@ func TestExclusiveSerialisesConcurrentOperations(t *testing.T) {
 	var running, peak int32
 	var wg sync.WaitGroup
 	for range 8 {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			release, err := Exclusive(context.Background())
 			if err != nil {
 				t.Error(err)
@@ -31,7 +29,7 @@ func TestExclusiveSerialisesConcurrentOperations(t *testing.T) {
 			}
 			time.Sleep(time.Millisecond)
 			atomic.AddInt32(&running, -1)
-		}()
+		})
 	}
 	wg.Wait()
 	if peak != 1 {

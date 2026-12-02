@@ -224,7 +224,7 @@ func ParseWirelessStatus(b []byte) ([]RadioIface, error) {
 // No error path by design: the caller already failed on a command error, and empty
 // output genuinely means "no default route".
 func ParseKernelDefaultRoute(out string) bool {
-	for _, l := range strings.Split(out, "\n") {
+	for l := range strings.SplitSeq(out, "\n") {
 		if strings.HasPrefix(strings.TrimSpace(l), "default ") {
 			return true
 		}

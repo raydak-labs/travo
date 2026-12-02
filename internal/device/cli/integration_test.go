@@ -54,7 +54,7 @@ func TestRealUCIRoundTrip(t *testing.T) {
 	if err := d.Set(ctx, "dhcp", "nosuch", "x", "1"); !errors.Is(err, device.ErrNotFound) {
 		t.Fatalf("Set on missing section: %v", err)
 	}
-	for i := 0; i < 2; i++ { // upsert must not error
+	for range 2 { // upsert must not error
 		if err := d.SetType(ctx, "dhcp", "travo_test", "dnsmasq"); err != nil {
 			t.Fatal(err)
 		}
