@@ -63,8 +63,7 @@ func planSetup(wireless []device.Section, req SetupRequest) ([]uciWrite, []apExp
 			continue
 		}
 		found = true
-		radio := section.Options["device"]
-		if radioHasSTA(wireless, radio) {
+		if sectionRadioHasSTA(wireless, section) {
 			continue
 		}
 		enabled[section.Name] = true
@@ -83,9 +82,11 @@ func planSetup(wireless []device.Section, req SetupRequest) ([]uciWrite, []apExp
 		if hasDisplacedMark(section) {
 			writes = append(writes, uciWrite{"delete", "wireless", section.Name, displacedOption, ""})
 		}
-		if radioDisabled(wireless, radio) && !enabledRadios[radio] {
-			writes = append(writes, uciWrite{"set", "wireless", radio, "disabled", "0"})
-			enabledRadios[radio] = true
+		for _, radio := range sectionDevices(section) {
+			if radioDisabled(wireless, radio) && !enabledRadios[radio] {
+				writes = append(writes, uciWrite{"set", "wireless", radio, "disabled", "0"})
+				enabledRadios[radio] = true
+			}
 		}
 	}
 	switch {
@@ -101,7 +102,7 @@ func planSetup(wireless []device.Section, req SetupRequest) ([]uciWrite, []apExp
 			expect = append(expect, apExpectation{section: section.Name, enabled: true, ssid: req.SSID})
 		// Other APs on a radio this plan switches on come up too, so the probe proves them.
 		case isAP(section) && section.Options["disabled"] != "1" &&
-			(enabledRadios[section.Options["device"]] || !radioDisabled(wireless, section.Options["device"])):
+			(slices.ContainsFunc(sectionDevices(section), func(r string) bool { return enabledRadios[r] }) || !allRadiosDisabled(wireless, section)):
 			expect = append(expect, apExpectation{section: section.Name, enabled: true})
 		}
 	}

@@ -60,7 +60,7 @@ func locallyAdministered(mac string) bool {
 
 func enabledUplink(wireless []device.Section) (device.Section, bool) {
 	at := slices.IndexFunc(wireless, func(s device.Section) bool {
-		return s.Type == "wifi-iface" && s.Options["mode"] == "sta" && s.Options["network"] == "wwan" && s.Options["disabled"] != "1"
+		return isUplinkSTA(s) && s.Options["disabled"] != "1"
 	})
 	if at < 0 {
 		return device.Section{}, false

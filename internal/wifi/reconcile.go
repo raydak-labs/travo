@@ -34,7 +34,7 @@ func reconcileRadio(radios []facts.Radio, bands []string, wireless []device.Sect
 func enabledAPsOn(wireless []device.Section, radio string) []device.Section {
 	var out []device.Section
 	for _, s := range wireless {
-		if isAP(s) && s.Options["device"] == radio && s.Options["disabled"] != "1" {
+		if isAP(s) && sectionOnRadio(s, radio) && s.Options["disabled"] != "1" {
 			out = append(out, s)
 		}
 	}
@@ -51,7 +51,7 @@ func canTakeAPs(wireless []device.Section, radio facts.Radio, aps []device.Secti
 	}
 	vacated := hostsUplinkSTA(wireless, radio.Name)
 	for _, s := range wireless {
-		if s.Type != "wifi-iface" || s.Options["device"] != radio.Name {
+		if s.Type != "wifi-iface" || !sectionOnRadio(s, radio.Name) {
 			continue
 		}
 		if vacated && isDisplacedAP(s) && slices.ContainsFunc(aps, func(ap device.Section) bool { return isTwin(ap, s) }) {
@@ -60,7 +60,7 @@ func canTakeAPs(wireless []device.Section, radio facts.Radio, aps []device.Secti
 		if s.Options["disabled"] == "1" {
 			continue
 		}
-		if s.Options["mode"] == "sta" && s.Options["network"] != "wwan" {
+		if s.Options["mode"] == "sta" && !isUplinkSTA(s) {
 			return false
 		}
 		if isAP(s) && slices.ContainsFunc(aps, func(ap device.Section) bool { return isGuestRole(ap) == isGuestRole(s) }) {

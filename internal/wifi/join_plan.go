@@ -3,7 +3,6 @@ package wifi
 import (
 	"context"
 	"slices"
-	"strings"
 
 	"github.com/raydak-labs/travo/internal/device"
 	"github.com/raydak-labs/travo/internal/device/facts"
@@ -17,7 +16,7 @@ func pickRadio(radios []facts.Radio, bands []string, wireless []device.Section) 
 			continue
 		}
 		if slices.ContainsFunc(wireless, func(section device.Section) bool {
-			return (section.Type == "wifi-iface" && section.Options["mode"] == "ap" && section.Options["device"] == radio.Name && section.Options["disabled"] != "1") ||
+			return (isAP(section) && sectionOnRadio(section, radio.Name) && section.Options["disabled"] != "1") ||
 				(section.Type == "wifi-device" && section.Name == radio.Name && section.Options["disabled"] == "1")
 		}) {
 			continue
@@ -30,7 +29,7 @@ func pickRadio(radios []facts.Radio, bands []string, wireless []device.Section) 
 func uplinkSections(wireless []device.Section) []device.Section {
 	var sta []device.Section
 	for _, section := range wireless {
-		if section.Type == "wifi-iface" && section.Options["mode"] == "sta" && section.Options["network"] == "wwan" {
+		if isUplinkSTA(section) {
 			sta = append(sta, section)
 		}
 	}
@@ -73,7 +72,7 @@ func planJoin(wireless, network, firewall []device.Section, req JoinRequest, rad
 		writes = append(writes, uciWrite{"set", "network", "wwan", "metric", metric})
 	}
 	wan := firewall[zone]
-	if !slices.Contains(wan.Lists["network"], "wwan") && !slices.Contains(strings.Fields(wan.Options["network"]), "wwan") {
+	if !slices.Contains(sectionNetworks(wan), "wwan") {
 		writes = append(writes, uciWrite{"list", "firewall", wan.Name, "network", "wwan"})
 	}
 	return writes, before, after, nil
