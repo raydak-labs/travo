@@ -32,7 +32,7 @@ A wireless transaction's config set covers every config it writes. A set may be 
 - Uplink MAC change: `wireless`.
 - Guest AP: those three plus `dhcp`, because it writes `dhcp.guest`.
 
-AP edit, WiFi setup and uplink disconnect keep `wireless` + `network` + `firewall` although they stage `wireless` only (disconnect leaves `network.wwan` and the `wan` zone untouched, [0037](0037-wifi-uplink-disconnect-and-displaced-ap-restore.md)): AP edit and setup share `applyAPPlan` with the guest AP, and disconnect uses Join's set. A wider set only costs a foreign staged `network` or `firewall` change blocking them, as it already blocks Join. `dhcp` is left out of every set except the guest AP's, because only `guest.go` writes `dhcp`.
+AP edit, WiFi setup and uplink disconnect keep `wireless` + `network` + `firewall` although they stage `wireless` only (disconnect leaves `network.wwan` and the `wan` zone untouched, [0037](0037-wifi-uplink-disconnect-and-displaced-ap-restore.md)): each call site already passes the same set as Join, and #325 keeps the code instead of narrowing them. The cost of the wider set is mainly that a foreign staged `network` or `firewall` change refuses them, as it already refuses Join; they also hold those write locks and a rollback restores those files. `dhcp` is left out of every set except the guest AP's, because only `guest.go` writes `dhcp`.
 
 A change that starts writing another config adds it to its set in the same PR, so the snapshot, the lock and the rollback cover it.
 
