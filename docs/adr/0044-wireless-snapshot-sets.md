@@ -1,12 +1,12 @@
-# 0044 A wireless transaction snapshots the configs it writes
+# 0044 A wireless transaction's config set covers every config it writes
 
-Status: accepted (#325); narrows the line "Wireless snapshot sets include firewall + dhcp" in [invariants](../invariants.md) §7, which never matched the code
+Status: accepted (#325); replaces the line "Wireless snapshot sets include firewall + dhcp" in [invariants](../invariants.md) §7
 
 Builds on [0005](0005-transactions-and-watchdog.md) (snapshot, per-config locks, foreign staged changes).
 
 ## Context
 
-The invariant said every wireless transaction snapshots `firewall` and `dhcp` next to `wireless`. The sets passed to `Txns.Begin` in `internal/wifi` never matched that, since the first commit:
+The invariant said every wireless transaction snapshots `firewall` and `dhcp` next to `wireless`. That line dates from the first spec commit and was never true of the sets `internal/wifi` passes to `Txns.Begin`; the later operations (uplink disconnect, MAC change) followed the code, not the line:
 
 | Operation | Set |
 | --- | --- |
@@ -17,7 +17,7 @@ The invariant said every wireless transaction snapshots `firewall` and `dhcp` ne
 | Uplink MAC change (`mac.go`) | `wireless` |
 | Guest AP (`guest.go`) | `wireless`, `network`, `firewall`, `dhcp` |
 
-A set decides three things: what the watchdog restores, which config write locks the transaction takes, and which foreign staged change refuses it (`txn.ErrForeignStaged` is returned per locked config).
+A set decides which configs the transaction snapshots, commits and restores on rollback (`internal/txn/txn.go` `Begin`, `applyLive`), plus which write locks it takes and which foreign staged change refuses it (`txn.ErrForeignStaged` is returned per locked config).
 
 ## Options considered
 
@@ -26,11 +26,13 @@ A set decides three things: what the watchdog restores, which config write locks
 
 ## Decision
 
-A wireless transaction's config set covers exactly the configs it writes, no more:
+A wireless transaction's config set covers every config it writes. A set may be wider than what a given call stages, but never narrower:
 
 - Join, AP edit, WiFi setup and uplink disconnect: `wireless`, `network`, `firewall`.
 - Uplink MAC change: `wireless`.
 - Guest AP: those three plus `dhcp`, because it writes `dhcp.guest`.
+
+AP edit, WiFi setup and uplink disconnect keep `wireless` + `network` + `firewall` although they stage `wireless` only (disconnect leaves `network.wwan` and the `wan` zone untouched, [0037](0037-wifi-uplink-disconnect-and-displaced-ap-restore.md)): AP edit and setup share `applyAPPlan` with the guest AP, and disconnect uses Join's set. A wider set only costs a foreign staged `network` or `firewall` change blocking them, as it already blocks Join. `dhcp` is left out of every set except the guest AP's, because only `guest.go` writes `dhcp`.
 
 A change that starts writing another config adds it to its set in the same PR, so the snapshot, the lock and the rollback cover it.
 
