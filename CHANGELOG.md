@@ -2,6 +2,15 @@
 
 Versions 0.1.0 to 0.5.0 below are releases of travo-greenfield, the rewrite that became Travo 0.11.0. Travo 0.10.3 and earlier are described in their [GitHub releases](https://github.com/raydak-labs/travo/releases); their code is on the `legacy` branch.
 
+## [0.18.2](https://github.com/raydak-labs/travo/compare/v0.18.1...v0.18.2) (2026-12-03)
+
+
+### Documentation
+
+* add security policy and funding links from agent-presets ([cbb9146](https://github.com/raydak-labs/travo/commit/cbb9146bd5af628c46a545cd2c161f052f771748))
+* **agents:** drop the rewrite note and add the CI time rule from the template ([fed864f](https://github.com/raydak-labs/travo/commit/fed864fdbdbd3448a587c9894d3f659d97694fd3))
+* rewrite README in the agent-presets layout and move details to docs ([5112883](https://github.com/raydak-labs/travo/commit/51128835650c11a023268dd35407cbd9919e14fe))
+
 ## [0.18.1](https://github.com/raydak-labs/travo/compare/v0.18.0...v0.18.1) (2026-12-03)
 
 
