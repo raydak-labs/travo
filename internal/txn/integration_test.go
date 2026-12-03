@@ -174,10 +174,15 @@ start_service() {
 	if out, err := exec.Command("/etc/init.d/txnitest", "start").CombinedOutput(); err != nil {
 		t.Fatalf("%v %s", err, out)
 	}
+	// Wait for "armed", not the committed value: stopped between commit and arm (reload_config
+	// still running), the watchdog restores only after the 75 s arm limit.
 	deadline := time.Now().Add(10 * time.Second)
-	for uciGet(t, "dhcp.lan.leasetime") != "1h" {
+	for {
+		if armed, _ := filepath.Glob("/tmp/itest/txn/*/armed"); len(armed) == 1 {
+			break
+		}
 		if time.Now().After(deadline) {
-			t.Fatal("helper never committed")
+			t.Fatal("helper never armed its transaction")
 		}
 		time.Sleep(100 * time.Millisecond)
 	}
