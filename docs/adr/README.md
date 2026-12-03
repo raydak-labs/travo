@@ -47,3 +47,4 @@ ADRs record decisions and stay as written. A later decision that changes one is 
 | [0041](0041-tanstack-query.md) | TanStack Query for server state |
 | [0042](0042-sveltekit-hash-router.md) | SvelteKit hash router; nested UI tree in the daemon and self-update; one-time install.sh update from 0.15.x |
 | [0043](0043-adguard-feed-only.md) | AdGuard Home installs only from the OpenWrt feed, while the Internet probe is online |
+| [0044](0044-wireless-snapshot-sets.md) | A wireless transaction snapshots exactly the configs it writes (`dhcp` only for the guest AP) |
