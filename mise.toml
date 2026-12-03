@@ -56,9 +56,14 @@ shellcheck -s sh "$@"
 description = "Install web dependencies from the lockfile (shared so parallel tasks do not race)"
 run = "pnpm -C web install --frozen-lockfile"
 
+[tasks."web:paraglide"]
+description = "Compile web/messages/en.json into src/lib/paraglide (git-ignored; the postinstall compile does not rerun on a no-op install)"
+depends = ["web:install"]
+run = "pnpm -C web exec paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide"
+
 [tasks."check:web"]
 description = "Web: biome, svelte-check, vitest, build, size report"
-depends = ["web:install", "gen"] # gen first: check reads src/lib/api/gen
+depends = ["web:paraglide", "gen"] # gen first: check reads src/lib/api/gen
 run = "pnpm -C web check"
 
 [tasks.gen]
@@ -71,7 +76,7 @@ pnpm -C web gen
 
 [tasks.analyze]
 description = "Bundle report: web/stats/treemap.html and a per-chunk Markdown table in web/stats/report.md"
-depends = ["web:install"]
+depends = ["web:paraglide"]
 run = "ANALYZE=1 pnpm -C web build"
 
 [tasks."check:gen"]
@@ -93,7 +98,7 @@ CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath \
 
 [tasks.package]
 description = "Release tarball dist/travo-<version>-aarch64.tar.gz (+ dist/checksums.txt), reproducible from SOURCE_DATE_EPOCH; PUBKEY (default packaging/minisign.pub, when present) ships as minisign.pub"
-depends = ["web:install"]
+depends = ["web:paraglide"]
 run = '''
 SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-$(git log -1 --format=%ct)}
 export SOURCE_DATE_EPOCH
@@ -176,12 +181,12 @@ run = "scripts/dev.sh --firstrun"
 
 [tasks.screenshots]
 description = "Build, serve the UI against the mock daemon, write web/screenshots/*.png"
-depends = ["web:install"]
+depends = ["web:paraglide"]
 run = "pnpm -C web build && scripts/with-mock.sh -- node web/scripts/screenshots.mjs"
 
 [tasks."screenshots:compare"]
 description = "Before/after against BASE (default origin/main), MATCH filter; without MARKS a local triage of changed shots, with MARKS the captioned crops for the PR: web/screenshots-diff/"
-depends = ["web:install"]
+depends = ["web:paraglide"]
 run = "scripts/screenshots-compare.sh"
 
 [tasks."screenshots:publish"]
@@ -190,5 +195,5 @@ run = "scripts/screenshots-publish.sh"
 
 [tasks.e2e]
 description = "Build and run Playwright browser tests and WCAG 2.1 A/AA axe checks against the mock daemon"
-depends = ["web:install"]
+depends = ["web:paraglide"]
 run = "pnpm -C web build && pnpm -C web exec playwright test"
