@@ -188,6 +188,23 @@ func TestAPProbeChecksEachInterface(t *testing.T) {
 		{"disabled AP still listed", []apExpectation{{section: "default_radio1"}}, nil, false},
 		{"disabled AP gone", []apExpectation{{section: "default_radio0"}}, nil, true},
 		{"expected AP missing", []apExpectation{{section: "default_radio0", enabled: true}}, nil, false},
+		// Absence is proven only by a reply that shows the section gone: an entry that carries
+		// the section keeps the probe waiting whatever its mode, and one that cannot be
+		// identified could be that AP.
+		{"disabled AP listed without its mode", []apExpectation{{section: "default_radio1"}}, func(u *fakeUbus) {
+			dropIfaceField(t, u, "default_radio1", "mode")
+		}, false},
+		{"disabled AP listed as another mode", []apExpectation{{section: "wifinet3"}}, nil, false},
+		{"unidentified entry without mode", []apExpectation{{section: "default_radio0"}}, func(u *fakeUbus) {
+			dropIfaceField(t, u, "wifinet3", "mode")
+		}, false},
+		{"unidentified entry without section", []apExpectation{{section: "default_radio0"}}, func(u *fakeUbus) {
+			dropIfaceField(t, u, "wifinet3", "section")
+		}, false},
+		// Out of scope: what an AP expected up requires does not change.
+		{"unidentified entry beside an AP expected up", enabled, func(u *fakeUbus) {
+			dropIfaceField(t, u, "wifinet3", "mode")
+		}, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			u := apUbus(t)
@@ -234,4 +251,39 @@ func TestAccessPointsListsDisabledAPs(t *testing.T) {
 	if err != nil || !slices.Equal(aps, want) {
 		t.Fatalf("%+v %v", aps, err)
 	}
+}
+
+// dropIfaceField removes one field from the status entry of a section: "mode" from its
+// config, anything else from the entry itself.
+func dropIfaceField(t *testing.T, u *fakeUbus, section, field string) {
+	t.Helper()
+	key := ubusKey{object: "network.wireless", method: "status"}
+	var doc map[string]map[string]any
+	if err := json.Unmarshal(u.replies[key], &doc); err != nil {
+		t.Fatal(err)
+	}
+	dropped := false
+	for _, radio := range doc {
+		ifaces, _ := radio["interfaces"].([]any)
+		for _, entry := range ifaces {
+			iface := entry.(map[string]any)
+			if iface["section"] != section {
+				continue
+			}
+			if field == "mode" {
+				delete(iface["config"].(map[string]any), "mode")
+			} else {
+				delete(iface, field)
+			}
+			dropped = true
+		}
+	}
+	if !dropped {
+		t.Fatalf("no status entry for %s", section)
+	}
+	out, err := json.Marshal(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	u.replies[key] = out
 }
