@@ -2,6 +2,20 @@
 
 Versions 0.1.0 to 0.5.0 below are releases of travo-greenfield, the rewrite that became Travo 0.11.0. Travo 0.10.3 and earlier are described in their [GitHub releases](https://github.com/raydak-labs/travo/releases); their code is on the `legacy` branch.
 
+## [0.18.1](https://github.com/raydak-labs/travo/compare/v0.18.0...v0.18.1) (2026-12-03)
+
+
+### Bug Fixes
+
+* **web:** compile Paraglide messages as an explicit mise task ([b49b553](https://github.com/raydak-labs/travo/commit/b49b5533029057fa1431b862c09065d532311696)), closes [#330](https://github.com/raydak-labs/travo/issues/330)
+* **wifi:** fail closed when proving an AP is gone from the wireless status ([#376](https://github.com/raydak-labs/travo/issues/376)) ([37a549f](https://github.com/raydak-labs/travo/commit/37a549f3b784f7256bbe430a741e229512856372)), closes [#331](https://github.com/raydak-labs/travo/issues/331)
+* **wifi:** read wifi-iface device and network options as lists or scalars ([#377](https://github.com/raydak-labs/travo/issues/377)) ([4c43646](https://github.com/raydak-labs/travo/commit/4c4364622e0279a68098dd97af59654eb416134d))
+
+
+### Documentation
+
+* **adr:** a wireless transaction's config set covers every config it writes ([#375](https://github.com/raydak-labs/travo/issues/375)) ([2653309](https://github.com/raydak-labs/travo/commit/265330935da758ed9831fc8dbe152d65b99f7fbe)), closes [#325](https://github.com/raydak-labs/travo/issues/325)
+
 ## [0.18.0](https://github.com/raydak-labs/travo/compare/v0.17.0...v0.18.0) (2026-12-02)
 
 
