@@ -1,10 +1,13 @@
 # travo
 
-Travel-router web UI and API (Go daemon + Svelte SPA) that runs on OpenWrt next to LuCI. Clean-room rewrite that replaced the original Travo code in 0.11.0 (old code on the `legacy` branch).
+Travel-router web UI and API (Go daemon + Svelte SPA) that runs on OpenWrt next to LuCI.
 
 ## Verify
 
 `mise run check` green before every commit (Go, web, generated client, binary size). After API changes run `mise run gen` and commit the result. Hardware-only behaviour is gated by the playbook in `docs/testing.md`.
+
+CI time is a cost: after touching `.github/workflows/`, deps or the build, check the run's job timings.
+New slow step → cache it (main saves, PRs restore, key on the lockfile), skip it by path, or run jobs in parallel. Pattern: https://github.com/BlackDark/agent-presets/blob/main/snippets/ci.yml
 
 ## Local environment
 
