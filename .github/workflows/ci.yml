@@ -2,9 +2,9 @@
 # - One workflow, one required check: `check`. Area jobs can be added, renamed or skipped without touching the ruleset.
 #   Required checks match by NAME across ALL workflows. Do not add a second workflow with its own gate (a fast
 #   `lint.yml` gate once satisfied the ruleset before CI finished); put checks here as another area instead.
-# - Areas: `app` runs `mise run check`; `lint` checks workflows and Renovate config. PRs run only the areas they
-#   touch (docs-only PRs run neither); main, workflow_call and manual runs run every area. Tags arrive via
-#   release.yml calling this workflow (workflow_call), so no tag trigger here: it would run CI twice.
+# - Areas: `app` runs `mise run check`; `lint` calls the reusable lint.yml from agent-presets (actionlint,
+#   zizmor, Renovate config). PRs run only the areas they touch (docs-only PRs run neither); main, workflow_call
+#   and manual runs run every area. No tag trigger: release.yml runs `mise run check` on the tag itself.
 # - One code area (most repos): keep the file as is. Several (frontend + firmware, ansible + pulumi): copy the `app`
 #   job per area, add its output and a line in `changes`, and its name to the `check` job's `needs`.
 # - No Renovate config or nothing else to lint: delete the `lint` jobs, their output and the name in `needs`.
@@ -13,6 +13,8 @@
 # - `check` needs `if: always()`: a skipped job reports success, so without it a failed area would leave the gate green.
 #   Cancelled counts as failed, so a manually cancelled run can't be merged either.
 # - Draft PRs skip `changes`; area jobs inherit the skip and `check` passes (drafts can't be merged anyway).
+# - Caches save only when this file is the workflow that a push to main started (`github.workflow == 'CI'`):
+#   a called workflow inherits the caller's github context. PRs stay restore-only.
 # - Merge queue: add `merge_group:` to `on:`.
 name: CI
 
@@ -28,12 +30,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
-env:
-  # renovate: datasource=npm depName=renovate
-  RENOVATE_VERSION: "45.1.0"
 
 jobs:
   changes:
@@ -55,17 +53,27 @@ jobs:
             { echo "app=true"; echo "lint=true"; echo "packaging=false"; } >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          changed=$(git diff --name-only HEAD^1 HEAD)
-          has() { grep -qE "$1" <<< "$changed" && echo true || echo false; }
-          # One line per area. app: anything that is not docs, CI or Renovate config (mise.toml, lockfiles count),
-          # or this file itself, so a broken `mise run check` step is caught.
-          app=$(has '^\.github/workflows/ci\.yml$')
-          grep -qvE '^(docs/|\.github/|renovate\.json5?$|LICENSE$)|\.md$' <<< "$changed" && app=true
-          {
-            echo "app=$app"
-            echo "lint=$(has '^(\.github/|renovate\.json5?$)')"
-            echo "packaging=$(has '^(packaging/|cmd/mkpkg/|internal/update(stage|apply)/|scripts/test-(package|port80|update)\.sh|scripts/lib/)')"
-          } >> "$GITHUB_OUTPUT"
+          # NUL-delimited: any filename is classified whole
+          git diff --no-renames --name-only -z HEAD^1 HEAD > "$RUNNER_TEMP/changed-paths"
+          app=false
+          lint=false
+          packaging=false
+          while IFS= read -r -d '' path; do
+            case "$path" in
+              .github/workflows/*) app=true ;; # ci.yml and workflows it calls
+            esac
+            case "$path" in
+              docs/*|.github/*|renovate.json|renovate.json5|LICENSE|*.md) ;;
+              *) app=true ;;
+            esac
+            case "$path" in
+              .github/*|renovate.json|renovate.json5|mise.toml|mise.lock) lint=true ;;
+            esac
+            case "$path" in
+              packaging/*|cmd/mkpkg/*|internal/updatestage/*|internal/updateapply/*|scripts/test-package.sh|scripts/test-port80.sh|scripts/test-update.sh|scripts/lib/*) packaging=true ;;
+            esac
+          done < "$RUNNER_TEMP/changed-paths"
+          { echo "app=$app"; echo "lint=$lint"; echo "packaging=$packaging"; } >> "$GITHUB_OUTPUT"
 
   app:
     needs: changes
@@ -78,10 +86,10 @@ jobs:
           persist-credentials: false
       - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0 tools from mise.toml; Rust from rust-toolchain.toml via rustup
         with:
-          cache_save: ${{ github.ref == 'refs/heads/main' }} # PRs reuse main's toolchain cache (192 MB each otherwise)
+          cache_save: ${{ github.workflow == 'CI' && github.ref == 'refs/heads/main' && github.event_name == 'push' }} # PRs reuse main's toolchain cache (192 MB each otherwise)
       # Go module + build cache and the pnpm store, keyed on the toolchain pins and lockfiles.
       # restore-keys fall back to the newest older cache, so a dependency bump stays warm.
-      # Only main saves: PR runs reuse main's cache and cannot evict or poison it.
+      # Only a push to main saves: PR runs reuse main's cache and cannot evict or poison it.
       - id: dirs
         run: |
           {
@@ -102,7 +110,7 @@ jobs:
             build-${{ runner.os }}-
       - run: mise run check
       - run: govulncheck ./...
-      - if: github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true'
+      - if: github.workflow == 'CI' && github.ref == 'refs/heads/main' && github.event_name == 'push' && steps.cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -183,7 +191,7 @@ jobs:
           persist-credentials: false
       - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0 tools from mise.toml
         with:
-          cache_save: ${{ github.ref == 'refs/heads/main' }} # restore-only here; the app job on main saves
+          cache_save: ${{ github.workflow == 'CI' && github.ref == 'refs/heads/main' && github.event_name == 'push' }}
       - id: dirs
         run: |
           {
@@ -208,52 +216,14 @@ jobs:
           mise run test:port80
           mise run test:update
 
-  actionlint:
+  lint:
     needs: changes
     if: needs.changes.outputs.lint == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
-        with:
-          install_args: actionlint
-          cache_save: false
-      - run: actionlint -color .github/workflows/*.yml
-
-  renovate-config:
-    needs: changes
-    if: needs.changes.outputs.lint == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - run: npx --yes --package "renovate@${RENOVATE_VERSION}" -- renovate-config-validator --strict
-
-  zizmor:
-    needs: changes
-    if: needs.changes.outputs.lint == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
-        with:
-          inputs: .github/workflows
-          advanced-security: false
-          annotations: true
+    uses: BlackDark/agent-presets/.github/workflows/lint.yml@e404347be526d1ac2a2c544b52f5d9354cdccfd2 # main 2026-11-30
 
   check:
     if: always()
-    needs: [changes, app, e2e, integration, actionlint, renovate-config, zizmor]
+    needs: [changes, app, e2e, integration, lint]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
