@@ -70,10 +70,6 @@ func validKey(key string) error {
 	return nil
 }
 
-func sectionNetworks(section device.Section) []string {
-	return append(strings.Fields(section.Options["network"]), section.Lists["network"]...)
-}
-
 func isAP(section device.Section) bool {
 	return section.Type == "wifi-iface" && section.Options["mode"] == "ap"
 }
@@ -107,7 +103,8 @@ func (s *Service) AccessPoints(ctx context.Context) ([]APConfig, error) {
 	out := []APConfig{}
 	for _, ap := range apLayout(wireless) {
 		section := wireless[slices.IndexFunc(wireless, func(s device.Section) bool { return s.Name == ap.Section })]
-		band := bands[section.Options["device"]]
+		radio := sectionDevice(section)
+		band := bands[radio]
 		if band != "2g" && band != "5g" && band != "6g" {
 			band = "unknown"
 		}
@@ -115,7 +112,7 @@ func (s *Service) AccessPoints(ctx context.Context) ([]APConfig, error) {
 		if enc := section.Options["encryption"]; enc == "" || enc == "none" {
 			security = "open"
 		}
-		out = append(out, APConfig{Section: ap.Section, Radio: section.Options["device"], Band: band, SSID: section.Options["ssid"], Enabled: ap.Enabled, Guest: ap.Guest, Security: security})
+		out = append(out, APConfig{Section: ap.Section, Radio: radio, Band: band, SSID: section.Options["ssid"], Enabled: ap.Enabled, Guest: ap.Guest, Security: security})
 	}
 	return out, nil
 }
@@ -134,7 +131,7 @@ func planAP(wireless []device.Section, req APRequest) (writes []uciWrite, before
 			after[i].Enabled = req.Enabled
 		}
 	}
-	if req.Enabled && radioHasSTA(wireless, section.Options["device"]) {
+	if req.Enabled && sectionRadioHasSTA(wireless, section) {
 		return nil, before, after, ErrRadioInUse
 	}
 	set := func(option, value string) {
@@ -167,7 +164,7 @@ func planAPMove(section, radio string) uciWrite {
 
 func radioHasSTA(wireless []device.Section, radio string) bool {
 	return slices.ContainsFunc(wireless, func(s device.Section) bool {
-		return s.Type == "wifi-iface" && s.Options["mode"] == "sta" && s.Options["device"] == radio && s.Options["disabled"] != "1"
+		return s.Type == "wifi-iface" && s.Options["mode"] == "sta" && sectionOnRadio(s, radio) && s.Options["disabled"] != "1"
 	})
 }
 
@@ -284,7 +281,7 @@ func apExpectations(wireless []device.Section, edited string, enabled bool, ssid
 		}
 		if section.Name == edited {
 			out = append(out, apExpectation{section: edited, enabled: enabled, ssid: ssid})
-		} else if section.Options["disabled"] != "1" && !radioDisabled(wireless, section.Options["device"]) {
+		} else if section.Options["disabled"] != "1" && !allRadiosDisabled(wireless, section) {
 			out = append(out, apExpectation{section: section.Name, enabled: true})
 		}
 	}

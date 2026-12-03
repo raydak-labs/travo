@@ -34,7 +34,7 @@ func TestSummaryUplinkAgreesWithDisconnect(t *testing.T) {
 		{"captured managed uplink wifinet3", configFixture(t, "wireless", "uci-show-wireless.txt"), fixture(t, "wireless-status.json"), 1, []string{"wifinet3"}},
 		{"managed uplink and a foreign STA", withForeignSTA(connected, "radio0", "0"), withForeignSTAStatus(t, status, true), 2, []string{"wwan"}},
 		{"foreign STA only", withForeignSTA(withOption(connected, "wwan", "disabled", "1"), "radio0", "0"), withForeignSTAStatus(t, status, false), 1, nil},
-		{"STA bound to wwan by a list", listBound, status, 1, nil},
+		{"STA bound to wwan by a list", listBound, status, 1, []string{"wwan"}},
 		{"uplink disabled in UCI, still listed live", withOption(connected, "wwan", "disabled", "1"), status, 1, nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

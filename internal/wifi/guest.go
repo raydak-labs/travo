@@ -94,7 +94,7 @@ func (s *Service) Guest(ctx context.Context) (GuestConfig, error) {
 	out := GuestConfig{Subnet: GuestSubnet.String()}
 	if at := slices.IndexFunc(wireless, isGuestAP); at >= 0 {
 		ap := wireless[at]
-		out.Configured, out.Enabled, out.SSID, out.Radio = true, ap.Options["disabled"] != "1", ap.Options["ssid"], ap.Options["device"]
+		out.Configured, out.Enabled, out.SSID, out.Radio = true, ap.Options["disabled"] != "1", ap.Options["ssid"], sectionDevice(ap)
 	}
 	return out, nil
 }
@@ -161,7 +161,7 @@ func planGuest(c guestConfigs, live []facts.Interface, req GuestRequest) (writes
 	}
 	radio := req.Radio
 	if radio == "" && existing >= 0 {
-		radio = c.wireless[existing].Options["device"]
+		radio = sectionDevice(c.wireless[existing])
 	}
 	if radio == "" {
 		radio = guestRadio(c.wireless)

@@ -92,7 +92,7 @@ func planDisconnect(wireless []device.Section, radios []facts.Radio) (writes []u
 		}
 		switch {
 		case isDisplacedAP(ap):
-			if canRestoreDisplacedAP(radios, wireless, ap) && !roleEnabledOn(wireless, ap.Options["device"], ap) {
+			if canRestoreDisplacedAP(radios, wireless, ap) && !roleEnabledOn(wireless, ap) {
 				writes = append(writes, restoreAPWrites(ap.Name)...)
 				expect = append(expect, apExpectation{section: ap.Name, enabled: true})
 			}
@@ -100,7 +100,7 @@ func planDisconnect(wireless []device.Section, radios []facts.Radio) (writes []u
 			if hasDisplacedMark(ap) {
 				writes = append(writes, uciWrite{"delete", "wireless", ap.Name, displacedOption, ""})
 			}
-			if !radioDisabled(wireless, ap.Options["device"]) {
+			if !allRadiosDisabled(wireless, ap) {
 				expect = append(expect, apExpectation{section: ap.Name, enabled: true})
 			}
 		}
