@@ -144,18 +144,18 @@ func roleIndex(ap device.Section) int {
 // takenRoles holds the roles already moving onto each radio.
 func hasTwinAP(radios []facts.Radio, wireless []device.Section, radio string, ap device.Section, takenRoles map[string][2]bool) bool {
 	return slices.ContainsFunc(wireless, func(other device.Section) bool {
-		if other.Name == ap.Name || !isTwin(ap, other) {
+		if other.Name == ap.Name || !isTwin(ap, other) || sectionOnRadio(other, radio) {
 			return false
 		}
-		return slices.ContainsFunc(sectionDevices(other), func(otherRadio string) bool {
-			if otherRadio == radio {
-				return false
-			}
-			if other.Options["disabled"] != "1" {
-				return radioEnabled(radios, wireless, otherRadio)
-			}
-			return restoresOnVacate(radios, wireless, radio, other, takenRoles[otherRadio][roleIndex(other)])
-		})
+		devices := sectionDevices(other)
+		if len(devices) == 0 {
+			return false
+		}
+		if other.Options["disabled"] != "1" {
+			return slices.ContainsFunc(devices, func(r string) bool { return radioEnabled(radios, wireless, r) })
+		}
+		roleMoved := slices.ContainsFunc(devices, func(r string) bool { return takenRoles[r][roleIndex(other)] })
+		return restoresOnVacate(radios, wireless, radio, other, roleMoved)
 	})
 }
 
