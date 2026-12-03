@@ -89,7 +89,6 @@ Leave every touched area cleaner than found.
 ## Boundaries
 
 - `sudo`, system packages, global installs: the user runs them; ask with what and why.
-- No `.github/FUNDING.yml` yet: ask, then copy https://github.com/BlackDark/agent-presets/blob/main/templates/FUNDING.yml
 - Running user processes stay up; test on other ports.
 - Never run destructive probes against a real device; GET-only first.
 - Language: code, comments, docs, commits in English; UI English via Paraglide.
