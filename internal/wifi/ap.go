@@ -326,25 +326,33 @@ func (s *Service) apsProven(ctx context.Context, expect []apExpectation) bool {
 	return s.apsProvenIn(ctx, radios, expect)
 }
 
-// apsProvenIn checks expect against one network.wireless status reply.
+// apsProvenIn checks expect against one network.wireless status reply. Absence is proved
+// by the same rule as stasAbsent: netifd lists only enabled interfaces, so an entry that
+// carries an expected-absent AP's section keeps the probe waiting whatever its mode, and
+// an entry without section or mode could be that AP, so the reply proves nothing.
 func (s *Service) apsProvenIn(ctx context.Context, radios []facts.Radio, expect []apExpectation) bool {
 	ifnames := map[string]string{}
+	listed := map[string]bool{}
+	unidentified := false
 	for _, radio := range radios {
 		for _, iface := range radio.Ifaces {
+			if iface.Section == "" || iface.Mode == "" {
+				unidentified = true
+			}
+			listed[iface.Section] = true
 			if iface.Mode == "ap" {
 				ifnames[iface.Section] = iface.Ifname
 			}
 		}
 	}
 	for _, e := range expect {
-		ifname, listed := ifnames[e.section]
 		if !e.enabled {
-			// netifd lists only enabled interfaces; still listed = not applied yet.
-			if listed {
+			if listed[e.section] || unidentified {
 				return false
 			}
 			continue
 		}
+		ifname := ifnames[e.section]
 		if ifname == "" || !s.apUp(ctx, ifname) {
 			return false
 		}
