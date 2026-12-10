@@ -1,0 +1,7 @@
+ath11k-firmware-ipq6018-2024.10.14~15f05012-r1 aarch64_cortex-a53 {feeds/base/firmware/ath11k-firmware} () [installed]
+hostapd-common-2025.08.26~ca266cc2-r6 aarch64_cortex-a53 {feeds/base/network/services/hostapd} (BSD-3-Clause) [installed]
+iw-6.17-r1 aarch64_cortex-a53 {feeds/base/network/utils/iw} (GPL-2.0) [installed]
+kmod-ath11k-6.12.112.6.18.55-r2 aarch64_cortex-a53 {feeds/base/kernel/mac80211} (GPL-2.0-only) [installed]
+kmod-ath11k-ahb-6.12.112.6.18.55-r2 aarch64_cortex-a53 {feeds/base/kernel/mac80211} (GPL-2.0-only) [installed]
+wpad-basic-mbedtls-2025.08.26~ca266cc2-r6 aarch64_cortex-a53 {feeds/base/network/services/hostapd} (BSD-3-Clause) [installed]
+[   12.663887] ath11k c000000.wifi: fw_version 0x25008f8e fw_build_timestamp 2024-03-01 03:54 fw_build_id WLAN.HK.2.5.0.1-03982-QCAHKSWPL_SILICONZ-3

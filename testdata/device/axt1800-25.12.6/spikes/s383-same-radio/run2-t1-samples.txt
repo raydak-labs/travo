@@ -1,0 +1,180 @@
+--- 10:56:57 up 4421.59
+	Interface phy1-sta0
+		ssid HomeUplink
+		type managed
+		channel 11 (2462 MHz), width: 20 MHz, center1: 2462 MHz
+	Interface phy1-ap0
+		ssid TravelAP
+		type AP
+		channel 11 (2462 MHz), width: 20 MHz, center1: 2462 MHz
+	Interface phy0-ap0
+		ssid TravelAP
+		type AP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 11 
+true 192.168.90.243 
+[ 4415.399361] phy1-sta0: associated
+[ 4415.472913] phy1-sta0: Limiting TX power to 20 (20 - 0) dBm as advertised by 38:10:d5:b2:3a:34
+[ 4415.538581] br-lan: port 4(phy1-ap0) entered blocking state
+[ 4415.538633] br-lan: port 4(phy1-ap0) entered forwarding state
+--- 10:57:08 up 4431.72
+	Interface phy1-sta0
+		ssid HomeUplink
+		type managed
+		channel 11 (2462 MHz), width: 20 MHz, center1: 2462 MHz
+	Interface phy1-ap0
+		ssid TravelAP
+		type AP
+		channel 11 (2462 MHz), width: 20 MHz, center1: 2462 MHz
+	Interface phy0-ap0
+		ssid TravelAP
+		type AP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 11 
+true 192.168.90.243 
+[ 4415.399361] phy1-sta0: associated
+[ 4415.472913] phy1-sta0: Limiting TX power to 20 (20 - 0) dBm as advertised by 38:10:d5:b2:3a:34
+[ 4415.538581] br-lan: port 4(phy1-ap0) entered blocking state
+[ 4415.538633] br-lan: port 4(phy1-ap0) entered forwarding state
+--- 10:57:18 up 4441.84
+	Interface phy1-sta0
+		ssid HomeUplink
+		type managed
+		channel 11 (2462 MHz), width: 20 MHz, center1: 2462 MHz
+	Interface phy1-ap0
+		ssid TravelAP
+		type AP
+		channel 11 (2462 MHz), width: 20 MHz, center1: 2462 MHz
+	Interface phy0-ap0
+		ssid TravelAP
+		type AP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 11 
+true 192.168.90.243 
+[ 4415.399361] phy1-sta0: associated
+[ 4415.472913] phy1-sta0: Limiting TX power to 20 (20 - 0) dBm as advertised by 38:10:d5:b2:3a:34
+[ 4415.538581] br-lan: port 4(phy1-ap0) entered blocking state
+[ 4415.538633] br-lan: port 4(phy1-ap0) entered forwarding state
+--- 10:57:28 up 4451.96
+	Interface phy1-sta0
+		ssid HomeUplink
+		type managed
+		channel 11 (2462 MHz), width: 20 MHz, center1: 2462 MHz
+	Interface phy1-ap0
+		ssid TravelAP
+		type AP
+		channel 11 (2462 MHz), width: 20 MHz, center1: 2462 MHz
+	Interface phy0-ap0
+		ssid TravelAP
+		type AP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 11 
+true 192.168.90.243 
+[ 4415.399361] phy1-sta0: associated
+[ 4415.472913] phy1-sta0: Limiting TX power to 20 (20 - 0) dBm as advertised by 38:10:d5:b2:3a:34
+[ 4415.538581] br-lan: port 4(phy1-ap0) entered blocking state
+[ 4415.538633] br-lan: port 4(phy1-ap0) entered forwarding state
+--- 10:57:38 up 4462.08
+	Interface phy1-sta0
+		ssid HomeUplink
+		type managed
+		channel 11 (2462 MHz), width: 20 MHz, center1: 2462 MHz
+	Interface phy1-ap0
+		ssid TravelAP
+		type AP
+		channel 11 (2462 MHz), width: 20 MHz, center1: 2462 MHz
+	Interface phy0-ap0
+		ssid TravelAP
+		type AP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 11 
+true 192.168.90.243 
+[ 4415.399361] phy1-sta0: associated
+[ 4415.472913] phy1-sta0: Limiting TX power to 20 (20 - 0) dBm as advertised by 38:10:d5:b2:3a:34
+[ 4415.538581] br-lan: port 4(phy1-ap0) entered blocking state
+[ 4415.538633] br-lan: port 4(phy1-ap0) entered forwarding state
+--- 10:57:48 up 4472.21
+	Interface phy1-sta0
+		ssid HomeUplink
+		type managed
+		channel 11 (2462 MHz), width: 20 MHz, center1: 2462 MHz
+	Interface phy1-ap0
+		ssid TravelAP
+		type AP
+		channel 11 (2462 MHz), width: 20 MHz, center1: 2462 MHz
+	Interface phy0-ap0
+		ssid TravelAP
+		type AP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 11 
+true 192.168.90.243 
+[ 4415.399361] phy1-sta0: associated
+[ 4415.472913] phy1-sta0: Limiting TX power to 20 (20 - 0) dBm as advertised by 38:10:d5:b2:3a:34
+[ 4415.538581] br-lan: port 4(phy1-ap0) entered blocking state
+[ 4415.538633] br-lan: port 4(phy1-ap0) entered forwarding state
+--- 10:57:58 up 4482.33
+	Interface phy1-sta0
+		ssid HomeUplink
+		type managed
+		channel 11 (2462 MHz), width: 20 MHz, center1: 2462 MHz
+	Interface phy1-ap0
+		ssid TravelAP
+		type AP
+		channel 11 (2462 MHz), width: 20 MHz, center1: 2462 MHz
+	Interface phy0-ap0
+		ssid TravelAP
+		type AP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 11 
+true 192.168.90.243 
+[ 4415.399361] phy1-sta0: associated
+[ 4415.472913] phy1-sta0: Limiting TX power to 20 (20 - 0) dBm as advertised by 38:10:d5:b2:3a:34
+[ 4415.538581] br-lan: port 4(phy1-ap0) entered blocking state
+[ 4415.538633] br-lan: port 4(phy1-ap0) entered forwarding state
+--- 10:58:08 up 4492.46
+	Interface phy1-sta0
+		ssid HomeUplink
+		type managed
+		channel 11 (2462 MHz), width: 20 MHz, center1: 2462 MHz
+	Interface phy1-ap0
+		ssid TravelAP
+		type AP
+		channel 11 (2462 MHz), width: 20 MHz, center1: 2462 MHz
+	Interface phy0-ap0
+		ssid TravelAP
+		type AP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 11 
+true 192.168.90.243 
+[ 4415.399361] phy1-sta0: associated
+[ 4415.472913] phy1-sta0: Limiting TX power to 20 (20 - 0) dBm as advertised by 38:10:d5:b2:3a:34
+[ 4415.538581] br-lan: port 4(phy1-ap0) entered blocking state
+[ 4415.538633] br-lan: port 4(phy1-ap0) entered forwarding state
+--- 10:58:18 up 4502.58
+	Interface phy1-sta0
+		ssid HomeUplink
+		type managed
+		channel 11 (2462 MHz), width: 20 MHz, center1: 2462 MHz
+	Interface phy1-ap0
+		ssid TravelAP
+		type AP
+		channel 11 (2462 MHz), width: 20 MHz, center1: 2462 MHz
+	Interface phy0-ap0
+		ssid TravelAP
+		type AP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 11 
+true 192.168.90.243 
+[ 4415.399361] phy1-sta0: associated
+[ 4415.472913] phy1-sta0: Limiting TX power to 20 (20 - 0) dBm as advertised by 38:10:d5:b2:3a:34
+[ 4415.538581] br-lan: port 4(phy1-ap0) entered blocking state
+[ 4415.538633] br-lan: port 4(phy1-ap0) entered forwarding state

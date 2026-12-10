@@ -1,0 +1,77 @@
+--- 11:04:15 up 4859.34
+	Interface phy1-sta0
+		ssid HomeUplink
+		channel 11 (2462 MHz), width: 20 MHz, center1: 2462 MHz
+	Interface phy1-ap0
+		ssid TravelAP
+		channel 11 (2462 MHz), width: 20 MHz, center1: 2462 MHz
+		ssid TravelAP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy1-ap0: ENABLED 11 
+true 192.168.90.243 
+[ 4838.245582] phy1-sta0: associated
+[ 4838.267307] phy1-sta0: Limiting TX power to 20 (20 - 0) dBm as advertised by 38:10:d5:b2:3a:34
+[ 4838.401279] br-lan: port 4(phy1-ap0) entered blocking state
+[ 4838.401330] br-lan: port 4(phy1-ap0) entered forwarding state
+{
+	"result": "OK"
+}
+--- 11:04:23 up 4867.56
+	Interface phy1-sta0
+	Interface phy1-ap0
+		ssid TravelAP
+hostapd.phy1-ap0: ENABLED 11 
+false 
+--- 11:04:32 up 4875.69
+	Interface phy1-sta0
+	Interface phy1-ap0
+		ssid TravelAP
+hostapd.phy1-ap0: ENABLED 11 
+false 
+--- 11:04:40 up 4883.82
+	Interface phy1-sta0
+	Interface phy1-ap0
+		ssid TravelAP
+hostapd.phy1-ap0: ENABLED 11 
+false 
+--- 11:04:48 up 4891.94
+	Interface phy1-sta0
+	Interface phy1-ap0
+		ssid TravelAP
+hostapd.phy1-ap0: ENABLED 11 
+false 
+--- 11:04:56 up 4900.07
+	Interface phy1-sta0
+	Interface phy1-ap0
+		ssid TravelAP
+hostapd.phy1-ap0: ENABLED 11 
+false 
+--- 11:05:04 up 4908.20
+	Interface phy1-sta0
+	Interface phy1-ap0
+		ssid TravelAP
+hostapd.phy1-ap0: ENABLED 11 
+false 
+--- 11:05:12 up 4916.33
+	Interface phy1-sta0
+	Interface phy1-ap0
+		ssid TravelAP
+hostapd.phy1-ap0: ENABLED 11 
+false 
+--- 11:05:20 up 4924.45
+	Interface phy1-sta0
+	Interface phy1-ap0
+		ssid TravelAP
+hostapd.phy1-ap0: ENABLED 11 
+false 
+--- 11:05:28 up 4932.58
+	Interface phy1-sta0
+	Interface phy1-ap0
+		ssid TravelAP
+hostapd.phy1-ap0: ENABLED 11 
+false 
+--- 11:05:37 up 4940.71
+	Interface phy1-ap0
+		ssid TravelAP
+hostapd.phy1-ap0: ENABLED 1 
+false 

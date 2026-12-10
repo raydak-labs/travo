@@ -1,0 +1,889 @@
+=== connect 2026-12-10T10:56:41Z
+Thu Dec  3 13:02:17 2026 authpriv.info dropbear[21923]: Child connection from 192.168.50.157:51863
+Thu Dec  3 13:02:17 2026 authpriv.notice dropbear[21923]: Pubkey auth succeeded for 'root' with ssh-ed25519 key SHA256:c0tOOD1JddZOa2JUai8Q35K3cHZ9baVAYGL54Syz8qs from 192.168.50.157:51863
+Thu Dec  3 13:02:17 2026 user.notice spike383: apply radio=radio1 ssid=HomeUplink bssid=38:10:D5:B2:3A:34 revert=300s
+Thu Dec  3 13:02:17 2026 authpriv.info dropbear[21923]: Exit (root) from <192.168.50.157:51863>: Disconnect received
+Thu Dec  3 13:02:17 2026 authpriv.info dropbear[21974]: Child connection from 192.168.50.157:51864
+Thu Dec  3 13:02:17 2026 authpriv.notice dropbear[21974]: Pubkey auth succeeded for 'root' with ssh-ed25519 key SHA256:c0tOOD1JddZOa2JUai8Q35K3cHZ9baVAYGL54Syz8qs from 192.168.50.157:51864
+Thu Dec  3 13:02:19 2026 daemon.notice hostapd: Set MLD config: [ ]
+Thu Dec  3 13:02:19 2026 daemon.notice hostapd: Reload all interfaces
+Thu Dec  3 13:02:19 2026 daemon.notice wpa_supplicant[1861]: Set MLD config: [ ]
+Thu Dec  3 13:02:19 2026 daemon.notice hostapd: Reloaded settings for phy phy0
+Thu Dec  3 13:02:19 2026 daemon.notice hostapd: Reloaded settings for phy phy1
+Thu Dec  3 13:02:19 2026 daemon.notice netifd: radio1 (22078): wifi-scripts: Starting
+Thu Dec  3 13:02:19 2026 daemon.notice netifd: radio1 (22078): command failed: Not supported (-95)
+Thu Dec  3 13:02:19 2026 daemon.notice netifd: radio1 (22078): command failed: Not supported (-95)
+Thu Dec  3 13:02:19 2026 daemon.notice hostapd: Set MLD config: [ ]
+Thu Dec  3 13:02:19 2026 daemon.notice hostapd: Reload all interfaces
+Thu Dec  3 13:02:19 2026 daemon.notice wpa_supplicant[1861]: Set MLD config: [ ]
+Thu Dec  3 13:02:19 2026 daemon.notice hostapd: Reloaded settings for phy phy0
+Thu Dec  3 13:02:19 2026 daemon.notice hostapd: Reloaded settings for phy phy1
+Thu Dec  3 13:02:19 2026 daemon.notice wpa_supplicant[1861]: Set new config for phy phy1
+Thu Dec  3 13:02:19 2026 daemon.notice hostapd: Set new config for phy phy1: /var/run/hostapd-phy1.conf
+Thu Dec  3 13:02:19 2026 daemon.notice hostapd: Restart interface for phy phy1
+Thu Dec  3 13:02:19 2026 daemon.notice hostapd: Remove interface 'phy1'
+Thu Dec  3 13:02:19 2026 daemon.notice hostapd: phy1-ap0: interface state ENABLED->DISABLED
+Thu Dec  3 13:02:19 2026 daemon.notice hostapd: phy1-ap0: AP-DISABLED
+Thu Dec  3 13:02:19 2026 daemon.notice hostapd: phy1-ap0: CTRL-EVENT-TERMINATING
+Thu Dec  3 13:02:19 2026 daemon.err hostapd: rmdir[ctrl_interface=/var/run/hostapd]: Permission denied
+Thu Dec  3 13:02:19 2026 daemon.notice hostapd: nl80211: deinit ifname=phy1-ap0 disabled_11b_rates=0
+Thu Dec  3 13:02:19 2026 kern.info kernel: [ 4413.352576] ath11k c000000.wifi phy1-ap0: left allmulticast mode
+Thu Dec  3 13:02:19 2026 kern.info kernel: [ 4413.352642] ath11k c000000.wifi phy1-ap0: left promiscuous mode
+Thu Dec  3 13:02:19 2026 kern.info kernel: [ 4413.357801] br-lan: port 4(phy1-ap0) entered disabled state
+Thu Dec  3 13:02:19 2026 daemon.notice netifd: Network device 'phy1-ap0' link is down
+Thu Dec  3 13:02:19 2026 daemon.notice wpa_supplicant[1861]: Set new config for phy phy1
+Thu Dec  3 13:02:19 2026 daemon.notice hostapd: Configuration file: <inline> (phy phy1) --> new PHY
+Thu Dec  3 13:02:19 2026 daemon.notice hostapd: Configuration file: Reading configuration file '<inline>'
+Thu Dec  3 13:02:19 2026 daemon.notice hostapd: Configuration file: Reading configuration file '<inline>'
+Thu Dec  3 13:02:20 2026 kern.info kernel: [ 4413.682224] br-lan: port 4(phy1-ap0) entered blocking state
+Thu Dec  3 13:02:20 2026 kern.info kernel: [ 4413.682281] br-lan: port 4(phy1-ap0) entered disabled state
+Thu Dec  3 13:02:20 2026 kern.info kernel: [ 4413.686859] ath11k c000000.wifi phy1-ap0: entered allmulticast mode
+Thu Dec  3 13:02:20 2026 kern.info kernel: [ 4413.692529] ath11k c000000.wifi phy1-ap0: entered promiscuous mode
+Thu Dec  3 13:02:20 2026 kern.info kernel: [ 4413.698762] br-lan: port 4(phy1-ap0) entered blocking state
+Thu Dec  3 13:02:20 2026 kern.info kernel: [ 4413.704711] br-lan: port 4(phy1-ap0) entered forwarding state
+Thu Dec  3 13:02:20 2026 kern.info kernel: [ 4413.749133] br-lan: port 4(phy1-ap0) entered disabled state
+Thu Dec  3 13:02:20 2026 daemon.notice netifd: radio1 (22078): wifi-scripts: Configuring 'phy1' txantenna: 4294967295, rxantenna: 4294967295 distance: 0
+Thu Dec  3 13:02:20 2026 daemon.notice netifd: radio1 (22078): wifi-scripts: Preparing interface: phy1-ap0 with MAC: 94:83:c4:1f:28:39
+Thu Dec  3 13:02:20 2026 daemon.notice netifd: radio1 (22078): wifi-scripts: Preparing interface: phy1-sta0 with MAC: 96:83:c4:1f:28:39
+Thu Dec  3 13:02:20 2026 daemon.notice wpa_supplicant[1861]: Start pending MLD interfaces
+Thu Dec  3 13:02:20 2026 daemon.notice hostapd: phy1-ap0: interface state UNINITIALIZED->ENABLED
+Thu Dec  3 13:02:20 2026 daemon.notice hostapd: phy1-ap0: AP-ENABLED
+Thu Dec  3 13:02:20 2026 daemon.notice netifd: Interface 'wwan' is enabled
+Thu Dec  3 13:02:20 2026 daemon.notice netifd: Interface 'wwan' is disabled
+Thu Dec  3 13:02:20 2026 daemon.notice netifd: Interface 'wwan' is enabled
+Thu Dec  3 13:02:20 2026 daemon.info dnsmasq[1]: read /etc/hosts - 12 names
+Thu Dec  3 13:02:20 2026 daemon.info dnsmasq[1]: read /tmp/hosts/dhcp.cfg01411c - 4 names
+Thu Dec  3 13:02:20 2026 daemon.info dnsmasq-dhcp[1]: read /etc/ethers - 0 addresses
+Thu Dec  3 13:02:20 2026 daemon.warn odhcpd[1994]: No default route present, setting ra_lifetime to 0!
+Thu Dec  3 13:02:21 2026 daemon.notice wpa_supplicant[1861]: phy1-sta0: SME: Trying to authenticate with 38:10:d5:b2:3a:34 (SSID='HomeUplink' freq=2462 MHz)
+Thu Dec  3 13:02:21 2026 kern.info kernel: [ 4415.372337] phy1-sta0: authenticate with 38:10:d5:b2:3a:34 (local address=96:83:c4:1f:28:39)
+Thu Dec  3 13:02:21 2026 kern.info kernel: [ 4415.372394] phy1-sta0: send auth to 38:10:d5:b2:3a:34 (try 1/3)
+Thu Dec  3 13:02:21 2026 daemon.notice wpa_supplicant[1861]: phy1-sta0: Trying to associate with 38:10:d5:b2:3a:34 (SSID='HomeUplink' freq=2462 MHz)
+Thu Dec  3 13:02:21 2026 kern.info kernel: [ 4415.383752] phy1-sta0: authenticated
+Thu Dec  3 13:02:21 2026 kern.info kernel: [ 4415.392181] phy1-sta0: associate with 38:10:d5:b2:3a:34 (try 1/3)
+Thu Dec  3 13:02:21 2026 daemon.notice netifd: Network device 'phy1-sta0' link is up
+Thu Dec  3 13:02:21 2026 daemon.notice netifd: Interface 'wwan' has link connectivity
+Thu Dec  3 13:02:21 2026 daemon.notice netifd: Interface 'wwan' is setting up now
+Thu Dec  3 13:02:21 2026 kern.info kernel: [ 4415.397841] phy1-sta0: RX AssocResp from 38:10:d5:b2:3a:34 (capab=0x1431 status=0 aid=2)
+Thu Dec  3 13:02:21 2026 kern.info kernel: [ 4415.399361] phy1-sta0: associated
+Thu Dec  3 13:02:21 2026 daemon.notice wpa_supplicant[1861]: phy1-sta0: Associated with 38:10:d5:b2:3a:34
+Thu Dec  3 13:02:21 2026 daemon.notice wpa_supplicant[1861]: phy1-sta0: CTRL-EVENT-SUBNET-STATUS-UPDATE status=0
+Thu Dec  3 13:02:21 2026 daemon.notice wpa_supplicant[1861]: phy1-sta0: Unknown event 37
+Thu Dec  3 13:02:21 2026 daemon.notice netifd: wwan (22469): udhcpc: started, v1.37.0
+Thu Dec  3 13:02:21 2026 kern.debug kernel: [ 4415.472913] phy1-sta0: Limiting TX power to 20 (20 - 0) dBm as advertised by 38:10:d5:b2:3a:34
+Thu Dec  3 13:02:21 2026 daemon.notice netifd: wwan (22469): udhcpc: broadcasting discover
+Thu Dec  3 13:02:21 2026 daemon.notice wpa_supplicant[1861]: phy1-sta0: WPA: Key negotiation completed with 38:10:d5:b2:3a:34 [PTK=CCMP GTK=TKIP]
+Thu Dec  3 13:02:21 2026 daemon.notice wpa_supplicant[1861]: phy1-sta0: CTRL-EVENT-CONNECTED - Connection to 38:10:d5:b2:3a:34 completed [id=6 id_str=]
+Thu Dec  3 13:02:21 2026 kern.info kernel: [ 4415.538581] br-lan: port 4(phy1-ap0) entered blocking state
+Thu Dec  3 13:02:21 2026 kern.info kernel: [ 4415.538633] br-lan: port 4(phy1-ap0) entered forwarding state
+Thu Dec  3 13:02:21 2026 daemon.notice netifd: Network device 'phy1-ap0' link is up
+Thu Dec  3 13:02:21 2026 daemon.notice wpa_supplicant[1861]: phy1-sta0: Unknown event 37
+Thu Dec  3 13:02:21 2026 daemon.notice netifd: wwan (22469): udhcpc: broadcasting select for 192.168.90.243, server 192.168.90.2
+Thu Dec  3 13:02:22 2026 daemon.info dnsmasq[1]: read /etc/hosts - 12 names
+Thu Dec  3 13:02:22 2026 daemon.info dnsmasq[1]: read /tmp/hosts/dhcp.cfg01411c - 4 names
+Thu Dec  3 13:02:22 2026 daemon.info dnsmasq-dhcp[1]: read /etc/ethers - 0 addresses
+Thu Dec  3 13:02:22 2026 daemon.notice netifd: wwan (22469): udhcpc: lease of 192.168.90.243 obtained from 192.168.90.2, lease time 864000
+Thu Dec  3 13:02:22 2026 daemon.notice netifd: Interface 'wwan' is now up
+Thu Dec  3 13:02:22 2026 user.notice firewall: Reloading firewall due to ifup of wwan (phy1-sta0)
+Thu Dec  3 13:02:23 2026 daemon.warn odhcpd[1994]: No default route present, setting ra_lifetime to 0!
+Thu Dec 10 11:58:19 2026 authpriv.info dropbear[21974]: Exit (root) from <192.168.50.157:51864>: Disconnect received
+Thu Dec 10 11:58:24 2026 authpriv.info dropbear[23337]: Child connection from 192.168.50.157:51869
+Thu Dec 10 11:58:25 2026 authpriv.notice dropbear[23337]: Pubkey auth succeeded for 'root' with ssh-ed25519 key SHA256:c0tOOD1JddZOa2JUai8Q35K3cHZ9baVAYGL54Syz8qs from 192.168.50.157:51869
+Thu Dec 10 11:58:27 2026 authpriv.info dropbear[23337]: Exit (root) from <192.168.50.157:51869>: Disconnect received
+Thu Dec 10 11:58:32 2026 authpriv.info dropbear[23373]: Child connection from 192.168.50.157:51871
+Thu Dec 10 11:58:32 2026 authpriv.notice dropbear[23373]: Pubkey auth succeeded for 'root' with ssh-ed25519 key SHA256:c0tOOD1JddZOa2JUai8Q35K3cHZ9baVAYGL54Syz8qs from 192.168.50.157:51871
+Thu Dec 10 11:58:32 2026 user.notice spike383: revert (manual)
+Thu Dec 10 11:58:34 2026 daemon.notice hostapd: Set MLD config: [ ]
+Thu Dec 10 11:58:34 2026 daemon.notice hostapd: Reload all interfaces
+Thu Dec 10 11:58:34 2026 daemon.notice wpa_supplicant[1861]: Set MLD config: [ ]
+Thu Dec 10 11:58:34 2026 daemon.notice hostapd: Reloaded settings for phy phy0
+Thu Dec 10 11:58:34 2026 daemon.notice hostapd: Reloaded settings for phy phy1
+Thu Dec 10 11:58:34 2026 daemon.notice netifd: wwan (22469): udhcpc: received SIGTERM
+Thu Dec 10 11:58:34 2026 daemon.notice netifd: wwan (22469): udhcpc: unicasting a release of 192.168.90.243 to 192.168.90.2
+Thu Dec 10 11:58:34 2026 daemon.notice netifd: wwan (22469): udhcpc: sending release
+Thu Dec 10 11:58:34 2026 daemon.notice netifd: wwan (22469): udhcpc: entering released state
+Thu Dec 10 11:58:34 2026 daemon.notice netifd: wwan (22469): Command failed: ubus call network.interface notify_proto { "action": 0, "link-up": false, "keep": false, "interface": "wwan" } (Permission denied)
+Thu Dec 10 11:58:34 2026 daemon.notice netifd: Interface 'wwan' is now down
+Thu Dec 10 11:58:34 2026 daemon.notice netifd: Interface 'wwan' is disabled
+Thu Dec 10 11:58:34 2026 daemon.notice netifd: Interface 'wwan' has link connectivity loss
+Thu Dec 10 11:58:34 2026 daemon.notice netifd: radio1 (23513): wifi-scripts: Starting
+Thu Dec 10 11:58:34 2026 daemon.notice netifd: radio1 (23513): command failed: Not supported (-95)
+Thu Dec 10 11:58:34 2026 daemon.notice netifd: radio1 (23513): command failed: Not supported (-95)
+Thu Dec 10 11:58:34 2026 daemon.notice wpa_supplicant[1861]: Set new config for phy phy1
+Thu Dec 10 11:58:34 2026 daemon.notice wpa_supplicant[1861]: Remove interface phy1-sta0
+Thu Dec 10 11:58:34 2026 kern.info kernel: [ 4517.980260] phy1-sta0: deauthenticating from 38:10:d5:b2:3a:34 by local choice (Reason: 3=DEAUTH_LEAVING)
+Thu Dec 10 11:58:34 2026 daemon.notice hostapd: Set MLD config: [ ]
+Thu Dec 10 11:58:34 2026 daemon.notice hostapd: Reload all interfaces
+Thu Dec 10 11:58:34 2026 daemon.notice hostapd: Reloaded settings for phy phy0
+Thu Dec 10 11:58:34 2026 daemon.notice hostapd: Reloaded settings for phy phy1
+Thu Dec 10 11:58:34 2026 daemon.notice wpa_supplicant[1861]: nl80211: send_event_marker failed: Source based routing not supported
+Thu Dec 10 11:58:34 2026 daemon.notice wpa_supplicant[1861]: phy1-sta0: CTRL-EVENT-DISCONNECTED bssid=38:10:d5:b2:3a:34 reason=3 locally_generated=1
+Thu Dec 10 11:58:34 2026 daemon.notice wpa_supplicant[1861]: phy1-sta0: CTRL-EVENT-DSCP-POLICY clear_all
+Thu Dec 10 11:58:34 2026 daemon.notice wpa_supplicant[1861]: phy1-sta0: CTRL-EVENT-DSCP-POLICY clear_all
+Thu Dec 10 11:58:34 2026 daemon.notice wpa_supplicant[1861]: nl80211: deinit ifname=phy1-sta0 disabled_11b_rates=0
+Thu Dec 10 11:58:34 2026 daemon.err wpa_supplicant[1861]: rmdir[ctrl_interface=/var/run/wpa_supplicant]: Permission denied
+Thu Dec 10 11:58:34 2026 daemon.notice wpa_supplicant[1861]: Set MLD config: [ ]
+Thu Dec 10 11:58:34 2026 daemon.notice hostapd: Set new config for phy phy1: /var/run/hostapd-phy1.conf
+Thu Dec 10 11:58:34 2026 daemon.notice hostapd: Restart interface for phy phy1
+Thu Dec 10 11:58:34 2026 daemon.notice hostapd: Remove interface 'phy1'
+Thu Dec 10 11:58:34 2026 daemon.notice hostapd: phy1-ap0: interface state ENABLED->DISABLED
+Thu Dec 10 11:58:34 2026 daemon.notice hostapd: phy1-ap0: AP-DISABLED
+Thu Dec 10 11:58:34 2026 daemon.notice hostapd: phy1-ap0: CTRL-EVENT-TERMINATING
+Thu Dec 10 11:58:34 2026 daemon.err hostapd: rmdir[ctrl_interface=/var/run/hostapd]: Permission denied
+Thu Dec 10 11:58:34 2026 daemon.notice hostapd: nl80211: deinit ifname=phy1-ap0 disabled_11b_rates=0
+Thu Dec 10 11:58:34 2026 kern.info kernel: [ 4518.432129] ath11k c000000.wifi phy1-ap0: left allmulticast mode
+Thu Dec 10 11:58:34 2026 kern.info kernel: [ 4518.432196] ath11k c000000.wifi phy1-ap0: left promiscuous mode
+Thu Dec 10 11:58:34 2026 kern.info kernel: [ 4518.437330] br-lan: port 4(phy1-ap0) entered disabled state
+Thu Dec 10 11:58:34 2026 daemon.notice netifd: Network device 'phy1-ap0' link is down
+Thu Dec 10 11:58:35 2026 daemon.notice hostapd: Configuration file: <inline> (phy phy1) --> new PHY
+Thu Dec 10 11:58:35 2026 daemon.notice hostapd: Configuration file: Reading configuration file '<inline>'
+Thu Dec 10 11:58:35 2026 daemon.notice hostapd: Configuration file: Reading configuration file '<inline>'
+Thu Dec 10 11:58:35 2026 daemon.notice netifd: radio1 (23513): wifi-scripts: Configuring 'phy1' txantenna: 4294967295, rxantenna: 4294967295 distance: 0
+Thu Dec 10 11:58:35 2026 daemon.notice netifd: radio1 (23513): wifi-scripts: Preparing interface: phy1-ap0 with MAC: 94:83:c4:1f:28:39
+Thu Dec 10 11:58:35 2026 daemon.notice wpa_supplicant[1861]: Start pending MLD interfaces
+Thu Dec 10 11:58:35 2026 kern.info kernel: [ 4518.763761] br-lan: port 4(phy1-ap0) entered blocking state
+Thu Dec 10 11:58:35 2026 kern.info kernel: [ 4518.763815] br-lan: port 4(phy1-ap0) entered disabled state
+Thu Dec 10 11:58:35 2026 kern.info kernel: [ 4518.768203] ath11k c000000.wifi phy1-ap0: entered allmulticast mode
+Thu Dec 10 11:58:35 2026 kern.info kernel: [ 4518.774090] ath11k c000000.wifi phy1-ap0: entered promiscuous mode
+Thu Dec 10 11:58:35 2026 daemon.notice netifd: Network device 'phy1-ap0' link is up
+Thu Dec 10 11:58:35 2026 kern.info kernel: [ 4518.926046] br-lan: port 4(phy1-ap0) entered blocking state
+Thu Dec 10 11:58:35 2026 kern.info kernel: [ 4518.926106] br-lan: port 4(phy1-ap0) entered forwarding state
+Thu Dec 10 11:58:35 2026 daemon.info dnsmasq[1]: read /etc/hosts - 12 names
+Thu Dec 10 11:58:35 2026 daemon.info dnsmasq[1]: read /tmp/hosts/dhcp.cfg01411c - 4 names
+Thu Dec 10 11:58:35 2026 daemon.info dnsmasq-dhcp[1]: read /etc/ethers - 0 addresses
+Thu Dec 10 11:58:35 2026 daemon.notice hostapd: phy1-ap0: interface state UNINITIALIZED->ENABLED
+Thu Dec 10 11:58:35 2026 daemon.notice hostapd: phy1-ap0: AP-ENABLED
+Thu Dec 10 11:58:35 2026 daemon.warn odhcpd[1994]: No default route present, setting ra_lifetime to 0!
+Thu Dec 10 11:58:36 2026 daemon.info dnsmasq[1]: read /etc/hosts - 12 names
+Thu Dec 10 11:58:36 2026 daemon.info dnsmasq[1]: read /tmp/hosts/dhcp.cfg01411c - 4 names
+Thu Dec 10 11:58:36 2026 daemon.info dnsmasq-dhcp[1]: read /etc/ethers - 0 addresses
+Thu Dec 10 11:58:37 2026 daemon.warn odhcpd[1994]: No default route present, setting ra_lifetime to 0!
+Thu Dec 10 11:58:45 2026 user.notice AdGuardHome[1]: 2026/12/10 10:58:45.690943 [error] dnsproxy: response received upstream_type=main addr=https://dns10.quad9.net:443/dns-query proto=tcp status="exchanging: requesting https://dns10.quad9.net:443/dns-query: Get \"https://dns10.quad9.net:443/dns-query?dns=AAABAAABAAAAAAABATAHb3BlbndydARwb29sA250cANvcmcAABwAAQAAKQTQAACAAAAA\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"
+Thu Dec 10 11:58:45 2026 user.notice AdGuardHome[1]: 2026/12/10 10:58:45.690994 [error] dnsproxy: response received upstream_type=main addr=https://dns10.quad9.net:443/dns-query proto=tcp status="exchanging: requesting https://dns10.quad9.net:443/dns-query: Get \"https://dns10.quad9.net:443/dns-query?dns=AAABAAABAAAAAAABATAHb3BlbndydARwb29sA250cANvcmcAAAEAAQAAKQTQAACAAAAA\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"
+Thu Dec 10 11:58:45 2026 user.notice AdGuardHome[1]: 2026/12/10 10:58:45.694161 [error] dnsproxy: exchange failed upstream=https://dns10.quad9.net:443/dns-query question=";0.openwrt.pool.ntp.org.\tIN\t AAAA" duration=10.004523837s err="exchanging: requesting https://dns10.quad9.net:443/dns-query: Get \"https://dns10.quad9.net:443/dns-query?dns=AAABAAABAAAAAAABATAHb3BlbndydARwb29sA250cANvcmcAABwAAQAAKQTQAACAAAAA\": dial tcp 9.9.9.10:443: connect: network is unreachable\ndial tcp 149.112.112.10:443: connect: network is unreachable\ndial tcp [2620:fe::10]:443: connect: network is unreachable\ndial tcp [2620:fe::fe:10]:443: connect: network is unreachable"
+Thu Dec 10 11:58:45 2026 user.notice AdGuardHome[1]: 2026/12/10 10:58:45.694606 [error] dnsproxy: exchange failed upstream=https://dns10.quad9.net:443/dns-query question=";0.openwrt.pool.ntp.org.\tIN\t A" duration=10.005093592s err="exchanging: requesting https://dns10.quad9.net:443/dns-query: Get \"https://dns10.quad9.net:443/dns-query?dns=AAABAAABAAAAAAABATAHb3BlbndydARwb29sA250cANvcmcAAAEAAQAAKQTQAACAAAAA\": dial tcp 9.9.9.10:443: connect: network is unreachable\ndial tcp 149.112.112.10:443: connect: network is unreachable\ndial tcp [2620:fe::10]:443: connect: network is unreachable\ndial tcp [2620:fe::fe:10]:443: connect: network is unreachable"
+Thu Dec 10 11:58:45 2026 user.notice AdGuardHome[1]: 2026/12/10 10:58:45.697078 [error] dnsproxy: exchange failed upstream=https://dns10.quad9.net:443/dns-query question=";one.one.one.one.\tIN\t AAAA" duration=1.370219ms err="exchanging: requesting https://dns10.quad9.net:443/dns-query: Get \"https://dns10.quad9.net:443/dns-query?dns=AAABAAABAAAAAAABA29uZQNvbmUDb25lA29uZQAAHAABAAApBNAAAIAAAAA\": dial tcp 9.9.9.10:443: connect: network is unreachable\ndial tcp 149.112.112.10:443: connect: network is unreachable\ndial tcp [2620:fe::10]:443: connect: network is unreachable\ndial tcp [2620:fe::fe:10]:443: connect: network is unreachable"
+Thu Dec 10 11:58:45 2026 user.notice AdGuardHome[1]: 2026/12/10 10:58:45.697440 [error] dnsproxy: exchange failed upstream=https://dns10.quad9.net:443/dns-query question=";one.one.one.one.\tIN\t A" duration=1.708056ms err="exchanging: requesting https://dns10.quad9.net:443/dns-query: Get \"https://dns10.quad9.net:443/dns-query?dns=AAABAAABAAAAAAABA29uZQNvbmUDb25lA29uZQAAAQABAAApBNAAAIAAAAA\": dial tcp 9.9.9.10:443: connect: network is unreachable\ndial tcp 149.112.112.10:443: connect: network is unreachable\ndial tcp [2620:fe::10]:443: connect: network is unreachable\ndial tcp [2620:fe::fe:10]:443: connect: network is unreachable"
+Thu Dec 10 11:58:45 2026 user.notice AdGuardHome[1]: 2026/12/10 10:58:45.701630 [error] dnsproxy: exchange failed upstream=https://dns10.quad9.net:443/dns-query question=";2.openwrt.pool.ntp.org.\tIN\t AAAA" duration=1.256177ms err="exchanging: requesting https://dns10.quad9.net:443/dns-query: Get \"https://dns10.quad9.net:443/dns-query?dns=AAABAAABAAAAAAABATIHb3BlbndydARwb29sA250cANvcmcAABwAAQAAKQTQAACAAAAA\": dial tcp 9.9.9.10:443: connect: network is unreachable\ndial tcp 149.112.112.10:443: connect: network is unreachable\ndial tcp [2620:fe::10]:443: connect: network is unreachable\ndial tcp [2620:fe::fe:10]:443: connect: network is unreachable"
+Thu Dec 10 11:58:45 2026 user.notice AdGuardHome[1]: 2026/12/10 10:58:45.702110 [error] dnsproxy: exchange failed upstream=https://dns10.quad9.net:443/dns-query question=";2.openwrt.pool.ntp.org.\tIN\t A" duration=1.767265ms err="exchanging: requesting https://dns10.quad9.net:443/dns-query: Get \"https://dns10.quad9.net:443/dns-query?dns=AAABAAABAAAAAAABATIHb3BlbndydARwb29sA250cANvcmcAAAEAAQAAKQTQAACAAAAA\": dial tcp 9.9.9.10:443: connect: network is unreachable\ndial tcp 149.112.112.10:443: connect: network is unreachable\ndial tcp [2620:fe::10]:443: connect: network is unreachable\ndial tcp [2620:fe::fe:10]:443: connect: network is unreachable"
+Thu Dec 10 11:58:47 2026 authpriv.info dropbear[23373]: Exit (root) from <192.168.50.157:51871>: Disconnect received
+Thu Dec 10 11:58:50 2026 user.notice AdGuardHome[1]: 2026/12/10 10:58:50.695671 [error] dnsproxy: response received upstream_type=main addr=https://dns10.quad9.net:443/dns-query proto=tcp status="exchanging: requesting https://dns10.quad9.net:443/dns-query: Get \"https://dns10.quad9.net:443/dns-query?dns=AAABAAABAAAAAAABATEHb3BlbndydARwb29sA250cANvcmcAAAEAAQAAKQTQAACAAAAA\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"
+Thu Dec 10 11:58:50 2026 user.notice AdGuardHome[1]: 2026/12/10 10:58:50.695744 [error] dnsproxy: response received upstream_type=main addr=https://dns10.quad9.net:443/dns-query proto=tcp status="exchanging: requesting https://dns10.quad9.net:443/dns-query: Get \"https://dns10.quad9.net:443/dns-query?dns=AAABAAABAAAAAAABATEHb3BlbndydARwb29sA250cANvcmcAABwAAQAAKQTQAACAAAAA\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"
+Thu Dec 10 11:58:50 2026 user.notice AdGuardHome[1]: 2026/12/10 10:58:50.698261 [error] dnsproxy: exchange failed upstream=https://dns10.quad9.net:443/dns-query question=";1.openwrt.pool.ntp.org.\tIN\t AAAA" duration=10.002836038s err="exchanging: requesting https://dns10.quad9.net:443/dns-query: Get \"https://dns10.quad9.net:443/dns-query?dns=AAABAAABAAAAAAABATEHb3BlbndydARwb29sA250cANvcmcAABwAAQAAKQTQAACAAAAA\": dial tcp 9.9.9.10:443: connect: network is unreachable\ndial tcp 149.112.112.10:443: connect: network is unreachable\ndial tcp [2620:fe::10]:443: connect: network is unreachable\ndial tcp [2620:fe::fe:10]:443: connect: network is unreachable"
+Thu Dec 10 11:58:50 2026 user.notice AdGuardHome[1]: 2026/12/10 10:58:50.699247 [error] dnsproxy: exchange failed upstream=https://dns10.quad9.net:443/dns-query question=";1.openwrt.pool.ntp.org.\tIN\t A" duration=10.003754921s err="exchanging: requesting https://dns10.quad9.net:443/dns-query: Get \"https://dns10.quad9.net:443/dns-query?dns=AAABAAABAAAAAAABATEHb3BlbndydARwb29sA250cANvcmcAAAEAAQAAKQTQAACAAAAA\": dial tcp 9.9.9.10:443: connect: network is unreachable\ndial tcp 149.112.112.10:443: connect: network is unreachable\ndial tcp [2620:fe::10]:443: connect: network is unreachable\ndial tcp [2620:fe::fe:10]:443: connect: network is unreachable"
+Thu Dec 10 11:58:50 2026 user.notice AdGuardHome[1]: 2026/12/10 10:58:50.707642 [error] dnsproxy: exchange failed upstream=https://dns10.quad9.net:443/dns-query question=";3.openwrt.pool.ntp.org.\tIN\t A" duration=1.525595ms err="exchanging: requesting https://dns10.quad9.net:443/dns-query: Get \"https://dns10.quad9.net:443/dns-query?dns=AAABAAABAAAAAAABATMHb3BlbndydARwb29sA250cANvcmcAAAEAAQAAKQTQAACAAAAA\": dial tcp 9.9.9.10:443: connect: network is unreachable\ndial tcp 149.112.112.10:443: connect: network is unreachable\ndial tcp [2620:fe::10]:443: connect: network is unreachable\ndial tcp [2620:fe::fe:10]:443: connect: network is unreachable"
+Thu Dec 10 11:58:50 2026 user.notice AdGuardHome[1]: 2026/12/10 10:58:50.707860 [error] dnsproxy: exchange failed upstream=https://dns10.quad9.net:443/dns-query question=";3.openwrt.pool.ntp.org.\tIN\t AAAA" duration=1.719972ms err="exchanging: requesting https://dns10.quad9.net:443/dns-query: Get \"https://dns10.quad9.net:443/dns-query?dns=AAABAAABAAAAAAABATMHb3BlbndydARwb29sA250cANvcmcAABwAAQAAKQTQAACAAAAA\": dial tcp 9.9.9.10:443: connect: network is unreachable\ndial tcp 149.112.112.10:443: connect: network is unreachable\ndial tcp [2620:fe::10]:443: connect: network is unreachable\ndial tcp [2620:fe::fe:10]:443: connect: network is unreachable"
+Thu Dec 10 11:58:52 2026 authpriv.info dropbear[24156]: Child connection from 192.168.50.157:51878
+Thu Dec 10 11:58:52 2026 authpriv.notice dropbear[24156]: Pubkey auth succeeded for 'root' with ssh-ed25519 key SHA256:c0tOOD1JddZOa2JUai8Q35K3cHZ9baVAYGL54Syz8qs from 192.168.50.157:51878
+Thu Dec 10 11:58:52 2026 authpriv.info dropbear[24156]: Exit (root) from <192.168.50.157:51878>: Disconnect received
+Thu Dec 10 11:58:55 2026 user.notice AdGuardHome[1]: 2026/12/10 10:58:55.700658 [error] dnsproxy: exchange failed upstream=https://dns10.quad9.net:443/dns-query question=";one.one.one.one.\tIN\t AAAA" duration=1.450261ms err="exchanging: requesting https://dns10.quad9.net:443/dns-query: Get \"https://dns10.quad9.net:443/dns-query?dns=AAABAAABAAAAAAABA29uZQNvbmUDb25lA29uZQAAHAABAAApBNAAAIAAAAA\": dial tcp 9.9.9.10:443: connect: network is unreachable\ndial tcp 149.112.112.10:443: connect: network is unreachable\ndial tcp [2620:fe::10]:443: connect: network is unreachable\ndial tcp [2620:fe::fe:10]:443: connect: network is unreachable"
+Thu Dec 10 11:58:55 2026 user.notice AdGuardHome[1]: 2026/12/10 10:58:55.704060 [error] dnsproxy: exchange failed upstream=https://dns10.quad9.net:443/dns-query question=";one.one.one.one.\tIN\t A" duration=4.92933ms err="exchanging: requesting https://dns10.quad9.net:443/dns-query: Get \"https://dns10.quad9.net:443/dns-query?dns=AAABAAABAAAAAAABA29uZQNvbmUDb25lA29uZQAAAQABAAApBNAAAIAAAAA\": dial tcp 9.9.9.10:443: connect: network is unreachable\ndial tcp 149.112.112.10:443: connect: network is unreachable\ndial tcp [2620:fe::10]:443: connect: network is unreachable\ndial tcp [2620:fe::fe:10]:443: connect: network is unreachable"
+Thu Dec 10 11:58:55 2026 user.notice AdGuardHome[1]: 2026/12/10 10:58:55.706236 [error] dnsproxy: exchange failed upstream=https://dns10.quad9.net:443/dns-query question=";3.openwrt.pool.ntp.org.\tIN\t AAAA" duration=1.549178ms err="exchanging: requesting https://dns10.quad9.net:443/dns-query: Get \"https://dns10.quad9.net:443/dns-query?dns=AAABAAABAAAAAAABATMHb3BlbndydARwb29sA250cANvcmcAABwAAQAAKQTQAACAAAAA\": dial tcp 9.9.9.10:443: connect: network is unreachable\ndial tcp 149.112.112.10:443: connect: network is unreachable\ndial tcp [2620:fe::10]:443: connect: network is unreachable\ndial tcp [2620:fe::fe:10]:443: connect: network is unreachable"
+Thu Dec 10 11:58:55 2026 user.notice AdGuardHome[1]: 2026/12/10 10:58:55.706609 [error] dnsproxy: exchange failed upstream=https://dns10.quad9.net:443/dns-query question=";3.openwrt.pool.ntp.org.\tIN\t A" duration=1.31526ms err="exchanging: requesting https://dns10.quad9.net:443/dns-query: Get \"https://dns10.quad9.net:443/dns-query?dns=AAABAAABAAAAAAABATMHb3BlbndydARwb29sA250cANvcmcAAAEAAQAAKQTQAACAAAAA\": dial tcp 9.9.9.10:443: connect: network is unreachable\ndial tcp 149.112.112.10:443: connect: network is unreachable\ndial tcp [2620:fe::10]:443: connect: network is unreachable\ndial tcp [2620:fe::fe:10]:443: connect: network is unreachable"
+Thu Dec 10 11:58:55 2026 user.notice AdGuardHome[1]: 2026/12/10 10:58:55.708533 [error] dnsproxy: exchange failed upstream=https://dns10.quad9.net:443/dns-query question=";one.one.one.one.\tIN\t AAAA" duration=1.995265ms err="exchanging: requesting https://dns10.quad9.net:443/dns-query: Get \"https://dns10.quad9.net:443/dns-query?dns=AAABAAABAAAAAAABA29uZQNvbmUDb25lA29uZQAAHAABAAApBNAAAIAAAAA\": dial tcp 9.9.9.10:443: connect: network is unreachable\ndial tcp 149.112.112.10:443: connect: network is unreachable\ndial tcp [2620:fe::10]:443: connect: network is unreachable\ndial tcp [2620:fe::fe:10]:443: connect: network is unreachable"
+Thu Dec 10 11:58:57 2026 authpriv.info dropbear[24173]: Child connection from 192.168.50.157:51879
+Thu Dec 10 11:58:57 2026 authpriv.notice dropbear[24173]: Pubkey auth succeeded for 'root' with ssh-ed25519 key SHA256:c0tOOD1JddZOa2JUai8Q35K3cHZ9baVAYGL54Syz8qs from 192.168.50.157:51879
+Thu Dec 10 11:58:57 2026 user.notice spike383: apply radio=radio0 ssid=HomeUplink5 bssid=- revert=300s
+Thu Dec 10 11:58:57 2026 authpriv.info dropbear[24173]: Exit (root) from <192.168.50.157:51879>: Disconnect received
+Thu Dec 10 11:58:57 2026 authpriv.info dropbear[24223]: Child connection from 192.168.50.157:51880
+Thu Dec 10 11:58:57 2026 authpriv.notice dropbear[24223]: Pubkey auth succeeded for 'root' with ssh-ed25519 key SHA256:c0tOOD1JddZOa2JUai8Q35K3cHZ9baVAYGL54Syz8qs from 192.168.50.157:51880
+Thu Dec 10 11:58:59 2026 daemon.notice hostapd: Set MLD config: [ ]
+Thu Dec 10 11:58:59 2026 daemon.notice hostapd: Reload all interfaces
+Thu Dec 10 11:58:59 2026 daemon.notice wpa_supplicant[1861]: Set MLD config: [ ]
+Thu Dec 10 11:58:59 2026 daemon.notice hostapd: Reloaded settings for phy phy0
+Thu Dec 10 11:58:59 2026 daemon.notice hostapd: Reloaded settings for phy phy1
+Thu Dec 10 11:58:59 2026 daemon.notice netifd: radio0 (24327): wifi-scripts: Starting
+Thu Dec 10 11:58:59 2026 daemon.notice netifd: radio0 (24327): command failed: Not supported (-95)
+Thu Dec 10 11:58:59 2026 daemon.notice netifd: radio0 (24327): command failed: Not supported (-95)
+Thu Dec 10 11:58:59 2026 daemon.notice hostapd: Set MLD config: [ ]
+Thu Dec 10 11:58:59 2026 daemon.notice hostapd: Reload all interfaces
+Thu Dec 10 11:58:59 2026 daemon.notice wpa_supplicant[1861]: Set MLD config: [ ]
+Thu Dec 10 11:58:59 2026 daemon.notice hostapd: Reloaded settings for phy phy0
+Thu Dec 10 11:58:59 2026 daemon.notice hostapd: Reloaded settings for phy phy1
+Thu Dec 10 11:58:59 2026 daemon.notice wpa_supplicant[1861]: Set new config for phy phy0
+Thu Dec 10 11:58:59 2026 daemon.notice hostapd: Set new config for phy phy0: /var/run/hostapd-phy0.conf
+Thu Dec 10 11:58:59 2026 daemon.notice hostapd: Restart interface for phy phy0
+Thu Dec 10 11:58:59 2026 daemon.notice hostapd: Remove interface 'phy0'
+Thu Dec 10 11:58:59 2026 daemon.notice hostapd: phy0-ap0: interface state ENABLED->DISABLED
+Thu Dec 10 11:58:59 2026 daemon.notice hostapd: phy0-ap0: AP-STA-DISCONNECTED 12:08:a1:65:93:60
+Thu Dec 10 11:58:59 2026 daemon.notice hostapd: phy0-ap0: AP-STA-DISCONNECTED b2:95:78:c2:1b:df
+Thu Dec 10 11:58:59 2026 daemon.notice hostapd: phy0-ap0: AP-DISABLED
+Thu Dec 10 11:58:59 2026 daemon.notice hostapd: phy0-ap0: CTRL-EVENT-TERMINATING
+Thu Dec 10 11:58:59 2026 daemon.err hostapd: rmdir[ctrl_interface=/var/run/hostapd]: Permission denied
+Thu Dec 10 11:58:59 2026 daemon.notice hostapd: nl80211: deinit ifname=phy0-ap0 disabled_11b_rates=0
+Thu Dec 10 11:58:59 2026 kern.info kernel: [ 4543.223159] ath11k c000000.wifi phy0-ap0: left allmulticast mode
+Thu Dec 10 11:58:59 2026 kern.info kernel: [ 4543.223270] ath11k c000000.wifi phy0-ap0: left promiscuous mode
+Thu Dec 10 11:58:59 2026 kern.info kernel: [ 4543.228401] br-lan: port 3(phy0-ap0) entered disabled state
+Thu Dec 10 11:58:59 2026 daemon.notice netifd: Network device 'phy0-ap0' link is down
+Thu Dec 10 11:58:59 2026 daemon.notice wpa_supplicant[1861]: Set new config for phy phy0
+Thu Dec 10 11:58:59 2026 daemon.notice hostapd: Configuration file: <inline> (phy phy0) --> new PHY
+Thu Dec 10 11:58:59 2026 daemon.notice hostapd: Configuration file: Reading configuration file '<inline>'
+Thu Dec 10 11:58:59 2026 daemon.notice hostapd: Configuration file: Reading configuration file '<inline>'
+Thu Dec 10 11:58:59 2026 kern.info kernel: [ 4543.558226] br-lan: port 3(phy0-ap0) entered blocking state
+Thu Dec 10 11:58:59 2026 kern.info kernel: [ 4543.558270] br-lan: port 3(phy0-ap0) entered disabled state
+Thu Dec 10 11:58:59 2026 kern.info kernel: [ 4543.562729] ath11k c000000.wifi phy0-ap0: entered allmulticast mode
+Thu Dec 10 11:58:59 2026 kern.info kernel: [ 4543.568574] ath11k c000000.wifi phy0-ap0: entered promiscuous mode
+Thu Dec 10 11:58:59 2026 kern.info kernel: [ 4543.574692] br-lan: port 3(phy0-ap0) entered blocking state
+Thu Dec 10 11:58:59 2026 kern.info kernel: [ 4543.580678] br-lan: port 3(phy0-ap0) entered forwarding state
+Thu Dec 10 11:58:59 2026 daemon.notice netifd: radio0 (24327): wifi-scripts: Configuring 'phy0' txantenna: 4294967295, rxantenna: 4294967295 distance: 0
+Thu Dec 10 11:58:59 2026 daemon.notice netifd: radio0 (24327): wifi-scripts: Preparing interface: phy0-ap0 with MAC: 94:83:c4:1f:28:3a
+Thu Dec 10 11:58:59 2026 daemon.notice netifd: radio0 (24327): wifi-scripts: Preparing interface: phy0-sta0 with MAC: 96:83:c4:1f:28:3a
+Thu Dec 10 11:58:59 2026 daemon.notice wpa_supplicant[1861]: Start pending MLD interfaces
+Thu Dec 10 11:58:59 2026 kern.info kernel: [ 4543.602578] br-lan: port 3(phy0-ap0) entered disabled state
+Thu Dec 10 11:59:00 2026 daemon.notice hostapd: phy0-ap0: interface state UNINITIALIZED->ENABLED
+Thu Dec 10 11:59:00 2026 daemon.notice hostapd: phy0-ap0: AP-ENABLED
+Thu Dec 10 11:59:00 2026 daemon.notice netifd: Interface 'wwan' is enabled
+Thu Dec 10 11:59:00 2026 daemon.notice netifd: Interface 'wwan' is disabled
+Thu Dec 10 11:59:00 2026 daemon.notice netifd: Interface 'wwan' is enabled
+Thu Dec 10 11:59:00 2026 daemon.info hostapd: phy1-ap0: STA b2:95:78:c2:1b:df IEEE 802.11: associated (aid 1)
+Thu Dec 10 11:59:00 2026 daemon.notice hostapd: phy1-ap0: AP-STA-CONNECTED b2:95:78:c2:1b:df auth_alg=sae
+Thu Dec 10 11:59:00 2026 daemon.info hostapd: phy1-ap0: STA b2:95:78:c2:1b:df WPA: pairwise key handshake completed (RSN)
+Thu Dec 10 11:59:00 2026 daemon.notice hostapd: phy1-ap0: EAPOL-4WAY-HS-COMPLETED b2:95:78:c2:1b:df
+Thu Dec 10 11:59:00 2026 daemon.info dnsmasq[1]: read /etc/hosts - 12 names
+Thu Dec 10 11:59:00 2026 daemon.info dnsmasq[1]: read /tmp/hosts/dhcp.cfg01411c - 4 names
+Thu Dec 10 11:59:00 2026 daemon.info dnsmasq-dhcp[1]: read /etc/ethers - 0 addresses
+Thu Dec 10 11:59:00 2026 daemon.warn odhcpd[1994]: No default route present, setting ra_lifetime to 0!
+Thu Dec 10 11:59:01 2026 user.notice AdGuardHome[1]: 2026/12/10 10:59:01.717937 [error] dnsproxy: exchange failed upstream=https://dns10.quad9.net:443/dns-query question=";2.openwrt.pool.ntp.org.\tIN\t AAAA" duration=1.488844ms err="exchanging: requesting https://dns10.quad9.net:443/dns-query: Get \"https://dns10.quad9.net:443/dns-query?dns=AAABAAABAAAAAAABATIHb3BlbndydARwb29sA250cANvcmcAABwAAQAAKQTQAACAAAAA\": dial tcp 9.9.9.10:443: connect: network is unreachable\ndial tcp 149.112.112.10:443: connect: network is unreachable\ndial tcp [2620:fe::10]:443: connect: network is unreachable\ndial tcp [2620:fe::fe:10]:443: connect: network is unreachable"
+Thu Dec 10 11:59:01 2026 user.notice AdGuardHome[1]: 2026/12/10 10:59:01.718420 [error] dnsproxy: exchange failed upstream=https://dns10.quad9.net:443/dns-query question=";2.openwrt.pool.ntp.org.\tIN\t A" duration=2.104349ms err="exchanging: requesting https://dns10.quad9.net:443/dns-query: Get \"https://dns10.quad9.net:443/dns-query?dns=AAABAAABAAAAAAABATIHb3BlbndydARwb29sA250cANvcmcAAAEAAQAAKQTQAACAAAAA\": dial tcp 9.9.9.10:443: connect: network is unreachable\ndial tcp 149.112.112.10:443: connect: network is unreachable\ndial tcp [2620:fe::10]:443: connect: network is unreachable\ndial tcp [2620:fe::fe:10]:443: connect: network is unreachable"
+Thu Dec 10 11:59:01 2026 daemon.info dnsmasq[1]: read /etc/hosts - 12 names
+Thu Dec 10 11:59:01 2026 daemon.info dnsmasq[1]: read /tmp/hosts/dhcp.cfg01411c - 4 names
+Thu Dec 10 11:59:01 2026 daemon.info dnsmasq-dhcp[1]: read /etc/ethers - 0 addresses
+Thu Dec 10 11:59:03 2026 daemon.warn odhcpd[1994]: No default route present, setting ra_lifetime to 0!
+Thu Dec 10 11:59:04 2026 daemon.notice wpa_supplicant[1861]: phy0-sta0: SME: Trying to authenticate with 98:9b:cb:c0:3e:62 (SSID='HomeUplink5' freq=5180 MHz)
+Thu Dec 10 11:59:04 2026 kern.info kernel: [ 4548.271170] phy0-sta0: authenticate with 98:9b:cb:c0:3e:62 (local address=96:83:c4:1f:28:3a)
+Thu Dec 10 11:59:04 2026 kern.info kernel: [ 4548.271234] phy0-sta0: send auth to 98:9b:cb:c0:3e:62 (try 1/3)
+Thu Dec 10 11:59:04 2026 daemon.notice wpa_supplicant[1861]: phy0-sta0: Trying to associate with 98:9b:cb:c0:3e:62 (SSID='HomeUplink5' freq=5180 MHz)
+Thu Dec 10 11:59:04 2026 kern.info kernel: [ 4548.283896] phy0-sta0: authenticated
+Thu Dec 10 11:59:04 2026 kern.info kernel: [ 4548.291314] phy0-sta0: associate with 98:9b:cb:c0:3e:62 (try 1/3)
+Thu Dec 10 11:59:04 2026 kern.info kernel: [ 4548.320140] phy0-sta0: RX AssocResp from 98:9b:cb:c0:3e:62 (capab=0x1511 status=0 aid=1)
+Thu Dec 10 11:59:04 2026 daemon.notice netifd: Network device 'phy0-sta0' link is up
+Thu Dec 10 11:59:04 2026 daemon.notice netifd: Interface 'wwan' has link connectivity
+Thu Dec 10 11:59:04 2026 daemon.notice netifd: Interface 'wwan' is setting up now
+Thu Dec 10 11:59:04 2026 daemon.notice wpa_supplicant[1861]: phy0-sta0: Associated with 98:9b:cb:c0:3e:62
+Thu Dec 10 11:59:04 2026 daemon.notice wpa_supplicant[1861]: phy0-sta0: CTRL-EVENT-SUBNET-STATUS-UPDATE status=0
+Thu Dec 10 11:59:04 2026 kern.info kernel: [ 4548.321616] phy0-sta0: associated
+Thu Dec 10 11:59:04 2026 daemon.notice netifd: wwan (24866): udhcpc: started, v1.37.0
+Thu Dec 10 11:59:04 2026 daemon.notice netifd: wwan (24866): udhcpc: broadcasting discover
+Thu Dec 10 11:59:05 2026 daemon.notice wpa_supplicant[1861]: phy0-sta0: Unknown event 37
+Thu Dec 10 11:59:05 2026 daemon.notice wpa_supplicant[1861]: phy0-sta0: WPA: Key negotiation completed with 98:9b:cb:c0:3e:62 [PTK=CCMP GTK=TKIP]
+Thu Dec 10 11:59:05 2026 daemon.notice wpa_supplicant[1861]: phy0-sta0: CTRL-EVENT-CONNECTED - Connection to 98:9b:cb:c0:3e:62 completed [id=7 id_str=]
+Thu Dec 10 11:59:05 2026 kern.debug kernel: [ 4549.291601] phy0-sta0: Limiting TX power to 20 (23 - 3) dBm as advertised by 98:9b:cb:c0:3e:62
+Thu Dec 10 11:59:05 2026 user.notice AdGuardHome[1]: 2026/12/10 10:59:05.708771 [error] dnsproxy: exchange failed upstream=https://dns10.quad9.net:443/dns-query question=";one.one.one.one.\tIN\t A" duration=1.361927ms err="exchanging: requesting https://dns10.quad9.net:443/dns-query: Get \"https://dns10.quad9.net:443/dns-query?dns=AAABAAABAAAAAAABA29uZQNvbmUDb25lA29uZQAAAQABAAApBNAAAIAAAAA\": dial tcp 9.9.9.10:443: connect: network is unreachable\ndial tcp 149.112.112.10:443: connect: network is unreachable\ndial tcp [2620:fe::10]:443: connect: network is unreachable\ndial tcp [2620:fe::fe:10]:443: connect: network is unreachable"
+Thu Dec 10 11:59:05 2026 kern.info kernel: [ 4549.316654] br-lan: port 3(phy0-ap0) entered blocking state
+Thu Dec 10 11:59:05 2026 kern.info kernel: [ 4549.316707] br-lan: port 3(phy0-ap0) entered forwarding state
+Thu Dec 10 11:59:05 2026 daemon.notice netifd: Network device 'phy0-ap0' link is up
+Thu Dec 10 11:59:05 2026 daemon.notice wpa_supplicant[1861]: phy0-sta0: Unknown event 37
+Thu Dec 10 11:59:05 2026 user.notice AdGuardHome[1]: 2026/12/10 10:59:05.713681 [error] dnsproxy: exchange failed upstream=https://dns10.quad9.net:443/dns-query question=";one.one.one.one.\tIN\t AAAA" duration=1.279301ms err="exchanging: requesting https://dns10.quad9.net:443/dns-query: Get \"https://dns10.quad9.net:443/dns-query?dns=AAABAAABAAAAAAABA29uZQNvbmUDb25lA29uZQAAHAABAAApBNAAAIAAAAA\": dial tcp 9.9.9.10:443: connect: network is unreachable\ndial tcp 149.112.112.10:443: connect: network is unreachable\ndial tcp [2620:fe::10]:443: connect: network is unreachable\ndial tcp [2620:fe::fe:10]:443: connect: network is unreachable"
+Thu Dec 10 11:59:06 2026 user.notice AdGuardHome[1]: 2026/12/10 10:59:06.721629 [error] dnsproxy: exchange failed upstream=https://dns10.quad9.net:443/dns-query question=";1.openwrt.pool.ntp.org.\tIN\t A" duration=1.263676ms err="exchanging: requesting https://dns10.quad9.net:443/dns-query: Get \"https://dns10.quad9.net:443/dns-query?dns=AAABAAABAAAAAAABATEHb3BlbndydARwb29sA250cANvcmcAAAEAAQAAKQTQAACAAAAA\": dial tcp 9.9.9.10:443: connect: network is unreachable\ndial tcp 149.112.112.10:443: connect: network is unreachable\ndial tcp [2620:fe::10]:443: connect: network is unreachable\ndial tcp [2620:fe::fe:10]:443: connect: network is unreachable"
+Thu Dec 10 11:59:06 2026 user.notice AdGuardHome[1]: 2026/12/10 10:59:06.722040 [error] dnsproxy: exchange failed upstream=https://dns10.quad9.net:443/dns-query question=";1.openwrt.pool.ntp.org.\tIN\t AAAA" duration=1.568469ms err="exchanging: requesting https://dns10.quad9.net:443/dns-query: Get \"https://dns10.quad9.net:443/dns-query?dns=AAABAAABAAAAAAABATEHb3BlbndydARwb29sA250cANvcmcAABwAAQAAKQTQAACAAAAA\": dial tcp 9.9.9.10:443: connect: network is unreachable\ndial tcp 149.112.112.10:443: connect: network is unreachable\ndial tcp [2620:fe::10]:443: connect: network is unreachable\ndial tcp [2620:fe::fe:10]:443: connect: network is unreachable"
+Thu Dec 10 11:59:07 2026 daemon.notice netifd: wwan (24866): udhcpc: broadcasting discover
+Thu Dec 10 11:59:11 2026 daemon.notice netifd: wwan (24866): udhcpc: broadcasting discover
+Thu Dec 10 11:59:11 2026 user.notice AdGuardHome[1]: 2026/12/10 10:59:11.727210 [error] dnsproxy: exchange failed upstream=https://dns10.quad9.net:443/dns-query question=";0.openwrt.pool.ntp.org.\tIN\t AAAA" duration=1.256217ms err="exchanging: requesting https://dns10.quad9.net:443/dns-query: Get \"https://dns10.quad9.net:443/dns-query?dns=AAABAAABAAAAAAABATAHb3BlbndydARwb29sA250cANvcmcAABwAAQAAKQTQAACAAAAA\": dial tcp 9.9.9.10:443: connect: network is unreachable\ndial tcp 149.112.112.10:443: connect: network is unreachable\ndial tcp [2620:fe::10]:443: connect: network is unreachable\ndial tcp [2620:fe::fe:10]:443: connect: network is unreachable"
+Thu Dec 10 11:59:11 2026 user.notice AdGuardHome[1]: 2026/12/10 10:59:11.727658 [error] dnsproxy: exchange failed upstream=https://dns10.quad9.net:443/dns-query question=";0.openwrt.pool.ntp.org.\tIN\t A" duration=1.741262ms err="exchanging: requesting https://dns10.quad9.net:443/dns-query: Get \"https://dns10.quad9.net:443/dns-query?dns=AAABAAABAAAAAAABATAHb3BlbndydARwb29sA250cANvcmcAAAEAAQAAKQTQAACAAAAA\": dial tcp 9.9.9.10:443: connect: network is unreachable\ndial tcp 149.112.112.10:443: connect: network is unreachable\ndial tcp [2620:fe::10]:443: connect: network is unreachable\ndial tcp [2620:fe::fe:10]:443: connect: network is unreachable"
+Thu Dec 10 11:59:15 2026 user.notice AdGuardHome[1]: 2026/12/10 10:59:15.711501 [error] dnsproxy: exchange failed upstream=https://dns10.quad9.net:443/dns-query question=";one.one.one.one.\tIN\t A" duration=1.322967ms err="exchanging: requesting https://dns10.quad9.net:443/dns-query: Get \"https://dns10.quad9.net:443/dns-query?dns=AAABAAABAAAAAAABA29uZQNvbmUDb25lA29uZQAAAQABAAApBNAAAIAAAAA\": dial tcp 9.9.9.10:443: connect: network is unreachable\ndial tcp 149.112.112.10:443: connect: network is unreachable\ndial tcp [2620:fe::10]:443: connect: network is unreachable\ndial tcp [2620:fe::fe:10]:443: connect: network is unreachable"
+Thu Dec 10 11:59:15 2026 user.notice AdGuardHome[1]: 2026/12/10 10:59:15.711893 [error] dnsproxy: exchange failed upstream=https://dns10.quad9.net:443/dns-query question=";0.openwrt.pool.ntp.org.\tIN\t A" duration=1.29805ms err="exchanging: requesting https://dns10.quad9.net:443/dns-query: Get \"https://dns10.quad9.net:443/dns-query?dns=AAABAAABAAAAAAABATAHb3BlbndydARwb29sA250cANvcmcAAAEAAQAAKQTQAACAAAAA\": dial tcp 9.9.9.10:443: connect: network is unreachable\ndial tcp 149.112.112.10:443: connect: network is unreachable\ndial tcp [2620:fe::10]:443: connect: network is unreachable\ndial tcp [2620:fe::fe:10]:443: connect: network is unreachable"
+Thu Dec 10 11:59:15 2026 user.notice AdGuardHome[1]: 2026/12/10 10:59:15.714278 [error] dnsproxy: exchange failed upstream=https://dns10.quad9.net:443/dns-query question=";one.one.one.one.\tIN\t AAAA" duration=1.318551ms err="exchanging: requesting https://dns10.quad9.net:443/dns-query: Get \"https://dns10.quad9.net:443/dns-query?dns=AAABAAABAAAAAAABA29uZQNvbmUDb25lA29uZQAAHAABAAApBNAAAIAAAAA\": dial tcp 9.9.9.10:443: connect: network is unreachable\ndial tcp 149.112.112.10:443: connect: network is unreachable\ndial tcp [2620:fe::10]:443: connect: network is unreachable\ndial tcp [2620:fe::fe:10]:443: connect: network is unreachable"
+Thu Dec 10 11:59:16 2026 daemon.notice netifd: wwan (24866): udhcpc: broadcasting select for 192.168.90.250, server 192.168.90.2
+Thu Dec 10 11:59:16 2026 daemon.notice netifd: wwan (24866): udhcpc: lease of 192.168.90.250 obtained from 192.168.90.2, lease time 864000
+Thu Dec 10 11:59:16 2026 daemon.notice netifd: Interface 'wwan' is now up
+Thu Dec 10 11:59:16 2026 user.notice firewall: Reloading firewall due to ifup of wwan (phy0-sta0)
+Thu Dec 10 11:59:17 2026 daemon.warn odhcpd[1994]: No default route present, setting ra_lifetime to 0!
+Thu Dec 10 12:00:28 2026 authpriv.info dropbear[24223]: Exit (root) from <192.168.50.157:51880>: Disconnect received
+Thu Dec 10 12:00:33 2026 authpriv.info dropbear[25539]: Child connection from 192.168.50.157:51884
+Thu Dec 10 12:00:33 2026 authpriv.notice dropbear[25539]: Pubkey auth succeeded for 'root' with ssh-ed25519 key SHA256:c0tOOD1JddZOa2JUai8Q35K3cHZ9baVAYGL54Syz8qs from 192.168.50.157:51884
+Thu Dec 10 12:00:35 2026 authpriv.info dropbear[25539]: Exit (root) from <192.168.50.157:51884>: Disconnect received
+Thu Dec 10 12:00:41 2026 authpriv.info dropbear[25571]: Child connection from 192.168.50.157:51886
+Thu Dec 10 12:00:41 2026 authpriv.notice dropbear[25571]: Pubkey auth succeeded for 'root' with ssh-ed25519 key SHA256:c0tOOD1JddZOa2JUai8Q35K3cHZ9baVAYGL54Syz8qs from 192.168.50.157:51886
+Thu Dec 10 12:00:41 2026 user.notice spike383: revert (manual)
+Thu Dec 10 12:00:42 2026 daemon.notice hostapd: Set MLD config: [ ]
+Thu Dec 10 12:00:42 2026 daemon.notice hostapd: Reload all interfaces
+Thu Dec 10 12:00:42 2026 daemon.notice wpa_supplicant[1861]: Set MLD config: [ ]
+Thu Dec 10 12:00:42 2026 daemon.notice hostapd: Reloaded settings for phy phy0
+Thu Dec 10 12:00:42 2026 daemon.notice hostapd: Reloaded settings for phy phy1
+Thu Dec 10 12:00:43 2026 daemon.notice netifd: wwan (24866): udhcpc: received SIGTERM
+Thu Dec 10 12:00:43 2026 daemon.notice netifd: wwan (24866): udhcpc: unicasting a release of 192.168.90.250 to 192.168.90.2
+Thu Dec 10 12:00:43 2026 daemon.notice netifd: wwan (24866): udhcpc: sending release
+Thu Dec 10 12:00:43 2026 daemon.notice netifd: wwan (24866): udhcpc: entering released state
+Thu Dec 10 12:00:43 2026 daemon.notice netifd: wwan (24866): Command failed: ubus call network.interface notify_proto { "action": 0, "link-up": false, "keep": false, "interface": "wwan" } (Permission denied)
+Thu Dec 10 12:00:43 2026 daemon.notice netifd: Interface 'wwan' is now down
+Thu Dec 10 12:00:43 2026 daemon.notice netifd: Interface 'wwan' is disabled
+Thu Dec 10 12:00:43 2026 daemon.notice netifd: Interface 'wwan' has link connectivity loss
+Thu Dec 10 12:00:43 2026 daemon.notice netifd: radio0 (25731): wifi-scripts: Starting
+Thu Dec 10 12:00:43 2026 daemon.notice netifd: radio0 (25731): command failed: Not supported (-95)
+Thu Dec 10 12:00:43 2026 daemon.notice netifd: radio0 (25731): command failed: Not supported (-95)
+Thu Dec 10 12:00:43 2026 daemon.notice wpa_supplicant[1861]: Set new config for phy phy0
+Thu Dec 10 12:00:43 2026 daemon.notice wpa_supplicant[1861]: Remove interface phy0-sta0
+Thu Dec 10 12:00:43 2026 kern.info kernel: [ 4646.691403] phy0-sta0: deauthenticating from 98:9b:cb:c0:3e:62 by local choice (Reason: 3=DEAUTH_LEAVING)
+Thu Dec 10 12:00:43 2026 daemon.notice hostapd: Set MLD config: [ ]
+Thu Dec 10 12:00:43 2026 daemon.notice hostapd: Reload all interfaces
+Thu Dec 10 12:00:43 2026 daemon.notice hostapd: Reloaded settings for phy phy0
+Thu Dec 10 12:00:43 2026 daemon.notice hostapd: Reloaded settings for phy phy1
+Thu Dec 10 12:00:43 2026 daemon.notice wpa_supplicant[1861]: nl80211: send_event_marker failed: Source based routing not supported
+Thu Dec 10 12:00:43 2026 daemon.notice wpa_supplicant[1861]: phy0-sta0: CTRL-EVENT-DISCONNECTED bssid=98:9b:cb:c0:3e:62 reason=3 locally_generated=1
+Thu Dec 10 12:00:43 2026 daemon.notice wpa_supplicant[1861]: phy0-sta0: CTRL-EVENT-DSCP-POLICY clear_all
+Thu Dec 10 12:00:43 2026 daemon.notice wpa_supplicant[1861]: phy0-sta0: CTRL-EVENT-DSCP-POLICY clear_all
+Thu Dec 10 12:00:43 2026 daemon.notice wpa_supplicant[1861]: nl80211: deinit ifname=phy0-sta0 disabled_11b_rates=0
+Thu Dec 10 12:00:43 2026 daemon.err wpa_supplicant[1861]: rmdir[ctrl_interface=/var/run/wpa_supplicant]: Permission denied
+Thu Dec 10 12:00:43 2026 daemon.notice wpa_supplicant[1861]: Set MLD config: [ ]
+Thu Dec 10 12:00:43 2026 daemon.notice hostapd: Set new config for phy phy0: /var/run/hostapd-phy0.conf
+Thu Dec 10 12:00:43 2026 daemon.notice hostapd: Restart interface for phy phy0
+Thu Dec 10 12:00:43 2026 daemon.notice hostapd: Remove interface 'phy0'
+Thu Dec 10 12:00:43 2026 daemon.notice hostapd: phy0-ap0: interface state ENABLED->DISABLED
+Thu Dec 10 12:00:43 2026 daemon.notice hostapd: phy0-ap0: AP-DISABLED
+Thu Dec 10 12:00:43 2026 daemon.notice hostapd: phy0-ap0: CTRL-EVENT-TERMINATING
+Thu Dec 10 12:00:43 2026 daemon.err hostapd: rmdir[ctrl_interface=/var/run/hostapd]: Permission denied
+Thu Dec 10 12:00:43 2026 daemon.notice hostapd: nl80211: deinit ifname=phy0-ap0 disabled_11b_rates=0
+Thu Dec 10 12:00:43 2026 kern.info kernel: [ 4647.111725] ath11k c000000.wifi phy0-ap0: left allmulticast mode
+Thu Dec 10 12:00:43 2026 kern.info kernel: [ 4647.111794] ath11k c000000.wifi phy0-ap0: left promiscuous mode
+Thu Dec 10 12:00:43 2026 kern.info kernel: [ 4647.116937] br-lan: port 3(phy0-ap0) entered disabled state
+Thu Dec 10 12:00:43 2026 daemon.notice netifd: Network device 'phy0-ap0' link is down
+Thu Dec 10 12:00:43 2026 daemon.notice hostapd: Configuration file: <inline> (phy phy0) --> new PHY
+Thu Dec 10 12:00:43 2026 daemon.notice hostapd: Configuration file: Reading configuration file '<inline>'
+Thu Dec 10 12:00:43 2026 daemon.notice hostapd: Configuration file: Reading configuration file '<inline>'
+Thu Dec 10 12:00:43 2026 daemon.notice netifd: radio0 (25731): wifi-scripts: Configuring 'phy0' txantenna: 4294967295, rxantenna: 4294967295 distance: 0
+Thu Dec 10 12:00:43 2026 daemon.notice netifd: radio0 (25731): wifi-scripts: Preparing interface: phy0-ap0 with MAC: 94:83:c4:1f:28:3a
+Thu Dec 10 12:00:43 2026 daemon.notice wpa_supplicant[1861]: Start pending MLD interfaces
+Thu Dec 10 12:00:43 2026 kern.info kernel: [ 4647.447918] br-lan: port 3(phy0-ap0) entered blocking state
+Thu Dec 10 12:00:43 2026 kern.info kernel: [ 4647.447964] br-lan: port 3(phy0-ap0) entered disabled state
+Thu Dec 10 12:00:43 2026 kern.info kernel: [ 4647.452463] ath11k c000000.wifi phy0-ap0: entered allmulticast mode
+Thu Dec 10 12:00:43 2026 kern.info kernel: [ 4647.458378] ath11k c000000.wifi phy0-ap0: entered promiscuous mode
+Thu Dec 10 12:00:43 2026 kern.info kernel: [ 4647.464362] br-lan: port 3(phy0-ap0) entered blocking state
+Thu Dec 10 12:00:43 2026 kern.info kernel: [ 4647.470408] br-lan: port 3(phy0-ap0) entered forwarding state
+Thu Dec 10 12:00:43 2026 kern.info kernel: [ 4647.478561] br-lan: port 3(phy0-ap0) entered disabled state
+Thu Dec 10 12:00:43 2026 daemon.notice hostapd: phy0-ap0: interface state UNINITIALIZED->HT_SCAN
+Thu Dec 10 12:00:44 2026 daemon.info dnsmasq[1]: read /etc/hosts - 12 names
+Thu Dec 10 12:00:44 2026 daemon.info dnsmasq[1]: read /tmp/hosts/dhcp.cfg01411c - 4 names
+Thu Dec 10 12:00:44 2026 daemon.info dnsmasq-dhcp[1]: read /etc/ethers - 0 addresses
+Thu Dec 10 12:00:44 2026 daemon.warn odhcpd[1994]: No default route present, setting ra_lifetime to 0!
+Thu Dec 10 12:00:44 2026 kern.info kernel: [ 4647.957149] br-lan: port 3(phy0-ap0) entered blocking state
+Thu Dec 10 12:00:44 2026 kern.info kernel: [ 4647.957195] br-lan: port 3(phy0-ap0) entered forwarding state
+Thu Dec 10 12:00:44 2026 daemon.notice netifd: Network device 'phy0-ap0' link is up
+Thu Dec 10 12:00:44 2026 daemon.notice hostapd: phy0-ap0: interface state HT_SCAN->ENABLED
+Thu Dec 10 12:00:44 2026 daemon.notice hostapd: phy0-ap0: AP-ENABLED
+Thu Dec 10 12:00:45 2026 daemon.info dnsmasq[1]: read /etc/hosts - 12 names
+Thu Dec 10 12:00:45 2026 daemon.info dnsmasq[1]: read /tmp/hosts/dhcp.cfg01411c - 4 names
+Thu Dec 10 12:00:45 2026 daemon.info dnsmasq-dhcp[1]: read /etc/ethers - 0 addresses
+Thu Dec 10 12:00:46 2026 daemon.warn odhcpd[1994]: No default route present, setting ra_lifetime to 0!
+Thu Dec 10 12:00:56 2026 authpriv.info dropbear[25571]: Exit (root) from <192.168.50.157:51886>: Disconnect received
+Thu Dec 10 12:01:00 2026 authpriv.info dropbear[26347]: Child connection from 192.168.50.157:51894
+Thu Dec 10 12:01:00 2026 authpriv.notice dropbear[26347]: Pubkey auth succeeded for 'root' with ssh-ed25519 key SHA256:c0tOOD1JddZOa2JUai8Q35K3cHZ9baVAYGL54Syz8qs from 192.168.50.157:51894
+Thu Dec 10 12:01:00 2026 user.notice spike383: apply radio=radio0 ssid=HomeUplink bssid=- revert=400s
+Thu Dec 10 12:01:00 2026 authpriv.info dropbear[26347]: Exit (root) from <192.168.50.157:51894>: Disconnect received
+Thu Dec 10 12:01:00 2026 authpriv.info dropbear[26398]: Child connection from 192.168.50.157:51895
+Thu Dec 10 12:01:00 2026 authpriv.notice dropbear[26398]: Pubkey auth succeeded for 'root' with ssh-ed25519 key SHA256:c0tOOD1JddZOa2JUai8Q35K3cHZ9baVAYGL54Syz8qs from 192.168.50.157:51895
+Thu Dec 10 12:01:02 2026 daemon.notice hostapd: Set MLD config: [ ]
+Thu Dec 10 12:01:02 2026 daemon.notice hostapd: Reload all interfaces
+Thu Dec 10 12:01:02 2026 daemon.notice wpa_supplicant[1861]: Set MLD config: [ ]
+Thu Dec 10 12:01:02 2026 daemon.notice hostapd: Reloaded settings for phy phy0
+Thu Dec 10 12:01:02 2026 daemon.notice hostapd: Reloaded settings for phy phy1
+Thu Dec 10 12:01:02 2026 daemon.notice netifd: radio0 (26516): wifi-scripts: Starting
+Thu Dec 10 12:01:02 2026 daemon.notice netifd: radio0 (26516): command failed: Not supported (-95)
+Thu Dec 10 12:01:02 2026 daemon.notice netifd: radio0 (26516): command failed: Not supported (-95)
+Thu Dec 10 12:01:02 2026 daemon.notice hostapd: Set MLD config: [ ]
+Thu Dec 10 12:01:02 2026 daemon.notice hostapd: Reload all interfaces
+Thu Dec 10 12:01:02 2026 daemon.notice wpa_supplicant[1861]: Set MLD config: [ ]
+Thu Dec 10 12:01:02 2026 daemon.notice hostapd: Reloaded settings for phy phy0
+Thu Dec 10 12:01:02 2026 daemon.notice hostapd: Reloaded settings for phy phy1
+Thu Dec 10 12:01:02 2026 daemon.notice wpa_supplicant[1861]: Set new config for phy phy0
+Thu Dec 10 12:01:02 2026 daemon.notice hostapd: Set new config for phy phy0: /var/run/hostapd-phy0.conf
+Thu Dec 10 12:01:02 2026 daemon.notice hostapd: Restart interface for phy phy0
+Thu Dec 10 12:01:02 2026 daemon.notice hostapd: Remove interface 'phy0'
+Thu Dec 10 12:01:02 2026 daemon.notice hostapd: phy0-ap0: interface state ENABLED->DISABLED
+Thu Dec 10 12:01:02 2026 daemon.notice hostapd: phy0-ap0: AP-DISABLED
+Thu Dec 10 12:01:02 2026 daemon.notice hostapd: phy0-ap0: CTRL-EVENT-TERMINATING
+Thu Dec 10 12:01:02 2026 daemon.err hostapd: rmdir[ctrl_interface=/var/run/hostapd]: Permission denied
+Thu Dec 10 12:01:02 2026 daemon.notice hostapd: nl80211: deinit ifname=phy0-ap0 disabled_11b_rates=0
+Thu Dec 10 12:01:02 2026 kern.info kernel: [ 4665.906424] ath11k c000000.wifi phy0-ap0: left allmulticast mode
+Thu Dec 10 12:01:02 2026 kern.info kernel: [ 4665.906491] ath11k c000000.wifi phy0-ap0: left promiscuous mode
+Thu Dec 10 12:01:02 2026 daemon.notice netifd: Network device 'phy0-ap0' link is down
+Thu Dec 10 12:01:02 2026 kern.info kernel: [ 4665.911913] br-lan: port 3(phy0-ap0) entered disabled state
+Thu Dec 10 12:01:02 2026 daemon.notice hostapd: Configuration file: <inline> (phy phy0) --> new PHY
+Thu Dec 10 12:01:02 2026 daemon.notice hostapd: Configuration file: Reading configuration file '<inline>'
+Thu Dec 10 12:01:02 2026 daemon.notice wpa_supplicant[1861]: Set new config for phy phy0
+Thu Dec 10 12:01:02 2026 daemon.notice hostapd: Configuration file: Reading configuration file '<inline>'
+Thu Dec 10 12:01:02 2026 kern.info kernel: [ 4666.246069] br-lan: port 3(phy0-ap0) entered blocking state
+Thu Dec 10 12:01:02 2026 kern.info kernel: [ 4666.246122] br-lan: port 3(phy0-ap0) entered disabled state
+Thu Dec 10 12:01:02 2026 kern.info kernel: [ 4666.250592] ath11k c000000.wifi phy0-ap0: entered allmulticast mode
+Thu Dec 10 12:01:02 2026 kern.info kernel: [ 4666.256276] ath11k c000000.wifi phy0-ap0: entered promiscuous mode
+Thu Dec 10 12:01:02 2026 kern.info kernel: [ 4666.262474] br-lan: port 3(phy0-ap0) entered blocking state
+Thu Dec 10 12:01:02 2026 kern.info kernel: [ 4666.268524] br-lan: port 3(phy0-ap0) entered forwarding state
+Thu Dec 10 12:01:02 2026 daemon.notice netifd: radio0 (26516): wifi-scripts: Configuring 'phy0' txantenna: 4294967295, rxantenna: 4294967295 distance: 0
+Thu Dec 10 12:01:02 2026 daemon.notice netifd: radio0 (26516): wifi-scripts: Preparing interface: phy0-ap0 with MAC: 94:83:c4:1f:28:3a
+Thu Dec 10 12:01:02 2026 daemon.notice netifd: radio0 (26516): wifi-scripts: Preparing interface: phy0-sta0 with MAC: 96:83:c4:1f:28:3a
+Thu Dec 10 12:01:02 2026 daemon.notice wpa_supplicant[1861]: Start pending MLD interfaces
+Thu Dec 10 12:01:02 2026 kern.info kernel: [ 4666.312357] br-lan: port 3(phy0-ap0) entered disabled state
+Thu Dec 10 12:01:02 2026 daemon.notice hostapd: phy0-ap0: interface state UNINITIALIZED->ENABLED
+Thu Dec 10 12:01:02 2026 daemon.notice hostapd: phy0-ap0: AP-ENABLED
+Thu Dec 10 12:01:02 2026 daemon.notice netifd: Interface 'wwan' is enabled
+Thu Dec 10 12:01:02 2026 daemon.notice netifd: Interface 'wwan' is disabled
+Thu Dec 10 12:01:02 2026 daemon.notice netifd: Interface 'wwan' is enabled
+Thu Dec 10 12:01:03 2026 daemon.info dnsmasq[1]: read /etc/hosts - 12 names
+Thu Dec 10 12:01:03 2026 daemon.info dnsmasq[1]: read /tmp/hosts/dhcp.cfg01411c - 4 names
+Thu Dec 10 12:01:03 2026 daemon.info dnsmasq-dhcp[1]: read /etc/ethers - 0 addresses
+Thu Dec 10 12:01:03 2026 daemon.warn odhcpd[1994]: No default route present, setting ra_lifetime to 0!
+Thu Dec 10 12:01:04 2026 daemon.info dnsmasq[1]: read /etc/hosts - 12 names
+Thu Dec 10 12:01:04 2026 daemon.info dnsmasq[1]: read /tmp/hosts/dhcp.cfg01411c - 4 names
+Thu Dec 10 12:01:04 2026 daemon.info dnsmasq-dhcp[1]: read /etc/ethers - 0 addresses
+Thu Dec 10 12:01:05 2026 daemon.warn odhcpd[1994]: No default route present, setting ra_lifetime to 0!
+Thu Dec 10 12:01:08 2026 daemon.notice wpa_supplicant[1861]: phy0-sta0: SME: Trying to authenticate with 38:10:d5:b2:3a:35 (SSID='HomeUplink' freq=5260 MHz)
+Thu Dec 10 12:01:08 2026 kern.info kernel: [ 4672.051170] phy0-sta0: authenticate with 38:10:d5:b2:3a:35 (local address=96:83:c4:1f:28:3a)
+Thu Dec 10 12:01:08 2026 kern.info kernel: [ 4672.051239] phy0-sta0: send auth to 38:10:d5:b2:3a:35 (try 1/3)
+Thu Dec 10 12:01:08 2026 daemon.notice wpa_supplicant[1861]: phy0-sta0: Trying to associate with 38:10:d5:b2:3a:35 (SSID='HomeUplink' freq=5260 MHz)
+Thu Dec 10 12:01:08 2026 kern.info kernel: [ 4672.060835] phy0-sta0: authenticated
+Thu Dec 10 12:01:08 2026 kern.info kernel: [ 4672.069911] phy0-sta0: associate with 38:10:d5:b2:3a:35 (try 1/3)
+Thu Dec 10 12:01:08 2026 daemon.notice netifd: Network device 'phy0-sta0' link is up
+Thu Dec 10 12:01:08 2026 daemon.notice netifd: Interface 'wwan' has link connectivity
+Thu Dec 10 12:01:08 2026 daemon.notice netifd: Interface 'wwan' is setting up now
+Thu Dec 10 12:01:08 2026 kern.info kernel: [ 4672.073377] phy0-sta0: RX AssocResp from 38:10:d5:b2:3a:35 (capab=0x1511 status=0 aid=1)
+Thu Dec 10 12:01:08 2026 kern.info kernel: [ 4672.076280] phy0-sta0: associated
+Thu Dec 10 12:01:08 2026 daemon.notice wpa_supplicant[1861]: phy0-sta0: Associated with 38:10:d5:b2:3a:35
+Thu Dec 10 12:01:08 2026 daemon.notice wpa_supplicant[1861]: phy0-sta0: CTRL-EVENT-SUBNET-STATUS-UPDATE status=0
+Thu Dec 10 12:01:08 2026 daemon.notice wpa_supplicant[1861]: phy0-sta0: Unknown event 37
+Thu Dec 10 12:01:08 2026 daemon.notice netifd: wwan (27054): udhcpc: started, v1.37.0
+Thu Dec 10 12:01:08 2026 kern.debug kernel: [ 4672.180591] phy0-sta0: Limiting TX power to 20 (23 - 3) dBm as advertised by 38:10:d5:b2:3a:35
+Thu Dec 10 12:01:08 2026 daemon.notice netifd: wwan (27054): udhcpc: broadcasting discover
+Thu Dec 10 12:01:08 2026 daemon.notice wpa_supplicant[1861]: phy0-sta0: WPA: Key negotiation completed with 38:10:d5:b2:3a:35 [PTK=CCMP GTK=TKIP]
+Thu Dec 10 12:01:08 2026 daemon.notice wpa_supplicant[1861]: phy0-sta0: CTRL-EVENT-CONNECTED - Connection to 38:10:d5:b2:3a:35 completed [id=8 id_str=]
+Thu Dec 10 12:01:08 2026 daemon.err hostapd: Failed to set beacon parameters
+Thu Dec 10 12:01:08 2026 daemon.notice wpa_supplicant[1861]: phy0-sta0: Unknown event 37
+Thu Dec 10 12:01:08 2026 daemon.err hostapd: Failed to set beacon parameters
+Thu Dec 10 12:01:09 2026 daemon.info hostapd: phy1-ap0: STA 12:08:a1:65:93:60 IEEE 802.11: authenticated
+Thu Dec 10 12:01:10 2026 daemon.info hostapd: phy1-ap0: STA 12:08:a1:65:93:60 IEEE 802.11: associated (aid 2)
+Thu Dec 10 12:01:10 2026 daemon.notice hostapd: phy1-ap0: AP-STA-CONNECTED 12:08:a1:65:93:60 auth_alg=sae
+Thu Dec 10 12:01:10 2026 daemon.info hostapd: phy1-ap0: STA 12:08:a1:65:93:60 WPA: pairwise key handshake completed (RSN)
+Thu Dec 10 12:01:10 2026 daemon.notice hostapd: phy1-ap0: EAPOL-4WAY-HS-COMPLETED 12:08:a1:65:93:60
+Thu Dec 10 12:01:10 2026 daemon.info dnsmasq-dhcp[1]: DHCPREQUEST(br-lan) 192.168.50.145 12:08:a1:65:93:60
+Thu Dec 10 12:01:10 2026 daemon.info dnsmasq-dhcp[1]: DHCPACK(br-lan) 192.168.50.145 12:08:a1:65:93:60 REDACTED-HOST
+Thu Dec 10 12:01:10 2026 daemon.warn odhcpd[1994]: No default route present, setting ra_lifetime to 0!
+Thu Dec 10 12:01:11 2026 daemon.notice netifd: wwan (27054): udhcpc: broadcasting discover
+Thu Dec 10 12:01:11 2026 daemon.notice netifd: wwan (27054): udhcpc: broadcasting select for 192.168.90.250, server 192.168.90.2
+Thu Dec 10 12:01:11 2026 daemon.notice netifd: wwan (27054): udhcpc: lease of 192.168.90.250 obtained from 192.168.90.2, lease time 864000
+Thu Dec 10 12:01:11 2026 daemon.notice netifd: Interface 'wwan' is now up
+Thu Dec 10 12:01:12 2026 user.notice firewall: Reloading firewall due to ifup of wwan (phy0-sta0)
+Thu Dec 10 12:01:12 2026 daemon.warn odhcpd[1994]: No default route present, setting ra_lifetime to 0!
+Thu Dec 10 12:01:14 2026 daemon.err hostapd: Failed to set beacon parameters
+Thu Dec 10 12:01:20 2026 daemon.err hostapd: Failed to set beacon parameters
+Thu Dec 10 12:01:26 2026 daemon.err hostapd: Failed to set beacon parameters
+Thu Dec 10 12:01:32 2026 daemon.err hostapd: Failed to set beacon parameters
+Thu Dec 10 12:01:38 2026 daemon.err hostapd: Failed to set beacon parameters
+Thu Dec 10 12:01:44 2026 daemon.err hostapd: Failed to set beacon parameters
+Thu Dec 10 12:01:50 2026 daemon.err hostapd: Failed to set beacon parameters
+Thu Dec 10 12:01:56 2026 daemon.err hostapd: Failed to set beacon parameters
+Thu Dec 10 12:02:02 2026 daemon.err hostapd: Failed to set beacon parameters
+Thu Dec 10 12:02:08 2026 daemon.err hostapd: Failed to set beacon parameters
+Thu Dec 10 12:02:14 2026 daemon.err hostapd: Failed to set beacon parameters
+Thu Dec 10 12:02:20 2026 daemon.err hostapd: Failed to set beacon parameters
+Thu Dec 10 12:02:26 2026 daemon.err hostapd: Failed to set beacon parameters
+Thu Dec 10 12:02:32 2026 daemon.err hostapd: Failed to set beacon parameters
+Thu Dec 10 12:02:38 2026 daemon.err hostapd: Failed to set beacon parameters
+Thu Dec 10 12:02:44 2026 daemon.err hostapd: Failed to set beacon parameters
+Thu Dec 10 12:02:50 2026 daemon.err hostapd: Failed to set beacon parameters
+Thu Dec 10 12:02:56 2026 daemon.err hostapd: Failed to set beacon parameters
+Thu Dec 10 12:03:02 2026 daemon.err hostapd: Failed to set beacon parameters
+Thu Dec 10 12:03:08 2026 daemon.err hostapd: Failed to set beacon parameters
+Thu Dec 10 12:03:12 2026 authpriv.info dropbear[26398]: Exit (root) from <192.168.50.157:51895>: Disconnect received
+Thu Dec 10 12:03:14 2026 daemon.err hostapd: Failed to set beacon parameters
+Thu Dec 10 12:03:16 2026 authpriv.info dropbear[27955]: Child connection from 192.168.50.157:51908
+Thu Dec 10 12:03:17 2026 authpriv.notice dropbear[27955]: Pubkey auth succeeded for 'root' with ssh-ed25519 key SHA256:c0tOOD1JddZOa2JUai8Q35K3cHZ9baVAYGL54Syz8qs from 192.168.50.157:51908
+Thu Dec 10 12:03:17 2026 authpriv.info dropbear[27955]: Exit (root) from <192.168.50.157:51908>: Disconnect received
+Thu Dec 10 12:03:20 2026 daemon.err hostapd: Failed to set beacon parameters
+Thu Dec 10 12:03:26 2026 daemon.err hostapd: Failed to set beacon parameters
+Thu Dec 10 12:03:28 2026 authpriv.info dropbear[27991]: Child connection from 192.168.50.157:51911
+Thu Dec 10 12:03:28 2026 authpriv.notice dropbear[27991]: Pubkey auth succeeded for 'root' with ssh-ed25519 key SHA256:c0tOOD1JddZOa2JUai8Q35K3cHZ9baVAYGL54Syz8qs from 192.168.50.157:51911
+Thu Dec 10 12:03:28 2026 user.notice spike383: revert (manual)
+Thu Dec 10 12:03:30 2026 daemon.notice hostapd: Set MLD config: [ ]
+Thu Dec 10 12:03:30 2026 daemon.notice hostapd: Reload all interfaces
+Thu Dec 10 12:03:30 2026 daemon.notice wpa_supplicant[1861]: Set MLD config: [ ]
+Thu Dec 10 12:03:30 2026 daemon.notice hostapd: Reloaded settings for phy phy0
+Thu Dec 10 12:03:30 2026 daemon.notice hostapd: Reloaded settings for phy phy1
+Thu Dec 10 12:03:30 2026 daemon.notice netifd: wwan (27054): udhcpc: received SIGTERM
+Thu Dec 10 12:03:30 2026 daemon.notice netifd: wwan (27054): udhcpc: unicasting a release of 192.168.90.250 to 192.168.90.2
+Thu Dec 10 12:03:30 2026 daemon.notice netifd: wwan (27054): udhcpc: sending release
+Thu Dec 10 12:03:30 2026 daemon.notice netifd: wwan (27054): udhcpc: entering released state
+Thu Dec 10 12:03:30 2026 daemon.notice netifd: wwan (27054): Command failed: ubus call network.interface notify_proto { "action": 0, "link-up": false, "keep": false, "interface": "wwan" } (Permission denied)
+Thu Dec 10 12:03:30 2026 daemon.notice netifd: Interface 'wwan' is now down
+Thu Dec 10 12:03:30 2026 daemon.notice netifd: Interface 'wwan' is disabled
+Thu Dec 10 12:03:30 2026 daemon.notice netifd: Interface 'wwan' has link connectivity loss
+Thu Dec 10 12:03:30 2026 daemon.notice netifd: radio0 (28133): wifi-scripts: Starting
+Thu Dec 10 12:03:30 2026 daemon.notice netifd: radio0 (28133): command failed: Not supported (-95)
+Thu Dec 10 12:03:30 2026 daemon.notice netifd: radio0 (28133): command failed: Not supported (-95)
+Thu Dec 10 12:03:30 2026 daemon.notice wpa_supplicant[1861]: Set new config for phy phy0
+Thu Dec 10 12:03:30 2026 daemon.notice wpa_supplicant[1861]: Remove interface phy0-sta0
+Thu Dec 10 12:03:30 2026 kern.info kernel: [ 4814.392969] phy0-sta0: deauthenticating from 38:10:d5:b2:3a:35 by local choice (Reason: 3=DEAUTH_LEAVING)
+Thu Dec 10 12:03:30 2026 daemon.notice hostapd: Set MLD config: [ ]
+Thu Dec 10 12:03:30 2026 daemon.notice hostapd: Reload all interfaces
+Thu Dec 10 12:03:30 2026 daemon.notice hostapd: Reloaded settings for phy phy0
+Thu Dec 10 12:03:30 2026 daemon.notice hostapd: Reloaded settings for phy phy1
+Thu Dec 10 12:03:31 2026 daemon.notice wpa_supplicant[1861]: nl80211: send_event_marker failed: Source based routing not supported
+Thu Dec 10 12:03:31 2026 daemon.notice wpa_supplicant[1861]: phy0-sta0: CTRL-EVENT-DISCONNECTED bssid=38:10:d5:b2:3a:35 reason=3 locally_generated=1
+Thu Dec 10 12:03:31 2026 daemon.notice wpa_supplicant[1861]: phy0-sta0: CTRL-EVENT-DSCP-POLICY clear_all
+Thu Dec 10 12:03:31 2026 daemon.notice wpa_supplicant[1861]: phy0-sta0: CTRL-EVENT-DSCP-POLICY clear_all
+Thu Dec 10 12:03:31 2026 daemon.notice wpa_supplicant[1861]: nl80211: deinit ifname=phy0-sta0 disabled_11b_rates=0
+Thu Dec 10 12:03:31 2026 daemon.err wpa_supplicant[1861]: rmdir[ctrl_interface=/var/run/wpa_supplicant]: Permission denied
+Thu Dec 10 12:03:31 2026 daemon.notice wpa_supplicant[1861]: Set MLD config: [ ]
+Thu Dec 10 12:03:31 2026 daemon.notice hostapd: Set new config for phy phy0: /var/run/hostapd-phy0.conf
+Thu Dec 10 12:03:31 2026 daemon.notice hostapd: Restart interface for phy phy0
+Thu Dec 10 12:03:31 2026 daemon.notice hostapd: Remove interface 'phy0'
+Thu Dec 10 12:03:31 2026 daemon.notice hostapd: phy0-ap0: interface state ENABLED->DISABLED
+Thu Dec 10 12:03:31 2026 daemon.notice hostapd: phy0-ap0: AP-DISABLED
+Thu Dec 10 12:03:31 2026 daemon.notice hostapd: phy0-ap0: CTRL-EVENT-TERMINATING
+Thu Dec 10 12:03:31 2026 daemon.err hostapd: rmdir[ctrl_interface=/var/run/hostapd]: Permission denied
+Thu Dec 10 12:03:31 2026 daemon.notice hostapd: nl80211: deinit ifname=phy0-ap0 disabled_11b_rates=0
+Thu Dec 10 12:03:31 2026 kern.info kernel: [ 4814.870039] ath11k c000000.wifi phy0-ap0: left allmulticast mode
+Thu Dec 10 12:03:31 2026 kern.info kernel: [ 4814.870107] ath11k c000000.wifi phy0-ap0: left promiscuous mode
+Thu Dec 10 12:03:31 2026 kern.info kernel: [ 4814.875241] br-lan: port 3(phy0-ap0) entered disabled state
+Thu Dec 10 12:03:31 2026 daemon.notice hostapd: Configuration file: <inline> (phy phy0) --> new PHY
+Thu Dec 10 12:03:31 2026 daemon.notice hostapd: Configuration file: Reading configuration file '<inline>'
+Thu Dec 10 12:03:31 2026 daemon.notice hostapd: Configuration file: Reading configuration file '<inline>'
+Thu Dec 10 12:03:31 2026 daemon.notice netifd: radio0 (28133): wifi-scripts: Configuring 'phy0' txantenna: 4294967295, rxantenna: 4294967295 distance: 0
+Thu Dec 10 12:03:31 2026 daemon.notice netifd: radio0 (28133): wifi-scripts: Preparing interface: phy0-ap0 with MAC: 94:83:c4:1f:28:3a
+Thu Dec 10 12:03:31 2026 daemon.notice wpa_supplicant[1861]: Start pending MLD interfaces
+Thu Dec 10 12:03:31 2026 kern.info kernel: [ 4815.265601] br-lan: port 3(phy0-ap0) entered blocking state
+Thu Dec 10 12:03:31 2026 kern.info kernel: [ 4815.265652] br-lan: port 3(phy0-ap0) entered disabled state
+Thu Dec 10 12:03:31 2026 kern.info kernel: [ 4815.270116] ath11k c000000.wifi phy0-ap0: entered allmulticast mode
+Thu Dec 10 12:03:31 2026 kern.info kernel: [ 4815.275911] ath11k c000000.wifi phy0-ap0: entered promiscuous mode
+Thu Dec 10 12:03:31 2026 daemon.notice hostapd: phy0-ap0: interface state UNINITIALIZED->HT_SCAN
+Thu Dec 10 12:03:31 2026 daemon.info dnsmasq[1]: read /etc/hosts - 12 names
+Thu Dec 10 12:03:31 2026 daemon.info dnsmasq[1]: read /tmp/hosts/dhcp.cfg01411c - 4 names
+Thu Dec 10 12:03:31 2026 daemon.info dnsmasq-dhcp[1]: read /etc/ethers - 0 addresses
+Thu Dec 10 12:03:31 2026 daemon.warn odhcpd[1994]: No default route present, setting ra_lifetime to 0!
+Thu Dec 10 12:03:32 2026 daemon.notice netifd: Network device 'phy0-ap0' link is up
+Thu Dec 10 12:03:32 2026 kern.info kernel: [ 4815.851664] br-lan: port 3(phy0-ap0) entered blocking state
+Thu Dec 10 12:03:32 2026 kern.info kernel: [ 4815.851718] br-lan: port 3(phy0-ap0) entered forwarding state
+Thu Dec 10 12:03:32 2026 daemon.notice hostapd: phy0-ap0: interface state HT_SCAN->ENABLED
+Thu Dec 10 12:03:32 2026 daemon.notice hostapd: phy0-ap0: AP-ENABLED
+Thu Dec 10 12:03:33 2026 daemon.info dnsmasq[1]: read /etc/hosts - 12 names
+Thu Dec 10 12:03:33 2026 daemon.info dnsmasq[1]: read /tmp/hosts/dhcp.cfg01411c - 4 names
+Thu Dec 10 12:03:33 2026 daemon.info dnsmasq-dhcp[1]: read /etc/ethers - 0 addresses
+Thu Dec 10 12:03:34 2026 daemon.warn odhcpd[1994]: No default route present, setting ra_lifetime to 0!
+Thu Dec 10 12:03:42 2026 user.notice AdGuardHome[1]: 2026/12/10 11:03:42.043150 [error] dnsproxy: response received upstream_type=main addr=https://dns10.quad9.net:443/dns-query proto=tcp status="exchanging: requesting https://dns10.quad9.net:443/dns-query: Get \"https://dns10.quad9.net:443/dns-query?dns=AAABAAABAAAAAAABATAHb3BlbndydARwb29sA250cANvcmcAAAEAAQAAKQTQAACAAAAA\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"
+Thu Dec 10 12:03:42 2026 user.notice AdGuardHome[1]: 2026/12/10 11:03:42.043152 [error] dnsproxy: response received upstream_type=main addr=https://dns10.quad9.net:443/dns-query proto=tcp status="exchanging: requesting https://dns10.quad9.net:443/dns-query: Get \"https://dns10.quad9.net:443/dns-query?dns=AAABAAABAAAAAAABATAHb3BlbndydARwb29sA250cANvcmcAABwAAQAAKQTQAACAAAAA\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"
+Thu Dec 10 12:03:42 2026 user.notice AdGuardHome[1]: 2026/12/10 11:03:42.044090 [error] dnsproxy: response received upstream_type=main addr=https://dns10.quad9.net:443/dns-query proto=tcp status="exchanging: requesting https://dns10.quad9.net:443/dns-query: Get \"https://dns10.quad9.net:443/dns-query?dns=AAABAAABAAAAAAABATEHb3BlbndydARwb29sA250cANvcmcAAAEAAQAAKQTQAACAAAAA\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"
+Thu Dec 10 12:03:42 2026 user.notice AdGuardHome[1]: 2026/12/10 11:03:42.044262 [error] dnsproxy: exchange failed upstream=https://dns10.quad9.net:443/dns-query question=";0.openwrt.pool.ntp.org.\tIN\t A" duration=10.002392191s err="failed to reset http client: initializing http transport: bootstrapping https://dns10.quad9.net:443/dns-query: dialing \"dns10.quad9.net:443\": resolving hostname: dialing [2620:fe::10]:53 over udp: dial udp [2620:fe::10]:53: connect: network is unreachable\ndialing [2620:fe::10]:53 over udp: dial udp [2620:fe::10]:53: connect: network is unreachable\ndialing [2620:fe::fe:10]:53 over udp: dial udp [2620:fe::fe:10]:53: connect: network is unreachable\ndialing [2620:fe::fe:10]:53 over udp: dial udp [2620:fe::fe:10]:53: connect: network is unreachable\ndialing 9.9.9.10:53 over udp: dial udp 9.9.9.10:53: connect: network is unreachable\ndialing 9.9.9.10:53 over udp: dial udp 9.9.9.10:53: connect: network is unreachable\ndialing 149.112.112.10:53 over udp: dial udp 149.112.112.10:53: connect: network
+Thu Dec 10 12:03:42 2026 user.notice AdGuardHome[1]: 2026/12/10 11:03:42.045687 [error] dnsproxy: exchange failed upstream=https://dns10.quad9.net:443/dns-query question=";0.openwrt.pool.ntp.org.\tIN\t AAAA" duration=10.003398739s err="failed to reset http client: initializing http transport: bootstrapping https://dns10.quad9.net:443/dns-query: dialing \"dns10.quad9.net:443\": resolving hostname: dialing [2620:fe::fe:10]:53 over udp: dial udp [2620:fe::fe:10]:53: connect: network is unreachable\ndialing [2620:fe::fe:10]:53 over udp: dial udp [2620:fe::fe:10]:53: connect: network is unreachable\ndialing 149.112.112.10:53 over udp: dial udp 149.112.112.10:53: connect: network is unreachable\ndialing 149.112.112.10:53 over udp: dial udp 149.112.112.10:53: connect: network is unreachable\ndialing 9.9.9.10:53 over udp: dial udp 9.9.9.10:53: connect: network is unreachable\ndialing 9.9.9.10:53 over udp: dial udp 9.9.9.10:53: connect: network is unreachable\ndialing [2620:fe::10]:53 over udp: dial udp [2620:fe::10]:53: connect: net
+Thu Dec 10 12:03:42 2026 user.notice AdGuardHome[1]: 2026/12/10 11:03:42.046896 [error] dnsproxy: exchange failed upstream=https://dns10.quad9.net:443/dns-query question=";1.openwrt.pool.ntp.org.\tIN\t A" duration=10.002886401s err="failed to reset http client: initializing http transport: bootstrapping https://dns10.quad9.net:443/dns-query: dialing \"dns10.quad9.net:443\": resolving hostname: dialing 149.112.112.10:53 over udp: dial udp 149.112.112.10:53: connect: network is unreachable\ndialing 149.112.112.10:53 over udp: dial udp 149.112.112.10:53: connect: network is unreachable\ndialing [2620:fe::fe:10]:53 over udp: dial udp [2620:fe::fe:10]:53: connect: network is unreachable\ndialing [2620:fe::fe:10]:53 over udp: dial udp [2620:fe::fe:10]:53: connect: network is unreachable\ndialing 9.9.9.10:53 over udp: dial udp 9.9.9.10:53: connect: network is unreachable\ndialing 9.9.9.10:53 over udp: dial udp 9.9.9.10:53: connect: network is unreachable\ndialing [2620:fe::10]:53 over udp: dial udp [2620:fe::10]:53: connect: networ
+Thu Dec 10 12:03:42 2026 user.notice AdGuardHome[1]: 2026/12/10 11:03:42.047264 [error] dnsproxy: response received upstream_type=main addr=https://dns10.quad9.net:443/dns-query proto=tcp status="exchanging: requesting https://dns10.quad9.net:443/dns-query: Get \"https://dns10.quad9.net:443/dns-query?dns=AAABAAABAAAAAAABATIHb3BlbndydARwb29sA250cANvcmcAAAEAAQAAKQTQAACAAAAA\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"
+Thu Dec 10 12:03:42 2026 user.notice AdGuardHome[1]: 2026/12/10 11:03:42.047652 [error] dnsproxy: response received upstream_type=main addr=https://dns10.quad9.net:443/dns-query proto=tcp status="exchanging: requesting https://dns10.quad9.net:443/dns-query: Get \"https://dns10.quad9.net:443/dns-query?dns=AAABAAABAAAAAAABATIHb3BlbndydARwb29sA250cANvcmcAABwAAQAAKQTQAACAAAAA\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"
+Thu Dec 10 12:03:42 2026 user.notice AdGuardHome[1]: 2026/12/10 11:03:42.048882 [error] dnsproxy: exchange failed upstream=https://dns10.quad9.net:443/dns-query question=";2.openwrt.pool.ntp.org.\tIN\t A" duration=10.001932351s err="failed to reset http client: initializing http transport: bootstrapping https://dns10.quad9.net:443/dns-query: dialing \"dns10.quad9.net:443\": resolving hostname: dialing [2620:fe::fe:10]:53 over udp: dial udp [2620:fe::fe:10]:53: connect: network is unreachable\ndialing [2620:fe::fe:10]:53 over udp: dial udp [2620:fe::fe:10]:53: connect: network is unreachable\ndialing 9.9.9.10:53 over udp: dial udp 9.9.9.10:53: connect: network is unreachable\ndialing 9.9.9.10:53 over udp: dial udp 9.9.9.10:53: connect: network is unreachable\ndialing [2620:fe::10]:53 over udp: dial udp [2620:fe::10]:53: connect: network is unreachable\ndialing [2620:fe::10]:53 over udp: dial udp [2620:fe::10]:53: connect: network is unreachable\ndialing 149.112.112.10:53 over udp: dial udp 149.112.112.10:53: connect: network
+Thu Dec 10 12:03:42 2026 user.notice AdGuardHome[1]: 2026/12/10 11:03:42.050536 [error] dnsproxy: exchange failed upstream=https://dns10.quad9.net:443/dns-query question=";2.openwrt.pool.ntp.org.\tIN\t AAAA" duration=10.003301236s err="failed to reset http client: initializing http transport: bootstrapping https://dns10.quad9.net:443/dns-query: dialing \"dns10.quad9.net:443\": resolving hostname: dialing [2620:fe::fe:10]:53 over udp: dial udp [2620:fe::fe:10]:53: connect: network is unreachable\ndialing [2620:fe::fe:10]:53 over udp: dial udp [2620:fe::fe:10]:53: connect: network is unreachable\ndialing 9.9.9.10:53 over udp: dial udp 9.9.9.10:53: connect: network is unreachable\ndialing 9.9.9.10:53 over udp: dial udp 9.9.9.10:53: connect: network is unreachable\ndialing [2620:fe::10]:53 over udp: dial udp [2620:fe::10]:53: connect: network is unreachable\ndialing [2620:fe::10]:53 over udp: dial udp [2620:fe::10]:53: connect: network is unreachable\ndialing 149.112.112.10:53 over udp: dial udp 149.112.112.10:53: connect: netwo
+Thu Dec 10 12:03:42 2026 user.notice AdGuardHome[1]: 2026/12/10 11:03:42.093936 [error] dnsproxy: response received upstream_type=main addr=https://dns10.quad9.net:443/dns-query proto=tcp status="exchanging: requesting https://dns10.quad9.net:443/dns-query: Get \"https://dns10.quad9.net:443/dns-query?dns=AAABAAABAAAAAAABATMHb3BlbndydARwb29sA250cANvcmcAAAEAAQAAKQTQAACAAAAA\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"
+Thu Dec 10 12:03:42 2026 user.notice AdGuardHome[1]: 2026/12/10 11:03:42.094905 [error] dnsproxy: exchange failed upstream=https://dns10.quad9.net:443/dns-query question=";3.openwrt.pool.ntp.org.\tIN\t A" duration=10.001135817s err="failed to reset http client: initializing http transport: bootstrapping https://dns10.quad9.net:443/dns-query: dialing \"dns10.quad9.net:443\": resolving hostname: dialing 149.112.112.10:53 over udp: dial udp 149.112.112.10:53: connect: network is unreachable\ndialing 149.112.112.10:53 over udp: dial udp 149.112.112.10:53: connect: network is unreachable\ndialing 9.9.9.10:53 over udp: dial udp 9.9.9.10:53: connect: network is unreachable\ndialing 9.9.9.10:53 over udp: dial udp 9.9.9.10:53: connect: network is unreachable\ndialing [2620:fe::fe:10]:53 over udp: dial udp [2620:fe::fe:10]:53: connect: network is unreachable\ndialing [2620:fe::fe:10]:53 over udp: dial udp [2620:fe::fe:10]:53: connect: network is unreachable\ndialing [2620:fe::10]:53 over udp: dial udp [2620:fe::10]:53: connect: networ
+Thu Dec 10 12:03:44 2026 authpriv.info dropbear[27991]: Exit (root) from <192.168.50.157:51911>: Disconnect received
+Thu Dec 10 12:03:50 2026 authpriv.info dropbear[28782]: Child connection from 192.168.50.157:51913
+Thu Dec 10 12:03:50 2026 authpriv.notice dropbear[28782]: Pubkey auth succeeded for 'root' with ssh-ed25519 key SHA256:c0tOOD1JddZOa2JUai8Q35K3cHZ9baVAYGL54Syz8qs from 192.168.50.157:51913
+Thu Dec 10 12:03:50 2026 user.notice spike383: apply radio=radio1 ssid=HomeUplink bssid=38:10:D5:B2:3A:34 revert=400s
+Thu Dec 10 12:03:50 2026 authpriv.info dropbear[28782]: Exit (root) from <192.168.50.157:51913>: Disconnect received
+Thu Dec 10 12:03:50 2026 authpriv.info dropbear[28833]: Child connection from 192.168.50.157:51915
+Thu Dec 10 12:03:50 2026 authpriv.notice dropbear[28833]: Pubkey auth succeeded for 'root' with ssh-ed25519 key SHA256:c0tOOD1JddZOa2JUai8Q35K3cHZ9baVAYGL54Syz8qs from 192.168.50.157:51915
+Thu Dec 10 12:03:52 2026 daemon.notice hostapd: Set MLD config: [ ]
+Thu Dec 10 12:03:52 2026 daemon.notice hostapd: Reload all interfaces
+Thu Dec 10 12:03:52 2026 daemon.notice wpa_supplicant[1861]: Set MLD config: [ ]
+Thu Dec 10 12:03:52 2026 daemon.notice hostapd: Reloaded settings for phy phy0
+Thu Dec 10 12:03:52 2026 daemon.notice hostapd: Reloaded settings for phy phy1
+Thu Dec 10 12:03:52 2026 daemon.notice netifd: radio1 (28950): wifi-scripts: Starting
+Thu Dec 10 12:03:52 2026 daemon.notice netifd: radio1 (28950): command failed: Not supported (-95)
+Thu Dec 10 12:03:52 2026 daemon.notice netifd: radio1 (28950): command failed: Not supported (-95)
+Thu Dec 10 12:03:52 2026 daemon.notice hostapd: Set MLD config: [ ]
+Thu Dec 10 12:03:52 2026 daemon.notice hostapd: Reload all interfaces
+Thu Dec 10 12:03:52 2026 daemon.notice wpa_supplicant[1861]: Set MLD config: [ ]
+Thu Dec 10 12:03:52 2026 daemon.notice hostapd: Reloaded settings for phy phy0
+Thu Dec 10 12:03:52 2026 daemon.notice hostapd: Reloaded settings for phy phy1
+Thu Dec 10 12:03:52 2026 daemon.notice wpa_supplicant[1861]: Set new config for phy phy1
+Thu Dec 10 12:03:52 2026 daemon.notice hostapd: Set new config for phy phy1: /var/run/hostapd-phy1.conf
+Thu Dec 10 12:03:52 2026 daemon.notice hostapd: Restart interface for phy phy1
+Thu Dec 10 12:03:52 2026 daemon.notice hostapd: Remove interface 'phy1'
+Thu Dec 10 12:03:52 2026 daemon.notice hostapd: phy1-ap0: interface state ENABLED->DISABLED
+Thu Dec 10 12:03:52 2026 daemon.notice hostapd: phy1-ap0: AP-STA-DISCONNECTED 12:08:a1:65:93:60
+Thu Dec 10 12:03:52 2026 daemon.notice hostapd: phy1-ap0: AP-STA-DISCONNECTED b2:95:78:c2:1b:df
+Thu Dec 10 12:03:52 2026 daemon.notice hostapd: phy1-ap0: AP-DISABLED
+Thu Dec 10 12:03:52 2026 daemon.notice hostapd: phy1-ap0: CTRL-EVENT-TERMINATING
+Thu Dec 10 12:03:52 2026 daemon.err hostapd: rmdir[ctrl_interface=/var/run/hostapd]: Permission denied
+Thu Dec 10 12:03:52 2026 daemon.notice hostapd: nl80211: deinit ifname=phy1-ap0 disabled_11b_rates=0
+Thu Dec 10 12:03:52 2026 kern.info kernel: [ 4836.189904] ath11k c000000.wifi phy1-ap0: left allmulticast mode
+Thu Dec 10 12:03:52 2026 kern.info kernel: [ 4836.189968] ath11k c000000.wifi phy1-ap0: left promiscuous mode
+Thu Dec 10 12:03:52 2026 kern.info kernel: [ 4836.195109] br-lan: port 4(phy1-ap0) entered disabled state
+Thu Dec 10 12:03:52 2026 daemon.notice netifd: Network device 'phy1-ap0' link is down
+Thu Dec 10 12:03:52 2026 daemon.notice hostapd: Configuration file: <inline> (phy phy1) --> new PHY
+Thu Dec 10 12:03:52 2026 daemon.notice hostapd: Configuration file: Reading configuration file '<inline>'
+Thu Dec 10 12:03:52 2026 daemon.notice wpa_supplicant[1861]: Set new config for phy phy1
+Thu Dec 10 12:03:52 2026 daemon.notice hostapd: Configuration file: Reading configuration file '<inline>'
+Thu Dec 10 12:03:52 2026 kern.info kernel: [ 4836.562323] br-lan: port 4(phy1-ap0) entered blocking state
+Thu Dec 10 12:03:52 2026 kern.info kernel: [ 4836.562372] br-lan: port 4(phy1-ap0) entered disabled state
+Thu Dec 10 12:03:52 2026 kern.info kernel: [ 4836.566761] ath11k c000000.wifi phy1-ap0: entered allmulticast mode
+Thu Dec 10 12:03:52 2026 kern.info kernel: [ 4836.572606] ath11k c000000.wifi phy1-ap0: entered promiscuous mode
+Thu Dec 10 12:03:52 2026 kern.info kernel: [ 4836.578739] br-lan: port 4(phy1-ap0) entered blocking state
+Thu Dec 10 12:03:52 2026 kern.info kernel: [ 4836.584777] br-lan: port 4(phy1-ap0) entered forwarding state
+Thu Dec 10 12:03:53 2026 daemon.notice netifd: radio1 (28950): wifi-scripts: Configuring 'phy1' txantenna: 4294967295, rxantenna: 4294967295 distance: 0
+Thu Dec 10 12:03:53 2026 daemon.notice netifd: radio1 (28950): wifi-scripts: Preparing interface: phy1-ap0 with MAC: 94:83:c4:1f:28:39
+Thu Dec 10 12:03:53 2026 daemon.notice netifd: radio1 (28950): wifi-scripts: Preparing interface: phy1-sta0 with MAC: 96:83:c4:1f:28:39
+Thu Dec 10 12:03:53 2026 daemon.notice wpa_supplicant[1861]: Start pending MLD interfaces
+Thu Dec 10 12:03:53 2026 kern.info kernel: [ 4836.629308] br-lan: port 4(phy1-ap0) entered disabled state
+Thu Dec 10 12:03:53 2026 daemon.notice hostapd: phy1-ap0: interface state UNINITIALIZED->ENABLED
+Thu Dec 10 12:03:53 2026 daemon.notice hostapd: phy1-ap0: AP-ENABLED
+Thu Dec 10 12:03:53 2026 daemon.notice netifd: Interface 'wwan' is enabled
+Thu Dec 10 12:03:53 2026 daemon.notice netifd: Interface 'wwan' is disabled
+Thu Dec 10 12:03:53 2026 daemon.notice netifd: Interface 'wwan' is enabled
+Thu Dec 10 12:03:53 2026 daemon.info dnsmasq[1]: read /etc/hosts - 12 names
+Thu Dec 10 12:03:53 2026 daemon.info dnsmasq[1]: read /tmp/hosts/dhcp.cfg01411c - 4 names
+Thu Dec 10 12:03:53 2026 daemon.info dnsmasq-dhcp[1]: read /etc/ethers - 0 addresses
+Thu Dec 10 12:03:53 2026 daemon.warn odhcpd[1994]: No default route present, setting ra_lifetime to 0!
+Thu Dec 10 12:03:54 2026 daemon.notice wpa_supplicant[1861]: phy1-sta0: SME: Trying to authenticate with 38:10:d5:b2:3a:34 (SSID='HomeUplink' freq=2462 MHz)
+Thu Dec 10 12:03:54 2026 kern.info kernel: [ 4838.219255] phy1-sta0: authenticate with 38:10:d5:b2:3a:34 (local address=96:83:c4:1f:28:39)
+Thu Dec 10 12:03:54 2026 kern.info kernel: [ 4838.219309] phy1-sta0: send auth to 38:10:d5:b2:3a:34 (try 1/3)
+Thu Dec 10 12:03:54 2026 daemon.notice wpa_supplicant[1861]: phy1-sta0: Trying to associate with 38:10:d5:b2:3a:34 (SSID='HomeUplink' freq=2462 MHz)
+Thu Dec 10 12:03:54 2026 kern.info kernel: [ 4838.230125] phy1-sta0: authenticated
+Thu Dec 10 12:03:54 2026 kern.info kernel: [ 4838.238244] phy1-sta0: associate with 38:10:d5:b2:3a:34 (try 1/3)
+Thu Dec 10 12:03:54 2026 daemon.notice netifd: Network device 'phy1-sta0' link is up
+Thu Dec 10 12:03:54 2026 daemon.notice netifd: Interface 'wwan' has link connectivity
+Thu Dec 10 12:03:54 2026 daemon.notice netifd: Interface 'wwan' is setting up now
+Thu Dec 10 12:03:54 2026 kern.info kernel: [ 4838.244093] phy1-sta0: RX AssocResp from 38:10:d5:b2:3a:34 (capab=0x1431 status=0 aid=2)
+Thu Dec 10 12:03:54 2026 kern.info kernel: [ 4838.245582] phy1-sta0: associated
+Thu Dec 10 12:03:54 2026 daemon.notice wpa_supplicant[1861]: phy1-sta0: Associated with 38:10:d5:b2:3a:34
+Thu Dec 10 12:03:54 2026 daemon.notice wpa_supplicant[1861]: phy1-sta0: CTRL-EVENT-SUBNET-STATUS-UPDATE status=0
+Thu Dec 10 12:03:54 2026 daemon.notice wpa_supplicant[1861]: phy1-sta0: Unknown event 37
+Thu Dec 10 12:03:54 2026 kern.debug kernel: [ 4838.267307] phy1-sta0: Limiting TX power to 20 (20 - 0) dBm as advertised by 38:10:d5:b2:3a:34
+Thu Dec 10 12:03:54 2026 daemon.notice netifd: wwan (29400): udhcpc: started, v1.37.0
+Thu Dec 10 12:03:54 2026 daemon.notice netifd: wwan (29400): udhcpc: broadcasting discover
+Thu Dec 10 12:03:54 2026 daemon.notice wpa_supplicant[1861]: phy1-sta0: WPA: Key negotiation completed with 38:10:d5:b2:3a:34 [PTK=CCMP GTK=TKIP]
+Thu Dec 10 12:03:54 2026 daemon.notice wpa_supplicant[1861]: phy1-sta0: CTRL-EVENT-CONNECTED - Connection to 38:10:d5:b2:3a:34 completed [id=9 id_str=]
+Thu Dec 10 12:03:54 2026 daemon.notice netifd: Network device 'phy1-ap0' link is up
+Thu Dec 10 12:03:54 2026 daemon.notice wpa_supplicant[1861]: phy1-sta0: Unknown event 37
+Thu Dec 10 12:03:54 2026 kern.info kernel: [ 4838.401279] br-lan: port 4(phy1-ap0) entered blocking state
+Thu Dec 10 12:03:54 2026 kern.info kernel: [ 4838.401330] br-lan: port 4(phy1-ap0) entered forwarding state
+Thu Dec 10 12:03:54 2026 daemon.info dnsmasq[1]: read /etc/hosts - 12 names
+Thu Dec 10 12:03:54 2026 daemon.info dnsmasq[1]: read /tmp/hosts/dhcp.cfg01411c - 4 names
+Thu Dec 10 12:03:54 2026 daemon.info dnsmasq-dhcp[1]: read /etc/ethers - 0 addresses
+Thu Dec 10 12:03:54 2026 daemon.notice netifd: wwan (29400): udhcpc: broadcasting select for 192.168.90.243, server 192.168.90.2
+Thu Dec 10 12:03:55 2026 daemon.notice netifd: wwan (29400): udhcpc: lease of 192.168.90.243 obtained from 192.168.90.2, lease time 864000
+Thu Dec 10 12:03:55 2026 daemon.notice netifd: Interface 'wwan' is now up
+Thu Dec 10 12:03:55 2026 daemon.info hostapd: phy0-ap0: STA b2:95:78:c2:1b:df IEEE 802.11: associated (aid 1)
+Thu Dec 10 12:03:55 2026 daemon.notice hostapd: phy0-ap0: AP-STA-CONNECTED b2:95:78:c2:1b:df auth_alg=sae
+Thu Dec 10 12:03:55 2026 daemon.info hostapd: phy0-ap0: STA b2:95:78:c2:1b:df WPA: pairwise key handshake completed (RSN)
+Thu Dec 10 12:03:55 2026 daemon.notice hostapd: phy0-ap0: EAPOL-4WAY-HS-COMPLETED b2:95:78:c2:1b:df
+Thu Dec 10 12:03:55 2026 user.notice firewall: Reloading firewall due to ifup of wwan (phy1-sta0)
+Thu Dec 10 12:03:55 2026 daemon.warn odhcpd[1994]: No default route present, setting ra_lifetime to 0!
+Thu Dec 10 12:03:55 2026 daemon.info dnsmasq-dhcp[1]: DHCPREQUEST(br-lan) 192.168.50.133 b2:95:78:c2:1b:df
+Thu Dec 10 12:03:55 2026 daemon.info dnsmasq-dhcp[1]: DHCPACK(br-lan) 192.168.50.133 b2:95:78:c2:1b:df REDACTED-HOST
+Thu Dec 10 12:03:56 2026 daemon.warn odhcpd[1994]: No default route present, setting ra_lifetime to 0!
+Thu Dec 10 12:03:58 2026 daemon.info hostapd: phy0-ap0: STA 12:08:a1:65:93:60 IEEE 802.11: authenticated
+Thu Dec 10 12:03:58 2026 daemon.notice wpa_supplicant[1861]: phy1-sta0: RSN: Group rekeying completed with 38:10:d5:b2:3a:34 [GTK=TKIP]
+Thu Dec 10 12:03:58 2026 daemon.notice wpa_supplicant[1861]: phy1-sta0: Unknown event 37
+Thu Dec 10 12:03:58 2026 daemon.info hostapd: phy0-ap0: STA 12:08:a1:65:93:60 IEEE 802.11: associated (aid 2)
+Thu Dec 10 12:03:58 2026 daemon.notice hostapd: phy0-ap0: AP-STA-CONNECTED 12:08:a1:65:93:60 auth_alg=sae
+Thu Dec 10 12:03:58 2026 daemon.info hostapd: phy0-ap0: STA 12:08:a1:65:93:60 WPA: pairwise key handshake completed (RSN)
+Thu Dec 10 12:03:58 2026 daemon.notice hostapd: phy0-ap0: EAPOL-4WAY-HS-COMPLETED 12:08:a1:65:93:60
+Thu Dec 10 12:03:58 2026 daemon.info dnsmasq-dhcp[1]: DHCPREQUEST(br-lan) 192.168.50.145 12:08:a1:65:93:60
+Thu Dec 10 12:03:58 2026 daemon.info dnsmasq-dhcp[1]: DHCPACK(br-lan) 192.168.50.145 12:08:a1:65:93:60 REDACTED-HOST
+Thu Dec 10 12:03:58 2026 daemon.warn odhcpd[1994]: No default route present, setting ra_lifetime to 0!
+Thu Dec 10 12:04:00 2026 daemon.warn odhcpd[1994]: No default route present, setting ra_lifetime to 0!
+Thu Dec 10 12:04:04 2026 daemon.warn odhcpd[1994]: No default route present, setting ra_lifetime to 0!
+Thu Dec 10 12:04:15 2026 user.notice spike383: simulated drop: DISCONNECT
+Thu Dec 10 12:04:15 2026 daemon.notice netifd: Network device 'phy1-sta0' link is down
+Thu Dec 10 12:04:15 2026 daemon.notice netifd: Interface 'wwan' has link connectivity loss
+Thu Dec 10 12:04:15 2026 kern.info kernel: [ 4859.462449] phy1-sta0: deauthenticating from 38:10:d5:b2:3a:34 by local choice (Reason: 3=DEAUTH_LEAVING)
+Thu Dec 10 12:04:15 2026 daemon.notice netifd: wwan (29400): udhcpc: received SIGTERM
+Thu Dec 10 12:04:15 2026 daemon.notice netifd: wwan (29400): udhcpc: unicasting a release of 192.168.90.243 to 192.168.90.2
+Thu Dec 10 12:04:15 2026 daemon.notice netifd: wwan (29400): udhcpc: sending release
+Thu Dec 10 12:04:15 2026 daemon.notice netifd: wwan (29400): udhcpc: entering released state
+Thu Dec 10 12:04:15 2026 daemon.notice netifd: wwan (29400): Command failed: ubus call network.interface notify_proto { "action": 0, "link-up": false, "keep": false, "interface": "wwan" } (Permission denied)
+Thu Dec 10 12:04:15 2026 daemon.notice netifd: Interface 'wwan' is now down
+Thu Dec 10 12:04:15 2026 daemon.notice wpa_supplicant[1861]: nl80211: send_event_marker failed: Source based routing not supported
+Thu Dec 10 12:04:15 2026 daemon.notice wpa_supplicant[1861]: phy1-sta0: CTRL-EVENT-DISCONNECTED bssid=38:10:d5:b2:3a:34 reason=3 locally_generated=1
+Thu Dec 10 12:04:15 2026 daemon.notice wpa_supplicant[1861]: phy1-sta0: CTRL-EVENT-DSCP-POLICY clear_all
+Thu Dec 10 12:04:16 2026 daemon.notice netifd: Network device 'phy1-ap0' link is down
+Thu Dec 10 12:04:16 2026 kern.info kernel: [ 4860.477923] br-lan: port 4(phy1-ap0) entered disabled state
+Thu Dec 10 12:04:26 2026 user.notice AdGuardHome[1]: 2026/12/10 11:04:26.481115 [error] dnsproxy: response received upstream_type=main addr=https://dns10.quad9.net:443/dns-query proto=tcp status="exchanging: requesting https://dns10.quad9.net:443/dns-query: Get \"https://dns10.quad9.net:443/dns-query?dns=AAABAAABAAAAAAABBGVwZGcDZXBjBm1uYzAwMgZtY2MyNjIDcHViCzNncHBuZXR3b3JrA29yZwAAHAABAAApBNAAAIAAAAA\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"
+Thu Dec 10 12:04:26 2026 user.notice AdGuardHome[1]: 2026/12/10 11:04:26.481208 [error] dnsproxy: response received upstream_type=main addr=https://dns10.quad9.net:443/dns-query proto=tcp status="exchanging: requesting https://dns10.quad9.net:443/dns-query: Get \"https://dns10.quad9.net:443/dns-query?dns=AAABAAABAAAAAAABBGVwZGcDZXBjBm1uYzAwMgZtY2MyNjIDcHViCzNncHBuZXR3b3JrA29yZwAAAQABAAApBNAAAIAAAAA\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"
+Thu Dec 10 12:04:26 2026 user.notice AdGuardHome[1]: 2026/12/10 11:04:26.483045 [error] dnsproxy: exchange failed upstream=https://dns10.quad9.net:443/dns-query question=";epdg.epc.mnc002.mcc262.pub.3gppnetwork.org.\tIN\t AAAA" duration=10.002618115s err="exchanging: requesting https://dns10.quad9.net:443/dns-query: Get \"https://dns10.quad9.net:443/dns-query?dns=AAABAAABAAAAAAABBGVwZGcDZXBjBm1uYzAwMgZtY2MyNjIDcHViCzNncHBuZXR3b3JrA29yZwAAHAABAAApBNAAAIAAAAA\": dial tcp 9.9.9.10:443: connect: network is unreachable\ndial tcp 149.112.112.10:443: connect: network is unreachable\ndial tcp [2620:fe::10]:443: connect: network is unreachable\ndial tcp [2620:fe::fe:10]:443: connect: network is unreachable"
+Thu Dec 10 12:04:26 2026 user.notice AdGuardHome[1]: 2026/12/10 11:04:26.484013 [error] dnsproxy: exchange failed upstream=https://dns10.quad9.net:443/dns-query question=";epdg.epc.mnc002.mcc262.pub.3gppnetwork.org.\tIN\t A" duration=10.002924578s err="exchanging: requesting https://dns10.quad9.net:443/dns-query: Get \"https://dns10.quad9.net:443/dns-query?dns=AAABAAABAAAAAAABBGVwZGcDZXBjBm1uYzAwMgZtY2MyNjIDcHViCzNncHBuZXR3b3JrA29yZwAAAQABAAApBNAAAIAAAAA\": dial tcp 9.9.9.10:443: connect: network is unreachable\ndial tcp 149.112.112.10:443: connect: network is unreachable\ndial tcp [2620:fe::10]:443: connect: network is unreachable\ndial tcp [2620:fe::fe:10]:443: connect: network is unreachable"
+Thu Dec 10 12:05:16 2026 user.notice AdGuardHome[1]: 2026/12/10 11:05:16.260523 [error] dnsproxy: exchange failed upstream=https://dns10.quad9.net:443/dns-query question=";epdg.epc.mnc002.mcc262.pub.3gppnetwork.org.\tIN\t AAAA" duration=1.249347ms err="exchanging: requesting https://dns10.quad9.net:443/dns-query: Get \"https://dns10.quad9.net:443/dns-query?dns=AAABAAABAAAAAAABBGVwZGcDZXBjBm1uYzAwMgZtY2MyNjIDcHViCzNncHBuZXR3b3JrA29yZwAAHAABAAApBNAAAIAAAAA\": dial tcp 9.9.9.10:443: connect: network is unreachable\ndial tcp 149.112.112.10:443: connect: network is unreachable\ndial tcp [2620:fe::10]:443: connect: network is unreachable\ndial tcp [2620:fe::fe:10]:443: connect: network is unreachable"
+Thu Dec 10 12:05:16 2026 user.notice AdGuardHome[1]: 2026/12/10 11:05:16.261507 [error] dnsproxy: exchange failed upstream=https://dns10.quad9.net:443/dns-query question=";epdg.epc.mnc002.mcc262.pub.3gppnetwork.org.\tIN\t A" duration=1.243597ms err="exchanging: requesting https://dns10.quad9.net:443/dns-query: Get \"https://dns10.quad9.net:443/dns-query?dns=AAABAAABAAAAAAABBGVwZGcDZXBjBm1uYzAwMgZtY2MyNjIDcHViCzNncHBuZXR3b3JrA29yZwAAAQABAAApBNAAAIAAAAA\": dial tcp 9.9.9.10:443: connect: network is unreachable\ndial tcp 149.112.112.10:443: connect: network is unreachable\ndial tcp [2620:fe::10]:443: connect: network is unreachable\ndial tcp [2620:fe::fe:10]:443: connect: network is unreachable"
+Thu Dec 10 12:05:35 2026 daemon.notice hostapd: Set MLD config: [ ]
+Thu Dec 10 12:05:35 2026 daemon.notice hostapd: Reload all interfaces
+Thu Dec 10 12:05:35 2026 daemon.notice wpa_supplicant[1861]: Set MLD config: [ ]
+Thu Dec 10 12:05:35 2026 daemon.notice hostapd: Reloaded settings for phy phy0
+Thu Dec 10 12:05:35 2026 daemon.notice hostapd: Reloaded settings for phy phy1
+Thu Dec 10 12:05:35 2026 daemon.notice netifd: Interface 'wwan' is disabled
+Thu Dec 10 12:05:35 2026 daemon.notice netifd: Interface 'wwan' is enabled
+Thu Dec 10 12:05:35 2026 daemon.err travo[3037]: 2026/12/10 11:05:35 INFO wifi reconnect: retried uplink attempt=1 max=5
+Thu Dec 10 12:05:35 2026 daemon.notice netifd: radio1 (30297): wifi-scripts: Starting
+Thu Dec 10 12:05:35 2026 daemon.notice netifd: radio1 (30297): command failed: Not supported (-95)
+Thu Dec 10 12:05:35 2026 daemon.notice netifd: radio1 (30297): command failed: Not supported (-95)
+Thu Dec 10 12:05:35 2026 daemon.notice wpa_supplicant[1861]: Set new config for phy phy1
+Thu Dec 10 12:05:35 2026 daemon.notice wpa_supplicant[1861]: Remove interface phy1-sta0
+Thu Dec 10 12:05:35 2026 daemon.notice wpa_supplicant[1861]: phy1-sta0: CTRL-EVENT-DSCP-POLICY clear_all
+Thu Dec 10 12:05:35 2026 daemon.notice wpa_supplicant[1861]: phy1-sta0: CTRL-EVENT-DSCP-POLICY clear_all
+Thu Dec 10 12:05:35 2026 daemon.notice wpa_supplicant[1861]: nl80211: deinit ifname=phy1-sta0 disabled_11b_rates=0
+Thu Dec 10 12:05:35 2026 daemon.err wpa_supplicant[1861]: rmdir[ctrl_interface=/var/run/wpa_supplicant]: Permission denied
+Thu Dec 10 12:05:35 2026 daemon.notice netifd: Interface 'wwan' is disabled
+Thu Dec 10 12:05:35 2026 daemon.notice hostapd: Set new config for phy phy1: /var/run/hostapd-phy1.conf
+Thu Dec 10 12:05:35 2026 daemon.notice hostapd: Restart interface for phy phy1
+Thu Dec 10 12:05:35 2026 daemon.notice hostapd: Remove interface 'phy1'
+Thu Dec 10 12:05:35 2026 daemon.notice hostapd: phy1-ap0: interface state ENABLED->DISABLED
+Thu Dec 10 12:05:35 2026 daemon.notice hostapd: phy1-ap0: AP-DISABLED
+Thu Dec 10 12:05:35 2026 daemon.notice hostapd: phy1-ap0: CTRL-EVENT-TERMINATING
+Thu Dec 10 12:05:35 2026 daemon.err hostapd: rmdir[ctrl_interface=/var/run/hostapd]: Permission denied
+Thu Dec 10 12:05:35 2026 daemon.notice hostapd: nl80211: deinit ifname=phy1-ap0 disabled_11b_rates=0
+Thu Dec 10 12:05:35 2026 kern.info kernel: [ 4939.226402] ath11k c000000.wifi phy1-ap0: left allmulticast mode
+Thu Dec 10 12:05:35 2026 kern.info kernel: [ 4939.226473] ath11k c000000.wifi phy1-ap0: left promiscuous mode
+Thu Dec 10 12:05:35 2026 kern.info kernel: [ 4939.231701] br-lan: port 4(phy1-ap0) entered disabled state
+Thu Dec 10 12:05:35 2026 daemon.notice hostapd: Configuration file: <inline> (phy phy1) --> new PHY
+Thu Dec 10 12:05:35 2026 daemon.notice hostapd: Configuration file: Reading configuration file '<inline>'
+Thu Dec 10 12:05:35 2026 daemon.notice hostapd: Configuration file: Reading configuration file '<inline>'
+Thu Dec 10 12:05:35 2026 daemon.notice netifd: radio1 (30297): wifi-scripts: Configuring 'phy1' txantenna: 4294967295, rxantenna: 4294967295 distance: 0
+Thu Dec 10 12:05:35 2026 daemon.notice netifd: radio1 (30297): wifi-scripts: Preparing interface: phy1-ap0 with MAC: 94:83:c4:1f:28:39
+Thu Dec 10 12:05:35 2026 kern.info kernel: [ 4939.551758] br-lan: port 4(phy1-ap0) entered blocking state
+Thu Dec 10 12:05:35 2026 kern.info kernel: [ 4939.551808] br-lan: port 4(phy1-ap0) entered disabled state
+Thu Dec 10 12:05:35 2026 kern.info kernel: [ 4939.556199] ath11k c000000.wifi phy1-ap0: entered allmulticast mode
+Thu Dec 10 12:05:35 2026 kern.info kernel: [ 4939.562044] ath11k c000000.wifi phy1-ap0: entered promiscuous mode
+Thu Dec 10 12:05:36 2026 daemon.notice netifd: radio1 (30334): wifi-scripts: Starting
+Thu Dec 10 12:05:36 2026 daemon.notice netifd: radio1 (30334): command failed: Not supported (-95)
+Thu Dec 10 12:05:36 2026 daemon.notice netifd: radio1 (30334): command failed: Not supported (-95)
+Thu Dec 10 12:05:36 2026 daemon.notice netifd: Network device 'phy1-ap0' link is up
+Thu Dec 10 12:05:36 2026 kern.info kernel: [ 4939.711094] br-lan: port 4(phy1-ap0) entered blocking state
+Thu Dec 10 12:05:36 2026 kern.info kernel: [ 4939.711151] br-lan: port 4(phy1-ap0) entered forwarding state
+Thu Dec 10 12:05:36 2026 daemon.notice wpa_supplicant[1861]: Set new config for phy phy1
+Thu Dec 10 12:05:36 2026 daemon.notice hostapd: phy1-ap0: interface state UNINITIALIZED->ENABLED
+Thu Dec 10 12:05:36 2026 daemon.notice hostapd: phy1-ap0: AP-ENABLED
+Thu Dec 10 12:05:36 2026 daemon.notice hostapd: Set new config for phy phy1: /var/run/hostapd-phy1.conf
+Thu Dec 10 12:05:36 2026 daemon.notice hostapd: Restart interface for phy phy1
+Thu Dec 10 12:05:36 2026 daemon.notice hostapd: Remove interface 'phy1'
+Thu Dec 10 12:05:36 2026 daemon.notice hostapd: phy1-ap0: interface state ENABLED->DISABLED
+Thu Dec 10 12:05:36 2026 daemon.notice hostapd: phy1-ap0: AP-DISABLED
+Thu Dec 10 12:05:36 2026 daemon.notice hostapd: phy1-ap0: CTRL-EVENT-TERMINATING
+Thu Dec 10 12:05:36 2026 daemon.err hostapd: rmdir[ctrl_interface=/var/run/hostapd]: Permission denied
+Thu Dec 10 12:05:36 2026 daemon.notice hostapd: nl80211: deinit ifname=phy1-ap0 disabled_11b_rates=0
+Thu Dec 10 12:05:36 2026 kern.info kernel: [ 4939.957061] br-lan: port 4(phy1-ap0) entered disabled state
+Thu Dec 10 12:05:36 2026 kern.info kernel: [ 4939.957392] ath11k c000000.wifi phy1-ap0: left allmulticast mode
+Thu Dec 10 12:05:36 2026 kern.info kernel: [ 4939.961465] ath11k c000000.wifi phy1-ap0: left promiscuous mode
+Thu Dec 10 12:05:36 2026 kern.info kernel: [ 4939.967844] br-lan: port 4(phy1-ap0) entered disabled state
+Thu Dec 10 12:05:36 2026 daemon.notice netifd: Network device 'phy1-ap0' link is down
+Thu Dec 10 12:05:36 2026 daemon.notice netifd: Interface 'wwan' is enabled
+Thu Dec 10 12:05:36 2026 daemon.notice netifd: Interface 'wwan' is disabled
+Thu Dec 10 12:05:36 2026 daemon.notice netifd: Interface 'wwan' is enabled
+Thu Dec 10 12:05:36 2026 daemon.notice wpa_supplicant[1861]: phy1-sta0: CTRL-EVENT-DSCP-POLICY clear_all
+Thu Dec 10 12:05:36 2026 daemon.notice wpa_supplicant[1861]: phy1-sta0: CTRL-EVENT-DSCP-POLICY clear_all
+Thu Dec 10 12:05:36 2026 daemon.notice wpa_supplicant[1861]: nl80211: deinit ifname=phy1-sta0 disabled_11b_rates=0
+Thu Dec 10 12:05:36 2026 daemon.err wpa_supplicant[1861]: rmdir[ctrl_interface=/var/run/wpa_supplicant]: Permission denied
+Thu Dec 10 12:05:37 2026 daemon.notice hostapd: Configuration file: <inline> (phy phy1) --> new PHY
+Thu Dec 10 12:05:37 2026 daemon.notice hostapd: Configuration file: Reading configuration file '<inline>'
+Thu Dec 10 12:05:37 2026 daemon.notice wpa_supplicant[1861]: Set new config for phy phy1
+Thu Dec 10 12:05:37 2026 daemon.notice hostapd: Configuration file: Reading configuration file '<inline>'
+Thu Dec 10 12:05:37 2026 kern.info kernel: [ 4940.641350] br-lan: port 4(phy1-ap0) entered blocking state
+Thu Dec 10 12:05:37 2026 kern.info kernel: [ 4940.641395] br-lan: port 4(phy1-ap0) entered disabled state
+Thu Dec 10 12:05:37 2026 kern.info kernel: [ 4940.645775] ath11k c000000.wifi phy1-ap0: entered allmulticast mode
+Thu Dec 10 12:05:37 2026 kern.info kernel: [ 4940.651605] ath11k c000000.wifi phy1-ap0: entered promiscuous mode
+Thu Dec 10 12:05:37 2026 kern.info kernel: [ 4940.657703] br-lan: port 4(phy1-ap0) entered blocking state
+Thu Dec 10 12:05:37 2026 kern.info kernel: [ 4940.663805] br-lan: port 4(phy1-ap0) entered forwarding state
+Thu Dec 10 12:05:37 2026 daemon.notice netifd: Interface 'wwan' is disabled
+Thu Dec 10 12:05:37 2026 daemon.notice netifd: radio1 (30334): wifi-scripts: Configuring 'phy1' txantenna: 4294967295, rxantenna: 4294967295 distance: 0
+Thu Dec 10 12:05:37 2026 daemon.notice netifd: radio1 (30334): wifi-scripts: Preparing interface: phy1-ap0 with MAC: 94:83:c4:1f:28:39
+Thu Dec 10 12:05:37 2026 daemon.notice netifd: radio1 (30334): wifi-scripts: Preparing interface: phy1-sta0 with MAC: 96:83:c4:1f:28:39
+Thu Dec 10 12:05:37 2026 kern.info kernel: [ 4940.749772] br-lan: port 4(phy1-ap0) entered disabled state
+Thu Dec 10 12:05:37 2026 daemon.notice hostapd: phy1-ap0: interface state UNINITIALIZED->ENABLED
+Thu Dec 10 12:05:37 2026 daemon.notice hostapd: phy1-ap0: AP-ENABLED
+Thu Dec 10 12:05:37 2026 daemon.notice netifd: Interface 'wwan' is enabled
+Thu Dec 10 12:05:37 2026 authpriv.info dropbear[28833]: Exit (root) from <192.168.50.157:51915>: Disconnect received
+Thu Dec 10 12:05:37 2026 daemon.notice wpa_supplicant[1861]: Start pending MLD interfaces
+Thu Dec 10 12:05:40 2026 daemon.notice wpa_supplicant[1861]: phy1-sta0: SME: Trying to authenticate with 38:10:d5:b2:3a:34 (SSID='HomeUplink' freq=2462 MHz)
+Thu Dec 10 12:05:40 2026 kern.info kernel: [ 4944.286980] phy1-sta0: authenticate with 38:10:d5:b2:3a:34 (local address=96:83:c4:1f:28:39)
+Thu Dec 10 12:05:40 2026 kern.info kernel: [ 4944.287034] phy1-sta0: send auth to 38:10:d5:b2:3a:34 (try 1/3)
+Thu Dec 10 12:05:40 2026 daemon.notice wpa_supplicant[1861]: phy1-sta0: Trying to associate with 38:10:d5:b2:3a:34 (SSID='HomeUplink' freq=2462 MHz)
+Thu Dec 10 12:05:40 2026 kern.info kernel: [ 4944.297864] phy1-sta0: authenticated
+Thu Dec 10 12:05:40 2026 kern.info kernel: [ 4944.306811] phy1-sta0: associate with 38:10:d5:b2:3a:34 (try 1/3)
+Thu Dec 10 12:05:40 2026 daemon.notice netifd: Network device 'phy1-sta0' link is up
+Thu Dec 10 12:05:40 2026 daemon.notice netifd: Interface 'wwan' has link connectivity
+Thu Dec 10 12:05:40 2026 daemon.notice netifd: Interface 'wwan' is setting up now
+Thu Dec 10 12:05:40 2026 kern.info kernel: [ 4944.312460] phy1-sta0: RX AssocResp from 38:10:d5:b2:3a:34 (capab=0x1431 status=0 aid=2)
+Thu Dec 10 12:05:40 2026 kern.info kernel: [ 4944.313875] phy1-sta0: associated
+Thu Dec 10 12:05:40 2026 daemon.notice wpa_supplicant[1861]: phy1-sta0: Associated with 38:10:d5:b2:3a:34
+Thu Dec 10 12:05:40 2026 daemon.notice wpa_supplicant[1861]: phy1-sta0: CTRL-EVENT-SUBNET-STATUS-UPDATE status=0
+Thu Dec 10 12:05:40 2026 daemon.notice wpa_supplicant[1861]: phy1-sta0: Unknown event 37
+Thu Dec 10 12:05:40 2026 daemon.notice netifd: wwan (30480): udhcpc: started, v1.37.0
+Thu Dec 10 12:05:40 2026 kern.debug kernel: [ 4944.407457] phy1-sta0: Limiting TX power to 20 (20 - 0) dBm as advertised by 38:10:d5:b2:3a:34
+Thu Dec 10 12:05:40 2026 daemon.notice wpa_supplicant[1861]: phy1-sta0: WPA: Key negotiation completed with 38:10:d5:b2:3a:34 [PTK=CCMP GTK=TKIP]
+Thu Dec 10 12:05:40 2026 daemon.notice wpa_supplicant[1861]: phy1-sta0: CTRL-EVENT-CONNECTED - Connection to 38:10:d5:b2:3a:34 completed [id=11 id_str=]
+Thu Dec 10 12:05:40 2026 daemon.notice netifd: wwan (30480): udhcpc: broadcasting discover
+Thu Dec 10 12:05:40 2026 kern.info kernel: [ 4944.464748] br-lan: port 4(phy1-ap0) entered blocking state
+Thu Dec 10 12:05:40 2026 kern.info kernel: [ 4944.464802] br-lan: port 4(phy1-ap0) entered forwarding state
+Thu Dec 10 12:05:40 2026 daemon.notice netifd: Network device 'phy1-ap0' link is up
+Thu Dec 10 12:05:40 2026 daemon.notice wpa_supplicant[1861]: phy1-sta0: Unknown event 37
+Thu Dec 10 12:05:40 2026 daemon.notice netifd: wwan (30480): udhcpc: broadcasting select for 192.168.90.243, server 192.168.90.2
+Thu Dec 10 12:05:41 2026 daemon.notice netifd: wwan (30480): udhcpc: lease of 192.168.90.243 obtained from 192.168.90.2, lease time 864000
+Thu Dec 10 12:05:41 2026 daemon.notice netifd: Interface 'wwan' is now up
+Thu Dec 10 12:05:41 2026 user.notice firewall: Reloading firewall due to ifup of wwan (phy1-sta0)
+Thu Dec 10 12:05:42 2026 authpriv.info dropbear[30589]: Child connection from 192.168.50.157:51947
+Thu Dec 10 12:05:42 2026 authpriv.notice dropbear[30589]: Pubkey auth succeeded for 'root' with ssh-ed25519 key SHA256:c0tOOD1JddZOa2JUai8Q35K3cHZ9baVAYGL54Syz8qs from 192.168.50.157:51947
+Thu Dec 10 12:05:42 2026 authpriv.info dropbear[30589]: Exit (root) from <192.168.50.157:51947>: Disconnect received
+Thu Dec 10 12:05:48 2026 authpriv.info dropbear[30724]: Child connection from 192.168.50.157:51950
+Thu Dec 10 12:05:48 2026 authpriv.notice dropbear[30724]: Pubkey auth succeeded for 'root' with ssh-ed25519 key SHA256:c0tOOD1JddZOa2JUai8Q35K3cHZ9baVAYGL54Syz8qs from 192.168.50.157:51950
+Thu Dec 10 12:05:48 2026 user.notice spike383: revert (manual)
+Thu Dec 10 12:05:50 2026 daemon.notice hostapd: Set MLD config: [ ]
+Thu Dec 10 12:05:50 2026 daemon.notice hostapd: Reload all interfaces
+Thu Dec 10 12:05:50 2026 daemon.notice wpa_supplicant[1861]: Set MLD config: [ ]
+Thu Dec 10 12:05:50 2026 daemon.notice hostapd: Reloaded settings for phy phy0
+Thu Dec 10 12:05:50 2026 daemon.notice hostapd: Reloaded settings for phy phy1
+Thu Dec 10 12:05:50 2026 daemon.notice netifd: wwan (30480): udhcpc: received SIGTERM
+Thu Dec 10 12:05:50 2026 daemon.notice netifd: wwan (30480): udhcpc: unicasting a release of 192.168.90.243 to 192.168.90.2
+Thu Dec 10 12:05:50 2026 daemon.notice netifd: wwan (30480): udhcpc: sending release
+Thu Dec 10 12:05:50 2026 daemon.notice netifd: wwan (30480): udhcpc: entering released state
+Thu Dec 10 12:05:50 2026 daemon.notice netifd: wwan (30480): Command failed: ubus call network.interface notify_proto { "action": 0, "link-up": false, "keep": false, "interface": "wwan" } (Permission denied)
+Thu Dec 10 12:05:50 2026 daemon.notice netifd: Interface 'wwan' is now down
+Thu Dec 10 12:05:50 2026 daemon.notice netifd: Interface 'wwan' is disabled
+Thu Dec 10 12:05:50 2026 daemon.notice netifd: Interface 'wwan' has link connectivity loss
+Thu Dec 10 12:05:50 2026 daemon.notice netifd: radio1 (30870): wifi-scripts: Starting
+Thu Dec 10 12:05:50 2026 daemon.notice netifd: radio1 (30870): command failed: Not supported (-95)
+Thu Dec 10 12:05:50 2026 daemon.notice netifd: radio1 (30870): command failed: Not supported (-95)
+Thu Dec 10 12:05:50 2026 daemon.notice wpa_supplicant[1861]: Set new config for phy phy1
+Thu Dec 10 12:05:50 2026 daemon.notice wpa_supplicant[1861]: Remove interface phy1-sta0
+Thu Dec 10 12:05:50 2026 kern.info kernel: [ 4954.136598] phy1-sta0: deauthenticating from 38:10:d5:b2:3a:34 by local choice (Reason: 3=DEAUTH_LEAVING)
+Thu Dec 10 12:05:50 2026 daemon.notice hostapd: Set MLD config: [ ]
+Thu Dec 10 12:05:50 2026 daemon.notice hostapd: Reload all interfaces
+Thu Dec 10 12:05:50 2026 daemon.notice hostapd: Reloaded settings for phy phy0
+Thu Dec 10 12:05:50 2026 daemon.notice hostapd: Reloaded settings for phy phy1
+Thu Dec 10 12:05:50 2026 daemon.notice wpa_supplicant[1861]: nl80211: send_event_marker failed: Source based routing not supported
+Thu Dec 10 12:05:50 2026 daemon.notice wpa_supplicant[1861]: phy1-sta0: CTRL-EVENT-DISCONNECTED bssid=38:10:d5:b2:3a:34 reason=3 locally_generated=1
+Thu Dec 10 12:05:50 2026 daemon.notice wpa_supplicant[1861]: phy1-sta0: CTRL-EVENT-DSCP-POLICY clear_all
+Thu Dec 10 12:05:50 2026 daemon.notice wpa_supplicant[1861]: phy1-sta0: CTRL-EVENT-DSCP-POLICY clear_all
+Thu Dec 10 12:05:50 2026 daemon.notice wpa_supplicant[1861]: nl80211: deinit ifname=phy1-sta0 disabled_11b_rates=0
+Thu Dec 10 12:05:50 2026 daemon.err wpa_supplicant[1861]: rmdir[ctrl_interface=/var/run/wpa_supplicant]: Permission denied
+Thu Dec 10 12:05:50 2026 daemon.notice wpa_supplicant[1861]: Set MLD config: [ ]
+Thu Dec 10 12:05:50 2026 daemon.notice hostapd: Set new config for phy phy1: /var/run/hostapd-phy1.conf
+Thu Dec 10 12:05:50 2026 daemon.notice hostapd: Restart interface for phy phy1
+Thu Dec 10 12:05:50 2026 daemon.notice hostapd: Remove interface 'phy1'
+Thu Dec 10 12:05:50 2026 daemon.notice hostapd: phy1-ap0: interface state ENABLED->DISABLED
+Thu Dec 10 12:05:50 2026 daemon.notice hostapd: phy1-ap0: AP-DISABLED
+Thu Dec 10 12:05:50 2026 daemon.notice hostapd: phy1-ap0: CTRL-EVENT-TERMINATING
+Thu Dec 10 12:05:50 2026 daemon.err hostapd: rmdir[ctrl_interface=/var/run/hostapd]: Permission denied
+Thu Dec 10 12:05:50 2026 daemon.notice hostapd: nl80211: deinit ifname=phy1-ap0 disabled_11b_rates=0
+Thu Dec 10 12:05:51 2026 kern.info kernel: [ 4954.597764] ath11k c000000.wifi phy1-ap0: left allmulticast mode
+Thu Dec 10 12:05:51 2026 kern.info kernel: [ 4954.597835] ath11k c000000.wifi phy1-ap0: left promiscuous mode
+Thu Dec 10 12:05:51 2026 kern.info kernel: [ 4954.603023] br-lan: port 4(phy1-ap0) entered disabled state
+Thu Dec 10 12:05:51 2026 daemon.notice netifd: Network device 'phy1-ap0' link is down
+Thu Dec 10 12:05:51 2026 daemon.notice hostapd: Configuration file: <inline> (phy phy1) --> new PHY
+Thu Dec 10 12:05:51 2026 daemon.notice hostapd: Configuration file: Reading configuration file '<inline>'
+Thu Dec 10 12:05:51 2026 daemon.notice hostapd: Configuration file: Reading configuration file '<inline>'
+Thu Dec 10 12:05:51 2026 daemon.notice netifd: radio1 (30870): wifi-scripts: Configuring 'phy1' txantenna: 4294967295, rxantenna: 4294967295 distance: 0
+Thu Dec 10 12:05:51 2026 daemon.notice netifd: radio1 (30870): wifi-scripts: Preparing interface: phy1-ap0 with MAC: 94:83:c4:1f:28:39
+Thu Dec 10 12:05:51 2026 daemon.notice wpa_supplicant[1861]: Start pending MLD interfaces
+Thu Dec 10 12:05:51 2026 kern.info kernel: [ 4955.020731] br-lan: port 4(phy1-ap0) entered blocking state
+Thu Dec 10 12:05:51 2026 kern.info kernel: [ 4955.020776] br-lan: port 4(phy1-ap0) entered disabled state
+Thu Dec 10 12:05:51 2026 kern.info kernel: [ 4955.025277] ath11k c000000.wifi phy1-ap0: entered allmulticast mode
+Thu Dec 10 12:05:51 2026 kern.info kernel: [ 4955.031089] ath11k c000000.wifi phy1-ap0: entered promiscuous mode
+Thu Dec 10 12:05:51 2026 kern.info kernel: [ 4955.037319] br-lan: port 4(phy1-ap0) entered blocking state
+Thu Dec 10 12:05:51 2026 kern.info kernel: [ 4955.043191] br-lan: port 4(phy1-ap0) entered forwarding state
+Thu Dec 10 12:05:51 2026 kern.info kernel: [ 4955.049150] br-lan: port 4(phy1-ap0) entered disabled state
+Thu Dec 10 12:05:51 2026 daemon.info dnsmasq[1]: read /etc/hosts - 12 names
+Thu Dec 10 12:05:51 2026 daemon.info dnsmasq[1]: read /tmp/hosts/dhcp.cfg01411c - 4 names
+Thu Dec 10 12:05:51 2026 daemon.info dnsmasq-dhcp[1]: read /etc/ethers - 0 addresses
+Thu Dec 10 12:05:51 2026 kern.info kernel: [ 4955.195846] br-lan: port 4(phy1-ap0) entered blocking state
+Thu Dec 10 12:05:51 2026 kern.info kernel: [ 4955.195906] br-lan: port 4(phy1-ap0) entered forwarding state
+Thu Dec 10 12:05:51 2026 daemon.notice netifd: Network device 'phy1-ap0' link is up
+Thu Dec 10 12:05:51 2026 daemon.warn odhcpd[1994]: No default route present, setting ra_lifetime to 0!
+Thu Dec 10 12:05:51 2026 daemon.notice hostapd: phy1-ap0: interface state UNINITIALIZED->ENABLED
+Thu Dec 10 12:05:51 2026 daemon.notice hostapd: phy1-ap0: AP-ENABLED
+Thu Dec 10 12:05:53 2026 daemon.info dnsmasq[1]: read /etc/hosts - 12 names
+Thu Dec 10 12:05:53 2026 daemon.info dnsmasq[1]: read /tmp/hosts/dhcp.cfg01411c - 4 names
+Thu Dec 10 12:05:53 2026 daemon.info dnsmasq-dhcp[1]: read /etc/ethers - 0 addresses
+Thu Dec 10 12:05:54 2026 daemon.warn odhcpd[1994]: No default route present, setting ra_lifetime to 0!
+Thu Dec 10 12:06:03 2026 authpriv.info dropbear[30724]: Exit (root) from <192.168.50.157:51950>: Disconnect received

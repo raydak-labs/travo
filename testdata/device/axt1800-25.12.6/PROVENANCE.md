@@ -45,7 +45,7 @@ Not redacted: network.wg0_peer0.public_key (public key, not secret). "psk"/"psk2
 
 ## Redaction policy (applies to this directory and subdirectories)
 Secrets, replaced with `REDACTED`: WiFi passphrases (`uci` `key`, and `"key"` inside `network.wireless status` JSON: wireless-status.json in both dirs), WireGuard private key.
-Location-identifying values, replaced with stable placeholders in every file (raw captures and spike logs alike): SSIDs (home uplink → `HomeUplink`, travel AP → `TravelAP`, other saved networks → `HomeNet`, `HotelA`, `HotelB`), DNS search domain → `home.lan`, WireGuard endpoint → `203.0.113.8` (RFC 5737). DHCP lease hostnames → `REDACTED-HOST`.
+Location-identifying values, replaced with stable placeholders in every file (raw captures and spike logs alike): SSIDs (home uplink → `HomeUplink`, its separate 5 GHz SSID → `HomeUplink5`, travel AP → `TravelAP`, phone hotspot → `PhoneHotspot`, other saved networks → `HomeNet`, `HotelA`, `HotelB`), DNS search domain → `home.lan`, WireGuard endpoint → `203.0.113.8` (RFC 5737). DHCP lease hostnames → `REDACTED-HOST`.
 Kept as captured: MAC addresses and private RFC1918 addresses. They are needed for classification tests and do not locate the user. Public keys are kept.
 Every other byte is verbatim. Placeholders were substituted after capture with exact string replacement.
 
@@ -137,3 +137,19 @@ Captured read-only on 2026-11-26 from the same GL-AXT1800 (OpenWrt 25.12.6 r3331
 
 ## sqm/ (2026-11-27, container capture from OpenWrt 25.12.6 feed, #302)
 Container capture of `sqm-scripts-1.7.2-r1` (`/etc/config/sqm`, `/etc/init.d/sqm`, `uci export sqm`) from `openwrt/rootfs:aarch64_generic-25.12.6`. Proves format, defaults, and quoting only. See `sqm/PROVENANCE.md`.
+
+## wifi-phy/ (2026-12-10, #383)
+Captured read-only from the same GL-AXT1800 (OpenWrt 25.12.6 r33311-981c978eff, kernel 6.12.112) over SSH from the LAN. The router's `date -u` read `Thu Dec  3 10:52:33 UTC 2026` (its clock lags; the capture host date was 2026-12-10). Layout at capture: two APs, `phy0-ap0` (radio0, 5 GHz, ch 36) and `phy1-ap0` (radio1, 2.4 GHz, ch 1), no STA. phy0 is the 5 GHz radio, phy1 the 2.4 GHz radio.
+- iw-list.txt: `iw list` (phy1 first, then phy0)
+- iw-phy-phy0-info.txt: `iw phy phy0 info`
+- iw-phy-phy1-info.txt: `iw phy phy1 info`
+- driver-versions.txt: `apk list --installed | grep -iE "ath11k|hostapd|wpad|^iw-"`, then `dmesg | grep -iE "ath11k.*fw_version"` (firmware `WLAN.HK.2.5.0.1-03982-QCAHKSWPL_SILICONZ-3`, kmod-ath11k `6.12.112.6.18.55-r2`)
+Verbatim; nothing needed redaction (the `iw` output holds no MAC addresses or SSIDs).
+
+## spikes/s383-same-radio/ (2026-12-10, #383)
+An uplink STA committed on the same radio as the user's AP, on the same GL-AXT1800 (OpenWrt 25.12.6 r33311-981c978eff, firmware WLAN.HK.2.5.0.1-03982) running Travo, caller on Ethernet. Each run added `network.wwan` (dhcp, in the `wan` zone) and `wireless.spike_sta` with `apply.sh`, then `reload_config`; `revert.sh` copied back the saved `wireless`, `network` and `firewall` files and ran `reload_config`. A timer reverted every run, and `boot-restore.sh` sat in `/etc/uci-defaults/` during the runs to restore the files on a reboot. `wifi` was never called.
+- apply.sh, revert.sh, cancel.sh, sample.sh, boot-restore.sh: the scripts as they ran on the router.
+- run1-wrong-key.log, run1-t1-samples.txt: radio1 STA to `HomeUplink` (pinned BSSID on ch 11, then ch 1) with a key mangled by quoting; every attempt ended `WRONG_KEY`. The router clock was 7 days behind (`Dec  3`).
+- run2-t1-t3-dropsim.log with run2-t1-samples.txt (radio1 STA, `HomeUplink` ch 11, AP on ch 1), run2-t2-samples.txt (radio0 STA, `HomeUplink5` ch 36, AP on ch 36), run2-t3-samples.txt (radio0 STA, `HomeUplink` DFS ch 52) and run2-dropsim-samples.txt (radio1 as in T1, then `ubus call wpa_supplicant.phy1-sta0 control '{"command":"DISCONNECT"}'`).
+- run3-hotspot-drop.log, run3-hotspot-samples.txt: radio1 STA to `PhoneHotspot` (iPhone, 2.4 GHz ch 6, WPA2); the hotspot was switched off for about 5 min and back on.
+The `.log` files are `logread -f` streamed over SSH to the capture host; lines starting `=== connect` are the host's reconnect markers, not router output. The samples are `sample.sh` output every 8 to 10 s: whole in run1-t1, run2-t1, run2-t2 and run2-t3; grep-filtered in run2-dropsim and run3 (`^---|Interface|ssid|channel|hostapd|true|false`, run3 adding an `ap-clients=` count from `iw dev phy1-ap0 station dump`). Placeholders per the redaction policy above (`HomeUplink`, `HomeUplink5`, `PhoneHotspot`, `TravelAP`); the DHCP hostname in `DHCPACK` lines → `REDACTED-HOST`. No keys appear. Every other byte is verbatim.

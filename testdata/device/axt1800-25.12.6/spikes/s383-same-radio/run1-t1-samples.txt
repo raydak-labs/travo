@@ -1,0 +1,224 @@
+--- 11:54:04 up 3918.43
+	Interface phy1-sta0
+		type managed
+	Interface phy1-ap0
+		type AP
+	Interface phy0-ap0
+		ssid TravelAP
+		type AP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 1 
+false 
+[ 3912.257964] phy1-sta0: RX AssocResp from 38:10:d5:b2:3a:34 (capab=0x1431 status=0 aid=2)
+[ 3912.259475] phy1-sta0: associated
+[ 3912.269970] phy1-sta0: Limiting TX power to 20 (20 - 0) dBm as advertised by 38:10:d5:b2:3a:34
+[ 3916.299935] phy1-sta0: disassociated from 38:10:d5:b2:3a:34 (Reason: 2=PREV_AUTH_NOT_VALID)
+--- 11:54:14 up 3928.55
+	Interface phy1-sta0
+		ssid HomeUplink
+		type managed
+		channel 11 (2462 MHz), width: 20 MHz, center1: 2462 MHz
+	Interface phy1-ap0
+		type AP
+	Interface phy0-ap0
+		ssid TravelAP
+		type AP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 1 
+false 
+[ 3927.822183] phy1-sta0: associate with 38:10:d5:b2:3a:34 (try 1/3)
+[ 3927.827902] phy1-sta0: RX AssocResp from 38:10:d5:b2:3a:34 (capab=0x1431 status=0 aid=2)
+[ 3927.829336] phy1-sta0: associated
+[ 3927.835723] phy1-sta0: Limiting TX power to 20 (20 - 0) dBm as advertised by 38:10:d5:b2:3a:34
+--- 11:54:24 up 3938.68
+	Interface phy1-sta0
+		type managed
+	Interface phy1-ap0
+		type AP
+	Interface phy0-ap0
+		ssid TravelAP
+		type AP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 1 
+false 
+[ 3927.827902] phy1-sta0: RX AssocResp from 38:10:d5:b2:3a:34 (capab=0x1431 status=0 aid=2)
+[ 3927.829336] phy1-sta0: associated
+[ 3927.835723] phy1-sta0: Limiting TX power to 20 (20 - 0) dBm as advertised by 38:10:d5:b2:3a:34
+[ 3931.871832] phy1-sta0: disassociated from 38:10:d5:b2:3a:34 (Reason: 2=PREV_AUTH_NOT_VALID)
+--- 11:54:35 up 3948.79
+	Interface phy1-sta0
+		type managed
+	Interface phy1-ap0
+		type AP
+	Interface phy0-ap0
+		ssid TravelAP
+		type AP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 1 
+false 
+[ 3927.827902] phy1-sta0: RX AssocResp from 38:10:d5:b2:3a:34 (capab=0x1431 status=0 aid=2)
+[ 3927.829336] phy1-sta0: associated
+[ 3927.835723] phy1-sta0: Limiting TX power to 20 (20 - 0) dBm as advertised by 38:10:d5:b2:3a:34
+[ 3931.871832] phy1-sta0: disassociated from 38:10:d5:b2:3a:34 (Reason: 2=PREV_AUTH_NOT_VALID)
+--- 11:54:45 up 3958.91
+	Interface phy1-sta0
+		type managed
+	Interface phy1-ap0
+		type AP
+	Interface phy0-ap0
+		ssid TravelAP
+		type AP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 1 
+false 
+[ 3952.527762] phy1-sta0: RX AssocResp from 38:10:d5:b2:3a:34 (capab=0x1431 status=0 aid=2)
+[ 3952.529197] phy1-sta0: associated
+[ 3952.615418] phy1-sta0: Limiting TX power to 20 (20 - 0) dBm as advertised by 38:10:d5:b2:3a:34
+[ 3956.571696] phy1-sta0: disassociated from 38:10:d5:b2:3a:34 (Reason: 2=PREV_AUTH_NOT_VALID)
+--- 11:54:55 up 3969.04
+	Interface phy1-sta0
+		type managed
+	Interface phy1-ap0
+		type AP
+	Interface phy0-ap0
+		ssid TravelAP
+		type AP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 1 
+false 
+[ 3952.527762] phy1-sta0: RX AssocResp from 38:10:d5:b2:3a:34 (capab=0x1431 status=0 aid=2)
+[ 3952.529197] phy1-sta0: associated
+[ 3952.615418] phy1-sta0: Limiting TX power to 20 (20 - 0) dBm as advertised by 38:10:d5:b2:3a:34
+[ 3956.571696] phy1-sta0: disassociated from 38:10:d5:b2:3a:34 (Reason: 2=PREV_AUTH_NOT_VALID)
+--- 11:55:05 up 3979.15
+	Interface phy1-ap0
+		type AP
+	Interface phy0-ap0
+		ssid TravelAP
+		type AP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+false 
+[ 3956.571696] phy1-sta0: disassociated from 38:10:d5:b2:3a:34 (Reason: 2=PREV_AUTH_NOT_VALID)
+[ 3979.183783] ath11k c000000.wifi phy1-ap0: left allmulticast mode
+[ 3979.183851] ath11k c000000.wifi phy1-ap0: left promiscuous mode
+[ 3979.188984] br-lan: port 4(phy1-ap0) entered disabled state
+--- 11:55:15 up 3989.59
+	Interface phy1-sta0
+		type managed
+	Interface phy1-ap0
+		type AP
+	Interface phy0-ap0
+		ssid TravelAP
+		type AP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 1 
+false 
+[ 3984.157826] phy1-sta0: RX AssocResp from 38:10:d5:b2:3a:34 (capab=0x1431 status=0 aid=2)
+[ 3984.159253] phy1-sta0: associated
+[ 3984.256717] phy1-sta0: Limiting TX power to 20 (20 - 0) dBm as advertised by 38:10:d5:b2:3a:34
+[ 3988.201979] phy1-sta0: disassociated from 38:10:d5:b2:3a:34 (Reason: 2=PREV_AUTH_NOT_VALID)
+--- 11:55:26 up 3999.71
+	Interface phy1-sta0
+		type managed
+		channel 11 (2462 MHz), width: 20 MHz, center1: 2462 MHz
+	Interface phy1-ap0
+		type AP
+	Interface phy0-ap0
+		ssid TravelAP
+		type AP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 1 
+false 
+[ 3999.802447] phy1-sta0: associate with 38:10:d5:b2:3a:34 (try 1/3)
+[ 3999.808142] phy1-sta0: RX AssocResp from 38:10:d5:b2:3a:34 (capab=0x1431 status=0 aid=2)
+[ 3999.809733] phy1-sta0: associated
+[ 3999.821513] phy1-sta0: Limiting TX power to 20 (20 - 0) dBm as advertised by 38:10:d5:b2:3a:34
+--- 11:55:36 up 4009.84
+	Interface phy1-sta0
+		type managed
+	Interface phy1-ap0
+		type AP
+	Interface phy0-ap0
+		ssid TravelAP
+		type AP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 1 
+false 
+[ 3999.808142] phy1-sta0: RX AssocResp from 38:10:d5:b2:3a:34 (capab=0x1431 status=0 aid=2)
+[ 3999.809733] phy1-sta0: associated
+[ 3999.821513] phy1-sta0: Limiting TX power to 20 (20 - 0) dBm as advertised by 38:10:d5:b2:3a:34
+[ 4003.851031] phy1-sta0: disassociated from 38:10:d5:b2:3a:34 (Reason: 2=PREV_AUTH_NOT_VALID)
+--- 11:55:46 up 4019.96
+	Interface phy1-sta0
+		type managed
+	Interface phy1-ap0
+		type AP
+	Interface phy0-ap0
+		ssid TravelAP
+		type AP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 1 
+false 
+[ 3999.808142] phy1-sta0: RX AssocResp from 38:10:d5:b2:3a:34 (capab=0x1431 status=0 aid=2)
+[ 3999.809733] phy1-sta0: associated
+[ 3999.821513] phy1-sta0: Limiting TX power to 20 (20 - 0) dBm as advertised by 38:10:d5:b2:3a:34
+[ 4003.851031] phy1-sta0: disassociated from 38:10:d5:b2:3a:34 (Reason: 2=PREV_AUTH_NOT_VALID)
+--- 11:55:56 up 4030.07
+	Interface phy1-sta0
+		type managed
+	Interface phy1-ap0
+		type AP
+	Interface phy0-ap0
+		ssid TravelAP
+		type AP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 1 
+false 
+[ 4024.537828] phy1-sta0: RX AssocResp from 38:10:d5:b2:3a:34 (capab=0x1431 status=0 aid=2)
+[ 4024.539252] phy1-sta0: associated
+[ 4024.602239] phy1-sta0: Limiting TX power to 20 (20 - 0) dBm as advertised by 38:10:d5:b2:3a:34
+[ 4028.581229] phy1-sta0: disassociated from 38:10:d5:b2:3a:34 (Reason: 2=PREV_AUTH_NOT_VALID)
+--- 11:56:06 up 4040.20
+	Interface phy1-sta0
+		type managed
+	Interface phy1-ap0
+		type AP
+	Interface phy0-ap0
+		ssid TravelAP
+		type AP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 1 
+false 
+[ 4024.537828] phy1-sta0: RX AssocResp from 38:10:d5:b2:3a:34 (capab=0x1431 status=0 aid=2)
+[ 4024.539252] phy1-sta0: associated
+[ 4024.602239] phy1-sta0: Limiting TX power to 20 (20 - 0) dBm as advertised by 38:10:d5:b2:3a:34
+[ 4028.581229] phy1-sta0: disassociated from 38:10:d5:b2:3a:34 (Reason: 2=PREV_AUTH_NOT_VALID)
+--- 11:56:16 up 4050.31
+	Interface phy1-sta0
+		type managed
+	Interface phy1-ap0
+		type AP
+	Interface phy0-ap0
+		ssid TravelAP
+		type AP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 1 
+false 
+[ 4024.537828] phy1-sta0: RX AssocResp from 38:10:d5:b2:3a:34 (capab=0x1431 status=0 aid=2)
+[ 4024.539252] phy1-sta0: associated
+[ 4024.602239] phy1-sta0: Limiting TX power to 20 (20 - 0) dBm as advertised by 38:10:d5:b2:3a:34
+[ 4028.581229] phy1-sta0: disassociated from 38:10:d5:b2:3a:34 (Reason: 2=PREV_AUTH_NOT_VALID)
