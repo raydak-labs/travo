@@ -1,6 +1,6 @@
 # 0035 Join displaces a duplicate AP when no radio is free
 
-Status: accepted; displaced APs marked and restored by [0037](0037-wifi-uplink-disconnect-and-displaced-ap-restore.md)
+Status: accepted; displaced APs marked and restored by [0037](0037-wifi-uplink-disconnect-and-displaced-ap-restore.md); reason for rejecting option 1 corrected by [0045](0045-same-radio-ap-sta-silent-ap.md)
 
 Extends the WiFi Join layout rules in [invariants](../invariants.md) §10 and §2 following [0034](0034-first-install-lan-and-wifi.md).
 
