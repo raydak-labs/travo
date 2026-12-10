@@ -1,0 +1,131 @@
+--- 13:00:43 up 60.02
+	Interface phy1-ap0
+		ssid TravelAP
+		channel 1 (2412 MHz), width: 20 MHz, center1: 2412 MHz
+	Interface phy0-sta0
+		ssid HomeUplink
+		channel 52 (5260 MHz), width: 80 MHz, center1: 5290 MHz
+	Interface phy0-ap0
+		ssid TravelAP
+		channel 52 (5260 MHz), width: 80 MHz, center1: 5290 MHz
+hostapd.phy0-ap0: ENABLED 52 
+hostapd.phy1-ap0: ENABLED 1 
+true 192.168.90.250 
+--- 15:50:58 up 70.14
+	Interface phy1-ap0
+		ssid TravelAP
+		channel 1 (2412 MHz), width: 20 MHz, center1: 2412 MHz
+	Interface phy0-sta0
+		ssid HomeUplink
+		channel 52 (5260 MHz), width: 80 MHz, center1: 5290 MHz
+	Interface phy0-ap0
+		ssid TravelAP
+		channel 52 (5260 MHz), width: 80 MHz, center1: 5290 MHz
+hostapd.phy0-ap0: ENABLED 52 
+hostapd.phy1-ap0: ENABLED 1 
+true 192.168.90.250 
+--- 15:51:08 up 80.26
+	Interface phy1-ap0
+		ssid TravelAP
+		channel 1 (2412 MHz), width: 20 MHz, center1: 2412 MHz
+	Interface phy0-sta0
+		ssid HomeUplink
+		channel 52 (5260 MHz), width: 80 MHz, center1: 5290 MHz
+	Interface phy0-ap0
+		ssid TravelAP
+		channel 52 (5260 MHz), width: 80 MHz, center1: 5290 MHz
+hostapd.phy0-ap0: ENABLED 52 
+hostapd.phy1-ap0: ENABLED 1 
+true 192.168.90.250 
+--- 15:51:18 up 90.39
+	Interface phy1-ap0
+		ssid TravelAP
+		channel 1 (2412 MHz), width: 20 MHz, center1: 2412 MHz
+	Interface phy0-sta0
+		ssid HomeUplink
+		channel 52 (5260 MHz), width: 80 MHz, center1: 5290 MHz
+	Interface phy0-ap0
+		ssid TravelAP
+		channel 52 (5260 MHz), width: 80 MHz, center1: 5290 MHz
+hostapd.phy0-ap0: ENABLED 52 
+hostapd.phy1-ap0: ENABLED 1 
+true 192.168.90.250 
+--- 15:51:28 up 100.51
+	Interface phy1-ap0
+		ssid TravelAP
+		channel 1 (2412 MHz), width: 20 MHz, center1: 2412 MHz
+	Interface phy0-sta0
+		ssid HomeUplink
+		channel 52 (5260 MHz), width: 80 MHz, center1: 5290 MHz
+	Interface phy0-ap0
+		ssid TravelAP
+		channel 52 (5260 MHz), width: 80 MHz, center1: 5290 MHz
+hostapd.phy0-ap0: ENABLED 52 
+hostapd.phy1-ap0: ENABLED 1 
+true 192.168.90.250 
+--- 15:51:38 up 110.63
+	Interface phy1-ap0
+		ssid TravelAP
+		channel 1 (2412 MHz), width: 20 MHz, center1: 2412 MHz
+	Interface phy0-sta0
+		ssid HomeUplink
+		channel 52 (5260 MHz), width: 80 MHz, center1: 5290 MHz
+	Interface phy0-ap0
+		ssid TravelAP
+		channel 52 (5260 MHz), width: 80 MHz, center1: 5290 MHz
+hostapd.phy0-ap0: ENABLED 52 
+hostapd.phy1-ap0: ENABLED 1 
+true 192.168.90.250 
+--- 15:51:48 up 120.76
+	Interface phy1-ap0
+		ssid TravelAP
+		channel 1 (2412 MHz), width: 20 MHz, center1: 2412 MHz
+	Interface phy0-sta0
+		ssid HomeUplink
+		channel 52 (5260 MHz), width: 80 MHz, center1: 5290 MHz
+	Interface phy0-ap0
+		ssid TravelAP
+		channel 52 (5260 MHz), width: 80 MHz, center1: 5290 MHz
+hostapd.phy0-ap0: ENABLED 52 
+hostapd.phy1-ap0: ENABLED 1 
+true 192.168.90.250 
+--- 15:51:58 up 130.88
+	Interface phy1-ap0
+		ssid TravelAP
+		channel 1 (2412 MHz), width: 20 MHz, center1: 2412 MHz
+	Interface phy0-sta0
+		ssid HomeUplink
+		channel 52 (5260 MHz), width: 80 MHz, center1: 5290 MHz
+	Interface phy0-ap0
+		ssid TravelAP
+		channel 52 (5260 MHz), width: 80 MHz, center1: 5290 MHz
+hostapd.phy0-ap0: ENABLED 52 
+hostapd.phy1-ap0: ENABLED 1 
+true 192.168.90.250 
+--- 15:52:08 up 141.00
+	Interface phy1-ap0
+		ssid TravelAP
+		channel 1 (2412 MHz), width: 20 MHz, center1: 2412 MHz
+	Interface phy0-sta0
+		ssid HomeUplink
+		channel 52 (5260 MHz), width: 80 MHz, center1: 5290 MHz
+	Interface phy0-ap0
+		ssid TravelAP
+		channel 52 (5260 MHz), width: 80 MHz, center1: 5290 MHz
+hostapd.phy0-ap0: ENABLED 52 
+hostapd.phy1-ap0: ENABLED 1 
+true 192.168.90.250 
+--- 15:52:19 up 151.11
+	Interface phy1-ap0
+		ssid TravelAP
+		channel 1 (2412 MHz), width: 20 MHz, center1: 2412 MHz
+	Interface phy0-sta0
+		ssid HomeUplink
+		channel 52 (5260 MHz), width: 80 MHz, center1: 5290 MHz
+	Interface phy0-ap0
+		ssid TravelAP
+		channel 52 (5260 MHz), width: 80 MHz, center1: 5290 MHz
+hostapd.phy0-ap0: ENABLED 52 
+hostapd.phy1-ap0: ENABLED 1 
+true 192.168.90.250 
+{ "cac_seconds": 0, "cac_active": false, "cac_seconds_left": 0 }

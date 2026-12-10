@@ -1,0 +1,70 @@
+{
+	"result": "OK"
+}
+--- 15:52:51 up 183.73
+		ssid TravelAP
+	Interface phy0-sta0
+	Interface phy0-ap0
+hostapd.phy0-ap0: ENABLED 52 
+false 
+--- 15:53:01 up 193.85
+		ssid TravelAP
+	Interface phy0-sta0
+	Interface phy0-ap0
+hostapd.phy0-ap0: ENABLED 52 
+false 
+--- 15:53:11 up 203.97
+		ssid TravelAP
+	Interface phy0-sta0
+	Interface phy0-ap0
+hostapd.phy0-ap0: ENABLED 52 
+false 
+--- 15:53:22 up 214.10
+		ssid TravelAP
+	Interface phy0-sta0
+	Interface phy0-ap0
+hostapd.phy0-ap0: ENABLED 52 
+false 
+--- 15:53:32 up 224.22
+		ssid TravelAP
+	Interface phy0-sta0
+	Interface phy0-ap0
+hostapd.phy0-ap0: ENABLED 52 
+false 
+--- 15:53:42 up 234.35
+		ssid TravelAP
+	Interface phy0-sta0
+	Interface phy0-ap0
+hostapd.phy0-ap0: ENABLED 52 
+false 
+--- 15:53:52 up 244.48
+		ssid TravelAP
+	Interface phy0-sta0
+	Interface phy0-ap0
+hostapd.phy0-ap0: ENABLED 52 
+false 
+--- 15:54:02 up 254.59
+		ssid TravelAP
+	Interface phy0-sta0
+	Interface phy0-ap0
+hostapd.phy0-ap0: ENABLED 52 
+false 
+--- 15:54:12 up 264.71
+		ssid TravelAP
+	Interface phy0-sta0
+		ssid HomeUplink
+		channel 52 (5260 MHz), width: 80 MHz, center1: 5290 MHz
+	Interface phy0-ap0
+hostapd.phy0-ap0: ENABLED 52 
+false 
+--- 15:54:22 up 274.93
+		ssid TravelAP
+	Interface phy0-sta0
+		ssid HomeUplink
+		channel 52 (5260 MHz), width: 80 MHz, center1: 5290 MHz
+	Interface phy0-ap0
+		ssid TravelAP
+		channel 52 (5260 MHz), width: 80 MHz, center1: 5290 MHz
+hostapd.phy0-ap0: ENABLED 52 
+true 192.168.90.250 
+	  DFS state: available (for 10 sec)

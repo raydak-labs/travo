@@ -1,0 +1,110 @@
+=== connect 2026-12-10T15:55:41Z
+Thu Dec 10 16:55:41 2026 authpriv.notice dropbear[6224]: Pubkey auth succeeded for 'root' with ssh-ed25519 key SHA256:c0tOOD1JddZOa2JUai8Q35K3cHZ9baVAYGL54Syz8qs from 192.168.50.157:58334
+Thu Dec 10 16:55:41 2026 authpriv.info dropbear[6224]: Exit (root) from <192.168.50.157:58334>: Disconnect received
+Thu Dec 10 16:55:41 2026 authpriv.info dropbear[6228]: Child connection from 192.168.50.157:58335
+Thu Dec 10 16:55:42 2026 authpriv.notice dropbear[6228]: Pubkey auth succeeded for 'root' with ssh-ed25519 key SHA256:c0tOOD1JddZOa2JUai8Q35K3cHZ9baVAYGL54Syz8qs from 192.168.50.157:58335
+Thu Dec 10 16:55:42 2026 user.notice spike383: apply radio=radio0 ssid=HomeUplink bssid=- revert=900s
+Thu Dec 10 16:55:42 2026 authpriv.info dropbear[6228]: Exit (root) from <192.168.50.157:58335>: Disconnect received
+Thu Dec 10 16:55:42 2026 authpriv.info dropbear[6278]: Child connection from 192.168.50.157:58336
+Thu Dec 10 16:55:42 2026 authpriv.notice dropbear[6278]: Pubkey auth succeeded for 'root' with ssh-ed25519 key SHA256:c0tOOD1JddZOa2JUai8Q35K3cHZ9baVAYGL54Syz8qs from 192.168.50.157:58336
+Thu Dec 10 16:55:43 2026 daemon.notice hostapd: Set MLD config: [ ]
+Thu Dec 10 16:55:43 2026 daemon.notice hostapd: Reload all interfaces
+Thu Dec 10 16:55:43 2026 daemon.notice wpa_supplicant[1863]: Set MLD config: [ ]
+Thu Dec 10 16:55:43 2026 daemon.notice hostapd: Reloaded settings for phy phy0
+Thu Dec 10 16:55:43 2026 daemon.notice hostapd: Reloaded settings for phy phy1
+Thu Dec 10 16:55:43 2026 daemon.notice netifd: radio0 (6381): wifi-scripts: Starting
+Thu Dec 10 16:55:43 2026 daemon.notice netifd: radio0 (6381): command failed: Not supported (-95)
+Thu Dec 10 16:55:43 2026 daemon.notice netifd: radio0 (6381): command failed: Not supported (-95)
+Thu Dec 10 16:55:43 2026 daemon.notice hostapd: Set MLD config: [ ]
+Thu Dec 10 16:55:43 2026 daemon.notice hostapd: Reload all interfaces
+Thu Dec 10 16:55:43 2026 daemon.notice wpa_supplicant[1863]: Set MLD config: [ ]
+Thu Dec 10 16:55:43 2026 daemon.notice hostapd: Reloaded settings for phy phy0
+Thu Dec 10 16:55:43 2026 daemon.notice hostapd: Reloaded settings for phy phy1
+Thu Dec 10 16:55:43 2026 daemon.notice wpa_supplicant[1863]: Set new config for phy phy0
+Thu Dec 10 16:55:43 2026 daemon.notice hostapd: Set new config for phy phy0: /var/run/hostapd-phy0.conf
+Thu Dec 10 16:55:43 2026 daemon.notice hostapd: Restart interface for phy phy0
+Thu Dec 10 16:55:43 2026 daemon.notice hostapd: Remove interface 'phy0'
+Thu Dec 10 16:55:43 2026 daemon.notice hostapd: phy0-ap0: interface state ENABLED->DISABLED
+Thu Dec 10 16:55:43 2026 daemon.notice hostapd: phy0-ap0: AP-DISABLED
+Thu Dec 10 16:55:43 2026 daemon.notice hostapd: phy0-ap0: CTRL-EVENT-TERMINATING
+Thu Dec 10 16:55:43 2026 daemon.err hostapd: rmdir[ctrl_interface=/var/run/hostapd]: Permission denied
+Thu Dec 10 16:55:43 2026 daemon.notice hostapd: nl80211: deinit ifname=phy0-ap0 disabled_11b_rates=0
+Thu Dec 10 16:55:44 2026 kern.info kernel: [  356.070146] ath11k c000000.wifi phy0-ap0: left allmulticast mode
+Thu Dec 10 16:55:44 2026 kern.info kernel: [  356.070214] ath11k c000000.wifi phy0-ap0: left promiscuous mode
+Thu Dec 10 16:55:44 2026 kern.info kernel: [  356.075462] br-lan: port 3(phy0-ap0) entered disabled state
+Thu Dec 10 16:55:44 2026 daemon.notice netifd: Network device 'phy0-ap0' link is down
+Thu Dec 10 16:55:44 2026 daemon.notice hostapd: Configuration file: <inline> (phy phy0) --> new PHY
+Thu Dec 10 16:55:44 2026 daemon.notice hostapd: Configuration file: Reading configuration file '<inline>'
+Thu Dec 10 16:55:44 2026 daemon.notice wpa_supplicant[1863]: Set new config for phy phy0
+Thu Dec 10 16:55:44 2026 daemon.notice hostapd: Configuration file: Reading configuration file '<inline>'
+Thu Dec 10 16:55:44 2026 kern.info kernel: [  356.514535] br-lan: port 3(phy0-ap0) entered blocking state
+Thu Dec 10 16:55:44 2026 kern.info kernel: [  356.514584] br-lan: port 3(phy0-ap0) entered disabled state
+Thu Dec 10 16:55:44 2026 kern.info kernel: [  356.519005] ath11k c000000.wifi phy0-ap0: entered allmulticast mode
+Thu Dec 10 16:55:44 2026 kern.info kernel: [  356.524699] ath11k c000000.wifi phy0-ap0: entered promiscuous mode
+Thu Dec 10 16:55:44 2026 kern.info kernel: [  356.530923] br-lan: port 3(phy0-ap0) entered blocking state
+Thu Dec 10 16:55:44 2026 kern.info kernel: [  356.537020] br-lan: port 3(phy0-ap0) entered forwarding state
+Thu Dec 10 16:55:44 2026 daemon.notice netifd: radio0 (6381): wifi-scripts: Configuring 'phy0' txantenna: 4294967295, rxantenna: 4294967295 distance: 0
+Thu Dec 10 16:55:44 2026 daemon.notice netifd: radio0 (6381): wifi-scripts: Preparing interface: phy0-ap0 with MAC: 94:83:c4:1f:28:3a
+Thu Dec 10 16:55:44 2026 daemon.notice netifd: radio0 (6381): wifi-scripts: Preparing interface: phy0-sta0 with MAC: 96:83:c4:1f:28:3a
+Thu Dec 10 16:55:44 2026 daemon.notice wpa_supplicant[1863]: Start pending MLD interfaces
+Thu Dec 10 16:55:44 2026 kern.info kernel: [  356.581879] br-lan: port 3(phy0-ap0) entered disabled state
+Thu Dec 10 16:55:44 2026 daemon.notice hostapd: phy0-ap0: interface state UNINITIALIZED->ENABLED
+Thu Dec 10 16:55:44 2026 daemon.notice hostapd: phy0-ap0: AP-ENABLED
+Thu Dec 10 16:55:44 2026 daemon.notice netifd: Interface 'wwan' is enabled
+Thu Dec 10 16:55:44 2026 daemon.notice netifd: Interface 'wwan' is disabled
+Thu Dec 10 16:55:44 2026 daemon.notice netifd: Interface 'wwan' is enabled
+Thu Dec 10 16:55:44 2026 daemon.info dnsmasq[1]: read /etc/hosts - 12 names
+Thu Dec 10 16:55:44 2026 daemon.info dnsmasq[1]: read /tmp/hosts/dhcp.cfg01411c - 4 names
+Thu Dec 10 16:55:44 2026 daemon.info dnsmasq-dhcp[1]: read /etc/ethers - 0 addresses
+Thu Dec 10 16:55:45 2026 daemon.warn odhcpd[1998]: No default route present, setting ra_lifetime to 0!
+Thu Dec 10 16:55:46 2026 daemon.info dnsmasq[1]: read /etc/hosts - 12 names
+Thu Dec 10 16:55:46 2026 daemon.info dnsmasq[1]: read /tmp/hosts/dhcp.cfg01411c - 4 names
+Thu Dec 10 16:55:46 2026 daemon.info dnsmasq-dhcp[1]: read /etc/ethers - 0 addresses
+Thu Dec 10 16:55:47 2026 daemon.warn odhcpd[1998]: No default route present, setting ra_lifetime to 0!
+Thu Dec 10 16:55:50 2026 daemon.notice wpa_supplicant[1863]: phy0-sta0: SME: Trying to authenticate with 38:10:d5:b2:3a:35 (SSID='HomeUplink' freq=5260 MHz)
+Thu Dec 10 16:55:50 2026 kern.info kernel: [  362.347670] phy0-sta0: authenticate with 38:10:d5:b2:3a:35 (local address=96:83:c4:1f:28:3a)
+Thu Dec 10 16:55:50 2026 kern.info kernel: [  362.347727] phy0-sta0: send auth to 38:10:d5:b2:3a:35 (try 1/3)
+Thu Dec 10 16:55:50 2026 daemon.notice wpa_supplicant[1863]: phy0-sta0: Trying to associate with 38:10:d5:b2:3a:35 (SSID='HomeUplink' freq=5260 MHz)
+Thu Dec 10 16:55:50 2026 kern.info kernel: [  362.358069] phy0-sta0: authenticated
+Thu Dec 10 16:55:50 2026 kern.info kernel: [  362.366581] phy0-sta0: associate with 38:10:d5:b2:3a:35 (try 1/3)
+Thu Dec 10 16:55:50 2026 daemon.notice netifd: Network device 'phy0-sta0' link is up
+Thu Dec 10 16:55:50 2026 daemon.notice netifd: Interface 'wwan' has link connectivity
+Thu Dec 10 16:55:50 2026 daemon.notice netifd: Interface 'wwan' is setting up now
+Thu Dec 10 16:55:50 2026 kern.info kernel: [  362.369575] phy0-sta0: RX AssocResp from 38:10:d5:b2:3a:35 (capab=0x1511 status=0 aid=4)
+Thu Dec 10 16:55:50 2026 kern.info kernel: [  362.372984] phy0-sta0: associated
+Thu Dec 10 16:55:50 2026 daemon.notice wpa_supplicant[1863]: phy0-sta0: Associated with 38:10:d5:b2:3a:35
+Thu Dec 10 16:55:50 2026 daemon.notice wpa_supplicant[1863]: phy0-sta0: CTRL-EVENT-SUBNET-STATUS-UPDATE status=0
+Thu Dec 10 16:55:50 2026 daemon.notice wpa_supplicant[1863]: phy0-sta0: Unknown event 37
+Thu Dec 10 16:55:50 2026 kern.debug kernel: [  362.385650] phy0-sta0: Limiting TX power to 20 (23 - 3) dBm as advertised by 38:10:d5:b2:3a:35
+Thu Dec 10 16:55:50 2026 daemon.notice netifd: wwan (6910): udhcpc: started, v1.37.0
+Thu Dec 10 16:55:50 2026 daemon.notice netifd: wwan (6910): udhcpc: broadcasting discover
+Thu Dec 10 16:55:50 2026 daemon.notice wpa_supplicant[1863]: phy0-sta0: WPA: Key negotiation completed with 38:10:d5:b2:3a:35 [PTK=CCMP GTK=TKIP]
+Thu Dec 10 16:55:50 2026 daemon.notice wpa_supplicant[1863]: phy0-sta0: CTRL-EVENT-CONNECTED - Connection to 38:10:d5:b2:3a:35 completed [id=2 id_str=]
+Thu Dec 10 16:55:50 2026 daemon.notice netifd: Network device 'phy0-ap0' link is up
+Thu Dec 10 16:55:50 2026 daemon.notice wpa_supplicant[1863]: phy0-sta0: Unknown event 37
+Thu Dec 10 16:55:50 2026 kern.info kernel: [  362.630202] br-lan: port 3(phy0-ap0) entered blocking state
+Thu Dec 10 16:55:50 2026 kern.info kernel: [  362.630258] br-lan: port 3(phy0-ap0) entered forwarding state
+Thu Dec 10 16:55:52 2026 authpriv.info dropbear[6278]: Exit (root) from <192.168.50.157:58336>: Disconnect received
+Thu Dec 10 16:55:52 2026 daemon.notice netifd: wwan (6910): udhcpc: broadcasting discover
+Thu Dec 10 16:55:53 2026 daemon.notice netifd: wwan (6910): udhcpc: broadcasting select for 192.168.90.250, server 192.168.90.2
+Thu Dec 10 16:55:53 2026 daemon.notice netifd: wwan (6910): udhcpc: lease of 192.168.90.250 obtained from 192.168.90.2, lease time 864000
+Thu Dec 10 16:55:53 2026 daemon.notice netifd: Interface 'wwan' is now up
+Thu Dec 10 16:55:53 2026 user.notice firewall: Reloading firewall due to ifup of wwan (phy0-sta0)
+Thu Dec 10 16:55:54 2026 daemon.warn odhcpd[1998]: No default route present, setting ra_lifetime to 0!
+Thu Dec 10 16:56:00 2026 authpriv.info dropbear[7126]: Child connection from 192.168.50.157:58351
+Thu Dec 10 16:56:00 2026 authpriv.notice dropbear[7126]: Pubkey auth succeeded for 'root' with ssh-ed25519 key SHA256:c0tOOD1JddZOa2JUai8Q35K3cHZ9baVAYGL54Syz8qs from 192.168.50.157:58351
+Thu Dec 10 16:56:24 2026 daemon.info hostapd: phy0-ap0: STA b2:95:78:c2:1b:df IEEE 802.11: associated (aid 1)
+Thu Dec 10 16:56:24 2026 daemon.notice hostapd: phy0-ap0: AP-STA-CONNECTED b2:95:78:c2:1b:df auth_alg=sae
+Thu Dec 10 16:56:24 2026 daemon.info hostapd: phy0-ap0: STA b2:95:78:c2:1b:df WPA: pairwise key handshake completed (RSN)
+Thu Dec 10 16:56:24 2026 daemon.notice hostapd: phy0-ap0: EAPOL-4WAY-HS-COMPLETED b2:95:78:c2:1b:df
+Thu Dec 10 16:56:24 2026 daemon.info dnsmasq-dhcp[1]: DHCPREQUEST(br-lan) 192.168.50.133 b2:95:78:c2:1b:df
+Thu Dec 10 16:56:24 2026 daemon.warn odhcpd[1998]: No default route present, setting ra_lifetime to 0!
+Thu Dec 10 16:56:24 2026 daemon.info dnsmasq-dhcp[1]: DHCPACK(br-lan) 192.168.50.133 b2:95:78:c2:1b:df REDACTED-HOST
+Thu Dec 10 16:56:28 2026 daemon.warn odhcpd[1998]: No default route present, setting ra_lifetime to 0!
+Thu Dec 10 16:56:32 2026 daemon.warn odhcpd[1998]: No default route present, setting ra_lifetime to 0!
+Thu Dec 10 16:56:37 2026 daemon.notice wpa_supplicant[1863]: phy0-sta0: CTRL-EVENT-SCAN-FAILED ret=-16
+Thu Dec 10 16:56:39 2026 daemon.notice wpa_supplicant[1863]: phy0-sta0: CTRL-EVENT-SCAN-FAILED ret=-16
+Thu Dec 10 16:57:47 2026 authpriv.info dropbear[7344]: Child connection from 192.168.50.157:58388
+Thu Dec 10 16:57:47 2026 authpriv.notice dropbear[7344]: Pubkey auth succeeded for 'root' with ssh-ed25519 key SHA256:c0tOOD1JddZOa2JUai8Q35K3cHZ9baVAYGL54Syz8qs from 192.168.50.157:58388
+Thu Dec 10 16:57:47 2026 authpriv.info dropbear[7344]: Exit (root) from <192.168.50.157:58388>: Disconnect received
+Thu Dec 10 16:57:50 2026 authpriv.info dropbear[7126]: Exit (root) from <192.168.50.157:58351>: Disconnect received

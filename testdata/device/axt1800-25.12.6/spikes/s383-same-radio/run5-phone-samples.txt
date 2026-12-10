@@ -1,0 +1,67 @@
+--- 16:56:00 ap0-ch=channel 52 sta5=0 sta24=0
+--- 16:56:10 ap0-ch=channel 52 sta5=0 sta24=0
+--- 16:56:20 ap0-ch=channel 52 sta5=0 sta24=0
+--- 16:56:30 ap0-ch=channel 52 sta5=1 sta24=0
+Station b2:95:78:c2:1b:df (on phy0-ap0)
+	signal:  	-40 dBm
+	tx bitrate:	1200.9 MBit/s 80MHz HE-MCS 11 HE-NSS 2 HE-GI 0 HE-DCM 0
+	rx bitrate:	1200.9 MBit/s 80MHz HE-MCS 11 HE-NSS 2 HE-GI 0 HE-DCM 0
+	last ack signal:-46 dBm
+	avg ack signal:	-45 dBm
+	connected time:	7 seconds
+--- 16:56:40 ap0-ch=channel 52 sta5=1 sta24=0
+Station b2:95:78:c2:1b:df (on phy0-ap0)
+	signal:  	-38 dBm
+	tx bitrate:	1200.9 MBit/s 80MHz HE-MCS 11 HE-NSS 2 HE-GI 0 HE-DCM 0
+	rx bitrate:	960.7 MBit/s 80MHz HE-MCS 9 HE-NSS 2 HE-GI 0 HE-DCM 0
+	last ack signal:-42 dBm
+	avg ack signal:	-43 dBm
+	connected time:	17 seconds
+--- 16:56:51 ap0-ch=channel 52 sta5=1 sta24=0
+Station b2:95:78:c2:1b:df (on phy0-ap0)
+	signal:  	-41 dBm
+	tx bitrate:	1200.9 MBit/s 80MHz HE-MCS 11 HE-NSS 2 HE-GI 0 HE-DCM 0
+	rx bitrate:	864.8 MBit/s 80MHz HE-MCS 8 HE-NSS 2 HE-GI 0 HE-DCM 0
+	last ack signal:-41 dBm
+	avg ack signal:	-41 dBm
+	connected time:	27 seconds
+--- 16:57:01 ap0-ch=channel 52 sta5=1 sta24=0
+Station b2:95:78:c2:1b:df (on phy0-ap0)
+	signal:  	-36 dBm
+	tx bitrate:	960.7 MBit/s 80MHz HE-MCS 9 HE-NSS 2 HE-GI 0 HE-DCM 0
+	rx bitrate:	576.4 MBit/s 80MHz HE-MCS 5 HE-NSS 2 HE-GI 0 HE-DCM 0
+	last ack signal:-43 dBm
+	avg ack signal:	-42 dBm
+	connected time:	37 seconds
+--- 16:57:11 ap0-ch=channel 52 sta5=1 sta24=0
+Station b2:95:78:c2:1b:df (on phy0-ap0)
+	signal:  	-43 dBm
+	tx bitrate:	1200.9 MBit/s 80MHz HE-MCS 11 HE-NSS 2 HE-GI 0 HE-DCM 0
+	rx bitrate:	720.6 MBit/s 80MHz HE-MCS 7 HE-NSS 2 HE-GI 0 HE-DCM 0
+	last ack signal:-44 dBm
+	avg ack signal:	-43 dBm
+	connected time:	47 seconds
+--- 16:57:21 ap0-ch=channel 52 sta5=1 sta24=0
+Station b2:95:78:c2:1b:df (on phy0-ap0)
+	signal:  	-37 dBm
+	tx bitrate:	1200.9 MBit/s 80MHz HE-MCS 11 HE-NSS 2 HE-GI 0 HE-DCM 0
+	rx bitrate:	720.6 MBit/s 80MHz HE-MCS 7 HE-NSS 2 HE-GI 0 HE-DCM 0
+	last ack signal:-44 dBm
+	avg ack signal:	-41 dBm
+	connected time:	57 seconds
+--- 16:57:31 ap0-ch=channel 52 sta5=1 sta24=0
+Station b2:95:78:c2:1b:df (on phy0-ap0)
+	signal:  	-44 dBm
+	tx bitrate:	1200.9 MBit/s 80MHz HE-MCS 11 HE-NSS 2 HE-GI 0 HE-DCM 0
+	rx bitrate:	1080.6 MBit/s 80MHz HE-MCS 10 HE-NSS 2 HE-GI 0 HE-DCM 0
+	last ack signal:-43 dBm
+	avg ack signal:	-42 dBm
+	connected time:	67 seconds
+--- 16:57:41 ap0-ch=channel 52 sta5=1 sta24=0
+Station b2:95:78:c2:1b:df (on phy0-ap0)
+	signal:  	-35 dBm
+	tx bitrate:	1200.9 MBit/s 80MHz HE-MCS 11 HE-NSS 2 HE-GI 0 HE-DCM 0
+	rx bitrate:	960.7 MBit/s 80MHz HE-MCS 9 HE-NSS 2 HE-GI 0 HE-DCM 0
+	last ack signal:-42 dBm
+	avg ack signal:	-41 dBm
+	connected time:	77 seconds
