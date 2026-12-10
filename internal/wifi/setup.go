@@ -50,8 +50,9 @@ func mainAP(section device.Section) bool {
 	return isAP(section) && slices.Contains(sectionNetworks(section), "lan")
 }
 
-// planSetup enables every main AP whose radio carries no enabled STA (an AP and a STA on one
-// radio crash ath11k, device-facts §3), with the name, the mixed-mode encryption and the key.
+// planSetup enables every main AP whose radio carries no enabled STA (an AP next to a STA goes
+// off air while hostapd reports ENABLED, device-facts §3), with the name, the mixed-mode
+// encryption and the key.
 // A radio switched off as a whole is switched on. The probe then proves every AP up.
 func planSetup(wireless []device.Section, req SetupRequest) ([]uciWrite, []apExpectation, error) {
 	var writes []uciWrite

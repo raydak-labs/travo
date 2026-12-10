@@ -18,7 +18,7 @@ import (
 var (
 	ErrAPNotFound = errors.New("access point not found")
 	// ErrRadioInUse: enabling the AP would put it on a radio with an enabled STA
-	// (ath11k crash, device-facts §3).
+	// (the AP goes off air while hostapd reports ENABLED, device-facts §3).
 	ErrRadioInUse  = errors.New("radio carries the uplink")
 	sectionPattern = regexp.MustCompile(`^[A-Za-z0-9_]{1,64}$`)
 )
