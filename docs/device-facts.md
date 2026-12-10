@@ -2,7 +2,7 @@
 
 Single source of hardware facts. Rules derived from them live in [invariants.md](invariants.md). `[HW]` = observed on hardware, `[TRIED]` = approach that failed, `[BUG]` = past defect kept as a regression check. Fixtures under `testdata/device/axt1800-25.12.6/` back the facts; spike results are indexed in its `SPIKES.md`.
 
-Reference hardware: GL-AXT1800 (IPQ6018, ath11k; radio0 = 5 GHz, usually the uplink STA; radio1 = AP), OpenWrt 25.12.6, netifd 2026.02.26. Also targeted: GL-MT3000. The dnsmasq config is a NAMED section (e.g. `dhcp.cfg01411c`), not `@dnsmasq[0]`. `rg` is absent. BusyBox `sed`/`wget`/`tar` differ from GNU. `jsonfilter` is present. `scp` needs `-O`. `wpad` provides hostapd and wpa_supplicant. procd triggers: a `wireless` change reloads `network`, a `dhcp` change reloads `dnsmasq` and `odhcpd`.
+Reference hardware: GL-AXT1800 (IPQ6018, ath11k; radio0 = 5 GHz, usually the uplink STA; radio1 = AP), OpenWrt 25.12.6, netifd 2026.02.26. Also targeted: GL-MT3000. The dnsmasq config is a NAMED section (e.g. `dhcp.cfg01411c`), not `@dnsmasq[0]`. `rg` and `pkill` are absent. BusyBox `sed`/`wget`/`tar` differ from GNU. `jsonfilter` is present. `scp` needs `-O`. `wpad` provides hostapd and wpa_supplicant. procd triggers: a `wireless` change reloads `network`, a `dhcp` change reloads `dnsmasq` and `odhcpd`.
 
 ## 0. UCI reads
 
@@ -41,11 +41,18 @@ Reference hardware: GL-AXT1800 (IPQ6018, ath11k; radio0 = 5 GHz, usually the upl
 - [HW] Only enabled APs have a `hostapd.<ifname>` object. `iwinfo assoclist` was empty while `get_clients` listed the station: use `get_clients`.
 - [HW] A Join waits up to 30 s for STA carrier and its kernel default route (~10 s each for association and DHCP), bounded by the transaction's shared deadline. On AXT1800 `reload_config` can return before the old STA is replaced, while it still has carrier and the default route; the replacement has a different kernel link index even when the name is reused (`wifi-scan/connected/ip-link-indices.txt`).
 - [HW] STA recovery without `wifi`: wpa_supplicant keeps scanning after the upstream goes away and re-associates 2 to 4 s after it returns, with the DHCP address in the same sample. It does not leave `DISCONNECTED` (`wpa_supplicant.<ifname>` `control DISCONNECT`) or a runtime `bssid_filter` by itself. `ifup wwan` (= `ubus call network reload` plus interface down and up) recovers both in 6 to 8 s; it rebuilds the STA vif on radio0 and hostapd logs `Reload all interfaces`; the AP on radio1 keeps carrier. `iw dev <sta> disconnect` is refused (EPERM) while wpa_supplicant owns the STA. Basis of [ADR 0014](adr/0014-capped-uplink-reconnect.md).
+- [HW, #383] An iPhone hotspot comes back with a new BSSID after it is switched off and on (`0a:ed:c0:60:2f:8f`, then `86:f3:c1:f6:42:61`). A Join pinned to the BSSID would not reconnect to it.
 - [UNVERIFIED] WPA2/WPA3 mixed-mode join (`sae-mixed`) on the AXT1800.
 
-## 3. ath11k crash triggers
+## 3. ath11k: AP and STA on one radio, crash triggers
 
-- [HW] AP + STA on the same radio, committed even transiently, crashes the driver. The AP channel follows the STA channel; an upstream drop takes the local AP down. A second AP hot-added to the STA radio never started (`handle_probe_req: send failed`).
+- [HW, 25.12.6] Both phys advertise `#{ managed } <= 1, #{ AP, mesh point } <= 16, total <= 16, #channels <= 1` (firmware WLAN.HK.2.5.0.1-03982, kmod-ath11k 6.12.112.6.18.55-r2; `testdata/device/axt1800-25.12.6/wifi-phy/`). One radio serves one channel, so an AP next to the STA follows the STA's channel.
+- [HW, 25.12.6, #383] An AP and an STA committed on one radio did not crash the driver or the firmware: 2.4 GHz on ch 6 and ch 11, 5 GHz on ch 36 and DFS ch 52, plus an upstream drop (`spikes/s383-same-radio/`). The older "crashes the driver" record had no capture or firmware version and did not reproduce. The AP on that radio fails silently instead: hostapd keeps reporting `ENABLED`, while `iw dev` shows the AP with no SSID and no channel and it sends no beacons. The AP on the other radio was unaffected in every run.
+  - Upstream gone (phone hotspot off for 6 min 23 s): the AP was off air for the whole outage. Travo's reconnect retries (`ifup wwan`, every 2 min) reloaded both radios and did not bring it back. It returned within seconds of the STA re-associating, with no other action.
+  - STA on a DFS channel (ch 52): the AP follows without a CAC (`dfs.cac_seconds: 0`), hostapd logs `Failed to set beacon parameters` every 6 s, and the AP never beacons while the STA carries traffic.
+  - STA failing auth on another channel (`WRONG_KEY`): the AP is dark while wpa_supplicant retries.
+  - STA associated on a non-DFS channel: the AP moves to that channel and works. The radio restart deauthenticates the AP's clients.
+- [HW] A second AP hot-added to the STA radio never started (`handle_probe_req: send failed`).
 - `wifi reload`, `wifi down/up` are crash risks; see [invariants.md](invariants.md) §1 and §10.
 
 ## 4. Rollback

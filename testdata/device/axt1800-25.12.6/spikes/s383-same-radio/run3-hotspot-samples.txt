@@ -1,0 +1,450 @@
+--- 11:30:55 up 6459.48
+	Interface phy1-sta0
+		ssid PhoneHotspot
+		channel 6 (2437 MHz), width: 20 MHz, center1: 2437 MHz
+	Interface phy1-ap0
+		ssid TravelAP
+		channel 6 (2437 MHz), width: 20 MHz, center1: 2437 MHz
+	Interface phy0-ap0
+		ssid TravelAP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 6 
+true 172.20.10.13 
+ap-clients=0
+--- 11:31:06 up 6469.61
+	Interface phy1-sta0
+		ssid PhoneHotspot
+		channel 6 (2437 MHz), width: 20 MHz, center1: 2437 MHz
+	Interface phy1-ap0
+		ssid TravelAP
+		channel 6 (2437 MHz), width: 20 MHz, center1: 2437 MHz
+	Interface phy0-ap0
+		ssid TravelAP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 6 
+true 172.20.10.13 
+ap-clients=0
+--- 11:31:16 up 6479.74
+	Interface phy1-sta0
+		ssid PhoneHotspot
+		channel 6 (2437 MHz), width: 20 MHz, center1: 2437 MHz
+	Interface phy1-ap0
+		ssid TravelAP
+		channel 6 (2437 MHz), width: 20 MHz, center1: 2437 MHz
+	Interface phy0-ap0
+		ssid TravelAP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 6 
+true 172.20.10.13 
+ap-clients=0
+--- 11:31:26 up 6489.86
+	Interface phy1-sta0
+	Interface phy1-ap0
+	Interface phy0-ap0
+		ssid TravelAP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 6 
+false 
+ap-clients=0
+--- 11:31:36 up 6499.99
+	Interface phy1-sta0
+	Interface phy1-ap0
+	Interface phy0-ap0
+		ssid TravelAP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 6 
+false 
+ap-clients=0
+--- 11:31:46 up 6510.12
+	Interface phy1-sta0
+	Interface phy1-ap0
+	Interface phy0-ap0
+		ssid TravelAP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 6 
+false 
+ap-clients=0
+--- 11:31:56 up 6520.26
+	Interface phy1-sta0
+	Interface phy1-ap0
+	Interface phy0-ap0
+		ssid TravelAP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 6 
+false 
+ap-clients=0
+--- 11:32:06 up 6530.39
+	Interface phy1-sta0
+	Interface phy1-ap0
+	Interface phy0-ap0
+		ssid TravelAP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 6 
+false 
+ap-clients=0
+--- 11:32:16 up 6540.52
+	Interface phy1-sta0
+	Interface phy1-ap0
+	Interface phy0-ap0
+		ssid TravelAP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 6 
+false 
+ap-clients=0
+--- 11:32:27 up 6550.66
+	Interface phy1-sta0
+	Interface phy1-ap0
+	Interface phy0-ap0
+		ssid TravelAP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 6 
+false 
+ap-clients=0
+--- 11:32:37 up 6560.79
+	Interface phy1-sta0
+	Interface phy1-ap0
+	Interface phy0-ap0
+		ssid TravelAP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 1 
+false 
+ap-clients=0
+--- 11:32:47 up 6570.91
+	Interface phy1-sta0
+	Interface phy1-ap0
+	Interface phy0-ap0
+		ssid TravelAP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 1 
+false 
+ap-clients=0
+--- 11:32:57 up 6581.04
+	Interface phy1-sta0
+	Interface phy1-ap0
+	Interface phy0-ap0
+		ssid TravelAP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 1 
+false 
+ap-clients=0
+--- 11:33:07 up 6591.17
+	Interface phy1-sta0
+	Interface phy1-ap0
+	Interface phy0-ap0
+		ssid TravelAP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 1 
+false 
+ap-clients=0
+--- 11:33:17 up 6601.30
+	Interface phy1-sta0
+	Interface phy1-ap0
+	Interface phy0-ap0
+		ssid TravelAP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 1 
+false 
+ap-clients=0
+--- 11:33:27 up 6611.43
+	Interface phy1-sta0
+	Interface phy1-ap0
+	Interface phy0-ap0
+		ssid TravelAP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 1 
+false 
+ap-clients=0
+--- 11:33:37 up 6621.57
+	Interface phy1-sta0
+	Interface phy1-ap0
+	Interface phy0-ap0
+		ssid TravelAP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 1 
+false 
+ap-clients=0
+--- 11:33:48 up 6631.69
+	Interface phy1-sta0
+	Interface phy1-ap0
+	Interface phy0-ap0
+		ssid TravelAP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 1 
+false 
+ap-clients=0
+--- 11:33:58 up 6641.82
+	Interface phy1-sta0
+	Interface phy1-ap0
+	Interface phy0-ap0
+		ssid TravelAP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 1 
+false 
+ap-clients=0
+--- 11:34:08 up 6651.95
+	Interface phy1-sta0
+	Interface phy1-ap0
+	Interface phy0-ap0
+		ssid TravelAP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 1 
+false 
+ap-clients=0
+--- 11:34:18 up 6662.08
+	Interface phy1-sta0
+	Interface phy1-ap0
+	Interface phy0-ap0
+		ssid TravelAP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 1 
+false 
+ap-clients=0
+--- 11:34:28 up 6672.22
+	Interface phy1-sta0
+	Interface phy1-ap0
+	Interface phy0-ap0
+		ssid TravelAP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 1 
+false 
+ap-clients=0
+--- 11:34:38 up 6682.34
+	Interface phy1-sta0
+	Interface phy1-ap0
+	Interface phy0-ap0
+		ssid TravelAP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 1 
+false 
+ap-clients=0
+--- 11:34:48 up 6692.47
+	Interface phy1-sta0
+	Interface phy1-ap0
+	Interface phy0-ap0
+		ssid TravelAP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 1 
+false 
+ap-clients=0
+--- 11:34:58 up 6702.60
+	Interface phy1-sta0
+	Interface phy1-ap0
+	Interface phy0-ap0
+		ssid TravelAP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 1 
+false 
+ap-clients=0
+--- 11:35:09 up 6712.73
+	Interface phy1-sta0
+	Interface phy1-ap0
+	Interface phy0-ap0
+		ssid TravelAP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 1 
+false 
+ap-clients=0
+--- 11:35:19 up 6722.86
+	Interface phy1-sta0
+	Interface phy1-ap0
+	Interface phy0-ap0
+		ssid TravelAP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 1 
+false 
+ap-clients=0
+--- 11:35:29 up 6732.99
+	Interface phy1-sta0
+	Interface phy1-ap0
+	Interface phy0-ap0
+		ssid TravelAP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 1 
+false 
+ap-clients=0
+--- 11:35:39 up 6743.12
+	Interface phy1-sta0
+	Interface phy1-ap0
+	Interface phy0-ap0
+		ssid TravelAP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 1 
+false 
+ap-clients=0
+--- 11:35:49 up 6753.25
+	Interface phy1-sta0
+	Interface phy1-ap0
+	Interface phy0-ap0
+		ssid TravelAP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 1 
+false 
+ap-clients=0
+--- 11:35:59 up 6763.38
+	Interface phy1-sta0
+	Interface phy1-ap0
+	Interface phy0-ap0
+		ssid TravelAP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 1 
+false 
+ap-clients=0
+--- 11:36:09 up 6773.51
+	Interface phy1-sta0
+	Interface phy1-ap0
+	Interface phy0-ap0
+		ssid TravelAP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 1 
+false 
+ap-clients=0
+--- 11:36:20 up 6783.64
+	Interface phy1-sta0
+	Interface phy1-ap0
+	Interface phy0-ap0
+		ssid TravelAP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 1 
+false 
+ap-clients=0
+--- 11:36:30 up 6793.77
+	Interface phy1-sta0
+	Interface phy1-ap0
+	Interface phy0-ap0
+		ssid TravelAP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 1 
+false 
+ap-clients=0
+--- 11:36:40 up 6803.90
+	Interface phy1-sta0
+	Interface phy1-ap0
+	Interface phy0-ap0
+		ssid TravelAP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 1 
+false 
+ap-clients=0
+--- 11:36:50 up 6814.02
+	Interface phy1-sta0
+	Interface phy1-ap0
+	Interface phy0-ap0
+		ssid TravelAP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 1 
+false 
+ap-clients=0
+--- 11:37:00 up 6824.15
+	Interface phy1-sta0
+	Interface phy1-ap0
+	Interface phy0-ap0
+		ssid TravelAP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 1 
+false 
+ap-clients=0
+--- 11:37:10 up 6834.29
+	Interface phy1-sta0
+	Interface phy1-ap0
+	Interface phy0-ap0
+		ssid TravelAP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 1 
+false 
+ap-clients=0
+--- 11:37:20 up 6844.42
+	Interface phy1-sta0
+	Interface phy1-ap0
+	Interface phy0-ap0
+		ssid TravelAP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 1 
+false 
+ap-clients=0
+--- 11:37:30 up 6854.54
+	Interface phy1-sta0
+	Interface phy1-ap0
+	Interface phy0-ap0
+		ssid TravelAP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 1 
+false 
+ap-clients=0
+--- 11:37:41 up 6864.67
+	Interface phy1-sta0
+	Interface phy1-ap0
+	Interface phy0-ap0
+		ssid TravelAP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 1 
+false 
+ap-clients=0
+--- 11:37:51 up 6874.80
+	Interface phy1-sta0
+		ssid PhoneHotspot
+		channel 6 (2437 MHz), width: 20 MHz, center1: 2437 MHz
+	Interface phy1-ap0
+		ssid TravelAP
+		channel 6 (2437 MHz), width: 20 MHz, center1: 2437 MHz
+	Interface phy0-ap0
+		ssid TravelAP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 6 
+true 172.20.10.13 
+ap-clients=0
+--- 11:38:01 up 6884.93
+	Interface phy1-sta0
+		ssid PhoneHotspot
+		channel 6 (2437 MHz), width: 20 MHz, center1: 2437 MHz
+	Interface phy1-ap0
+		ssid TravelAP
+		channel 6 (2437 MHz), width: 20 MHz, center1: 2437 MHz
+	Interface phy0-ap0
+		ssid TravelAP
+		channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz
+hostapd.phy0-ap0: ENABLED 36 
+hostapd.phy1-ap0: ENABLED 6 
+true 172.20.10.13 
+ap-clients=0
