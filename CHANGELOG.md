@@ -2,6 +2,26 @@
 
 Versions 0.1.0 to 0.5.0 below are releases of travo-greenfield, the rewrite that became Travo 0.11.0. Travo 0.10.3 and earlier are described in their [GitHub releases](https://github.com/raydak-labs/travo/releases); their code is on the `legacy` branch.
 
+## [0.18.2](https://github.com/raydak-labs/travo/compare/v0.18.1...v0.18.2) (2026-12-12)
+
+
+### Bug Fixes
+
+* **deps:** update module golang.org/x/net to v0.64.0 [security] ([cef3ba7](https://github.com/raydak-labs/travo/commit/cef3ba76866ad1d4abfe63b89fb199e008cd4147))
+
+
+### Documentation
+
+* add security policy and funding links from agent-presets ([cbb9146](https://github.com/raydak-labs/travo/commit/cbb9146bd5af628c46a545cd2c161f052f771748))
+* **adr:** record the silent AP as the reason AP + STA share no radio ([cc324d4](https://github.com/raydak-labs/travo/commit/cc324d4c501d9411782ccdfb3bb5f048f1fcb8d4)), closes [#383](https://github.com/raydak-labs/travo/issues/383)
+* **agents:** drop the rewrite note and add the CI time rule from the template ([fed864f](https://github.com/raydak-labs/travo/commit/fed864fdbdbd3448a587c9894d3f659d97694fd3))
+* **device-facts:** record that OpenWrt's DFS-concurrent patch fixes the ch 52 AP ([9cd10f4](https://github.com/raydak-labs/travo/commit/9cd10f47e525a16c52f913ee490e3e2c772431de)), closes [#383](https://github.com/raydak-labs/travo/issues/383)
+* **device-facts:** replace the same-radio crash claim with captured behaviour ([f9b52bf](https://github.com/raydak-labs/travo/commit/f9b52bf63b3da9cb9ac241163c14614acd144025)), closes [#383](https://github.com/raydak-labs/travo/issues/383)
+* **device-facts:** say the reconnect retry restarted only the STA radio's AP ([8dc2eb1](https://github.com/raydak-labs/travo/commit/8dc2eb110b6c7f6694ea0a5b12fafd17cdb5396f)), closes [#383](https://github.com/raydak-labs/travo/issues/383)
+* rewrite README in the agent-presets layout and move details to docs ([5112883](https://github.com/raydak-labs/travo/commit/51128835650c11a023268dd35407cbd9919e14fe))
+* **testdata:** state the run4 clock jump and timestamp zones ([42e07ee](https://github.com/raydak-labs/travo/commit/42e07ee5a01df4e1e97a071ff7a4d1c75fd18090)), closes [#383](https://github.com/raydak-labs/travo/issues/383)
+* **wifi:** give the silent AP, not a crash, as the same-radio reason ([cbb75b9](https://github.com/raydak-labs/travo/commit/cbb75b935a1ac521bcb28f37a5a479a39943bfad)), closes [#383](https://github.com/raydak-labs/travo/issues/383)
+
 ## [0.18.1](https://github.com/raydak-labs/travo/compare/v0.18.0...v0.18.1) (2026-12-03)
 
 
