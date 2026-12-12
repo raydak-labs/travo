@@ -8,7 +8,7 @@ import {
   setAdGuardService,
 } from './gen';
 import type { Client } from './gen/client';
-import { APIRequestError } from './request';
+import { APIRequestError, errorCode } from './request';
 
 export async function fetchAdGuard(signal?: AbortSignal, requestClient: Client = client) {
   const { data, response } = await getAdGuard({ signal, client: requestClient });
@@ -72,7 +72,7 @@ export async function changeAdGuard(
           ? await setAdGuardService(options)
           : await setAdGuardDns(options);
     if (response.data) return { status: response.data };
-    return { error: adguardError((response.error as { code?: string } | undefined)?.code) };
+    return { error: adguardError(errorCode(response.error)) };
   } catch {
     return { error: m.adguard_err_failed() };
   }

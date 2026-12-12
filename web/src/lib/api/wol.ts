@@ -2,6 +2,7 @@ import { m } from '../paraglide/messages.js';
 import { client } from './client';
 import { type Interface, type Wake, wakeOnLan } from './gen';
 import type { Client } from './gen/client';
+import { errorCode } from './request';
 
 export type { Wake };
 
@@ -53,7 +54,7 @@ export async function wake(
       client: requestClient,
     });
     if (data) return { wake: data };
-    return { error: wakeError((error as { code?: string } | undefined)?.code) };
+    return { error: wakeError(errorCode(error)) };
   } catch {
     return { error: wakeError(undefined) };
   }

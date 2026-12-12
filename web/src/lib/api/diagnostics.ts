@@ -3,6 +3,7 @@ import type { StatusKind } from '../ui/status';
 import { client } from './client';
 import { type Diagnosis, runNetworkDiagnostic } from './gen';
 import type { Client } from './gen/client';
+import { errorCode } from './request';
 
 export type { Diagnosis };
 
@@ -47,7 +48,7 @@ export async function runDiagnostic(
       client: requestClient,
     });
     if (data) return { diagnosis: data };
-    return { error: diagnosticError((error as { code?: string } | undefined)?.code) };
+    return { error: diagnosticError(errorCode(error)) };
   } catch {
     return { error: diagnosticError(undefined) };
   }

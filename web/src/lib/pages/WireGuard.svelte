@@ -11,6 +11,7 @@ import Input from '#lib/components/ui/input/input.svelte';
 import Label from '#lib/components/ui/label/label.svelte';
 import * as Table from '#lib/components/ui/table';
 import Textarea from '#lib/components/ui/textarea/textarea.svelte';
+import { errorCode } from '../api/request';
 import '../api/client';
 import { deleteVpnProfile, getVpnProfiles, postVpnProfile, selectVpnProfile } from '../api/gen';
 import {
@@ -102,7 +103,7 @@ async function change(action: 'import' | 'select' | 'delete', id = '', label = n
           : await deleteVpnProfile({ ...options, path: { id } });
     if (request.signal.aborted) return;
     if (!response.data) {
-      const code = (response.error as { code?: string } | undefined)?.code;
+      const code = errorCode(response.error);
       notify.error(
         m.vpn_change_failed(),
         undefined,

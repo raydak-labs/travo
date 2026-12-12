@@ -17,6 +17,7 @@ import {
   getWiFiQueryKey,
   getWiFiReconnectQueryKey,
 } from '../api/gen/@tanstack/svelte-query.gen';
+import { errorCode } from '../api/request';
 import {
   disconnectWifiUplink,
   fetchWifi,
@@ -294,7 +295,7 @@ async function changeProfiles(
     const response = await send();
     if (request.signal.aborted) return;
     if (!response.data) {
-      notify.error(savedChangeError((response.error as { code?: string } | undefined)?.code));
+      notify.error(savedChangeError(errorCode(response.error)));
     } else if (done) notify.success(done);
     await invalidate(getWiFiProfilesQueryKey());
   } catch {

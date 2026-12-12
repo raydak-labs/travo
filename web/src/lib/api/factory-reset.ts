@@ -1,5 +1,6 @@
 import { m } from '../paraglide/messages.js';
 import { postFactoryReset } from './gen';
+import { errorCode } from './request';
 
 /** The phrase the daemon requires, typed exactly. */
 export const RESET_PHRASE = 'factory reset';
@@ -30,7 +31,7 @@ export async function requestFactoryReset(
   try {
     const { data, error } = await postFactoryReset({ body: { confirm: typed } });
     if (data) return { ok: true };
-    return { error: resetError((error as { code?: string } | undefined)?.code) };
+    return { error: resetError(errorCode(error)) };
   } catch {
     return { error: resetError(undefined) };
   }

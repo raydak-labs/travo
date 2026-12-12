@@ -12,7 +12,7 @@ import {
   setDhcpSettings,
 } from './gen';
 import type { Client } from './gen/client';
-import { APIRequestError } from './request';
+import { APIRequestError, errorCode } from './request';
 
 export type { DhcpSettings, DhcpView, DnsName };
 
@@ -57,16 +57,12 @@ export function dnsNameError(code: string | undefined): string {
   return code === 'invalid_request' ? m.dns_names_err_input() : dhcpError(code);
 }
 
-function code(error: unknown): string | undefined {
-  return (error as { code?: string } | undefined)?.code;
-}
-
 export async function fetchDHCP(
   signal?: AbortSignal,
   requestClient: Client = client,
 ): Promise<DhcpView> {
   const { data, error, response } = await getDhcpSettings({ signal, client: requestClient });
-  if (!data) throw new APIRequestError(dhcpError(code(error)), response?.status);
+  if (!data) throw new APIRequestError(dhcpError(errorCode(error)), response?.status);
   return data;
 }
 
@@ -76,7 +72,7 @@ export async function saveDHCP(
 ): Promise<{ view: DhcpView } | { error: string }> {
   try {
     const { data, error } = await setDhcpSettings({ body: settings, client: requestClient });
-    return data ? { view: data } : { error: dhcpError(code(error)) };
+    return data ? { view: data } : { error: dhcpError(errorCode(error)) };
   } catch {
     return { error: dhcpError(undefined) };
   }
@@ -101,7 +97,7 @@ export async function addDNSName(
       body: { name: name.trim(), ip: ip.trim() },
       client: requestClient,
     });
-    return data ? { entry: data } : { error: dnsNameError(code(error)) };
+    return data ? { entry: data } : { error: dnsNameError(errorCode(error)) };
   } catch {
     return { error: dnsNameError(undefined) };
   }
@@ -114,8 +110,8 @@ export async function removeDNSName(
 ): Promise<{ ok: true } | { error: string }> {
   try {
     const { data, error } = await deleteDnsName({ path: { id }, client: requestClient });
-    if (data || code(error) === 'not_found') return { ok: true };
-    return { error: dnsNameError(code(error)) };
+    if (data || errorCode(error) === 'not_found') return { ok: true };
+    return { error: dnsNameError(errorCode(error)) };
   } catch {
     return { error: dnsNameError(undefined) };
   }

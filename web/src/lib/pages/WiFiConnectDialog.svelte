@@ -6,6 +6,7 @@ import Button from '#lib/components/ui/button/button.svelte';
 import * as Dialog from '#lib/components/ui/dialog';
 import type { JoinWiFiData, Network, ScanResult, WiFiSummary as WiFiSummaryData } from '../api/gen';
 import { getWiFiProfilesQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import { errorCode } from '../api/request';
 import { fetchWifiScan, saveWifiProfile } from '../api/wifi';
 import { m } from '../paraglide/messages.js';
 import { invalidate } from '../query';
@@ -78,7 +79,7 @@ async function scan() {
 async function saveProfile(body: JoinWiFiData['body']): Promise<string | undefined> {
   try {
     const response = await saveWifiProfile(body, request.signal);
-    if (!response.data) return saveError((response.error as { code?: string } | undefined)?.code);
+    if (!response.data) return saveError(errorCode(response.error));
     void invalidate(getWiFiProfilesQueryKey());
     return undefined;
   } catch {

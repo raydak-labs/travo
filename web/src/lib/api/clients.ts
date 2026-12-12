@@ -12,7 +12,7 @@ import {
   setClientAlias,
 } from './gen';
 import type { Client } from './gen/client';
-import { APIRequestError } from './request';
+import { APIRequestError, errorCode } from './request';
 
 export type { LanClient, Reservation };
 
@@ -78,14 +78,10 @@ export function blockRefusal(code: string | undefined): { message?: string; erro
 
 type Outcome = { ok: true } | { error: string };
 
-function code(error: unknown): string | undefined {
-  return (error as { code?: string } | undefined)?.code;
-}
-
 async function outcome(call: () => Promise<{ data?: unknown; error?: unknown }>): Promise<Outcome> {
   try {
     const { data, error } = await call();
-    return data ? { ok: true } : { error: clientError(code(error)) };
+    return data ? { ok: true } : { error: clientError(errorCode(error)) };
   } catch {
     return { error: clientError(undefined) };
   }

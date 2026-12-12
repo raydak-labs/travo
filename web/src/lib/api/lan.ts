@@ -2,7 +2,7 @@ import { m } from '../paraglide/messages.js';
 import { client } from './client';
 import { getLanAddress, type LanPending, type LanView, type TxnBody } from './gen';
 import type { Client } from './gen/client';
-import { APIRequestError } from './request';
+import { APIRequestError, errorCode } from './request';
 
 export type { LanPending, LanView };
 
@@ -82,7 +82,7 @@ export async function fetchLAN(
 ): Promise<LanView> {
   const { data, error, response } = await getLanAddress({ signal, client: requestClient });
   if (!data) {
-    const code = (error as { code?: string } | undefined)?.code;
+    const code = errorCode(error);
     throw new APIRequestError(
       code === 'lan_foreign_config' ? m.lan_err_foreign() : m.lan_unavailable(),
       response?.status,

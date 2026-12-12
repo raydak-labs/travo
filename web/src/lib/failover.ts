@@ -2,7 +2,7 @@ import './api/client';
 import { client } from './api/client';
 import { disableFailover, type FailoverWarning, getFailover, type TxnBody } from './api/gen';
 import type { Client } from './api/gen/client';
-import { APIRequestError } from './api/request';
+import { APIRequestError, errorCode } from './api/request';
 import { m } from './paraglide/messages.js';
 
 export type Uplink = 'wan' | 'wwan' | 'usbtether';
@@ -23,7 +23,7 @@ export async function stopFailover(
 ): Promise<{ message: string } | { error: string }> {
   const { data, error } = await disableFailover({ signal, client: requestClient });
   if (data) return { message: m.failover_disabled() };
-  return (error as { code?: string } | undefined)?.code === 'failover_busy'
+  return errorCode(error) === 'failover_busy'
     ? { error: m.failover_busy() }
     : { error: m.failover_disable_failed() };
 }

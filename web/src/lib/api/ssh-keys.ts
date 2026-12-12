@@ -2,7 +2,7 @@ import { m } from '../paraglide/messages.js';
 import { client } from './client';
 import { addSshKey, deleteSshKey, getSshKeys, type KeyList, type PublicKey } from './gen';
 import type { Client } from './gen/client';
-import { APIRequestError } from './request';
+import { APIRequestError, errorCode } from './request';
 
 export async function fetchSSHKeys(
   signal?: AbortSignal,
@@ -36,14 +36,10 @@ export function pastedKey(text: string): string | undefined {
   return line !== '' && !/[\r\n]/.test(line) ? line : undefined;
 }
 
-function code(error: unknown): string | undefined {
-  return (error as { code?: string } | undefined)?.code;
-}
-
 export async function addSSHKey(line: string): Promise<{ key: PublicKey } | { error: string }> {
   try {
     const { data, error } = await addSshKey({ body: { key: line } });
-    return data ? { key: data } : { error: sshKeyError(code(error)) };
+    return data ? { key: data } : { error: sshKeyError(errorCode(error)) };
   } catch {
     return { error: sshKeyError(undefined) };
   }
@@ -53,8 +49,8 @@ export async function addSSHKey(line: string): Promise<{ key: PublicKey } | { er
 export async function removeSSHKey(id: string): Promise<{ ok: true } | { error: string }> {
   try {
     const { data, error } = await deleteSshKey({ path: { id } });
-    if (data || code(error) === 'not_found') return { ok: true };
-    return { error: sshKeyError(code(error)) };
+    if (data || errorCode(error) === 'not_found') return { ok: true };
+    return { error: sshKeyError(errorCode(error)) };
   } catch {
     return { error: sshKeyError(undefined) };
   }

@@ -11,7 +11,7 @@ import {
   type TailscaleStatus,
 } from './gen';
 import type { Client } from './gen/client';
-import { APIRequestError } from './request';
+import { APIRequestError, errorCode } from './request';
 
 export async function fetchTailscale(signal?: AbortSignal, requestClient: Client = client) {
   const { data, response } = await getTailscale({ signal, client: requestClient });
@@ -92,7 +92,7 @@ export async function changeTailscale(
                   body: settings ?? { exit_node: '', advertise_lan: false, ssh: false },
                 });
     if (response.data) return { status: response.data };
-    return { error: tailscaleError((response.error as { code?: string } | undefined)?.code) };
+    return { error: tailscaleError(errorCode(response.error)) };
   } catch {
     return { error: m.tailscale_err_failed() };
   }

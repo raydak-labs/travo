@@ -8,7 +8,7 @@ import {
   postFirmwareApply,
 } from './gen';
 import type { Client } from './gen/client';
-import { APIRequestError } from './request';
+import { APIRequestError, errorCode } from './request';
 
 /** The phrase the daemon requires, typed exactly. */
 export const FIRMWARE_PHRASE = 'upgrade firmware';
@@ -65,7 +65,7 @@ export async function uploadFirmware(
   try {
     const { data, error } = await postFirmware({ body: { image: file } });
     if (data) return { image: data };
-    return { error: firmwareError((error as { code?: string } | undefined)?.code) };
+    return { error: firmwareError(errorCode(error)) };
   } catch {
     return { error: firmwareError(undefined) };
   }
@@ -81,7 +81,7 @@ export async function applyFirmware(
       body: { sha256, keep_settings: keepSettings, confirm: typed },
     });
     if (data) return { ok: true };
-    return { error: firmwareError((error as { code?: string } | undefined)?.code) };
+    return { error: firmwareError(errorCode(error)) };
   } catch {
     return { error: firmwareError(undefined) };
   }

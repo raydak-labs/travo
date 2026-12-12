@@ -11,7 +11,7 @@ import {
   type WiFiScheduleRun,
 } from './gen';
 import type { Client } from './gen/client';
-import { APIRequestError } from './request';
+import { APIRequestError, errorCode } from './request';
 
 export type { WiFiScheduleRule, WiFiScheduleRun };
 
@@ -207,7 +207,7 @@ export async function saveSchedule(
   try {
     const { data, error } = await setWiFiSchedule({ body: { rules }, client: requestClient });
     if (data) return { rules: data.rules };
-    const code = (error as { code?: string } | undefined)?.code;
+    const code = errorCode(error);
     return code === 'wifi_lockout_risk' ? { lockout: true } : { error: scheduleError(code) };
   } catch {
     return { error: scheduleError(undefined) };

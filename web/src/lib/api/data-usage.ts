@@ -8,7 +8,7 @@ import {
   setDataBudget,
 } from './gen';
 import type { Client } from './gen/client';
-import { APIRequestError } from './request';
+import { APIRequestError, errorCode } from './request';
 
 export type { DataUsageBudget, DataUsageView };
 
@@ -24,16 +24,12 @@ export function dataUsageError(code: string | undefined): string {
   }
 }
 
-function code(error: unknown): string | undefined {
-  return (error as { code?: string } | undefined)?.code;
-}
-
 export async function fetchDataUsage(
   signal?: AbortSignal,
   requestClient: Client = client,
 ): Promise<DataUsageView> {
   const { data, error, response } = await getDataUsage({ signal, client: requestClient });
-  if (!data) throw new APIRequestError(dataUsageError(code(error)), response?.status);
+  if (!data) throw new APIRequestError(dataUsageError(errorCode(error)), response?.status);
   return data;
 }
 
@@ -45,7 +41,7 @@ export async function saveDataBudget(
 ): Promise<Result> {
   try {
     const { data, error } = await setDataBudget({ body: budget, client: requestClient });
-    return data ? { view: data } : { error: dataUsageError(code(error)) };
+    return data ? { view: data } : { error: dataUsageError(errorCode(error)) };
   } catch {
     return { error: dataUsageError(undefined) };
   }
@@ -54,7 +50,7 @@ export async function saveDataBudget(
 export async function clearDataBudget(requestClient: Client = client): Promise<Result> {
   try {
     const { data, error } = await resetDataBudget({ client: requestClient });
-    return data ? { view: data } : { error: dataUsageError(code(error)) };
+    return data ? { view: data } : { error: dataUsageError(errorCode(error)) };
   } catch {
     return { error: dataUsageError(undefined) };
   }

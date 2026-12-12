@@ -8,3 +8,7 @@ export class APIRequestError extends Error {
     super(message);
   }
 }
+
+export function errorCode(error: unknown): string | undefined {
+  return (error as { code?: string } | undefined)?.code;
+}

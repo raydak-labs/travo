@@ -2,7 +2,7 @@ import { m } from '../paraglide/messages.js';
 import { client } from './client';
 import { getSystemSettings, getTimezones, type SystemSettingsBody, setSystemSettings } from './gen';
 import type { Client } from './gen/client';
-import { APIRequestError } from './request';
+import { APIRequestError, errorCode } from './request';
 
 export type DeviceSettings = { settings: SystemSettingsBody; zonenames: string[] };
 
@@ -62,7 +62,7 @@ export async function saveDeviceSettings(
   try {
     const { data, error } = await setSystemSettings({ body });
     if (data) return { settings: data };
-    return { error: settingsError((error as { code?: string } | undefined)?.code) };
+    return { error: settingsError(errorCode(error)) };
   } catch {
     return { error: settingsError(undefined) };
   }

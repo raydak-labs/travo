@@ -1,4 +1,5 @@
 import { postSystemReboot } from './api/gen';
+import { errorCode } from './api/request';
 import './api/client';
 import { fetchHealth } from './api/health';
 import { rebootErrorKey, waitForBoot } from './api/reboot';
@@ -24,7 +25,7 @@ async function run() {
   try {
     const { data, error } = await postSystemReboot({ body: { confirm: true } });
     if (!data) {
-      failed(rebootErrorKey((error as { code?: string } | undefined)?.code));
+      failed(rebootErrorKey(errorCode(error)));
       return;
     }
     state = 'restarting';
