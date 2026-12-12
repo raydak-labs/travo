@@ -1,7 +1,7 @@
 [tools]
 go = "1.27.5"
 "go:golang.org/x/vuln/cmd/govulncheck" = "1.10.0"
-golangci-lint = "2.15.0"
+golangci-lint = "2.16.0"
 minisign = "0.12"
 node = "26.13.1"
 pnpm = "12.23.0"
