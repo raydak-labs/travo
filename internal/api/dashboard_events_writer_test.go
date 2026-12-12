@@ -121,7 +121,8 @@ func TestDashboardEventsIdleHeartbeat(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := &server{sessions: store, clock: clock}
+	s := &server{}
+	s.Sessions, s.Clock = store, clock
 	svc := newDashboardEventService(t.Context(), 8, nil)
 	sub, err := svc.subscribe()
 	if err != nil {
@@ -188,7 +189,8 @@ func TestDashboardEventsSlowSubscriberDoesNotBlockHealthy(t *testing.T) {
 		store := auth.NewStore(zeroEntropy())
 		clock := &fakeClock{t: time.Now()}
 		token, _, _ := store.Create(clock.Now())
-		s := &server{sessions: store, clock: clock}
+		s := &server{}
+		s.Sessions, s.Clock = store, clock
 		slow := &blockingResponseWriter{recordingResponseWriter: newRecordingResponseWriter(), entered: make(chan struct{}, 1)}
 		healthy := newRecordingResponseWriter()
 		ctx, cancel := context.WithCancel(t.Context())

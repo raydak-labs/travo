@@ -99,7 +99,8 @@ func TestDashboardStreamOutlivesServerWriteTimeout(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		s := &server{sessions: store, clock: clock}
+		s := &server{}
+		s.Sessions, s.Clock = store, clock
 		svc := newDashboardEventService(t.Context(), 8, nil)
 		heartbeat := make(chan time.Time, 1)
 		srv := &http.Server{

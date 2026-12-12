@@ -6,10 +6,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/raydak-labs/travo/internal/adguard"
 	"github.com/raydak-labs/travo/internal/api"
 	"github.com/raydak-labs/travo/internal/app"
-	"github.com/raydak-labs/travo/internal/connectivity"
 	"github.com/raydak-labs/travo/internal/device"
 	"github.com/raydak-labs/travo/internal/dnslayer"
 	"github.com/raydak-labs/travo/internal/failover"
@@ -28,10 +26,8 @@ func startTailscale(deps app.Deps, layers *dnslayer.Service, workers *lifecycle.
 	svc := &tailscale.Service{
 		CLI: deps.Tailscale, Packages: deps.Packages, Services: services, Guards: deps.Guards,
 		UCI:       deps.Device,
-		FreeBytes: adguard.FreeBytes("/overlay", "/"),
-		Online: func(ctx context.Context) bool {
-			return connection != nil && connection.Status(ctx).Internet == connectivity.Online
-		},
+		FreeBytes: overlayFreeBytes(deps.Mock),
+		Online:    isOnline(connection),
 	}
 	if inv, ok := connection.(interface{ Invalidate() }); ok {
 		svc.Invalidate = inv.Invalidate
@@ -44,9 +40,6 @@ func startTailscale(deps app.Deps, layers *dnslayer.Service, workers *lifecycle.
 	}
 	if fo != nil {
 		svc.Exclusive, svc.FailoverEnabled = exclusive, fo.Enabled
-	}
-	if deps.Mock {
-		svc.FreeBytes = func() (uint64, error) { return 64 << 20, nil }
 	}
 	dns := &tailscale.DNS{Service: svc, Layers: layers}
 	workers.Go("tailscale-dns-layer", lifecycle.Every(15*time.Second, func(ctx context.Context) {

@@ -81,8 +81,11 @@ func (s *server) updateWiFiAP(ctx context.Context, in *updateAPInput) (*txnOutpu
 
 // apTxnResult maps an AP transaction's outcome; a rolled-back transaction is a 202 with its state.
 func apTxnResult(st txn.Status, err error) (*txnOutput, error) {
-	if err == nil || (st.ID != "" && (st.State == txn.RolledBack || st.State == txn.Restoring || st.State == txn.RollbackFailed)) {
+	if err == nil {
 		return txnResponse(st), nil
+	}
+	if out, ok := txnOutcome(st); ok {
+		return out, nil
 	}
 	var validation wifi.ValidationError
 	switch {

@@ -14,7 +14,7 @@ import (
 // only lock: LAN source, router Host, a valid Travo session, and for unsafe methods an
 // Origin naming this proxy (AGH's own JS cannot send Travo's CSRF header).
 func NewAdGuardProxy(d Deps, target *url.URL) http.Handler {
-	s := &server{Deps: d, sessions: d.Sessions, clock: d.Clock, trusted: d.Trusted}
+	s := &server{Deps: d}
 	rp := &httputil.ReverseProxy{
 		Rewrite: func(pr *httputil.ProxyRequest) {
 			pr.SetURL(target)
@@ -32,7 +32,7 @@ func NewAdGuardProxy(d Deps, target *url.URL) http.Handler {
 	}
 	return recoverPanics(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		ip, ok := remoteAddr(r.RemoteAddr)
-		if !ok || s.trusted == nil || !s.trusted(ip) {
+		if !ok || s.Trusted == nil || !s.Trusted(ip) {
 			writeJSONError(w, http.StatusForbidden, "not_lan", "admin is reachable from the LAN only")
 			return
 		}
@@ -45,7 +45,7 @@ func NewAdGuardProxy(d Deps, target *url.URL) http.Handler {
 			writeJSONError(w, http.StatusUnauthorized, "unauthenticated", "log in to Travo first")
 			return
 		}
-		if _, ok := s.sessions.Lookup(c.Value, s.clock.Now()); !ok {
+		if _, ok := s.Sessions.Lookup(c.Value, s.Clock.Now()); !ok {
 			writeJSONError(w, http.StatusUnauthorized, "unauthenticated", "log in to Travo first")
 			return
 		}

@@ -211,10 +211,7 @@ type Deps struct {
 
 type server struct {
 	Deps
-	sessions *auth.Store
-	clock    auth.Clock
-	trusted  func(netip.Addr) bool
-	events   *dashboardEventService
+	events *dashboardEventService
 	// accountMu serialises setup and password change: "is it set?" and "set it" are one step.
 	accountMu sync.Mutex
 }
@@ -250,7 +247,7 @@ func registerSessionOnly[I, O any](s *server, op huma.Operation, a huma.API, h f
 
 // New builds the router and its generated OpenAPI 3.1 spec.
 func New(d Deps) (http.Handler, huma.API) {
-	s := &server{Deps: d, sessions: d.Sessions, clock: d.Clock, trusted: d.Trusted}
+	s := &server{Deps: d}
 	mux := http.NewServeMux()
 	cfg := huma.DefaultConfig("travo", d.Version)
 	cfg.OpenAPIPath = "/api/openapi"
@@ -339,6 +336,28 @@ func New(d Deps) (http.Handler, huma.API) {
 	return s.outer(mux), a
 }
 
+var schemaPrefixes = map[string]string{
+	"github.com/raydak-labs/travo/internal/wifiprofiles":   "WiFiProfile",
+	"github.com/raydak-labs/travo/internal/wifireconnect":  "WiFiReconnect",
+	"github.com/raydak-labs/travo/internal/usbtether":      "USBTether",
+	"github.com/raydak-labs/travo/internal/wifischedule":   "WiFiSchedule",
+	"github.com/raydak-labs/travo/internal/statshistory":   "StatsHistory",
+	"github.com/raydak-labs/travo/internal/datausage":      "DataUsage",
+	"github.com/raydak-labs/travo/internal/tailscale":      "Tailscale",
+	"github.com/raydak-labs/travo/internal/failover":       "Failover",
+	"github.com/raydak-labs/travo/internal/uplinkpriority": "Uplink",
+	"github.com/raydak-labs/travo/internal/uplinkview":     "Dashboard",
+	"github.com/raydak-labs/travo/internal/wansettings":    "WAN",
+	"github.com/raydak-labs/travo/internal/ipv6settings":   "IPv6",
+	"github.com/raydak-labs/travo/internal/ddns":           "DDNS",
+	"github.com/raydak-labs/travo/internal/catalog":        "Catalog",
+	"github.com/raydak-labs/travo/internal/sqm":            "SQM",
+	"github.com/raydak-labs/travo/internal/portfwd":        "Port",
+	"github.com/raydak-labs/travo/internal/lanaddress":     "LAN",
+	"github.com/raydak-labs/travo/internal/leds":           "LED",
+	"github.com/raydak-labs/travo/internal/firmware":       "Firmware",
+}
+
 // schemaNamer disambiguates the WiFi and saved-uplink models from the VPN profile models,
 // the AdGuard and Tailscale models from the transaction Status.
 func schemaNamer(t reflect.Type, hint string) string {
@@ -346,57 +365,24 @@ func schemaNamer(t reflect.Type, hint string) string {
 	for t.Kind() == reflect.Pointer {
 		t = t.Elem()
 	}
-	switch t.PkgPath() {
+	pkg := t.PkgPath()
+	if prefix, ok := schemaPrefixes[pkg]; ok {
+		return prefix + name
+	}
+	switch pkg {
 	case "github.com/raydak-labs/travo/internal/wifi":
 		if t.Name() == "Summary" {
 			return "WiFi" + name
 		}
-	case "github.com/raydak-labs/travo/internal/wifiprofiles":
-		return "WiFiProfile" + name
-	case "github.com/raydak-labs/travo/internal/wifireconnect":
-		return "WiFiReconnect" + name
-	case "github.com/raydak-labs/travo/internal/usbtether":
-		return "USBTether" + name
-	case "github.com/raydak-labs/travo/internal/wifischedule":
-		return "WiFiSchedule" + name
-	case "github.com/raydak-labs/travo/internal/statshistory":
-		return "StatsHistory" + name
-	case "github.com/raydak-labs/travo/internal/datausage":
-		return "DataUsage" + name
-	case "github.com/raydak-labs/travo/internal/tailscale":
-		return "Tailscale" + name
-	case "github.com/raydak-labs/travo/internal/failover":
-		return "Failover" + name
-	case "github.com/raydak-labs/travo/internal/uplinkpriority":
-		return "Uplink" + name
-	case "github.com/raydak-labs/travo/internal/uplinkview":
-		return "Dashboard" + name
-	case "github.com/raydak-labs/travo/internal/wansettings":
-		return "WAN" + name
-	case "github.com/raydak-labs/travo/internal/ipv6settings":
-		return "IPv6" + name
-	case "github.com/raydak-labs/travo/internal/ddns":
-		return "DDNS" + name
-	case "github.com/raydak-labs/travo/internal/catalog":
-		return "Catalog" + name
-	case "github.com/raydak-labs/travo/internal/sqm":
-		return "SQM" + name
-	case "github.com/raydak-labs/travo/internal/portfwd":
-		return "Port" + name
-	case "github.com/raydak-labs/travo/internal/lanaddress":
-		return "LAN" + name
-	case "github.com/raydak-labs/travo/internal/leds":
-		return "LED" + name
-	case "github.com/raydak-labs/travo/internal/firmware":
-		return "Firmware" + name
 	case "github.com/raydak-labs/travo/internal/buttons":
 		if name == "Button" {
 			return "HardwareButton"
 		}
 		return "Button" + name
-	}
-	if t.PkgPath() == "github.com/raydak-labs/travo/internal/adguard" && t.Name() == "Status" {
-		return "AdGuard" + name
+	case "github.com/raydak-labs/travo/internal/adguard":
+		if t.Name() == "Status" {
+			return "AdGuard" + name
+		}
 	}
 	return name
 }

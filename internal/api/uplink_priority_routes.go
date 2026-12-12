@@ -53,24 +53,21 @@ func (s *server) setUplinkPriority(ctx context.Context, in *uplinkPriorityInput)
 		return nil, fail(http.StatusBadRequest, "validation", err.Error())
 	}
 	st, err := s.UplinkPriority.Set(ctx, in.Body.Order)
-	if st.ID != "" {
-		switch st.State {
-		case txn.Pending, txn.RolledBack, txn.Restoring, txn.RollbackFailed:
-			out := txnResponse(st)
-			var pe *failover.ProbeError
-			if st.State == txn.RolledBack && errors.As(err, &pe) {
-				out.Body.Reason, out.Body.Detail = string(pe.Check), pe.Err.Error()
-			}
-			return out, nil
+	if out, ok := txnOutcome(st); ok {
+		var pe *failover.ProbeError
+		if st.State == txn.RolledBack && errors.As(err, &pe) {
+			out.Body.Reason, out.Body.Detail = string(pe.Check), pe.Err.Error()
 		}
+		return out, nil
+	}
+	if ce := txnActiveError(err); ce != nil {
+		return nil, ce
 	}
 	switch {
 	case errors.Is(err, uplinkpriority.ErrInvalid):
 		return nil, fail(http.StatusBadRequest, "validation", uplinkpriority.ErrInvalid.Error())
 	case errors.Is(err, txn.ErrNoChanges):
 		return nil, fail(http.StatusConflict, "uplink_priority_no_change", "Uplink priority already uses this order")
-	case errors.Is(err, txn.ErrActive):
-		return nil, fail(http.StatusConflict, "transaction_pending", "A transaction is already pending")
 	case errors.Is(err, failover.ErrConflict):
 		return nil, fail(http.StatusConflict, "failover_conflict", failover.ErrConflict.Error())
 	default:

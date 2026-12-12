@@ -42,8 +42,11 @@ func (in *joinWiFiInput) request() wifi.JoinRequest {
 // joinResult maps a join outcome. A returned rolled-back transaction is authoritative
 // and answers 202 even with an error.
 func joinResult(st txn.Status, err error) (*txnOutput, error) {
-	if err == nil || (st.ID != "" && (st.State == txn.RolledBack || st.State == txn.Restoring || st.State == txn.RollbackFailed)) {
+	if err == nil {
 		return txnResponse(st), nil
+	}
+	if out, ok := txnOutcome(st); ok {
+		return out, nil
 	}
 	var validation wifi.ValidationError
 	switch {

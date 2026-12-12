@@ -51,8 +51,14 @@ func portForwardsUnavailable() error {
 
 // portForwardResult answers a started or rolled-back transaction, else maps the refusal.
 func portForwardResult(st txn.Status, err error) (*txnOutput, error) {
-	if err == nil || (st.ID != "" && (st.State == txn.RolledBack || st.State == txn.Restoring || st.State == txn.RollbackFailed)) {
+	if err == nil {
 		return txnResponse(st), nil
+	}
+	if out, ok := txnOutcome(st); ok {
+		return out, nil
+	}
+	if ce := commonTxnError(err); ce != nil {
+		return nil, ce
 	}
 	var fe *portfwd.FieldError
 	switch {
@@ -68,10 +74,8 @@ func portForwardResult(st txn.Status, err error) (*txnOutput, error) {
 		return nil, fail(http.StatusConflict, "port_forward_foreign", "the forward was not created by Travo; edit it in LuCI")
 	case errors.Is(err, portfwd.ErrNotFound):
 		return nil, fail(http.StatusNotFound, "not_found", portfwd.ErrNotFound.Error())
-	case errors.Is(err, portfwd.ErrTransactionPending), errors.Is(err, txn.ErrActive):
+	case errors.Is(err, portfwd.ErrTransactionPending):
 		return nil, fail(http.StatusConflict, "transaction_pending", "A transaction is already pending")
-	case errors.Is(err, txn.ErrForeignStaged):
-		return nil, fail(http.StatusConflict, "uci_busy", "another change is staged; try again")
 	}
 	slog.Warn("port forwards", "err", err)
 	return nil, portForwardsUnavailable()

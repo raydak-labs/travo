@@ -38,14 +38,11 @@ func (s *server) setAdGuardTopology(ctx context.Context, in *adguardTopologyInpu
 		return nil, adguardUnavailable()
 	}
 	st, err := s.AdGuardTopology.SetTopology(ctx, in.Body.Mode)
-	if st.ID != "" {
-		switch st.State {
-		case txn.Pending, txn.RolledBack, txn.Restoring, txn.RollbackFailed:
-			if err != nil {
-				slog.Warn("adguard topology", "err", err)
-			}
-			return txnResponse(st), nil
+	if out, ok := txnOutcome(st); ok {
+		if err != nil {
+			slog.Warn("adguard topology", "err", err)
 		}
+		return out, nil
 	}
 	return nil, topologyError(err)
 }

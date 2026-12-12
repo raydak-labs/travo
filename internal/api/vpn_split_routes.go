@@ -67,17 +67,15 @@ func (s *server) setVPNSplit(ctx context.Context, in *vpnSplitInput) (*txnOutput
 		return nil, vpnSplitUnavailable()
 	}
 	st, err := s.VPNSplit.SetSplit(ctx, routes)
-	if st.ID != "" {
-		switch st.State {
-		case txn.Pending, txn.RolledBack, txn.Restoring, txn.RollbackFailed:
-			return txnResponse(st), nil
-		}
+	if out, ok := txnOutcome(st); ok {
+		return out, nil
+	}
+	if ce := txnActiveError(err); ce != nil {
+		return nil, ce
 	}
 	switch {
 	case errors.Is(err, vpnprofiles.ErrNotFound):
 		return nil, fail(409, "vpn_profile_required", "Select and apply a WireGuard profile first")
-	case errors.Is(err, txn.ErrActive):
-		return nil, fail(409, "transaction_pending", "A transaction is already pending")
 	case errors.Is(err, txn.ErrNoChanges):
 		return nil, fail(409, "vpn_no_change", "Split tunnel routes are unchanged")
 	default:

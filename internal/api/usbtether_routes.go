@@ -72,11 +72,11 @@ func (s *server) setUSBTether(ctx context.Context, in *usbTetherSetInput) (*txnO
 		return nil, usbTetherUnavailable()
 	}
 	st, err := s.USBTether.Set(ctx, usbtether.Request{Enabled: *in.Body.Enabled, Device: in.Body.Device})
-	if st.ID != "" {
-		switch st.State {
-		case txn.Pending, txn.RolledBack, txn.Restoring, txn.RollbackFailed:
-			return txnResponse(st), nil
-		}
+	if out, ok := txnOutcome(st); ok {
+		return out, nil
+	}
+	if ce := txnActiveError(err); ce != nil {
+		return nil, ce
 	}
 	switch {
 	case errors.Is(err, usbtether.ErrNoDevice):
@@ -85,8 +85,6 @@ func (s *server) setUSBTether(ctx context.Context, in *usbTetherSetInput) (*txnO
 		return nil, fail(http.StatusConflict, "usbtether_ambiguous", "More than one tethered phone; choose one")
 	case errors.Is(err, usbtether.ErrUnsupported):
 		return nil, fail(http.StatusConflict, "usbtether_unsupported", usbtether.ErrUnsupported.Error())
-	case errors.Is(err, txn.ErrActive):
-		return nil, fail(http.StatusConflict, "transaction_pending", "A transaction is already pending")
 	case errors.Is(err, txn.ErrNoChanges):
 		return nil, fail(http.StatusConflict, "usbtether_no_change", "The USB uplink is already in that state")
 	default:

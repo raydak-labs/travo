@@ -49,8 +49,11 @@ func (s *server) setWiFiMAC(ctx context.Context, in *setMACInput) (*txnOutput, e
 	}
 	caller, _ := netip.ParseAddr(infoOf(ctx).ip)
 	st, err := s.WiFiMAC.SetUplinkMAC(ctx, wifi.MACRequest{Mode: in.Body.Mode, MAC: in.Body.MACAddr, Caller: caller})
-	if err == nil || (st.ID != "" && (st.State == txn.RolledBack || st.State == txn.Restoring || st.State == txn.RollbackFailed)) {
+	if err == nil {
 		return txnResponse(st), nil
+	}
+	if out, ok := txnOutcome(st); ok {
+		return out, nil
 	}
 	var validation wifi.ValidationError
 	switch {

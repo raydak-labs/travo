@@ -93,17 +93,16 @@ func (s *server) applyTailscaleFirewall(ctx context.Context, _ *struct{}) (*txnO
 		return nil, tailscaleUnavailable()
 	}
 	st, err := s.Tailscale.ApplyFirewall(ctx)
-	if st.ID != "" {
-		switch st.State {
-		case txn.Pending, txn.RolledBack, txn.Restoring, txn.RollbackFailed:
-			return txnResponse(st), nil
-		}
+	if out, ok := txnOutcome(st); ok {
+		return out, nil
+	}
+	if err == nil {
+		return txnResponse(st), nil
+	}
+	if ce := txnActiveError(err); ce != nil {
+		return nil, ce
 	}
 	switch {
-	case err == nil:
-		return txnResponse(st), nil
-	case errors.Is(err, txn.ErrActive):
-		return nil, fail(409, "transaction_pending", "A transaction is already pending")
 	case errors.Is(err, txn.ErrNoChanges):
 		return nil, fail(409, "tailscale_no_change", "The Tailscale firewall zone is already in place")
 	case errors.Is(err, tailscale.ErrFirewallConflict):

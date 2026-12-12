@@ -196,8 +196,11 @@ func (s *server) setClientBlocked(ctx context.Context, in *blockInput) (*txnOutp
 	}
 	caller, _ := netip.ParseAddr(infoOf(ctx).ip)
 	st, err := s.Clients.SetBlocked(ctx, in.MAC, in.Body.Blocked, caller)
-	if err == nil || (st.ID != "" && (st.State == txn.RolledBack || st.State == txn.Restoring || st.State == txn.RollbackFailed)) {
+	if err == nil {
 		return txnResponse(st), nil
+	}
+	if out, ok := txnOutcome(st); ok {
+		return out, nil
 	}
 	return nil, clientsFailure(err)
 }

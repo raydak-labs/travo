@@ -46,8 +46,8 @@ func (s *server) registerAuth(a huma.API) {
 
 // issue starts a session for this request and builds the response with its cookie.
 func (s *server) issue(ctx context.Context) (*sessionOutput, error) {
-	now := s.clock.Now()
-	token, sess, err := s.sessions.Create(now)
+	now := s.Clock.Now()
+	token, sess, err := s.Sessions.Create(now)
 	if err != nil {
 		slog.Error("session", "err", err) // entropy failure: never fall back to a weaker token
 		return nil, fail(http.StatusInternalServerError, "internal", "cannot create a session")
@@ -58,7 +58,7 @@ func (s *server) issue(ctx context.Context) (*sessionOutput, error) {
 }
 
 func (s *server) limited(key string) error {
-	if s.Limiter.Allow(key, s.clock.Now()) {
+	if s.Limiter.Allow(key, s.Clock.Now()) {
 		return nil
 	}
 	return fail(http.StatusTooManyRequests, "rate_limited", "too many attempts, try again in a minute")
@@ -94,7 +94,7 @@ func (s *server) logout(ctx context.Context, _ *struct{}) (*struct {
 	SetCookie http.Cookie `header:"Set-Cookie"`
 	Body      okBody
 }, error) {
-	s.sessions.Revoke(authedOf(ctx).token)
+	s.Sessions.Revoke(authedOf(ctx).token)
 	out := &struct {
 		SetCookie http.Cookie `header:"Set-Cookie"`
 		Body      okBody
@@ -105,7 +105,7 @@ func (s *server) logout(ctx context.Context, _ *struct{}) (*struct {
 
 func (s *server) session(ctx context.Context, _ *struct{}) (*struct{ Body sessionBody }, error) {
 	sess := authedOf(ctx).sess
-	return &struct{ Body sessionBody }{sessionBody{ExpiresIn: auth.ExpiresIn(sess, s.clock.Now()), CSRFToken: sess.CSRF}}, nil
+	return &struct{ Body sessionBody }{sessionBody{ExpiresIn: auth.ExpiresIn(sess, s.Clock.Now()), CSRFToken: sess.CSRF}}, nil
 }
 
 func (s *server) changePassword(ctx context.Context, in *passwordInput) (*sessionOutput, error) {
@@ -128,12 +128,12 @@ func (s *server) changePassword(ctx context.Context, in *passwordInput) (*sessio
 		slog.Error("set password", "err", err)
 		return nil, fail(http.StatusServiceUnavailable, "device_unavailable", "could not set the password")
 	}
-	epoch := s.sessions.BumpEpoch()
+	epoch := s.Sessions.BumpEpoch()
 	if err := s.SaveEpoch(epoch); err != nil {
 		slog.Error("persist epoch", "err", err)
-		s.sessions.RevokeAll()
+		s.Sessions.RevokeAll()
 		return nil, fail(http.StatusServiceUnavailable, "persist_failed", "password changed but state not saved; log in again")
 	}
-	s.sessions.RevokeAll()
+	s.Sessions.RevokeAll()
 	return s.issue(ctx)
 }

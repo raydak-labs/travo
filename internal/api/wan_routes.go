@@ -60,11 +60,11 @@ func (s *server) setWAN(ctx context.Context, in *wanInput) (*txnOutput, error) {
 		return nil, wanUnavailable()
 	}
 	st, err := s.WAN.Set(ctx, in.Body)
-	if st.ID != "" {
-		switch st.State {
-		case txn.Pending, txn.RolledBack, txn.Restoring, txn.RollbackFailed:
-			return txnResponse(st), nil
-		}
+	if out, ok := txnOutcome(st); ok {
+		return out, nil
+	}
+	if ce := commonTxnError(err); ce != nil {
+		return nil, ce
 	}
 	var fe *wansettings.FieldError
 	switch {
@@ -74,12 +74,8 @@ func (s *server) setWAN(ctx context.Context, in *wanInput) (*txnOutput, error) {
 		return nil, fail(http.StatusConflict, "wan_overlaps_lan", wansettings.ErrOverlapsLAN.Error())
 	case errors.Is(err, wansettings.ErrForeign):
 		return nil, wanForeign()
-	case errors.Is(err, txn.ErrActive):
-		return nil, fail(http.StatusConflict, "transaction_pending", "A transaction is already pending")
 	case errors.Is(err, txn.ErrNoChanges):
 		return nil, fail(http.StatusConflict, "wan_no_change", "The WAN already has these settings")
-	case errors.Is(err, txn.ErrForeignStaged):
-		return nil, fail(http.StatusConflict, "uci_busy", "another change is staged; try again")
 	}
 	slog.Warn("wan settings", "err", err)
 	return nil, wanUnavailable()

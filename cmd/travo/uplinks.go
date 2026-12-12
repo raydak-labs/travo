@@ -6,10 +6,8 @@ import (
 	"path/filepath"
 	"sync"
 
-	"github.com/raydak-labs/travo/internal/adguard"
 	"github.com/raydak-labs/travo/internal/api"
 	"github.com/raydak-labs/travo/internal/app"
-	"github.com/raydak-labs/travo/internal/connectivity"
 	"github.com/raydak-labs/travo/internal/ddns"
 	"github.com/raydak-labs/travo/internal/device"
 	"github.com/raydak-labs/travo/internal/failover"
@@ -30,10 +28,7 @@ func newUSBTether(deps app.Deps) api.USBTether {
 	if services, ok := deps.Device.(device.Services); ok {
 		s.Services = services
 	}
-	s.FreeBytes = adguard.FreeBytes("/overlay", "/")
-	if deps.Mock {
-		s.FreeBytes = func() (uint64, error) { return 64 << 20, nil }
-	}
+	s.FreeBytes = overlayFreeBytes(deps.Mock)
 	if deps.Txn != nil {
 		s.Txns = deps.Txn
 	}
@@ -67,13 +62,7 @@ func newDDNS(deps app.Deps, connection api.ConnectivityReader) api.DDNS {
 		return nil
 	}
 	s := &ddns.Service{UCI: deps.Device, Keys: keys, Packages: deps.Packages, Services: services,
-		Guards: deps.Guards, Txns: deps.Txn, FreeBytes: adguard.FreeBytes("/overlay", "/"),
-		Online: func(ctx context.Context) bool {
-			return connection != nil && connection.Status(ctx).Internet == connectivity.Online
-		}}
-	if deps.Mock {
-		s.FreeBytes = func() (uint64, error) { return 64 << 20, nil }
-	}
+		Guards: deps.Guards, Txns: deps.Txn, FreeBytes: overlayFreeBytes(deps.Mock), Online: isOnline(connection)}
 	return s
 }
 
@@ -92,9 +81,7 @@ func startFailover(deps app.Deps, connection api.ConnectivityReader, workers *li
 	svc := &failover.Service{
 		UCI: deps.Device, Reorder: reorder, Ubus: deps.Device, Services: services, Runtime: runtime,
 		Mangle: mangle, Autostart: autostart, Exclusive: exclusive, Packages: deps.Packages, Guards: deps.Guards, Txns: deps.Txn,
-		Online: func(ctx context.Context) bool {
-			return connection.Status(ctx).Internet == connectivity.Online
-		},
+		Online:  isOnline(connection),
 		Path:    filepath.Join(deps.Paths.State, "failover.json"),
 		Ordered: !deps.Mock, // the cli adapter keeps `uci export` order; the mock sorts by name
 	}
