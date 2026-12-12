@@ -33,59 +33,30 @@ type sourceUnavailableBody struct {
 	Source string `json:"source" enum:"connectivity,resources,throughput,alerts,tailscale,uplinks,clients"`
 }
 
+func readSource[O any](call func(context.Context, *struct{}) (O, error), body func(O) any) func(context.Context) (any, error) {
+	return func(ctx context.Context) (any, error) {
+		out, err := call(ctx, nil)
+		if err != nil {
+			return nil, err
+		}
+		return body(out), nil
+	}
+}
+
 func (s *server) registerDashboardEvents(a huma.API) {
 	sources := []dashboardEventSource{
-		{name: "throughput", interval: throughput.Interval, read: func(ctx context.Context) (any, error) {
-			out, err := s.getDashboardThroughput(ctx, nil)
-			if err != nil {
-				return nil, err
-			}
-			return out.Body, nil
-		}},
-		{name: "connectivity", interval: dashboardStatusInterval, read: func(ctx context.Context) (any, error) {
-			out, err := s.getDashboardConnectivity(ctx, nil)
-			if err != nil {
-				return nil, err
-			}
-			return out.Body, nil
-		}},
-		{name: "resources", interval: dashboardStatusInterval, read: func(ctx context.Context) (any, error) {
-			out, err := s.getSystemInfo(ctx, nil)
-			if err != nil {
-				return nil, err
-			}
-			return out.Body, nil
-		}},
-		{name: "uplinks", interval: dashboardStatusInterval, read: func(ctx context.Context) (any, error) {
-			out, err := s.getDashboardUplinks(ctx, nil)
-			if err != nil {
-				return nil, err
-			}
-			return out.Body, nil
-		}},
-		{name: "clients", interval: dashboardClientsInterval, read: func(ctx context.Context) (any, error) {
-			out, err := s.listClients(ctx, nil)
-			if err != nil {
-				return nil, err
-			}
-			return out.Body, nil
-		}},
-		{name: "alerts", interval: dashboardAlertsInterval, read: func(ctx context.Context) (any, error) {
-			out, err := s.getSystemAlerts(ctx, nil)
-			if err != nil {
-				return nil, err
-			}
-			return out.Body, nil
-		}},
+		{name: "throughput", interval: throughput.Interval, read: readSource(s.getDashboardThroughput, func(o *throughputOutput) any { return o.Body })},
+		{name: "connectivity", interval: dashboardStatusInterval, read: readSource(s.getDashboardConnectivity, func(o *connectivityOutput) any { return o.Body })},
+		{name: "resources", interval: dashboardStatusInterval, read: readSource(s.getSystemInfo, func(o *systemInfoOutput) any { return o.Body })},
+		{name: "uplinks", interval: dashboardStatusInterval, read: readSource(s.getDashboardUplinks, func(o *dashboardUplinksOutput) any { return o.Body })},
+		{name: "clients", interval: dashboardClientsInterval, read: readSource(s.listClients, func(o *clientsOutput) any { return o.Body })},
+		{name: "alerts", interval: dashboardAlertsInterval, read: readSource(s.getSystemAlerts, func(o *systemAlertsOutput) any { return o.Body })},
 	}
 	if s.Tailscale != nil {
-		sources = append(sources, dashboardEventSource{name: "tailscale", interval: dashboardTailscaleInterval, read: func(ctx context.Context) (any, error) {
-			out, err := s.getTailscale(ctx, nil)
-			if err != nil {
-				return nil, err
-			}
-			return out.Body, nil
-		}})
+		sources = append(sources, dashboardEventSource{
+			name: "tailscale", interval: dashboardTailscaleInterval,
+			read: readSource(s.getTailscale, func(o *tailscaleStatusOutput) any { return o.Body }),
+		})
 	}
 	s.events = newDashboardEventService(s.DaemonContext, dashboardStreamLimit, sources)
 	operation := op("getDashboardEvents", http.MethodGet, "/api/v1/dashboard/events", "Live dashboard status", "dashboard", 503)

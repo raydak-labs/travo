@@ -53,16 +53,15 @@ func (s *server) enableFailover(ctx context.Context, in *failoverEnableInput) (*
 		return nil, failoverUnavailable()
 	}
 	st, err := s.Failover.Enable(ctx, in.Body.Uplinks)
-	if st.ID != "" {
-		switch st.State {
-		case txn.Pending, txn.RolledBack, txn.Restoring, txn.RollbackFailed:
-			out := txnResponse(st)
-			var pe *failover.ProbeError
-			if st.State == txn.RolledBack && errors.As(err, &pe) {
-				out.Body.Reason, out.Body.Detail = string(pe.Check), pe.Err.Error()
-			}
-			return out, nil
+	if out, ok := txnOutcome(st); ok {
+		var pe *failover.ProbeError
+		if st.State == txn.RolledBack && errors.As(err, &pe) {
+			out.Body.Reason, out.Body.Detail = string(pe.Check), pe.Err.Error()
 		}
+		return out, nil
+	}
+	if ce := txnActiveError(err); ce != nil {
+		return nil, ce
 	}
 	switch {
 	case errors.Is(err, failover.ErrInvalid):
@@ -79,8 +78,6 @@ func (s *server) enableFailover(ctx context.Context, in *failoverEnableInput) (*
 		return nil, fail(http.StatusConflict, "failover_tailscale_conflict", failover.ErrTailscale.Error())
 	case errors.Is(err, failover.ErrConflict):
 		return nil, fail(http.StatusConflict, "failover_conflict", failover.ErrConflict.Error())
-	case errors.Is(err, txn.ErrActive):
-		return nil, fail(http.StatusConflict, "transaction_pending", "A transaction is already pending")
 	case errors.Is(err, txn.ErrNoChanges):
 		return nil, fail(http.StatusConflict, "failover_no_change", "Failover already uses these settings")
 	default:

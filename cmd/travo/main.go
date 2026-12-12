@@ -300,6 +300,12 @@ func run(addr, listenTLS, proxyListen string, useMock, firstRun bool, hostAllow 
 	return nil
 }
 
+func isOnline(connection api.ConnectivityReader) func(context.Context) bool {
+	return func(ctx context.Context) bool {
+		return connection != nil && connection.Status(ctx).Internet == connectivity.Online
+	}
+}
+
 // startState reports stale guards, recovers transactions and loads the session epoch.
 func startState(ctx context.Context, deps app.Deps) (*auth.Store, error) {
 	stale, err := deps.Guards.Stale()

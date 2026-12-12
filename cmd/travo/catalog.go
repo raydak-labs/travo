@@ -3,11 +3,9 @@ package main
 import (
 	"context"
 
-	"github.com/raydak-labs/travo/internal/adguard"
 	"github.com/raydak-labs/travo/internal/api"
 	"github.com/raydak-labs/travo/internal/app"
 	"github.com/raydak-labs/travo/internal/catalog"
-	"github.com/raydak-labs/travo/internal/connectivity"
 )
 
 // newCatalog wires the services catalog; nil (503) without the services port.
@@ -18,12 +16,8 @@ func newCatalog(deps app.Deps, connection api.ConnectivityReader) api.Catalog {
 	}
 	worlds, _ := deps.Device.(catalog.Worlds)
 	s := &catalog.Service{Packages: deps.Packages, Services: services, Worlds: worlds, Guards: deps.Guards,
-		FreeBytes: adguard.FreeBytes("/overlay", "/"),
-		Online: func(ctx context.Context) bool {
-			return connection != nil && connection.Status(ctx).Internet == connectivity.Online
-		}}
+		FreeBytes: overlayFreeBytes(deps.Mock), Online: isOnline(connection)}
 	if deps.Mock {
-		s.FreeBytes = func() (uint64, error) { return 64 << 20, nil }
 		seedMockCatalog(deps, services)
 	}
 	return s

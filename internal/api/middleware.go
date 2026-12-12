@@ -107,7 +107,7 @@ func (s *server) outer(mux http.Handler) http.Handler {
 	return recoverPanics(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/api/health" {
 			ip, ok := remoteAddr(r.RemoteAddr)
-			if !ok || s.trusted == nil || !s.trusted(ip) {
+			if !ok || s.Trusted == nil || !s.Trusted(ip) {
 				writeJSONError(w, http.StatusForbidden, "not_lan", "admin is reachable from the LAN only")
 				return
 			}
@@ -176,7 +176,7 @@ func (s *server) gate(ctx huma.Context, next func(huma.Context)) {
 		writeError(ctx, http.StatusUnauthorized, "unauthenticated", "login required")
 		return
 	}
-	sess, ok := s.sessions.Lookup(c.Value, s.clock.Now())
+	sess, ok := s.Sessions.Lookup(c.Value, s.Clock.Now())
 	if !ok {
 		writeError(ctx, http.StatusUnauthorized, "unauthenticated", "login required")
 		return
@@ -219,7 +219,7 @@ func (s *server) stillValid(a authed) bool {
 		_, ok := s.Tokens.Authenticate(a.bearer)
 		return ok
 	}
-	_, ok := s.sessions.Lookup(a.token, s.clock.Now())
+	_, ok := s.Sessions.Lookup(a.token, s.Clock.Now())
 	return ok
 }
 

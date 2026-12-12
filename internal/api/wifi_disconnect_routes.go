@@ -42,8 +42,11 @@ func (s *server) disconnectWiFi(ctx context.Context, in *disconnectWiFiInput) (*
 // disconnectResult maps a disconnect outcome. A returned rolled-back transaction is
 // authoritative and answers 202 even with an error.
 func disconnectResult(st txn.Status, err error) (*txnOutput, error) {
-	if err == nil || (st.ID != "" && (st.State == txn.RolledBack || st.State == txn.Restoring || st.State == txn.RollbackFailed)) {
+	if err == nil {
 		return txnResponse(st), nil
+	}
+	if out, ok := txnOutcome(st); ok {
+		return out, nil
 	}
 	switch {
 	case errors.Is(err, wifi.ErrNoUplink):

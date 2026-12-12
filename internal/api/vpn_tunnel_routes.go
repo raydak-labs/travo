@@ -34,17 +34,15 @@ func (s *server) setVPNTunnel(ctx context.Context, in *vpnTunnelInput) (*txnOutp
 		return nil, vpnTunnelUnavailable()
 	}
 	st, err := s.VPNTunnel.Set(ctx, *in.Body.Enabled)
-	if st.ID != "" {
-		switch st.State {
-		case txn.Pending, txn.RolledBack, txn.Restoring, txn.RollbackFailed:
-			return txnResponse(st), nil
-		}
+	if out, ok := txnOutcome(st); ok {
+		return out, nil
+	}
+	if ce := txnActiveError(err); ce != nil {
+		return nil, ce
 	}
 	switch {
 	case errors.Is(err, vpnprofiles.ErrNotFound):
 		return nil, fail(409, "vpn_profile_required", "Select a WireGuard profile first")
-	case errors.Is(err, txn.ErrActive):
-		return nil, fail(409, "transaction_pending", "A transaction is already pending")
 	case errors.Is(err, txn.ErrNoChanges):
 		return nil, fail(409, "vpn_no_change", "WireGuard configuration is unchanged")
 	case errors.Is(err, vpntunnel.ErrIPv6Enabled):

@@ -59,23 +59,19 @@ func (s *server) setIPv6(ctx context.Context, in *ipv6Input) (*txnOutput, error)
 		return nil, ipv6Unavailable()
 	}
 	st, err := s.IPv6.Set(ctx, in.Body)
-	if st.ID != "" {
-		switch st.State {
-		case txn.Pending, txn.RolledBack, txn.Restoring, txn.RollbackFailed:
-			return txnResponse(st), nil
-		}
+	if out, ok := txnOutcome(st); ok {
+		return out, nil
+	}
+	if ce := commonTxnError(err); ce != nil {
+		return nil, ce
 	}
 	switch {
 	case errors.Is(err, ipv6settings.ErrForeign):
 		return nil, ipv6Foreign()
 	case errors.Is(err, ipv6settings.ErrVPNLeak):
 		return nil, fail(http.StatusConflict, "ipv6_vpn_leak", ipv6settings.ErrVPNLeak.Error())
-	case errors.Is(err, txn.ErrActive):
-		return nil, fail(http.StatusConflict, "transaction_pending", "A transaction is already pending")
 	case errors.Is(err, txn.ErrNoChanges):
 		return nil, fail(http.StatusConflict, "ipv6_no_change", "IPv6 is already in this state")
-	case errors.Is(err, txn.ErrForeignStaged):
-		return nil, fail(http.StatusConflict, "uci_busy", "another change is staged; try again")
 	}
 	slog.Warn("ipv6 settings", "err", err)
 	return nil, ipv6Unavailable()

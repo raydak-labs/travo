@@ -13,7 +13,6 @@ import (
 	"github.com/raydak-labs/travo/internal/adguard"
 	"github.com/raydak-labs/travo/internal/api"
 	"github.com/raydak-labs/travo/internal/app"
-	"github.com/raydak-labs/travo/internal/connectivity"
 	"github.com/raydak-labs/travo/internal/device"
 	"github.com/raydak-labs/travo/internal/dnslayer"
 	"github.com/raydak-labs/travo/internal/lifecycle"
@@ -55,6 +54,13 @@ func serveAdGuardProxy(addr, tlsAddr string, certs *tlscert.Source, deps api.Dep
 	return func() { stopPlain(); stopTLS() }
 }
 
+func overlayFreeBytes(mock bool) func() (uint64, error) {
+	if mock {
+		return func() (uint64, error) { return 64 << 20, nil }
+	}
+	return adguard.FreeBytes("/overlay", "/")
+}
+
 // startAdGuard builds the AdGuard Home supervisor, its reconcile worker and the liveness
 // worker that owns the `adguard` DNS layer (ADR 0006, invariants §8).
 // It returns nil when the device cannot drive procd services.
@@ -70,11 +76,9 @@ func startAdGuard(ctx context.Context, deps app.Deps, layers *dnslayer.Service, 
 		Marker: filepath.Join(deps.Paths.State, "adguard-install-attempted"),
 		// The YAML memory caps apply once; later user values in AGH's UI stay (ADR 0006).
 		CapsMarker: filepath.Join(deps.Paths.State, "adguard-caps-applied"),
-		FreeBytes:  adguard.FreeBytes("/overlay", "/"),
-		Online: func(ctx context.Context) bool {
-			return connection != nil && connection.Status(ctx).Internet == connectivity.Online
-		},
-		Ready: adguard.HTTPReady(&http.Client{Timeout: 2 * time.Second}, adguard.AdminURL, 500*time.Millisecond),
+		FreeBytes:  overlayFreeBytes(deps.Mock),
+		Online:     isOnline(connection),
+		Ready:      adguard.HTTPReady(&http.Client{Timeout: 2 * time.Second}, adguard.AdminURL, 500*time.Millisecond),
 		// Expert topology (ADR 0021): dhcp and the mode change through the transaction module.
 		UCI: deps.Device, Txns: deps.Txn,
 		TopologyState:  filepath.Join(deps.Paths.State, "adguard-topology.json"),
@@ -83,7 +87,6 @@ func startAdGuard(ctx context.Context, deps app.Deps, layers *dnslayer.Service, 
 	}
 	if deps.Mock { // the mock seeds the service; keep the config off the real path
 		svc.Config = filepath.Join(deps.Paths.State, "adguardhome", "adguardhome.yaml")
-		svc.FreeBytes = func() (uint64, error) { return 64 << 20, nil }
 		svc.Ready = func(ctx context.Context) error { return nil }
 	}
 	svc.DNS = &adguard.DNS{

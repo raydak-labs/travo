@@ -59,11 +59,11 @@ func (s *server) setLAN(ctx context.Context, in *lanInput) (*txnOutput, error) {
 		return nil, lanUnavailable()
 	}
 	st, err := s.LAN.Set(ctx, in.Body)
-	if st.ID != "" {
-		switch st.State {
-		case txn.Pending, txn.RolledBack, txn.Restoring, txn.RollbackFailed:
-			return txnResponse(st), nil
-		}
+	if out, ok := txnOutcome(st); ok {
+		return out, nil
+	}
+	if ce := commonTxnError(err); ce != nil {
+		return nil, ce
 	}
 	var fe *lanaddress.FieldError
 	switch {
@@ -79,12 +79,8 @@ func (s *server) setLAN(ctx context.Context, in *lanInput) (*txnOutput, error) {
 		return nil, fail(http.StatusConflict, "lan_adguard_expert", err.Error())
 	case errors.Is(err, lanaddress.ErrForeign):
 		return nil, lanForeign()
-	case errors.Is(err, txn.ErrActive):
-		return nil, fail(http.StatusConflict, "transaction_pending", "A transaction is already pending")
 	case errors.Is(err, txn.ErrNoChanges):
 		return nil, fail(http.StatusConflict, "lan_no_change", "The router already has this lan address")
-	case errors.Is(err, txn.ErrForeignStaged):
-		return nil, fail(http.StatusConflict, "uci_busy", "another change is staged; try again")
 	}
 	slog.Warn("lan address", "err", err)
 	return nil, lanUnavailable()

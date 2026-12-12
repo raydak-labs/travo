@@ -52,8 +52,11 @@ func (s *server) setWiFiGuest(ctx context.Context, in *setGuestInput) (*txnOutpu
 	caller, _ := netip.ParseAddr(infoOf(ctx).ip)
 	b := in.Body
 	st, err := s.WiFiGuest.SetGuest(ctx, wifi.GuestRequest{SSID: b.SSID, Key: b.Key, Radio: b.Radio, Enabled: b.Enabled, Acknowledge: b.AcknowledgeLockout, Caller: caller})
-	if err == nil || (st.ID != "" && (st.State == txn.RolledBack || st.State == txn.Restoring || st.State == txn.RollbackFailed)) {
+	if err == nil {
 		return txnResponse(st), nil
+	}
+	if out, ok := txnOutcome(st); ok {
+		return out, nil
 	}
 	var validation wifi.ValidationError
 	switch {

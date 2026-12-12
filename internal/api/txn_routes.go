@@ -60,3 +60,32 @@ func txnResponse(st txn.Status) *txnOutput {
 	return &txnOutput{txnBody{ID: st.ID, State: string(st.State), Summary: st.Summary,
 		Configs: cfgs, Started: st.Started, WindowSeconds: st.WindowSeconds}}
 }
+
+// txnOutcome answers 202 when st carries an authoritative transaction state, even alongside an error.
+func txnOutcome(st txn.Status) (*txnOutput, bool) {
+	if st.ID == "" {
+		return nil, false
+	}
+	switch st.State {
+	case txn.Pending, txn.RolledBack, txn.Restoring, txn.RollbackFailed:
+		return txnResponse(st), true
+	}
+	return nil, false
+}
+
+func txnActiveError(err error) error {
+	if errors.Is(err, txn.ErrActive) {
+		return fail(http.StatusConflict, "transaction_pending", "A transaction is already pending")
+	}
+	return nil
+}
+
+func commonTxnError(err error) error {
+	if ce := txnActiveError(err); ce != nil {
+		return ce
+	}
+	if errors.Is(err, txn.ErrForeignStaged) {
+		return fail(http.StatusConflict, "uci_busy", "another change is staged; try again")
+	}
+	return nil
+}
