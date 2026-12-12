@@ -1,37 +1,30 @@
 <script lang="ts">
-import { onDestroy } from 'svelte';
 import Switch from '#lib/components/ui/switch/switch.svelte';
 import '../api/client';
 import { setVpnKillSwitch, type TunnelStatus } from '../api/gen';
 import { getVpnKillSwitchQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
 import { fetchKillSwitch } from '../api/vpn-status';
+import { attachGuardedTxn, createGuardedTxn } from '../guarded-txn.svelte';
 import { m } from '../paraglide/messages.js';
 import { apiQuery, invalidate, loadView } from '../query';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
 import LoadState from '../ui/LoadState.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
-import { transactionToast } from '../ui/transaction-toast.svelte';
-import { controlPhase, createTunnelControl, killSwitchRefusal } from '../vpn-tunnel.svelte';
+import { killSwitchRefusal } from '../vpn-tunnel.svelte';
 
 let { tunnel }: { tunnel?: TunnelStatus } = $props();
 
 const state = apiQuery(() => getVpnKillSwitchQueryKey(), fetchKillSwitch, 10000);
-const txn = createTunnelControl(() => invalidate(getVpnKillSwitchQueryKey()), {
+const txn = createGuardedTxn<boolean>(() => invalidate(getVpnKillSwitchQueryKey()), {
   submit: (enabled, signal) => setVpnKillSwitch({ body: { enabled }, signal }),
   refusal: killSwitchRefusal,
   confirmed: m.vpn_kill_confirmed,
   rolledBack: m.vpn_kill_rolled_back,
   rollbackFailed: m.vpn_kill_rollback_failed,
+  failed: m.vpn_kill_failed,
 });
-transactionToast(
-  'vpn-killswitch',
-  () => controlPhase(txn, m.vpn_kill_applying()),
-  (ok) => void txn.settle(ok),
-);
-onDestroy(() => {
-  txn.stop();
-});
+attachGuardedTxn('vpn-killswitch', txn, m.vpn_kill_applying);
 const connected = $derived(tunnel?.state === 'connected' && !tunnel.stale);
 const confirm = createConfirm();
 
@@ -44,7 +37,7 @@ async function change(enable: boolean) {
     action: enable ? m.vpn_kill_enable() : m.vpn_kill_disable(),
     tone: enable ? 'default' : 'danger',
   });
-  if (ok) void txn.set(enable);
+  if (ok) void txn.run(enable);
 }
 </script>
 

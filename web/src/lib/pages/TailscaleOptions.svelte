@@ -1,18 +1,16 @@
 <script lang="ts">
-import { onDestroy } from 'svelte';
 import Button from '#lib/components/ui/button/button.svelte';
 import '../api/client';
 import Globe from '@lucide/svelte/icons/globe';
 import { applyTailscaleFirewall, type TailscaleSettings, type TailscaleStatus } from '../api/gen';
 import { firewallRefusal } from '../api/tailscale';
+import { attachGuardedTxn, createGuardedTxn } from '../guarded-txn.svelte';
 import { m } from '../paraglide/messages.js';
 import type { createConfirm } from '../ui/confirm.svelte';
 import EmptyState from '../ui/EmptyState.svelte';
 import Section from '../ui/Section.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
 import Status from '../ui/Status.svelte';
-import { transactionToast } from '../ui/transaction-toast.svelte';
-import { controlPhase, createTunnelControl } from '../vpn-tunnel.svelte';
 
 let {
   status,
@@ -28,19 +26,14 @@ let {
   refresh: () => unknown;
 } = $props();
 
-const firewall = createTunnelControl(() => refresh(), {
-  submit: (_enabled, signal) => applyTailscaleFirewall({ signal }),
+const firewall = createGuardedTxn(() => refresh(), {
+  submit: (_input, signal) => applyTailscaleFirewall({ signal }),
   refusal: firewallRefusal,
   confirmed: m.tailscale_fw_confirmed,
   rolledBack: m.tailscale_fw_rolled_back,
   rollbackFailed: m.tailscale_fw_rollback_failed,
 });
-transactionToast(
-  'tailscale-firewall',
-  () => controlPhase(firewall, m.tailscale_applying()),
-  (ok) => void firewall.settle(ok),
-);
-onDestroy(() => firewall.stop());
+attachGuardedTxn('tailscale-firewall', firewall, m.tailscale_applying);
 
 const settings = $derived(status.settings);
 const exitNodes = $derived(status.exit_nodes ?? []);
@@ -101,7 +94,7 @@ async function useExitNode(id: string, name: string) {
   {#if !status.firewall_in_sync}
     <p class="text-muted-foreground">{m.tailscale_fw_help()}</p>
     {#if !firewall.busy}
-      <Button variant="outline" size="sm" type="button" class="self-start" {disabled} onclick={() => firewall.set(true)}>{m.tailscale_fw_apply()}</Button>
+      <Button variant="outline" size="sm" type="button" class="self-start" {disabled} onclick={() => firewall.run()}>{m.tailscale_fw_apply()}</Button>
     {/if}
   {/if}
 </Section>

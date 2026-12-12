@@ -1,7 +1,6 @@
 <script lang="ts">
 import ArrowDown from '@lucide/svelte/icons/arrow-down';
 import ArrowUp from '@lucide/svelte/icons/arrow-up';
-import { onDestroy } from 'svelte';
 import Button from '#lib/components/ui/button/button.svelte';
 import { setUplinkPriority, type UplinkPriority } from '../api/gen';
 import {
@@ -9,6 +8,7 @@ import {
   getUplinkPriorityQueryKey,
 } from '../api/gen/@tanstack/svelte-query.gen';
 import { moveUplink, UPLINKS, type Uplink } from '../failover';
+import { attachGuardedTxn, createGuardedTxn } from '../guarded-txn.svelte';
 import { m } from '../paraglide/messages.js';
 import { apiQuery, invalidate, loadView } from '../query';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
@@ -16,14 +16,12 @@ import { createConfirm } from '../ui/confirm.svelte';
 import LoadState from '../ui/LoadState.svelte';
 import Section from '../ui/Section.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
-import { transactionToast } from '../ui/transaction-toast.svelte';
 import {
   fetchUplinkPriority,
   sameUplinkOrder,
   uplinkPriorityRefusal,
   uplinkPriorityRolledBack,
 } from '../uplink-priority';
-import { controlPhase, createTunnelControl } from '../vpn-tunnel.svelte';
 
 const prio = apiQuery(() => getUplinkPriorityQueryKey(), fetchUplinkPriority);
 // Draft priority list; undefined follows the saved order.
@@ -32,13 +30,13 @@ const saved = $derived((prio.data?.order ?? UPLINKS) as Uplink[]);
 const order = $derived(draft ?? saved);
 const dirty = $derived(!sameUplinkOrder(order, saved));
 
-const txn = createTunnelControl(
+const txn = createGuardedTxn(
   async () => {
     draft = undefined;
     await Promise.all([invalidate(getUplinkPriorityQueryKey()), invalidate(getFailoverQueryKey())]);
   },
   {
-    submit: (_enabled, signal) =>
+    submit: (_input, signal) =>
       setUplinkPriority({ body: { order: order as UplinkPriority['order'] }, signal }),
     refusal: uplinkPriorityRefusal,
     confirmed: m.uplink_priority_confirmed,
@@ -46,17 +44,9 @@ const txn = createTunnelControl(
     rollbackFailed: m.uplink_priority_rollback_failed,
   },
 );
-
-transactionToast(
-  'uplink-priority',
-  () => controlPhase(txn, m.uplink_priority_applying()),
-  (ok) => void txn.settle(ok),
-);
+attachGuardedTxn('uplink-priority', txn, m.uplink_priority_applying);
 
 const confirm = createConfirm();
-onDestroy(() => {
-  txn.stop();
-});
 
 const labels: Record<Uplink, () => string> = {
   wan: m.uplink_priority_wan,
@@ -72,7 +62,7 @@ async function apply() {
     }),
     action: m.uplink_priority_apply(),
   });
-  if (ok) void txn.set(true);
+  if (ok) void txn.run();
 }
 </script>
 

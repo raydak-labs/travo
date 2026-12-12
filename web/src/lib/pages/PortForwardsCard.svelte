@@ -2,7 +2,6 @@
 import ArrowRightLeft from '@lucide/svelte/icons/arrow-right-left';
 import Plus from '@lucide/svelte/icons/plus';
 import Trash2 from '@lucide/svelte/icons/trash-2';
-import { onDestroy } from 'svelte';
 import Badge from '#lib/components/ui/badge/badge.svelte';
 import Button from '#lib/components/ui/button/button.svelte';
 import * as Dialog from '#lib/components/ui/dialog';
@@ -25,6 +24,7 @@ import {
   requestFrom,
   targetLabel,
 } from '../api/port-forwards';
+import { attachGuardedTxn, createGuardedTxn } from '../guarded-txn.svelte';
 import { m } from '../paraglide/messages.js';
 import { apiQuery, invalidate, loadView } from '../query';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
@@ -33,8 +33,6 @@ import EmptyState from '../ui/EmptyState.svelte';
 import LoadState from '../ui/LoadState.svelte';
 import Section from '../ui/Section.svelte';
 import SelectField from '../ui/SelectField.svelte';
-import { transactionToast } from '../ui/transaction-toast.svelte';
-import { controlPhase, createTunnelControl } from '../vpn-tunnel.svelte';
 
 const forwards = apiQuery(() => listPortForwardsQueryKey(), fetchPortForwards);
 // LAN clients only feed the target suggestions; the card works without them.
@@ -44,8 +42,8 @@ let form = $state<ForwardForm>(emptyForm());
 // The forward a guarded remove acts on; empty while adding. `txn.busy` serialises.
 let removing = '';
 
-// set(true) adds the form's forward, set(false) removes `removing`.
-const txn = createTunnelControl(() => invalidate(listPortForwardsQueryKey()), {
+// run(true) adds the form's forward, run(false) removes `removing`.
+const txn = createGuardedTxn<boolean>(() => invalidate(listPortForwardsQueryKey()), {
   submit: (add, signal) =>
     add
       ? addPortForward({ body: requestFrom(form), signal })
@@ -57,12 +55,7 @@ const txn = createTunnelControl(() => invalidate(listPortForwardsQueryKey()), {
   failed: m.port_forwards_failed,
   unknown: m.port_forwards_failed,
 });
-transactionToast(
-  'port-forwards',
-  () => controlPhase(txn, m.port_forwards_applying()),
-  (ok) => void txn.settle(ok),
-);
-onDestroy(() => txn.stop());
+attachGuardedTxn('port-forwards', txn, m.port_forwards_applying);
 
 // A kept add clears the form; a refusal or rollback keeps the user's input.
 let settledID = '';
@@ -94,7 +87,7 @@ async function add(event: SubmitEvent) {
   });
   if (!ok) return;
   removing = '';
-  void txn.set(true);
+  void txn.run(true);
 }
 
 async function remove(f: PortForward) {
@@ -107,7 +100,7 @@ async function remove(f: PortForward) {
   });
   if (!ok) return;
   removing = f.id;
-  void txn.set(false);
+  void txn.run(false);
 }
 const formId = $props.id();
 let adding = $state(false);

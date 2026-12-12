@@ -3,6 +3,7 @@ import type { Snippet } from 'svelte';
 import Button from '#lib/components/ui/button/button.svelte';
 import type { TunnelStatus } from '../api/gen';
 import { formatUptime } from '../format';
+import { controlPhase } from '../guarded-txn.svelte';
 import { m } from '../paraglide/messages.js';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
@@ -11,12 +12,7 @@ import type { LoadStatus } from '../ui/load-status';
 import SettingsRow from '../ui/SettingsRow.svelte';
 import Status from '../ui/Status.svelte';
 import { transactionToast } from '../ui/transaction-toast.svelte';
-import {
-  controlPhase,
-  type TunnelControl,
-  tunnelEnabled,
-  tunnelStates,
-} from '../vpn-tunnel.svelte';
+import { type TunnelControl, tunnelEnabled, tunnelStates } from '../vpn-tunnel.svelte';
 
 // Shared by the VPN page and the dashboard quick action so both show the same states.
 let {
@@ -51,7 +47,7 @@ async function toggle(enabled: boolean) {
     });
     if (!ok) return;
   }
-  void control.set(!enabled);
+  void control.run(!enabled);
 }
 </script>
 

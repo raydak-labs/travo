@@ -3,7 +3,6 @@ import Bookmark from '@lucide/svelte/icons/bookmark';
 import EllipsisVertical from '@lucide/svelte/icons/ellipsis-vertical';
 import Laptop from '@lucide/svelte/icons/laptop';
 import Trash2 from '@lucide/svelte/icons/trash-2';
-import { onDestroy } from 'svelte';
 import Button from '#lib/components/ui/button/button.svelte';
 import * as DropdownMenu from '#lib/components/ui/dropdown-menu';
 import * as Table from '#lib/components/ui/table';
@@ -26,6 +25,7 @@ import {
 import { wake } from '../api/wol';
 import type { ClientEdit } from '../clients';
 import { connectionStatus } from '../clients';
+import { attachGuardedTxn, createGuardedTxn } from '../guarded-txn.svelte';
 import { m } from '../paraglide/messages.js';
 import { apiMutation, apiQuery, invalidate, loadView } from '../query';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
@@ -36,8 +36,6 @@ import { notify } from '../ui/notify';
 import PageHeader from '../ui/PageHeader.svelte';
 import Section from '../ui/Section.svelte';
 import Status from '../ui/Status.svelte';
-import { transactionToast } from '../ui/transaction-toast.svelte';
-import { controlPhase, createTunnelControl } from '../vpn-tunnel.svelte';
 import ClientEditDialog from './ClientEditDialog.svelte';
 
 const list = apiQuery(() => listClientsQueryKey(), fetchClients, 10000);
@@ -76,7 +74,7 @@ const busy = $derived(
   kickMutation.isPending || wakeMutation.isPending || unreserveMutation.isPending,
 );
 
-const block = createTunnelControl(refresh, {
+const block = createGuardedTxn<boolean>(refresh, {
   submit: (blocked, signal) =>
     setClientBlocked({ path: { mac: target?.mac ?? '' }, body: { blocked }, signal }),
   refusal: blockRefusal,
@@ -86,14 +84,7 @@ const block = createTunnelControl(refresh, {
   failed: m.clients_err_failed,
   unknown: m.clients_err_failed,
 });
-transactionToast(
-  'client-block',
-  () => controlPhase(block, m.clients_blocking()),
-  (ok) => void block.settle(ok),
-);
-onDestroy(() => {
-  block.stop();
-});
+attachGuardedTxn('client-block', block, m.clients_blocking);
 
 const reservationFor = (mac: string) => reservations.data?.find((r) => r.mac === mac);
 
@@ -120,7 +111,7 @@ async function toggleBlock(c: LanClient) {
   );
   if (!ok || block.busy) return;
   target = c;
-  void block.set(!c.blocked);
+  void block.run(!c.blocked);
 }
 
 async function disconnect(c: LanClient) {

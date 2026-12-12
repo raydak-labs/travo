@@ -18,6 +18,7 @@ import {
   type Uplink,
   warningText,
 } from '../failover';
+import { attachGuardedTxn, createGuardedTxn } from '../guarded-txn.svelte';
 import { m } from '../paraglide/messages.js';
 import { apiQuery, invalidate, loadView } from '../query';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
@@ -27,36 +28,29 @@ import { notify } from '../ui/notify';
 import Section from '../ui/Section.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
 import Status from '../ui/Status.svelte';
-import { transactionToast } from '../ui/transaction-toast.svelte';
-import { controlPhase, createTunnelControl } from '../vpn-tunnel.svelte';
 
 const fo = apiQuery(() => getFailoverQueryKey(), fetchFailover, 5000);
 // The draft priority list; undefined follows the saved settings.
 let draft = $state<Uplink[]>();
 const order = $derived(draft ?? ((fo.data?.uplinks ?? []) as Uplink[]));
-const txn = createTunnelControl(
+const txn = createGuardedTxn(
   () => {
     draft = undefined;
     return invalidate(getFailoverQueryKey());
   },
   {
-    submit: (_enabled, signal) => enableFailover({ body: { uplinks: order }, signal }),
+    submit: (_input, signal) => enableFailover({ body: { uplinks: order }, signal }),
     refusal: failoverRefusal,
     confirmed: m.failover_confirmed,
     rolledBack: failoverRolledBack,
     rollbackFailed: m.failover_rollback_failed,
   },
 );
-transactionToast(
-  'failover',
-  () => controlPhase(txn, m.failover_applying()),
-  (ok) => void txn.settle(ok),
-);
+attachGuardedTxn('failover', txn, m.failover_applying);
 const confirm = createConfirm();
 const request = new AbortController();
 let stopping = $state(false);
 onDestroy(() => {
-  txn.stop();
   request.abort();
 });
 
@@ -72,7 +66,7 @@ async function apply() {
     description: m.failover_enable_help({ order: order.map((u) => labels[u]()).join(' → ') }),
     action: m.failover_enable(),
   });
-  if (ok) void txn.set(true);
+  if (ok) void txn.run();
 }
 
 async function stop() {

@@ -13,6 +13,7 @@ import {
   moveURL,
 } from '../api/lan';
 import { formFrom } from '../form.svelte';
+import { attachGuardedTxn, createGuardedTxn } from '../guarded-txn.svelte';
 import { m } from '../paraglide/messages.js';
 import { apiQuery, invalidate, loadView } from '../query';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
@@ -22,8 +23,6 @@ import Notice from '../ui/Notice.svelte';
 import { notify } from '../ui/notify';
 import Section from '../ui/Section.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
-import { transactionToast } from '../ui/transaction-toast.svelte';
-import { controlPhase, createTunnelControl } from '../vpn-tunnel.svelte';
 
 const loader = apiQuery(() => getLanAddressQueryKey(), fetchLAN);
 const confirm = createConfirm();
@@ -37,7 +36,7 @@ const tick = setInterval(() => (now = performance.now()), 1000);
 
 // On the new address the pending change is adopted by the shared transaction control, which
 // shows the confirm window with Keep change / Roll back.
-const txn = createTunnelControl(() => invalidate(getLanAddressQueryKey()), {
+const txn = createGuardedTxn(() => invalidate(getLanAddressQueryKey()), {
   submit: async () => ({
     data: loader.data?.pending ? adoptedTxn(loader.data.pending) : undefined,
   }),
@@ -47,15 +46,10 @@ const txn = createTunnelControl(() => invalidate(getLanAddressQueryKey()), {
   rollbackFailed: m.lan_rollback_failed,
   failed: m.lan_failed,
 });
-transactionToast(
-  'lan',
-  () => controlPhase(txn, m.lan_applying()),
-  (ok) => void txn.settle(ok),
-);
+attachGuardedTxn('lan', txn, m.lan_applying);
 onDestroy(() => {
   clearInterval(tick);
   request.abort();
-  txn.stop();
 });
 
 formFrom(loader, (data) => {
@@ -68,7 +62,7 @@ $effect(() => {
   if (!data) return;
   if (data.pending && data.pending.id !== adopted && !txn.busy) {
     adopted = data.pending.id;
-    void txn.set(true);
+    void txn.run();
   }
 });
 

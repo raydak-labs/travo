@@ -760,6 +760,8 @@
   "txn_rollback": "Roll back",
   "txn_restoring": "Restoring the previous settings…",
   "txn_dismiss": "Dismiss",
+  "txn_failed": "Could not apply the change.",
+  "txn_unknown_result": "The transaction result is unavailable. Check the current status.",
   "wifi_lockout_title": "You may lose access to the router",
   "wifi_lockout_body": "This change turns off the WiFi you are connected through. If you cannot reach the router afterwards, nothing confirms the change and it rolls back automatically.",
   "wifi_ap_disable_title": "Disable {ssid}?",

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { TxnBody } from './api/gen';
-import { controlPhase } from './vpn-tunnel.svelte';
+import { controlPhase } from './guarded-txn.svelte';
 import { joinPhase, reduceJoin } from './wifi-join';
 
 // Both guarded flows (WiFi join/AP edits and VPN toggles) feed the same transaction toast.

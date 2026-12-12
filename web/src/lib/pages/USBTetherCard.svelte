@@ -4,6 +4,7 @@ import { onDestroy } from 'svelte';
 import Button from '#lib/components/ui/button/button.svelte';
 import { setUsbTether } from '../api/gen';
 import { getUsbTetherQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import { attachGuardedTxn, createGuardedTxn } from '../guarded-txn.svelte';
 import { m } from '../paraglide/messages.js';
 import { apiQuery, invalidate, loadView } from '../query';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
@@ -14,7 +15,6 @@ import { notify } from '../ui/notify';
 import Section from '../ui/Section.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
 import Status from '../ui/Status.svelte';
-import { transactionToast } from '../ui/transaction-toast.svelte';
 import {
   boundLinkMissing,
   driverState,
@@ -24,12 +24,11 @@ import {
   usbTetherRefusal,
   withIphoneHint,
 } from '../usbtether';
-import { controlPhase, createTunnelControl } from '../vpn-tunnel.svelte';
 
 const usb = apiQuery(() => getUsbTetherQueryKey(), fetchUsbTether, 5000);
 // The link the next enable binds; empty lets the daemon pick the only detected one.
 let chosen = '';
-const txn = createTunnelControl(() => invalidate(getUsbTetherQueryKey()), {
+const txn = createGuardedTxn<boolean>(() => invalidate(getUsbTetherQueryKey()), {
   submit: (enabled, signal) =>
     setUsbTether({ body: enabled && chosen ? { enabled, device: chosen } : { enabled }, signal }),
   refusal: (code) => {
@@ -40,16 +39,11 @@ const txn = createTunnelControl(() => invalidate(getUsbTetherQueryKey()), {
   rolledBack: () => withIphoneHint(m.usbtether_rolled_back(), usb.data, chosen),
   rollbackFailed: m.usbtether_rollback_failed,
 });
-transactionToast(
-  'usbtether',
-  () => controlPhase(txn, m.usbtether_applying()),
-  (ok) => void txn.settle(ok),
-);
+attachGuardedTxn('usbtether', txn, m.usbtether_applying);
 const confirm = createConfirm();
 const request = new AbortController();
 let installing = $state<Phone>();
 onDestroy(() => {
-  txn.stop();
   request.abort();
 });
 
@@ -87,7 +81,7 @@ async function change(enable: boolean, device = '', kind = '') {
   });
   if (!ok) return;
   chosen = device;
-  void txn.set(enable);
+  void txn.run(enable);
 }
 </script>
 
