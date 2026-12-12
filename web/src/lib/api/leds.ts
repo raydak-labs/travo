@@ -2,7 +2,7 @@ import { m } from '../paraglide/messages.js';
 import { client } from './client';
 import { getLeds, type LedSchedule, type LedStatus, setLed, setLedSchedule, setLeds } from './gen';
 import type { Client } from './gen/client';
-import { APIRequestError } from './request';
+import { APIRequestError, errorCode } from './request';
 
 export async function fetchLEDs(
   signal?: AbortSignal,
@@ -36,7 +36,7 @@ type Result = { status: LedStatus } | { error: string };
 
 function result(data: LedStatus | undefined, error: unknown): Result {
   if (data) return { status: data };
-  return { error: ledsError((error as { code?: string } | undefined)?.code) };
+  return { error: ledsError(errorCode(error)) };
 }
 
 export async function setLEDsOff(off: boolean): Promise<Result> {

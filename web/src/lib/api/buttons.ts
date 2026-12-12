@@ -8,7 +8,7 @@ import {
   setButtonAction,
 } from './gen';
 import type { Client } from './gen/client';
-import { APIRequestError } from './request';
+import { APIRequestError, errorCode } from './request';
 
 export type ButtonAction = HardwareButton['action'];
 
@@ -88,7 +88,7 @@ export async function saveButtonAction(name: string, action: ButtonAction): Prom
   try {
     const { data, error } = await setButtonAction({ path: { name }, body: { action } });
     if (data) return { status: data };
-    return { error: buttonsError((error as { code?: string } | undefined)?.code) };
+    return { error: buttonsError(errorCode(error)) };
   } catch {
     return { error: buttonsError(undefined) };
   }

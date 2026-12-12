@@ -2,7 +2,7 @@ import { m } from '../paraglide/messages.js';
 import { client } from './client';
 import { type DoHView, getAdGuardDoh, setAdGuardDoh } from './gen';
 import type { Client } from './gen/client';
-import { APIRequestError } from './request';
+import { APIRequestError, errorCode } from './request';
 
 export type { DoHView };
 
@@ -47,10 +47,6 @@ export function dohError(code: string | undefined): string {
   }
 }
 
-function code(error: unknown): string | undefined {
-  return (error as { code?: string } | undefined)?.code;
-}
-
 export async function fetchDoH(
   signal?: AbortSignal,
   requestClient: Client = client,
@@ -66,7 +62,7 @@ export async function saveDoH(
 ): Promise<{ view: DoHView } | { error: string }> {
   try {
     const { data, error } = await setAdGuardDoh({ body: { url }, client: requestClient });
-    return data ? { view: data } : { error: dohError(code(error)) };
+    return data ? { view: data } : { error: dohError(errorCode(error)) };
   } catch {
     return { error: dohError(undefined) };
   }

@@ -3,7 +3,7 @@ import { client } from './client';
 import { getSqm, type SqmSettings, setSqm } from './gen';
 import type { Client } from './gen/client';
 import type { NetworkInterface } from './network-view';
-import { APIRequestError } from './request';
+import { APIRequestError, errorCode } from './request';
 
 export type { SqmSettings };
 
@@ -69,17 +69,13 @@ export function sqmInterfaceOptions(
   return list;
 }
 
-function code(error: unknown): string | undefined {
-  return (error as { code?: string } | undefined)?.code;
-}
-
 export async function fetchSQM(
   signal?: AbortSignal,
   requestClient: Client = client,
 ): Promise<SqmSettings> {
   const { data, error, response } = await getSqm({ signal, client: requestClient });
   if (!data) {
-    const errCode = code(error);
+    const errCode = errorCode(error);
     throw new APIRequestError(sqmError(errCode), response?.status, errCode);
   }
   return data;
@@ -101,7 +97,7 @@ export async function saveSQM(
   };
   try {
     const { data, error } = await setSqm({ body, client: requestClient });
-    return data ? { settings: data } : { error: sqmError(code(error)) };
+    return data ? { settings: data } : { error: sqmError(errorCode(error)) };
   } catch {
     return { error: sqmError(undefined) };
   }

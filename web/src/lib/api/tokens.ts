@@ -8,7 +8,7 @@ import {
   type Token,
 } from './gen';
 import type { Client } from './gen/client';
-import { APIRequestError } from './request';
+import { APIRequestError, errorCode } from './request';
 
 export type TokenScope = Token['scope'];
 
@@ -45,10 +45,6 @@ export function tokenName(raw: string): string | undefined {
   return name.length > 0 && name.length <= 256 ? name : undefined;
 }
 
-function code(error: unknown): string | undefined {
-  return (error as { code?: string } | undefined)?.code;
-}
-
 /** Creates a token; the result carries the raw secret, which the API never returns again. */
 export async function createToken(
   name: string,
@@ -56,7 +52,7 @@ export async function createToken(
 ): Promise<{ created: ApiTokenCreated } | { error: string }> {
   try {
     const { data, error } = await createApiToken({ body: { name, scope } });
-    return data ? { created: data } : { error: tokenError(code(error)) };
+    return data ? { created: data } : { error: tokenError(errorCode(error)) };
   } catch {
     return { error: tokenError(undefined) };
   }
@@ -66,8 +62,8 @@ export async function createToken(
 export async function revokeToken(id: string): Promise<{ ok: true } | { error: string }> {
   try {
     const { data, error } = await deleteApiToken({ path: { id } });
-    if (data || code(error) === 'not_found') return { ok: true };
-    return { error: tokenError(code(error)) };
+    if (data || errorCode(error) === 'not_found') return { ok: true };
+    return { error: tokenError(errorCode(error)) };
   } catch {
     return { error: tokenError(undefined) };
   }

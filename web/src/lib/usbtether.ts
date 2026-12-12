@@ -2,7 +2,7 @@ import './api/client';
 import { client } from './api/client';
 import { getUsbTether, installUsbTetherDrivers, type UsbTetherStatus } from './api/gen';
 import type { Client } from './api/gen/client';
-import { APIRequestError } from './api/request';
+import { APIRequestError, errorCode } from './api/request';
 import { m } from './paraglide/messages.js';
 
 export type Phone = 'android' | 'ios';
@@ -31,7 +31,7 @@ export async function installDrivers(
       message: data.installed ? m.usbtether_drivers_installed() : m.usbtether_drivers_present(),
     };
   }
-  switch ((error as { code?: string } | undefined)?.code) {
+  switch (errorCode(error)) {
     case 'usbtether_no_space':
       return { error: m.usbtether_drivers_no_space() };
     case 'usbtether_install_busy':

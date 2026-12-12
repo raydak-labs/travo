@@ -2,7 +2,7 @@ import { m } from '../paraglide/messages.js';
 import { client } from './client';
 import { getIpv6Settings, type IPv6View } from './gen';
 import type { Client } from './gen/client';
-import { APIRequestError } from './request';
+import { APIRequestError, errorCode } from './request';
 
 export type { IPv6View };
 
@@ -30,7 +30,7 @@ export async function fetchIPv6(
 ): Promise<IPv6View> {
   const { data, error, response } = await getIpv6Settings({ signal, client: requestClient });
   if (!data) {
-    const code = (error as { code?: string } | undefined)?.code;
+    const code = errorCode(error);
     throw new APIRequestError(
       code === 'ipv6_foreign_config' ? m.ipv6_err_foreign() : m.ipv6_unavailable(),
       response?.status,

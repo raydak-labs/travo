@@ -9,7 +9,7 @@ import {
   setCatalogAutostart,
 } from './gen';
 import type { Client } from './gen/client';
-import { APIRequestError } from './request';
+import { APIRequestError, errorCode } from './request';
 
 export type { CatalogItem, CatalogView };
 export type CatalogAction = 'install' | 'remove' | 'on' | 'off';
@@ -47,16 +47,12 @@ export function luciUrl(location: Pick<Location, 'protocol' | 'hostname'>, path:
   return `${location.protocol}//${host}:${port}/cgi-bin/luci/${path}`;
 }
 
-function code(error: unknown): string | undefined {
-  return (error as { code?: string } | undefined)?.code;
-}
-
 export async function fetchCatalog(
   signal?: AbortSignal,
   requestClient: Client = client,
 ): Promise<CatalogView> {
   const { data, error, response } = await getServicesCatalog({ signal, client: requestClient });
-  if (!data) throw new APIRequestError(catalogError(code(error)), response?.status);
+  if (!data) throw new APIRequestError(catalogError(errorCode(error)), response?.status);
   return data;
 }
 
@@ -77,7 +73,7 @@ export async function changeCatalog(
               body: { enabled: action === 'on' },
               client: requestClient,
             });
-    return data ? { view: data } : { error: catalogError(code(error)) };
+    return data ? { view: data } : { error: catalogError(errorCode(error)) };
   } catch {
     return { error: catalogError(undefined) };
   }

@@ -1,8 +1,9 @@
 import { m } from '../paraglide/messages.js';
+import { luciUrl } from './catalog';
 import { client } from './client';
 import { checkOpenWrtUpdates, getOpenWrtUpdates, type OpenWrtCheck } from './gen';
 import type { Client } from './gen/client';
-import { APIRequestError } from './request';
+import { APIRequestError, errorCode } from './request';
 
 export async function fetchOpenWrtUpdates(
   signal?: AbortSignal,
@@ -24,7 +25,7 @@ export async function runOpenWrtCheck(
   try {
     const { data, error } = await checkOpenWrtUpdates({ body: { refresh_lists: refreshLists } });
     if (data) return { result: data };
-    return { error: openWrtCheckError((error as { code?: string } | undefined)?.code) };
+    return { error: openWrtCheckError(errorCode(error)) };
   } catch {
     return { error: openWrtCheckError(undefined) };
   }
@@ -35,7 +36,5 @@ export async function runOpenWrtCheck(
  * :8443 (HTTPS) next to Travo (ADR 0007); the flash keeps installed packages there.
  */
 export function attendedSysupgradeURL(location: Pick<Location, 'protocol' | 'hostname'>): string {
-  const https = location.protocol === 'https:';
-  const host = location.hostname.includes(':') ? `[${location.hostname}]` : location.hostname;
-  return `${https ? 'https' : 'http'}://${host}:${https ? 8443 : 8080}/cgi-bin/luci/admin/system/attendedsysupgrade`;
+  return luciUrl(location, 'admin/system/attendedsysupgrade');
 }

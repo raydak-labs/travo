@@ -10,7 +10,7 @@ import {
   type Zone,
 } from './gen';
 import type { Client } from './gen/client';
-import { APIRequestError } from './request';
+import { APIRequestError, errorCode } from './request';
 
 export type { Interface as NetworkInterface, Zone as FirewallZone };
 
@@ -88,7 +88,7 @@ export async function restartUplink(
       client: requestClient,
     });
     if (data) return { up: data.up };
-    const code = (error as { code?: string } | undefined)?.code;
+    const code = errorCode(error);
     return code === 'wifi_lockout_risk' ? { lockout: true } : { error: restartError(code) };
   } catch {
     return { error: restartError(undefined) };

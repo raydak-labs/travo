@@ -2,7 +2,7 @@ import { m } from '../paraglide/messages.js';
 import { client } from './client';
 import { getWanSettings, type WanRequest, type WanView } from './gen';
 import type { Client } from './gen/client';
-import { APIRequestError } from './request';
+import { APIRequestError, errorCode } from './request';
 
 export type { WanRequest, WanView };
 export type WanProto = WanView['proto'];
@@ -81,7 +81,7 @@ export async function fetchWAN(
 ): Promise<WanView> {
   const { data, error, response } = await getWanSettings({ signal, client: requestClient });
   if (!data) {
-    const code = (error as { code?: string } | undefined)?.code;
+    const code = errorCode(error);
     throw new APIRequestError(
       code === 'wan_foreign_config' ? m.wan_err_foreign() : m.wan_unavailable(),
       response?.status,

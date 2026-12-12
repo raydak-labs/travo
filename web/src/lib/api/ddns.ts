@@ -2,7 +2,7 @@ import { m } from '../paraglide/messages.js';
 import { client } from './client';
 import { type DdnsRequest, type DdnsView, getDdns, installDdns, setDdns } from './gen';
 import type { Client } from './gen/client';
-import { APIRequestError } from './request';
+import { APIRequestError, errorCode } from './request';
 
 export type { DdnsRequest, DdnsView };
 
@@ -44,16 +44,12 @@ export function ddnsRequest(form: DdnsRequest): DdnsRequest {
   return body;
 }
 
-function code(error: unknown): string | undefined {
-  return (error as { code?: string } | undefined)?.code;
-}
-
 export async function fetchDDNS(
   signal?: AbortSignal,
   requestClient: Client = client,
 ): Promise<DdnsView> {
   const { data, error, response } = await getDdns({ signal, client: requestClient });
-  if (!data) throw new APIRequestError(ddnsError(code(error)), response?.status);
+  if (!data) throw new APIRequestError(ddnsError(errorCode(error)), response?.status);
   return data;
 }
 
@@ -63,7 +59,7 @@ export async function saveDDNS(
 ): Promise<{ view: DdnsView } | { error: string }> {
   try {
     const { data, error } = await setDdns({ body: ddnsRequest(form), client: requestClient });
-    return data ? { view: data } : { error: ddnsError(code(error)) };
+    return data ? { view: data } : { error: ddnsError(errorCode(error)) };
   } catch {
     return { error: ddnsError(undefined) };
   }
@@ -74,7 +70,7 @@ export async function installDDNS(
 ): Promise<{ view: DdnsView } | { error: string }> {
   try {
     const { data, error } = await installDdns({ client: requestClient });
-    return data ? { view: data } : { error: ddnsError(code(error)) };
+    return data ? { view: data } : { error: ddnsError(errorCode(error)) };
   } catch {
     return { error: ddnsError(undefined) };
   }
