@@ -30,5 +30,5 @@ A fresh reviewer (large model, `/code-review`: Standards axis against `AGENTS.md
 
 ## 5. Merge and close
 
-- Rebase-merge (squash only for single-topic fixups). The PR closes the issue unless it has `needs-hardware`: then keep the issue open, and add the issue's step to `docs/testing.md` "Hardware playbook".
+- Rebase-merge (squash only for single-topic fixups). The PR closes the issue unless it has `needs-hardware`: then keep the issue open, and add the issue's step to `docs/hardware-playbook.md`.
 - Remove the worktree and branch. When the frontier changes, go back to step 2.

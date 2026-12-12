@@ -4,7 +4,7 @@ Travel-router web UI and API (Go daemon + Svelte SPA) that runs on OpenWrt next 
 
 ## Verify
 
-`mise run check` green before every commit (Go, web, generated client, binary size). After API changes run `mise run gen` and commit the result. Hardware-only behaviour is gated by the playbook in `docs/testing.md`.
+`mise run check` green before every commit (Go, web, generated client, binary size). After API changes run `mise run gen` and commit the result. Hardware-only behaviour is gated by [docs/hardware-playbook.md](docs/hardware-playbook.md).
 
 CI time is a cost: after touching `.github/workflows/`, deps or the build, check the run's job timings.
 New slow step → cache it (main saves, PRs restore, key on the lockfile), skip it by path, or run jobs in parallel. Pattern: https://github.com/BlackDark/agent-presets/blob/main/snippets/ci.yml

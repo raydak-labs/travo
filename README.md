@@ -56,8 +56,8 @@ Then reconnect, open `http://192.168.50.1/` and choose the admin password. LuCI 
 ### Safe and current
 
 - **Safe changes**: anything that could cut you off (WiFi, VPN, firewall, LAN address, WAN) is applied, checked and then waits for you to confirm.
-- **Updates**: from the UI, signed and with automatic rollback ([docs/updating.md](docs/updating.md)).
-- **API**: tokens for scripts on your LAN and an OpenAPI spec ([docs/api.md](docs/api.md)).
+- **Updates**: under **System → Firmware**, Travo checks GitHub for signed releases (at most once a day or on demand), verifies the signature, and applies updates with automatic rollback. It also shows newer OpenWrt releases, validates uploaded firmware images, and enables Attended Sysupgrade's login check when installed.
+- **API**: create `read` or `admin` Bearer tokens (`tgt_...`) under **System → Access** for LAN scripts (`curl -H "Authorization: Bearer tgt_..." http://192.168.50.1/api/v1/system/info`). Tokens cannot manage tokens, change the password, or flash firmware; the OpenAPI spec is served at `/api/openapi.json`.
 - **Works on a phone**, light and dark.
 
 | Internet | VPN | On a phone |
@@ -99,7 +99,7 @@ Contributors and coding agents start with [AGENTS.md](AGENTS.md). Work is tracke
 
 - [Invariants](docs/invariants.md): rules for live state, auth, DNS and WiFi
 - [Device facts](docs/device-facts.md): hardware behaviour learned on real routers
-- [Testing](docs/testing.md): test layers and the hardware playbook
+- [Testing](docs/testing.md): test layers and E2E/screenshot guides ([hardware playbook](docs/hardware-playbook.md))
 - [Web UI](docs/web-ui.md): page rules, dialogs and toasts
 - [ADRs](docs/adr/README.md) and [glossary](GLOSSARY.md)
 

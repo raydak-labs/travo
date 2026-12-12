@@ -19,5 +19,5 @@ Edit the "Label in our tracker" column to match whatever vocabulary you actually
 - Category: `bug`, `enhancement`. `epic` marks a placeholder that needs an agent brief (`/to-tickets` or a brief comment) before any code.
 - `area/*`: the part of the system (daemon, web, packaging, wifi, dns, vpn, adguard, ci).
 - `model:small` / `model:medium` / `model:large`: the smallest model the brief is written for; the coordinator dispatches by it.
-- `needs-hardware`: the issue stays open after merge until its step in `docs/testing.md` "Hardware playbook" passes on the router.
+- `needs-hardware`: the issue stays open after merge until its step in `docs/hardware-playbook.md` passes on the router.
 - Blocking is GitHub's native "blocked by"; there is no `blocked` label.

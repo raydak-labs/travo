@@ -36,6 +36,6 @@ Commands, in capture order:
 - logout.txt, status-after-logout.json, prefs-after-logout.json: `tailscale logout` while still in `NeedsLogin`, then status and prefs
 - down.txt: `tailscale down`
 
-Not captured yet: a `Running` status with peers, `CurrentTailnet` and an exit node. That needs the operator's real login (docs/testing.md, Hardware playbook, Tailscale). Unit tests for the running state reuse only field names present in these captures (`Self` has the same `PeerStatus` shape as `Peer` entries).
+Not captured yet: a `Running` status with peers, `CurrentTailnet` and an exit node. That needs the operator's real login (`docs/hardware-playbook.md`, Tailscale). Unit tests for the running state reuse only field names present in these captures (`Self` has the same `PeerStatus` shape as `Peer` entries).
 
 Redactions (values replaced with `REDACTED`): the login code in every `https://login.tailscale.com/a/<code>` URL, the base64 QR image in up-json.out (it encodes the same URL), and the `LogID` in apk-add.txt. Every other byte is verbatim.

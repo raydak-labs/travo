@@ -236,17 +236,10 @@ first. The page header holds Connect to WiFi as an outline action.
 
 ## Page rules
 
-- Svelte 5 SPA, dark by default without a flash (a stored choice can switch to light), English via Paraglide.
-- Size report (`web/scripts/size-report.mjs`): prints shell, total and per-chunk gzip sizes on every build with no enforced limit ([ADR 0036](adr/0036-no-ui-size-limits.md)). One chunk per route: a page imports its cards statically ([ADR 0004](adr/0004-frontend-stack.md)). The exception is the `uplot` chunk: `TimeSeriesChart` loads it on demand, so only pages with charts (Dashboard, Internet) request it ([ADR 0038](adr/0038-uplot-history-charts.md)).
-- Bundle report: `mise run analyze` writes `web/stats/treemap.html` and `web/stats/report.md` (modules per chunk, raw and gzip). Run it before arguing about a library's size; headroom is about 66 MB of free overlay and first loads over slow hotel WiFi ([ADR 0004](adr/0004-frontend-stack.md)).
-- Use the copied shadcn-svelte primitives for applicable controls. Keep the app wrapper contracts, semantic tokens and localization; record measured exceptions in [ADR 0013](adr/0013-shadcn-components.md).
-- Responsive and mobile-first, route-level code split, vector assets. No CDN or external fonts: the router is often offline.
+- Dark by default without a flash (stored choice can switch to light), English via Paraglide. No CDN or external fonts: the router is often offline.
 - Call only the generated API client; no hand-typed endpoints.
-- One card surface and one status vocabulary (ok / warn / danger / info / neutral / stale), no raw colour classes.
-- One group-heading component and one load/error wrapper: skeleton, inline error with retry, content. A failed request never renders as "absent".
-- Multi-status pages have a summary band of flat tiles that each degrade separately.
-- `stale` shows the last known value dimmed and marked; never blank a known value.
-- One page scroll container. Live charts do not animate on push and state the window they retain. Rates in bits, at most two integer digits, unit per direction.
-- Time-series charts use `TimeSeriesChart` (uPlot, [ADR 0038](adr/0038-uplot-history-charts.md)): labelled time and value axes with units, gridlines, one series per direction, and a hover and keyboard readout.
-- Navigation: see [Navigation](#navigation). The header holds actions only: the theme toggle (desktop) and the menu (`HeaderMenu`, loaded on demand) with the app version, theme on phones, Log out, the GitHub repository (new tab) and Restart router (the shared `restart.svelte.ts` flow). The logo (`web/src/lib/assets/logo.webp`, favicon `web/static/favicon.png`) is the original Travo logo, used with the operator's permission; it is an image asset, not code, so ADR 0001 does not apply to it. It shows in the sidebar, the phone sheet, and above the login and setup card.
+- Size report (`web/scripts/size-report.mjs`): prints shell, total and per-chunk gzip sizes on every build with no enforced limit ([ADR 0036](adr/0036-no-ui-size-limits.md)). One chunk per route ([ADR 0004](adr/0004-frontend-stack.md)), except `uplot` loaded on demand by `TimeSeriesChart` ([ADR 0038](adr/0038-uplot-history-charts.md)). Run `mise run analyze` before arguing about a library's size.
+- `stale` shows the last known value dimmed and marked; never blank a known value. A failed request never renders as "absent".
+- One page scroll container. Live charts do not animate on push and state the window they retain; rates in bits, at most two integer digits, unit per direction.
+- The logo (`web/src/lib/assets/logo.webp`, favicon `web/static/favicon.png`) is the original Travo logo, used with the operator's permission (image asset, not code, so ADR 0001 does not apply). Shown in the sidebar, phone sheet, and above the login/setup card.
 - Errors name the cause. "Rolled back" is shown only when it is true.
