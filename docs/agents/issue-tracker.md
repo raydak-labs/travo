@@ -57,5 +57,5 @@ No project board. The state of an issue is read from the issue itself:
 - Ready: `ready-for-agent` and no open blockers.
 - In progress: assigned (`gh issue edit <n> --add-assignee @me`).
 - In review: a linked open PR.
-- Needs hardware: merged and still open with `needs-hardware`; the step is in `docs/testing.md` "Hardware playbook".
+- Needs hardware: merged and still open with `needs-hardware`; the step is in `docs/hardware-playbook.md`.
 - Done: closed.
