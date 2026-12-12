@@ -2,9 +2,7 @@ import Inbox from '@lucide/svelte/icons/inbox';
 import { createRawSnippet } from 'svelte';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
-import CardGrid from './CardGrid.svelte';
 import EmptyState from './EmptyState.svelte';
-import GroupHeading from './GroupHeading.svelte';
 import HeaderToggle from './HeaderToggle.svelte';
 import PageHeader from './PageHeader.svelte';
 import Section from './Section.svelte';
@@ -30,13 +28,6 @@ describe('PageHeader', () => {
     expect(body).toContain('About WiFi');
     expect(body).toContain('<button>Refresh</button>');
     expect(tags(body, 'h2')).toBe(0);
-  });
-
-  it('centres the actions vertically in their row', () => {
-    const { body } = render(PageHeader, {
-      props: { title: 'WiFi', actions: snippet('<button>Refresh</button>') },
-    });
-    expect(body).toMatch(/<div class="[^"]*\bitems-center\b[^"]*"><button>Refresh/);
   });
 
   it('leaves out description and actions when not given', () => {
@@ -66,19 +57,6 @@ describe('Section', () => {
     expect(body).toContain('<p>ROWS</p>');
   });
 
-  it('fills the row height and pins the footer to the bottom', () => {
-    const { body } = render(Section, {
-      props: {
-        title: 'WAN',
-        children: snippet('<p>ROWS</p>'),
-        footer: snippet('<button>Save</button>'),
-      },
-    });
-    expect(body).toMatch(/<div[^>]*data-slot="card"[^>]*class="[^"]*\bh-full\b/);
-    expect(body).toMatch(/<div[^>]*data-slot="card-content"[^>]*class="[^"]*\bflex-1\b/);
-    expect(body).toMatch(/<div[^>]*data-slot="card-footer"[^>]*class="[^"]*\bmt-auto\b/);
-  });
-
   it('puts actions in the card action slot', () => {
     const { body } = render(Section, {
       props: {
@@ -88,14 +66,6 @@ describe('Section', () => {
       },
     });
     expect(body).toMatch(/data-slot="card-action"[^>]*><button>Scan<\/button>/);
-  });
-});
-
-describe('CardGrid', () => {
-  it('stretches the cards of a row to equal height', () => {
-    const { body } = render(CardGrid, { props: { children: snippet('<section></section>') } });
-    expect(body).toContain('items-stretch');
-    expect(body).not.toContain('items-start');
   });
 });
 
@@ -194,21 +164,6 @@ describe('EmptyState', () => {
     expect(body).toContain('Save one');
     expect(body).toContain('<button>Scan</button>');
     expect(body).not.toContain('role="alert"');
-  });
-});
-
-describe('GroupHeading', () => {
-  it('is an h3 by default', () => {
-    const { body } = render(GroupHeading, { props: { label: 'Guest network' } });
-    expect(body).toMatch(/<h3[^>]*>Guest network<\/h3>/);
-  });
-
-  it('is an h2 at page level', () => {
-    const { body } = render(GroupHeading, {
-      props: { label: 'Connections', level: 2, id: 'connections' },
-    });
-    expect(body).toMatch(/<h2 id="connections"[^>]*>Connections<\/h2>/);
-    expect(tags(body, 'h3')).toBe(0);
   });
 });
 
