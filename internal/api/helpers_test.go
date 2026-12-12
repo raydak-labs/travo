@@ -2,8 +2,11 @@ package api
 
 import (
 	"context"
+	"crypto/tls"
+	"encoding/binary"
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
@@ -19,6 +22,20 @@ import (
 	"github.com/raydak-labs/travo/internal/trust"
 	"github.com/raydak-labs/travo/internal/txn"
 )
+
+var tlsState = tls.ConnectionState{HandshakeComplete: true}
+
+// counterEntropy is deterministic and unique per read (an 8-byte counter, zero padded).
+type counterEntropy struct{ n uint64 }
+
+func (c *counterEntropy) Read(p []byte) (int, error) {
+	c.n++
+	clear(p)
+	binary.BigEndian.PutUint64(p, c.n)
+	return len(p), nil
+}
+
+func zeroEntropy() io.Reader { return &counterEntropy{} }
 
 const (
 	rootPW  = "correct-horse"

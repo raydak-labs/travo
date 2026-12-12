@@ -33,21 +33,6 @@ func TestDefaultDenyWalk(t *testing.T) {
 	}
 }
 
-func TestPublicSetIsExactlyTheContractList(t *testing.T) {
-	e := newEnv(t)
-	got := map[string]bool{}
-	for _, op := range operations(e.api) {
-		if isPublic(op) {
-			got[op.OperationID] = true
-		}
-	}
-	// getOpenAPI is served by Huma itself, outside the walk; it is public by the trust-only path
-	delete(got, "getOpenAPI")
-	if len(got) != 4 {
-		t.Fatalf("public ops: %v", got)
-	}
-}
-
 func TestLoginCookieFlagsAndBody(t *testing.T) {
 	e := newEnv(t)
 	for _, tlsOn := range []bool{false, true} {

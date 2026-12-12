@@ -2,6 +2,7 @@ package wifi
 
 import (
 	"errors"
+	"strings"
 	"testing"
 )
 
@@ -13,8 +14,13 @@ func TestValidateJoinRequestMatchesJoin(t *testing.T) {
 	service := New(t.Context(), &fakeUbus{}, nil)
 	for _, req := range []JoinRequest{
 		{Security: SecurityOpen},
+		{SSID: strings.Repeat("ü", 17), Security: SecurityOpen},
 		{SSID: "Test", BSSID: "wrong", Security: SecurityOpen},
 		{SSID: "Test", Security: SecurityWPA2},
+		{SSID: "Test", Security: SecurityWPA2, Key: "seven77"},
+		{SSID: "Test", Security: SecurityWPA2, Key: strings.Repeat("x", 64)},
+		{SSID: "Test", Security: SecurityWPA3},
+		{SSID: "Test", Security: SecurityWPA3, Key: "seven77"},
 		{SSID: "Test", Security: SecurityOpen, Key: "secret"},
 		{SSID: "Test", Security: SecurityOther},
 		{SSID: "Test", Security: "wep"},

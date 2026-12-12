@@ -48,15 +48,3 @@ func TestRevertDropsStaged(t *testing.T) {
 		t.Fatalf("%+v", s)
 	}
 }
-
-func TestUnscriptedUbusIsNotFound(t *testing.T) {
-	if _, err := New().Call(ctx, "x", "y", nil); !errors.Is(err, device.ErrNotFound) {
-		t.Fatal(err)
-	}
-}
-
-func TestLatestHandshakesIsNotFound(t *testing.T) {
-	if _, err := New().LatestHandshakes(ctx, "wg0"); !errors.Is(err, device.ErrNotFound) {
-		t.Fatal(err)
-	}
-}

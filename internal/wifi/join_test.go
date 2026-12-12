@@ -410,28 +410,3 @@ func TestJoinWrongPasswordRestoresTransaction(t *testing.T) {
 		t.Fatal(err)
 	}
 }
-
-func TestJoinValidation(t *testing.T) {
-	for _, tc := range []struct {
-		req  JoinRequest
-		code string
-	}{
-		{JoinRequest{Security: SecurityOpen}, "wifi_ssid_invalid"},
-		{JoinRequest{SSID: strings.Repeat("ü", 17), Security: SecurityOpen}, "wifi_ssid_invalid"},
-		{JoinRequest{SSID: "Test", BSSID: "wrong", Security: SecurityOpen}, "wifi_bssid_invalid"},
-		{JoinRequest{SSID: "Test", Security: SecurityWPA2}, "wifi_key_required"},
-		{JoinRequest{SSID: "Test", Security: SecurityWPA2, Key: "seven77"}, "wifi_key_invalid"},
-		{JoinRequest{SSID: "Test", Security: SecurityWPA2, Key: strings.Repeat("x", 64)}, "wifi_key_invalid"},
-		{JoinRequest{SSID: "Test", Security: SecurityWPA3}, "wifi_key_required"},
-		{JoinRequest{SSID: "Test", Security: SecurityWPA3, Key: "seven77"}, "wifi_key_invalid"},
-		{JoinRequest{SSID: "Test", Security: SecurityOpen, Key: "secret"}, "wifi_key_not_allowed"},
-	} {
-		var v ValidationError
-		if err := tc.req.validate(); !errors.As(err, &v) || v.Code != tc.code {
-			t.Fatalf("%s: %v", tc.code, err)
-		}
-	}
-	if err := (JoinRequest{SSID: "Test", Security: SecurityOther}).validate(); !errors.Is(err, ErrSecurityUnsupported) {
-		t.Fatal(err)
-	}
-}
