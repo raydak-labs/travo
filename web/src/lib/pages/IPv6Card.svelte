@@ -1,9 +1,9 @@
 <script lang="ts">
-import { onDestroy } from 'svelte';
 import Button from '#lib/components/ui/button/button.svelte';
 import { setIpv6Settings } from '../api/gen';
 import { getIpv6SettingsQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
 import { fetchIPv6, ipv6Refusal } from '../api/ipv6';
+import { attachGuardedTxn, createGuardedTxn } from '../guarded-txn.svelte';
 import { m } from '../paraglide/messages.js';
 import { apiQuery, invalidate, loadView } from '../query';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
@@ -12,11 +12,9 @@ import LoadState from '../ui/LoadState.svelte';
 import Section from '../ui/Section.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
 import Status from '../ui/Status.svelte';
-import { transactionToast } from '../ui/transaction-toast.svelte';
-import { controlPhase, createTunnelControl } from '../vpn-tunnel.svelte';
 
 const loader = apiQuery(() => getIpv6SettingsQueryKey(), fetchIPv6);
-const txn = createTunnelControl(() => invalidate(getIpv6SettingsQueryKey()), {
+const txn = createGuardedTxn<boolean>(() => invalidate(getIpv6SettingsQueryKey()), {
   submit: (enabled, signal) => setIpv6Settings({ body: { enabled }, signal }),
   refusal: ipv6Refusal,
   confirmed: m.ipv6_confirmed,
@@ -24,13 +22,8 @@ const txn = createTunnelControl(() => invalidate(getIpv6SettingsQueryKey()), {
   rollbackFailed: m.ipv6_rollback_failed,
   failed: m.ipv6_failed,
 });
-transactionToast(
-  'ipv6',
-  () => controlPhase(txn, m.ipv6_applying()),
-  (ok) => void txn.settle(ok),
-);
+attachGuardedTxn('ipv6', txn, m.ipv6_applying);
 const confirm = createConfirm();
-onDestroy(() => txn.stop());
 
 async function toggle(enabled: boolean) {
   if (txn.busy) return;
@@ -39,7 +32,7 @@ async function toggle(enabled: boolean) {
     description: m.ipv6_confirm(),
     action: enabled ? m.ipv6_turn_on() : m.ipv6_turn_off(),
   });
-  if (ok) void txn.set(enabled);
+  if (ok) void txn.run(enabled);
 }
 </script>
 

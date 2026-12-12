@@ -1,5 +1,4 @@
 <script lang="ts">
-import { onDestroy } from 'svelte';
 import Button from '#lib/components/ui/button/button.svelte';
 import Input from '#lib/components/ui/input/input.svelte';
 
@@ -14,6 +13,7 @@ import {
   wanRefusal,
 } from '../api/wan';
 import { formFrom } from '../form.svelte';
+import { attachGuardedTxn, createGuardedTxn } from '../guarded-txn.svelte';
 import { m } from '../paraglide/messages.js';
 import { apiQuery, invalidate, loadView } from '../query';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
@@ -22,8 +22,6 @@ import LoadState from '../ui/LoadState.svelte';
 import Section from '../ui/Section.svelte';
 import SelectField from '../ui/SelectField.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
-import { transactionToast } from '../ui/transaction-toast.svelte';
-import { controlPhase, createTunnelControl } from '../vpn-tunnel.svelte';
 
 const wan = apiQuery(() => getWanSettingsQueryKey(), fetchWAN);
 let form = $state<WanForm>({
@@ -37,21 +35,16 @@ let form = $state<WanForm>({
 const formSync = formFrom(wan, (data) => {
   form = wanFormFrom(data);
 });
-const txn = createTunnelControl(() => invalidate(getWanSettingsQueryKey()), {
-  submit: (_enabled, signal) => setWanSettings({ body: requestFrom(form), signal }),
+const txn = createGuardedTxn(() => invalidate(getWanSettingsQueryKey()), {
+  submit: (_input, signal) => setWanSettings({ body: requestFrom(form), signal }),
   refusal: wanRefusal,
   confirmed: m.wan_confirmed,
   rolledBack: m.wan_rolled_back,
   rollbackFailed: m.wan_rollback_failed,
   failed: m.wan_failed,
 });
-transactionToast(
-  'wan',
-  () => controlPhase(txn, m.wan_applying()),
-  (ok) => void txn.settle(ok),
-);
+attachGuardedTxn('wan', txn, m.wan_applying);
 const confirm = createConfirm();
-onDestroy(() => txn.stop());
 
 // A settled transaction (kept or rolled back) refills the form from the next load; a refusal
 // keeps the user's edits.
@@ -77,7 +70,7 @@ async function save(event: SubmitEvent) {
     description: m.wan_confirm(),
     action: m.wan_apply(),
   });
-  if (ok) void txn.set(true);
+  if (ok) void txn.run();
 }
 const formId = $props.id();
 </script>

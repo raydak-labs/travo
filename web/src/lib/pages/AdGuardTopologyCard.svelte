@@ -1,15 +1,13 @@
 <script lang="ts">
-import { onDestroy } from 'svelte';
 import Button from '#lib/components/ui/button/button.svelte';
 import { topologyRefusal } from '../api/adguard';
 import { setAdGuardTopology } from '../api/gen';
+import { attachGuardedTxn, createGuardedTxn } from '../guarded-txn.svelte';
 import { m } from '../paraglide/messages.js';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
 import Section from '../ui/Section.svelte';
 import Status from '../ui/Status.svelte';
-import { transactionToast } from '../ui/transaction-toast.svelte';
-import { controlPhase, createTunnelControl } from '../vpn-tunnel.svelte';
 
 // ADR 0021: AdGuard Home on port 53 in front of dnsmasq. Lazy chunk of the Services page.
 let {
@@ -19,7 +17,7 @@ let {
   refresh,
 }: { expert: boolean; hosts?: string[]; busy?: boolean; refresh: () => unknown } = $props();
 
-const txn = createTunnelControl(() => refresh(), {
+const txn = createGuardedTxn<boolean>(() => refresh(), {
   submit: (on, signal) => setAdGuardTopology({ body: { mode: on ? 'expert' : 'default' }, signal }),
   refusal: topologyRefusal,
   confirmed: m.adguard_topology_confirmed,
@@ -27,13 +25,8 @@ const txn = createTunnelControl(() => refresh(), {
   rollbackFailed: m.adguard_topology_rollback_failed,
   failed: m.adguard_err_failed,
 });
-transactionToast(
-  'adguard-topology',
-  () => controlPhase(txn, m.adguard_topology_applying()),
-  (ok) => void txn.settle(ok),
-);
+attachGuardedTxn('adguard-topology', txn, m.adguard_topology_applying);
 const confirm = createConfirm();
-onDestroy(() => txn.stop());
 
 async function toggle(on: boolean) {
   if (txn.busy) return;
@@ -43,7 +36,7 @@ async function toggle(on: boolean) {
     action: on ? m.adguard_topology_turn_on() : m.adguard_topology_turn_off(),
     tone: on ? 'danger' : 'default',
   });
-  if (ok) void txn.set(on);
+  if (ok) void txn.run(on);
 }
 </script>
 

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { client } from './api/gen/client.gen';
+import { createGuardedTxn } from './guarded-txn.svelte';
 import { createTunnelControl, tunnelEnabled, tunnelRefusal } from './vpn-tunnel.svelte';
 
 // The same daemon contract the VPN page uses: POST /vpn/tunnel, then the transaction routes.
@@ -74,7 +75,7 @@ describe('createTunnelControl', () => {
       [TUNNEL]: () => json(202, txn('pending')),
       'POST /api/v1/transactions/tx1/confirm': () => json(200, txn('confirmed')),
     });
-    await control.set(true);
+    await control.run(true);
     expect(control.transaction?.state).toBe('pending');
     // The toast counts down the 120 s window from when the transaction arrived.
     expect(control.deadline).toBeGreaterThan(performance.now() + 119_000);
@@ -92,7 +93,7 @@ describe('createTunnelControl', () => {
       [TUNNEL]: () => json(202, { ...txn('pending'), summary: 'Disable WireGuard tunnel' }),
       'POST /api/v1/transactions/tx1/rollback': () => json(200, txn('rolled_back')),
     });
-    await control.set(false);
+    await control.run(false);
     await control.settle(false);
     expect(control.message).toBe('Tunnel change rolled back.');
     expect(refresh).toHaveBeenCalledOnce();
@@ -101,14 +102,14 @@ describe('createTunnelControl', () => {
   it('ignores a duplicate submission while a request is in flight', async () => {
     let release: (r: Response) => void = () => {};
     const calls = serve({ [TUNNEL]: () => new Promise((resolve) => (release = resolve)) });
-    const first = control.set(true);
+    const first = control.run(true);
     expect(control.applying).toBe(true);
-    await control.set(true);
+    await control.run(true);
     await vi.waitFor(() => expect(calls).toEqual([TUNNEL]));
     release(json(202, txn('pending')));
     await first;
     expect(calls).toEqual([TUNNEL]);
-    await control.set(false); // still pending: refused locally
+    await control.run(false); // still pending: refused locally
     expect(calls).toEqual([TUNNEL]);
   });
 
@@ -117,7 +118,7 @@ describe('createTunnelControl', () => {
       [TUNNEL]: () => json(202, txn('pending')),
       'GET /api/v1/transactions/tx1': () => json(200, txn('rolled_back')),
     });
-    await control.set(true);
+    await control.run(true);
     await control.poll();
     expect(control.transaction?.state).toBe('rolled_back');
     expect(refresh).toHaveBeenCalledOnce();
@@ -128,7 +129,7 @@ describe('createTunnelControl', () => {
       [TUNNEL]: () => json(202, txn('pending')),
       'GET /api/v1/transactions/tx1': () => json(404, { error: 'not found' }),
     });
-    await control.set(true);
+    await control.run(true);
     await control.poll();
     expect(control.transaction).toBeUndefined();
     expect(control.error).toBe('The transaction result is unavailable. Check the tunnel status.');
@@ -136,7 +137,7 @@ describe('createTunnelControl', () => {
 
   it('shows the missing capability as a failure and refreshes status', async () => {
     serve({ [TUNNEL]: () => json(503, { error: 'unavailable', code: 'vpn_tunnel_unavailable' }) });
-    await control.set(true);
+    await control.run(true);
     expect(control.error).toBe('Could not apply the tunnel change.');
     expect(control.busy).toBe(false);
     expect(refresh).toHaveBeenCalledOnce();
@@ -144,7 +145,7 @@ describe('createTunnelControl', () => {
 
   it('shows an IPv6 refusal and refreshes status', async () => {
     serve({ [TUNNEL]: () => json(409, { error: 'refused', code: 'vpn_ipv6_enabled' }) });
-    await control.set(true);
+    await control.run(true);
     expect(control.error).toBe(
       'Turn IPv6 off in Network → IPv6 & DDNS first: the WireGuard tunnel carries IPv4 only, so IPv6 traffic would bypass it.',
     );
@@ -154,7 +155,7 @@ describe('createTunnelControl', () => {
 
   it('shows a network failure', async () => {
     serve({ [TUNNEL]: () => Promise.reject(new Error('offline')) });
-    await control.set(true);
+    await control.run(true);
     expect(control.error).toBe('Could not apply the tunnel change.');
   });
 
@@ -164,8 +165,36 @@ describe('createTunnelControl', () => {
       'POST /api/v1/transactions/tx1/rollback': () =>
         json(409, { error: 'failed', code: 'rollback_failed' }),
     });
-    await control.set(true);
+    await control.run(true);
     await control.settle(false);
     expect(control.error).toBe('Tunnel restore failed. Check the router before trying again.');
+  });
+});
+
+describe('createGuardedTxn defaults', () => {
+  it('uses generic non-VPN fallback messages when failed and unknown are omitted', async () => {
+    const generic = createGuardedTxn(vi.fn(), {
+      submit: () => Promise.reject(new Error('offline')),
+      refusal: () => ({}),
+      confirmed: () => 'ok',
+      rolledBack: () => 'rolled back',
+      rollbackFailed: () => 'restore failed',
+    });
+    await generic.run();
+    expect(generic.error).toBe('Could not apply the change.');
+    generic.stop();
+
+    serve({ 'GET /api/v1/transactions/tx1': () => json(404, { error: 'not found' }) });
+    const lost = createGuardedTxn(vi.fn(), {
+      submit: async () => ({ data: txn('pending') as never }),
+      refusal: () => ({}),
+      confirmed: () => 'ok',
+      rolledBack: () => 'rolled back',
+      rollbackFailed: () => 'restore failed',
+    });
+    await lost.run();
+    await lost.poll();
+    expect(lost.error).toBe('The transaction result is unavailable. Check the current status.');
+    lost.stop();
   });
 });

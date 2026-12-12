@@ -1,13 +1,14 @@
 <script lang="ts">
 import Switch from '#lib/components/ui/switch/switch.svelte';
 import type { TunnelStatus } from '../api/gen';
+import { controlPhase } from '../guarded-txn.svelte';
 import { m } from '../paraglide/messages.js';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
 import HeaderToggle from '../ui/HeaderToggle.svelte';
 import type { StatusKind } from '../ui/status';
 import { transactionToast } from '../ui/transaction-toast.svelte';
-import { controlPhase, type TunnelControl, tunnelEnabled } from '../vpn-tunnel.svelte';
+import { type TunnelControl, tunnelEnabled } from '../vpn-tunnel.svelte';
 
 // The WireGuard tunnel as a switch: on applies through the guarded transaction, off asks first
 // because LAN traffic then bypasses the VPN (or is cut by the kill switch).
@@ -44,7 +45,7 @@ async function change(on: boolean) {
     });
     if (!ok) return;
   }
-  void control.set(on);
+  void control.run(on);
 }
 </script>
 
