@@ -35,8 +35,8 @@ step "build the tarball"
 tmp=$(mktemp -d)
 trap 'cleanup; rm -rf "$tmp"' EXIT
 tarball=dist/travo-$VERSION-aarch64.tar.gz
-minisign -G -W -p "$tmp/k1.pub" -s "$tmp/k1.key" >/dev/null
-minisign -G -W -p "$tmp/k2.pub" -s "$tmp/k2.key" >/dev/null
+minisign -G -E -W -p "$tmp/k1.pub" -s "$tmp/k1.key" >/dev/null
+minisign -G -E -W -p "$tmp/k2.pub" -s "$tmp/k2.key" >/dev/null
 build_pkg "$tmp/k1.pub" "$tmp/pkg"
 [ -f "$tarball" ] || fail "$tarball missing"
 cmp dist/checksums.txt "$tmp/pkg/checksums.txt" || fail "dist/checksums.txt differs from the one in the tarball"
