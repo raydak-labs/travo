@@ -27,8 +27,8 @@ importers:
         specifier: 3.12.4
         version: 3.12.4
       '@lucide/svelte':
-        specifier: 1.93.0
-        version: 1.93.0(svelte@5.61.1)
+        specifier: 1.94.0
+        version: 1.94.0(svelte@5.61.1)
       '@playwright/test':
         specifier: 1.66.0
         version: 1.66.0
@@ -328,8 +328,8 @@ packages:
   '@lix-js/sdk@0.20.1':
     resolution: {integrity: sha512-oscOFP8Cr1My6Wh2KVYC9+aJ1mHs+d7vnD+7PPJaA4L+Y1FR37Sm99SrFGfvUizaj/XtRi2GlDF2IOFt9iXMNQ==}
 
-  '@lucide/svelte@1.93.0':
-    resolution: {integrity: sha512-d/K7R6//kDaGUKm/SP4rr5tExkt+2NuFGev/wFeCoN77VfHCJIiXPm+IalDZwwG+MwiUHrBdgqsPV1XTgJdz+g==}
+  '@lucide/svelte@1.94.0':
+    resolution: {integrity: sha512-mS8AiC38M0lZ25gve4k4Fyw9K5ATWZlcbTOSRoaXsxqXTcVH0Xkxek7Pdk84Kac3sl7FXQn1wK/ItvCFD4ufyg==}
     peerDependencies:
       svelte: ^5
 
@@ -1796,7 +1796,7 @@ snapshots:
       binaryen: 130.0.0
       fflate: 0.8.4
 
-  '@lucide/svelte@1.93.0(svelte@5.61.1)':
+  '@lucide/svelte@1.94.0(svelte@5.61.1)':
     dependencies:
       svelte: 5.61.1
 

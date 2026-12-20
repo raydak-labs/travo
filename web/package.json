@@ -20,7 +20,7 @@
     "@inlang/paraglide-js": "3.5.1",
     "@inlang/plugin-message-format": "4.6.4",
     "@internationalized/date": "3.12.4",
-    "@lucide/svelte": "1.93.0",
+    "@lucide/svelte": "1.94.0",
     "@playwright/test": "1.66.0",
     "@sveltejs/adapter-static": "4.0.1",
     "@sveltejs/kit": "3.5.3",
