@@ -199,6 +199,36 @@ func (s *Service) Status() (Status, error) {
 	return st, nil
 }
 
+// Applied reports whether the record lists name and live dnsmasq forwards the way the record
+// says (`server` and `noresolv`). A restore or a hand edit can change dhcp behind the record.
+// It never mutates; it takes the lock so a change in flight is not mistaken for drift, and
+// fails with ErrForeignStaged when a difference may be a staged edit that is not live.
+func (s *Service) Applied(ctx context.Context, name Name) (bool, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	rec, err := s.Load()
+	if err != nil {
+		return false, fmt.Errorf("dns layers: %w", err)
+	}
+	if !Active(rec, name) {
+		return false, nil
+	}
+	_, cur, err := ReadState(ctx, s.Device)
+	if err != nil {
+		return false, fmt.Errorf("dns layers: %w", err)
+	}
+	want := Effective(*rec)
+	if equalOpt(cur, want, "server") && equalOpt(cur, want, "noresolv") {
+		return true, nil
+	}
+	if pending, err := s.Device.Pending(ctx, "dhcp"); err != nil {
+		return false, fmt.Errorf("dns layers: %w", err)
+	} else if pending {
+		return false, fmt.Errorf("dns layers: %w", ErrForeignStaged)
+	}
+	return false, nil
+}
+
 // Resume is the explicit retry path after a failure kept the guard: it finishes the
 // interrupted operation (re-apply layers, or restore base if a last pop was in flight)
 // and releases the guard on success. It refuses on a corrupt record.
