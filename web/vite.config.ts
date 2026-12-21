@@ -32,6 +32,7 @@ export default defineConfig(async ({ mode }) => {
       })),
       ...(env.ANALYZE === '1' ? bundleReport() : []),
     ],
+    build: { license: { fileName: 'THIRD-PARTY-LICENSES.md' } },
     server: { proxy },
     preview: { proxy },
     test: {
