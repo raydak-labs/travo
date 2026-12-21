@@ -49,7 +49,7 @@ var Candidates = []string{"wan", "wwan", "usbtether"}
 
 var (
 	ErrInvalid  = errors.New("failover needs two or three different uplinks from wan, wwan, usbtether")
-	ErrConflict = errors.New("a foreign mwan3 section uses a name Travo writes")
+	ErrConflict = errors.New("a foreign mwan3 or network section uses a name Travo writes")
 )
 
 // Settings are Travo's failover JSON, the source of truth for the generated sections.
@@ -158,6 +158,10 @@ type Plan struct {
 	// Disable names stamped interface sections to set `enabled 0` (never deleted).
 	Disable  []string
 	Warnings []Warning
+	// Routes are the network rules staged with the plan and IDs the mwan3 interface ids they
+	// use (routes.go). Empty in a plan that leaves them alone (uplinkpriority).
+	Routes []device.Section
+	IDs    map[string]int
 }
 
 // PlanApply compares the current config with the settings. A foreign section of another

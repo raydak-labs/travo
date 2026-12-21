@@ -53,6 +53,8 @@ type Service struct {
 	Services device.Services
 	// Runtime reads mwan3's tracking and mangle rules for the apply probe.
 	Runtime device.MWAN3Reader
+	// Rules reads the kernel's policy rules for the apply probe.
+	Rules device.IPRuleReader
 	// Mangle removes what mwan3 left in ip/ip6 mangle when disabled (ADR 0018).
 	Mangle device.MangleCleaner
 	// Autostart reads whether tailscaled starts at boot (the Tailscale conflict check).
@@ -117,7 +119,7 @@ func (s *Service) saveSettings(st Settings) error {
 }
 
 func (s *Service) ready() bool {
-	return s.UCI != nil && s.Reorder != nil && s.Ubus != nil && s.Services != nil && s.Runtime != nil && s.Mangle != nil && s.Autostart != nil && s.Packages != nil &&
+	return s.UCI != nil && s.Reorder != nil && s.Ubus != nil && s.Services != nil && s.Runtime != nil && s.Rules != nil && s.Mangle != nil && s.Autostart != nil && s.Packages != nil &&
 		s.Txns != nil && s.Online != nil && s.Exclusive != nil && s.Guards.Path != "" && s.Path != ""
 }
 
@@ -185,8 +187,8 @@ func (s *Service) blocked() (bool, error) {
 	return slices.ContainsFunc(stale, func(g guard.Info) bool { return g.Name == InstallGuard || g.Name == ServiceGuard }), nil
 }
 
-// Enable installs mwan3 if needed and applies the settings in one mwan3 transaction the
-// user confirms. The request is the explicit retry: it clears kept failover guards by name.
+// Enable installs mwan3 if needed and applies the settings in one transaction over mwan3
+// and network (the route rules, routes.go) the user confirms. The request is the explicit retry: it clears kept failover guards by name.
 func (s *Service) Enable(ctx context.Context, uplinks []string) (txn.Status, error) {
 	if !s.ready() {
 		return txn.Status{}, ErrUnavailable
@@ -230,21 +232,16 @@ func (s *Service) Enable(ctx context.Context, uplinks []string) (txn.Status, err
 	if err != nil {
 		return txn.Status{}, err
 	}
+	if err := s.refuseForeignRoutes(ctx, uplinks); err != nil {
+		return txn.Status{}, err
+	}
 	for _, w := range plan.Warnings {
 		slog.Warn("failover: mwan3 section taken over", "section", w.Section, "reason", w.Reason)
 	}
-	st, err := s.Txns.Begin(ctx, "Enable failover: "+fmt.Sprint(uplinks), []string{Config},
-		func(c context.Context) error {
-			fresh, err := s.UCI.Show(c, Config)
-			if err != nil {
-				return err
-			}
-			p, err := PlanApply(fresh, set)
-			if err != nil {
-				return err
-			}
-			plan = p
-			return Stage(c, s.UCI, s.Reorder, fresh, p, s.Ordered)
+	st, err := s.Txns.Begin(ctx, "Enable failover: "+fmt.Sprint(uplinks), []string{Config, NetworkConfig},
+		func(c context.Context) (err error) {
+			plan, err = s.stagePlan(c, set)
+			return err
 		},
 		func(c context.Context) error { return s.prove(c, &plan) })
 	if err == nil && st.State == txn.Pending {
@@ -331,26 +328,6 @@ func (s *Service) verified(ctx context.Context, plan *Plan) error {
 		return probeErr(CheckOutbound, "no internet through the failover policy")
 	}
 	return nil
-}
-
-func (s *Service) runtimeVerified(ctx context.Context, plan *Plan) error {
-	var uplinks []string
-	for _, w := range plan.Write {
-		if w.Type == "member" {
-			uplinks = append(uplinks, w.Options["interface"])
-		}
-	}
-	interfaces, err := s.Runtime.MWAN3Interfaces(ctx)
-	if err != nil {
-		return probeErr(CheckTracking, "mwan3 interfaces: %w", err)
-	}
-	mangle, err := s.Runtime.MangleRules(ctx)
-	if err != nil {
-		// iptables-nft refuses a mangle table holding a foreign native nft rule; mwan3
-		// cannot manage its policies then (ADR 0018).
-		return probeErr(CheckHook, "mwan3 mangle rules unreadable: %w", err)
-	}
-	return CheckRuntime(interfaces, mangle, uplinks)
 }
 
 // Disable records the choice, stops mwan3 (guarded) and removes the mwan3 chains it left

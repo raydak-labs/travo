@@ -138,6 +138,7 @@ dnsmasq is the single DNS authority for upstream choice; in expert mode AGH owns
 - Source of truth is Travo's failover JSON, generated into `/etc/config/mwan3`. Generated sections are prefixed `travo_`, except interface sections keyed by netifd name (`wan`, `wwan`, `usbtether`): those are created or adopted (loud warning), Travo owns only `enabled`, `family` and the tracking options, and they are never deleted ([ADR 0018](adr/0018-mwan3-failover.md)).
 - Ownership = PROVENANCE (`travo_fp` stamped over the owned values and still matching), never content. A non-namespaced section is NEVER deleted.
 - Rules `travo_v4` (→ `travo_failover`, `last_resort default`) and `travo_v6` (→ `default`, main table) sit at the top of the rule list; stock catch-all rules stay but never match first.
+- Failover also owns the `network` rule sections `travo_fo_<uplink>`, `travo_fo_self` and `travo_fo_tailnet` (by name, priorities 901 to 990, always below mwan3's 1000 to 3999), written in the same transaction as `mwan3` and proven in the kernel's rule list ([ADR 0018](adr/0018-mwan3-failover.md) "Routing next to Tailscale"). Disable keeps them.
 - Operator-edited `travo_` section: overwrite Travo-owned options with a LOUD warning.
 - Back up EVERY section a save may write; restore on failure.
 - Staged apply: apply with rollback → verify every managed section and mwan3's runtime (every chosen uplink online with tracking active, mangle rules marking for the first uplink through `travo_failover`) → confirm. Not confirm-then-verify; a request through the main table is no proof.

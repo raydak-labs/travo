@@ -1,0 +1,3 @@
+Not a device capture: output format of iproute2 only. Ubuntu 24.04 `iproute2` 6.1.0-1ubuntu6.4 in an empty network namespace (kernel 6.18), 2026-12-21, #417. The router was not touched.
+
+- ip-rule-travo-fo.txt: `ip -4 rule` after `ip rule add pref 901 fwmark 0x80100/0xff3f00 lookup 1`, the same for 905 (`0x80500`, table 5), `pref 980 fwmark 0x80000/0xff0000 lookup main` and `pref 990 to 100.64.0.0/10 lookup 52`: the rules `failover.RouteRules` plans for `wan` (id 1) and `wwan` (id 5). Verbatim. The rules netifd itself installs on OpenWrt are checked by `TestRealRouteRules` in the booted container.

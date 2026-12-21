@@ -96,7 +96,7 @@ func newRig(t *testing.T) (*Service, *mock.Device, *fakeTxns, *fakeRoutes, *fail
 	g := guard.Dir{Path: filepath.Join(t.TempDir(), "guards"), Now: time.Now}
 	tx := &fakeTxns{d: d}
 	fo := &failover.Service{
-		UCI: d, Reorder: d, Ubus: d, Services: d, Runtime: d, Mangle: d, Autostart: d,
+		UCI: d, Reorder: d, Ubus: d, Services: d, Runtime: d, Rules: d, Mangle: d, Autostart: d,
 		Packages: pm, Guards: g, Txns: tx, Exclusive: new(sync.Mutex),
 		Online: func(context.Context) bool { return true },
 		Path:   filepath.Join(t.TempDir(), "failover.json"), ProbeWait: 100 * time.Millisecond,

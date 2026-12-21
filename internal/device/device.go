@@ -76,6 +76,12 @@ type DefaultRouteReader interface {
 	DefaultIPv4Route(context.Context) (route IPv4DefaultRoute, found bool, err error)
 }
 
+// IPRuleReader reads the kernel's IPv4 policy rules, `ip -4 rule`, as raw text;
+// internal/failover parses it.
+type IPRuleReader interface {
+	IPv4Rules(ctx context.Context) (string, error)
+}
+
 // LinkIndexReader returns the kernel link name and index snapshot.
 type LinkIndexReader interface {
 	LinkIndices(context.Context) (map[string]int, error)

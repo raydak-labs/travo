@@ -1,0 +1,7 @@
+0:	from all lookup local
+901:	from all fwmark 0x80100/0xff3f00 lookup 1
+905:	from all fwmark 0x80500/0xff3f00 lookup 5
+980:	from all fwmark 0x80000/0xff0000 lookup main
+990:	from all to 100.64.0.0/10 lookup 52
+32766:	from all lookup main
+32767:	from all lookup default

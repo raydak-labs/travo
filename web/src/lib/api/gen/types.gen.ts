@@ -1694,7 +1694,7 @@ export type TxnBody = {
     /**
      * Apply-probe check that failed (rolled_back only)
      */
-    reason?: 'config' | 'service' | 'tracking' | 'hook' | 'first_rule' | 'policy_mark' | 'outbound';
+    reason?: 'config' | 'service' | 'tracking' | 'hook' | 'first_rule' | 'policy_mark' | 'route_rules' | 'outbound';
     started: string;
     state: 'pending' | 'confirmed' | 'rolled_back' | 'restoring' | 'rollback_failed';
     summary: string;

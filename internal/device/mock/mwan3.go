@@ -3,6 +3,7 @@ package mock
 import (
 	"context"
 	"fmt"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -57,6 +58,11 @@ func (d *Device) MangleRules(ctx context.Context) (string, error) {
 	for _, m := range d.mwan3Sections("member") {
 		members[m.Name] = m
 	}
+	for i, s := range d.mwan3Sections("interface") { // mwan3's id: position among the interfaces
+		if s.Options["enabled"] == "1" {
+			lines = append(lines, fmt.Sprintf("-A mwan3_iface_in_%s -i %s -m mark --mark 0x0/0x3f00 -m comment --comment %s -j MARK --set-xmark 0x%x/0x3f00", s.Name, s.Name, s.Name, (i+1)<<8))
+		}
+	}
 	for _, r := range d.orderedRules() {
 		lines = append(lines, "-A mwan3_rules -m mark --mark 0x0/0x3f00 -j mwan3_policy_"+r.Options["use_policy"])
 	}
@@ -73,6 +79,38 @@ func (d *Device) MangleRules(ctx context.Context) (string, error) {
 		lines = append(lines, fmt.Sprintf("-A mwan3_policy_%s -m mark --mark 0x0/0x3f00 -m comment --comment %s -j MARK --set-xmark 0x100/0x3f00", p.Name, comment))
 	}
 	return strings.Join(lines, "\n") + "\n", nil
+}
+
+// IPv4Rules mimics `ip -4 rule`: the kernel's own rules plus the committed network rule
+// sections by priority. IPRulesOut replaces it.
+func (d *Device) IPv4Rules(context.Context) (string, error) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.IPRulesOut != "" {
+		return d.IPRulesOut, nil
+	}
+	lines := map[int]string{0: "from all lookup local", 32766: "from all lookup main", 32767: "from all lookup default"}
+	if c := d.committed["network"]; c != nil {
+		for _, s := range c.sections {
+			prio, err := strconv.Atoi(s.Options["priority"])
+			if s.Type != "rule" || err != nil {
+				continue
+			}
+			line := "from all"
+			if v := s.Options["dest"]; v != "" {
+				line += " to " + v
+			}
+			if v := s.Options["mark"]; v != "" {
+				line += " fwmark " + v
+			}
+			lines[prio] = line + " lookup " + s.Options["lookup"]
+		}
+	}
+	var b strings.Builder
+	for _, prio := range slices.Sorted(maps.Keys(lines)) {
+		fmt.Fprintf(&b, "%d:\t%s\n", prio, lines[prio])
+	}
+	return b.String(), nil
 }
 
 // orderedRules: non-IPv6 rules, those placed by Reorder first at their index; callers hold d.mu.
@@ -110,4 +148,7 @@ func (d *Device) mwan3Sections(typ string) []device.Section {
 	return out
 }
 
-var _ device.MWAN3Reader = (*Device)(nil)
+var (
+	_ device.MWAN3Reader  = (*Device)(nil)
+	_ device.IPRuleReader = (*Device)(nil)
+)
