@@ -37,6 +37,20 @@ describe('Buttons card', () => {
     expect(body).toContain('off position, done');
   });
 
+  it('says why the last slide failed when the router knows', () => {
+    const last = { at: 100, position: 'pressed', outcome: 'failed' } as const;
+    seedQuery(getButtonsQueryKey(), {
+      buttons: [{ ...slide, action: 'vpn', last: { ...last, reason: 'vpn_ipv6_enabled' } }],
+    });
+    expect(render(SystemButtonsCard).body).toContain('on position, failed: Turn IPv6 off');
+
+    resetQueries();
+    seedQuery(getButtonsQueryKey(), { buttons: [{ ...slide, action: 'vpn', last }] });
+    const body = render(SystemButtonsCard).body;
+    expect(body).toContain('on position, failed');
+    expect(body).not.toContain('failed:');
+  });
+
   it('no buttons: says so', () => {
     seedQuery(getButtonsQueryKey(), { buttons: [] });
     expect(render(SystemButtonsCard).body).toContain('no hardware buttons');

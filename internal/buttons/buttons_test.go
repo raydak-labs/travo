@@ -3,6 +3,7 @@ package buttons
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"testing"
 
@@ -227,19 +228,34 @@ func TestSwitchGuestFollowsLockoutAndGuards(t *testing.T) {
 	}
 }
 
-// A tunnel refused for IPv6 fails closed: nothing to confirm (ADR 0029).
-func TestSwitchVPNRefusedForIPv6(t *testing.T) {
+// A tunnel refused for IPv6 fails closed, nothing to confirm (ADR 0029), and the last slide
+// says why; any other error stays a bare failed.
+func TestSwitchVPNRecordsWhyItFailed(t *testing.T) {
 	ctx := t.Context()
-	for name, refusal := range map[string]error{"active": vpntunnel.ErrIPv6Enabled, "foreign": ipv6settings.ErrForeign} {
+	for name, c := range map[string]struct {
+		err  error
+		want Reason
+	}{
+		"ipv6 active":  {vpntunnel.ErrIPv6Enabled, "vpn_ipv6_enabled"},
+		"ipv6 foreign": {fmt.Errorf("tunnel: %w", ipv6settings.ErrForeign), "ipv6_foreign_config"},
+		"other":        {errors.New("ubus timeout"), ""},
+	} {
 		t.Run(name, func(t *testing.T) {
 			s, tun, _, tx := newService(t)
 			if _, err := s.Set(ctx, "switch", VPN); err != nil {
 				t.Fatal(err)
 			}
-			tun.err, tun.st = refusal, txn.Status{}
+			tun.err, tun.st = c.err, txn.Status{}
 			err := actions(t, s)["button-btn-0-pressed"](ctx)
 			if hook.Code(err) != "failed" || len(tun.calls) != 1 || !tun.calls[0] || len(tx.confirmed) != 0 {
 				t.Fatalf("%v calls=%v confirmed=%v", err, tun.calls, tx.confirmed)
+			}
+			st, err := s.Get(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if l := st.Buttons[1].Last; l == nil || l.Outcome != Failed || l.Reason != c.want {
+				t.Fatalf("last %+v, want reason %q", l, c.want)
 			}
 		})
 	}

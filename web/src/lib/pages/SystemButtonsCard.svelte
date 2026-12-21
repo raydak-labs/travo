@@ -6,8 +6,8 @@ import {
   buttonActions,
   confirmText,
   fetchButtons,
-  outcomeLabel,
   positionLabel,
+  runLabel,
   saveButtonAction,
 } from '../api/buttons';
 import { getButtonsQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
@@ -59,13 +59,16 @@ const sectionId = $props.id();
       {:else}
         <div role="group" aria-label={m.buttons_title()}>
           {#each loader.data.buttons as button (button.name)}
-            {@const last = button.last ? m.buttons_last({ time: runTime(button.last.at, undefined), position: positionLabel(button.last.position), outcome: outcomeLabel(button.last.outcome) }) : ''}
+            {@const last = button.last ? m.buttons_last({ time: runTime(button.last.at, undefined), position: positionLabel(button.last.position), outcome: runLabel(button.last) }) : ''}
             {@const controlId = `${sectionId}-${button.name}`}
             <SettingsRow
               label={buttonName(button.label || button.name)}
               for={button.configurable ? controlId : undefined}
-              description={button.configurable ? [m.buttons_switch_hint(), last].filter(Boolean).join(' ') : m.buttons_stock_hint()}
+              description={button.configurable ? m.buttons_switch_hint() : m.buttons_stock_hint()}
             >
+              {#snippet below()}
+                {#if last}<p class="text-sm text-muted-foreground">{last}</p>{/if}
+              {/snippet}
               {#snippet control()}
                 {#if button.configurable}
                   <SelectField id={controlId} value={button.action} disabled={busy} class="w-48"

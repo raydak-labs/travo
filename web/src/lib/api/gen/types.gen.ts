@@ -224,6 +224,10 @@ export type ButtonRun = {
      * Hotplug ACTION; pressed turns the action on
      */
     position: 'pressed' | 'released';
+    /**
+     * Why it failed, when the user can act on it
+     */
+    reason?: 'vpn_ipv6_enabled' | 'ipv6_foreign_config';
 };
 
 export type ButtonStatus = {

@@ -70,6 +70,25 @@ export function outcomeLabel(outcome: ButtonRun['outcome']): string {
   }
 }
 
+/** The daemon's reason codes, in the words the web toggle uses for the same refusal. */
+function reasonLabel(reason: ButtonRun['reason']): string | undefined {
+  switch (reason) {
+    case 'vpn_ipv6_enabled':
+      return m.vpn_tunnel_ipv6_enabled();
+    case 'ipv6_foreign_config':
+      return m.ipv6_err_foreign();
+    default:
+      return undefined;
+  }
+}
+
+/** What came of the last slide, with the reason when the daemon gave one. */
+export function runLabel(run: ButtonRun): string {
+  const outcome = outcomeLabel(run.outcome);
+  const reason = reasonLabel(run.reason);
+  return reason ? m.buttons_outcome_reason({ outcome, reason }) : outcome;
+}
+
 /** Maps the API's stable error codes to a message; never parses error text. */
 export function buttonsError(code: string | undefined): string {
   switch (code) {
