@@ -33,6 +33,7 @@ type Layers interface {
 	Pop(context.Context, dnslayer.Name) error
 	Adopt(context.Context, dnslayer.Layer) (bool, error)
 	Status() (dnslayer.Status, error)
+	Applied(context.Context, dnslayer.Name) (bool, error)
 }
 
 // dnsState is persisted only on user choices and fail-open events (rare flash writes).
@@ -57,6 +58,7 @@ type DNS struct {
 	adopted      bool
 	failures     int
 	passingSince time.Time
+	driftLogged  bool // one warning per drift, not one per tick
 }
 
 // DNSStatus is what the UI shows.
@@ -115,6 +117,7 @@ func (d *DNS) Allow() error {
 
 // Tick is one liveness round (lifecycle worker). It pushes the layer the first time AGH
 // resolves, pops it after FailThreshold failures, and re-pushes after HoldDown of passes.
+// Passing probes re-stage a recorded layer that dnsmasq does not reflect by the same rules.
 func (d *DNS) Tick(ctx context.Context) error {
 	d.mu.Lock()
 	defer d.mu.Unlock()
@@ -137,23 +140,36 @@ func (d *DNS) Tick(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	applied, err := d.Layers.Applied(ctx, dnslayer.AdGuard)
+	if err != nil {
+		return err
+	}
 	perr := d.Probe(ctx)
+	recorded := slices.Contains(ls.Layers, dnslayer.AdGuard)
+	// A drifted dnsmasq may still forward to AGH (an added server), so failures always count.
+	if applied || recorded && perr != nil {
+		return d.watchActive(ctx, st, perr)
+	}
+	d.failures = 0
 	switch {
-	case slices.Contains(ls.Layers, dnslayer.AdGuard):
-		return d.watchActive(ctx, perr)
 	case st.UserOff:
 		return nil
 	case perr != nil:
 		d.passingSince = time.Time{}
 		return nil
-	case st.FailOpenSince != nil && d.holding():
+	}
+	if recorded && !d.driftLogged {
+		slog.Warn("adguard: layer record not applied; re-enabling", "after_fail_open", st.FailOpenSince != nil)
+		d.driftLogged = true
+	}
+	if st.FailOpenSince != nil && d.holding() {
 		return nil
 	}
 	if err := d.Layers.Push(ctx, DNSLayer); err != nil {
 		return err
 	}
 	slog.Info("adguard: default DNS on", "after_fail_open", st.FailOpenSince != nil)
-	d.passingSince = time.Time{}
+	d.passingSince, d.driftLogged = time.Time{}, false
 	return d.save(dnsState{})
 }
 
@@ -172,10 +188,17 @@ func (d *DNS) adopt(ctx context.Context) error {
 	return nil
 }
 
-func (d *DNS) watchActive(ctx context.Context, perr error) error {
+// watchActive is the round while dnsmasq forwards to AGH, or may: a pass clears a stale
+// fail-open flag, FailThreshold failures in a row fail open.
+func (d *DNS) watchActive(ctx context.Context, st dnsState, perr error) error {
+	d.passingSince = time.Time{}
 	if perr == nil {
-		d.failures = 0
-		return nil
+		d.failures, d.driftLogged = 0, false
+		if st.FailOpenSince == nil {
+			return nil
+		}
+		slog.Info("adguard: default DNS on", "after_fail_open", true)
+		return d.save(dnsState{})
 	}
 	d.failures++
 	if d.failures < FailThreshold {
