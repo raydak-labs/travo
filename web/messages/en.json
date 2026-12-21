@@ -1092,6 +1092,7 @@
   "buttons_outcome_skipped": "skipped (router busy)",
   "buttons_outcome_lockout": "skipped (lockout risk)",
   "buttons_outcome_failed": "failed",
+  "buttons_outcome_reason": "{outcome}: {reason}",
   "buttons_err_not_configurable": "This button keeps its stock behaviour.",
   "buttons_err_failed": "The switch action could not be saved.",
   "ipv6_title": "IPv6",

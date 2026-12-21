@@ -6,8 +6,10 @@ import (
 	"log/slog"
 	"net/netip"
 
+	"github.com/raydak-labs/travo/internal/ipv6settings"
 	"github.com/raydak-labs/travo/internal/lockout"
 	"github.com/raydak-labs/travo/internal/txn"
+	"github.com/raydak-labs/travo/internal/vpntunnel"
 	"github.com/raydak-labs/travo/internal/wifi"
 )
 
@@ -27,11 +29,31 @@ const (
 
 func (o Outcome) ok() bool { return o == Applied || o == Unchanged || o == NoAction }
 
+// Reason says why a slide failed when the user can act on it: the same stable code the API
+// answers for the web toggle. Empty for every other failure.
+type Reason string
+
+const (
+	ReasonIPv6Enabled Reason = "vpn_ipv6_enabled"
+	ReasonIPv6Foreign Reason = "ipv6_foreign_config"
+)
+
+func failureReason(err error) Reason {
+	switch {
+	case errors.Is(err, vpntunnel.ErrIPv6Enabled):
+		return ReasonIPv6Enabled
+	case errors.Is(err, ipv6settings.ErrForeign):
+		return ReasonIPv6Foreign
+	}
+	return ""
+}
+
 // Run is the last slide of a switch. Memory only: no flash write per slide.
 type Run struct {
 	At       int64   `json:"at" doc:"Router wall clock, unix seconds"`
 	Position string  `json:"position" enum:"pressed,released" doc:"Hotplug ACTION; pressed turns the action on"`
 	Outcome  Outcome `json:"outcome" enum:"applied,unchanged,no_action,rolled_back,skipped_guard,skipped_busy,skipped_lockout,failed"`
+	Reason   Reason  `json:"reason,omitempty" enum:"vpn_ipv6_enabled,ipv6_foreign_config" doc:"Why it failed, when the user can act on it"`
 }
 
 func (s *Service) record(node string, r Run) {
@@ -41,35 +63,36 @@ func (s *Service) record(node string, r Run) {
 		s.runs = map[string]Run{}
 	}
 	s.runs[node] = r
-	slog.Info("button", "node", node, "position", r.Position, "outcome", r.Outcome)
+	slog.Info("button", "node", node, "position", r.Position, "outcome", r.Outcome, "reason", r.Reason)
 }
 
 // fire runs the switch's action through the feature's own guarded transaction with an
 // unknown caller, so the fail-closed lockout rule applies (invariants §2).
-func (s *Service) fire(ctx context.Context, node string, on bool) Outcome {
+func (s *Service) fire(ctx context.Context, node string, on bool) (Outcome, Reason) {
 	secs, err := s.sections(ctx)
 	if err != nil {
-		return Failed
+		return Failed, ""
 	}
 	action, ok := Configured(secs)[node]
 	if !ok || action == None {
-		return NoAction
+		return NoAction, ""
 	}
 	if held, err := s.Guards.Stale(); err != nil || len(held) > 0 {
-		return SkippedGuard
+		return SkippedGuard, ""
 	}
 	// The scan above is a fast path; Begin repeats it in one step with its own guard.
 	ctx = txn.RefuseAnyGuard(ctx)
 	switch action {
 	case VPN:
 		if s.Tunnel == nil {
-			return Failed
+			return Failed, ""
 		}
-		return s.settle(s.Tunnel.Set(ctx, on))
+		st, err := s.Tunnel.Set(ctx, on)
+		return s.settle(st, err), failureReason(err)
 	case GuestWiFi:
-		return s.guest(ctx, on)
+		return s.guest(ctx, on), ""
 	}
-	return Failed
+	return Failed, ""
 }
 
 func (s *Service) guest(ctx context.Context, on bool) Outcome {

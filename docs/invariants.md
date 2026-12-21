@@ -235,7 +235,7 @@ Accept; do not "fix" silently.
 - Session registry is memory-only (cross-restart revocation via epoch only).
 - Dashboard rate = 2 s sample, not an average.
 - Config locks are held across blocking reload/apply; long holds queue all writers of that config.
-- Push buttons and the reset button = detection only; slide switches run bound actions ([adr/0029](adr/0029-slide-switch-self-confirm.md)).
+- Push buttons and the reset button = detection only; slide switches run bound actions ([adr/0029](adr/0029-slide-switch-self-confirm.md)). The switch has no screen, so a slide that fails for something the user can fix records the `reason` code the web toggle's 409 answers for it (`vpn_ipv6_enabled`, `ipv6_foreign_config`); any other failure records none.
 - Operator-owned external writers (cron/hotplug) outside the lock model.
 - Guard exclusion is exact only inside the daemon process: the update worker and `install.sh` run as other processes, where only a same-name create is exclusive. `txn.Apply` holds no guard, so a terminal guard written after its check can meet an Apply's commit (one UCI config, no connectivity change).
 - A package-op guard kept after a failed install blocks every transaction until that install is retried (its explicit retry path); the 409 names the guard.

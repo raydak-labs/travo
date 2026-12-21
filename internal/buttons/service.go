@@ -134,8 +134,8 @@ func (s *Service) Actions(ctx context.Context) (map[string]hook.Action, error) {
 // no_action as an error code, so the hotplug script's logger line shows it.
 func (s *Service) action(node, position string) hook.Action {
 	return func(ctx context.Context) error {
-		outcome := s.fire(ctx, node, position == positionOn)
-		s.record(node, Run{At: s.now().Unix(), Position: position, Outcome: outcome})
+		outcome, reason := s.fire(ctx, node, position == positionOn)
+		s.record(node, Run{At: s.now().Unix(), Position: position, Outcome: outcome, Reason: reason})
 		if outcome.ok() {
 			return nil
 		}

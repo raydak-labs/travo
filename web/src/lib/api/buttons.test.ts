@@ -6,6 +6,7 @@ import {
   fetchButtons,
   outcomeLabel,
   positionLabel,
+  runLabel,
   saveButtonAction,
 } from './buttons';
 import { type ButtonStatus, getButtons, setButtonAction } from './gen';
@@ -48,6 +49,15 @@ describe('button helpers', () => {
     expect(positionLabel('pressed')).toBe('on position');
     expect(outcomeLabel('skipped_lockout')).toContain('lockout');
     expect(outcomeLabel('no_action')).toContain('no action');
+  });
+
+  it('adds the reason to a failed outcome', () => {
+    const failed = { at: 100, position: 'pressed', outcome: 'failed' } as const;
+    expect(runLabel({ ...failed, reason: 'vpn_ipv6_enabled' })).toContain('failed: Turn IPv6 off');
+    expect(runLabel({ ...failed, reason: 'ipv6_foreign_config' })).toContain('use LuCI');
+    expect(runLabel(failed)).toBe('failed');
+    // A newer daemon may send a code this UI does not know.
+    expect(runLabel({ ...failed, reason: 'later_code' as never })).toBe('failed');
   });
 
   it('saves the action and maps refusals', async () => {
