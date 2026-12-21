@@ -1,6 +1,7 @@
 package failover
 
 import (
+	"context"
 	"fmt"
 	"regexp"
 	"strings"
@@ -80,4 +81,35 @@ func firstRule(lines []string, chain string) string {
 		}
 	}
 	return ""
+}
+
+// runtimeVerified reads mwan3 and the kernel and proves they route by the plan.
+func (s *Service) runtimeVerified(ctx context.Context, plan *Plan) error {
+	var uplinks []string
+	for _, w := range plan.Write {
+		if w.Type == "member" {
+			uplinks = append(uplinks, w.Options["interface"])
+		}
+	}
+	interfaces, err := s.Runtime.MWAN3Interfaces(ctx)
+	if err != nil {
+		return probeErr(CheckTracking, "mwan3 interfaces: %w", err)
+	}
+	mangle, err := s.Runtime.MangleRules(ctx)
+	if err != nil {
+		// iptables-nft refuses a mangle table holding a foreign native nft rule; mwan3
+		// cannot manage its policies then (ADR 0018).
+		return probeErr(CheckHook, "mwan3 mangle rules unreadable: %w", err)
+	}
+	if err := CheckRuntime(interfaces, mangle, uplinks); err != nil || len(plan.Routes) == 0 {
+		return err
+	}
+	if err := CheckRouteMarks(mangle, plan.IDs, uplinks); err != nil {
+		return err
+	}
+	rules, err := s.Rules.IPv4Rules(ctx)
+	if err != nil {
+		return probeErr(CheckRouteRule, "ip rule: %w", err)
+	}
+	return CheckRouteRules(rules, plan.Routes)
 }

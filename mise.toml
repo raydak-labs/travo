@@ -150,10 +150,12 @@ for spec in "linux/aarch64_generic arm64 $OPENWRT_ARM64_IMAGE" "linux/amd64 amd6
   # booted container (procd as PID 1): watchdog must survive a procd service stop
   name=travo-itest-$2
   docker rm -f $name >/dev/null 2>&1 || true
-  docker run -d --name $name --platform $1 -v "$PWD/dist:/t:ro" "$3" /sbin/init >/dev/null
+  docker run -d --name $name --platform $1 --cap-add NET_ADMIN -v "$PWD/dist:/t:ro" "$3" /sbin/init >/dev/null
   # wait until boot finished (procd runs /etc/rc.d, then the "done" init script)
   for _ in $(seq 1 60); do docker exec $name sh -c 'ubus call service list "{\"name\":\"dnsmasq\"}" | grep -q running' 2>/dev/null && break; sleep 1; done
   docker exec $name /t/txn-$2.test -test.run TestRealWatchdogSurvivesProcdStop -test.v; rc=$?
+  # netifd turns failover's network rule sections into kernel rules (needs NET_ADMIN)
+  [ $rc -eq 0 ] && { docker exec $name /t/cli-$2.test -test.run TestRealRouteRules -test.v; rc=$?; }
   # root account (empty shadow -> passwd -> rpcd login) needs the booted rpcd; runs last: it sets a password
   [ $rc -eq 0 ] && { docker exec $name /t/cli-$2.test -test.run TestRealRootAccount -test.v; rc=$?; }
   docker rm -f $name >/dev/null

@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/raydak-labs/travo/internal/device"
 	"github.com/raydak-labs/travo/internal/device/mock"
 	"github.com/raydak-labs/travo/internal/guard"
 	"github.com/raydak-labs/travo/internal/pkgmgr"
@@ -25,21 +26,38 @@ type fakeTxns struct {
 }
 
 func (f *fakeTxns) Begin(ctx context.Context, _ string, configs []string, stage func(context.Context) error, probe txn.Probe) (txn.Status, error) {
-	before, _ := f.d.Show(ctx, Config)
+	before := map[string][]device.Section{}
+	for _, c := range configs {
+		before[c], _ = f.d.Show(ctx, c)
+	}
 	if err := stage(ctx); err != nil {
-		_ = f.d.Revert(ctx, Config)
+		for _, c := range configs {
+			_ = f.d.Revert(ctx, c)
+		}
 		return txn.Status{}, err
 	}
-	if err := f.d.Commit(ctx, Config); err != nil {
-		return txn.Status{}, err
+	changed := false
+	for _, c := range configs {
+		pending, _ := f.d.Pending(ctx, c)
+		changed = changed || pending
+	}
+	if !changed {
+		return txn.Status{}, txn.ErrNoChanges
+	}
+	for _, c := range configs {
+		if err := f.d.Commit(ctx, c); err != nil {
+			return txn.Status{}, err
+		}
 	}
 	if f.probeErr = probe(ctx); f.probeErr != nil {
-		after, _ := f.d.Show(ctx, Config) // the watchdog restores the whole file
-		for _, s := range after {
-			_ = f.d.DeleteSection(ctx, Config, s.Name)
+		for _, c := range configs { // the watchdog restores the whole files
+			after, _ := f.d.Show(ctx, c)
+			for _, s := range after {
+				_ = f.d.DeleteSection(ctx, c, s.Name)
+			}
+			_ = f.d.Load(ctx, c, before[c])
+			_ = f.d.Commit(ctx, c)
 		}
-		_ = f.d.Load(ctx, Config, before)
-		_ = f.d.Commit(ctx, Config)
 		return txn.Status{ID: "0123456789abcdef", State: txn.RolledBack}, fmt.Errorf("%w: %w", txn.ErrProbeFailed, f.probeErr) // as txn.Manager wraps it
 	}
 	if f.hold {
@@ -67,7 +85,7 @@ func newRig(t *testing.T, installed bool) *rig {
 	g := guard.Dir{Path: filepath.Join(t.TempDir(), "guards"), Now: time.Now}
 	r := &rig{d: d, pm: pm, online: true}
 	r.txns = &fakeTxns{d: d, guards: g}
-	r.s = &Service{UCI: d, Reorder: d, Ubus: d, Services: d, Runtime: d, Mangle: d, Autostart: d, Packages: pm, Guards: g, Txns: r.txns, Exclusive: new(sync.Mutex),
+	r.s = &Service{UCI: d, Reorder: d, Ubus: d, Services: d, Runtime: d, Rules: d, Mangle: d, Autostart: d, Packages: pm, Guards: g, Txns: r.txns, Exclusive: new(sync.Mutex),
 		Online: func(context.Context) bool { return r.online }, Path: filepath.Join(t.TempDir(), "failover.json"),
 		ProbeWait: 100 * time.Millisecond}
 	return r
@@ -139,7 +157,8 @@ func TestProbeNeedsMwan3RoutingByThePolicy(t *testing.T) {
 		script func(*mock.Device)
 		check  ProbeCheck
 	}{
-		"backup offline": {func(d *mock.Device) { d.MWAN3Offline = []string{"wwan"} }, CheckTracking},
+		"backup offline":               {func(d *mock.Device) { d.MWAN3Offline = []string{"wwan"} }, CheckTracking},
+		"route rule not in the kernel": {func(d *mock.Device) { d.IPRulesOut = "0:\tfrom all lookup local\n" }, CheckRouteRule},
 	} {
 		t.Run(name, func(t *testing.T) {
 			r := newRig(t, true)

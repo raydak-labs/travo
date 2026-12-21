@@ -35,6 +35,7 @@ const probeChecks: Record<NonNullable<TxnBody['reason']>, () => string> = {
   hook: m.failover_check_hook,
   first_rule: m.failover_check_first_rule,
   policy_mark: m.failover_check_policy_mark,
+  route_rules: m.failover_check_route_rules,
   outbound: m.failover_check_outbound,
 };
 

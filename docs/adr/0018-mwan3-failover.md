@@ -1,6 +1,6 @@
 # 0018 Multi-WAN failover with mwan3
 
-Status: accepted; amended in place by #277, #350 and #356, see "Failover and Tailscale", "Stale mangle base chains", "Interface metrics" and "Configurable uplink priority" below (recorded before the one-ADR-per-decision rule in [README](README.md))
+Status: accepted; amended in place by #277, #350, #356 and #417, see "Failover and Tailscale", "Stale mangle base chains", "Interface metrics", "Configurable uplink priority" and "Routing next to Tailscale" below (recorded before the one-ADR-per-decision rule in [README](README.md))
 
 ## Context
 
@@ -147,7 +147,7 @@ Decisions:
   transaction: a rollback does not bring the chains back, and iptables-nft recreates compatible
   ones as needed.
 - The probe names its failed check (`config`, `service`, `tracking`, `hook`, `first_rule`,
-  `policy_mark`, `outbound`): logged at WARN before the rollback and returned as `reason` plus
+  `policy_mark`, `route_rules` (#417), `outbound`): logged at WARN before the rollback and returned as `reason` plus
   `detail` in the rolled-back transaction answer of `POST /api/v1/failover`; the Failover card
   shows it.
 - Uplinks whose IPv4 prefixes overlap (cable and WiFi to the same home router) are refused with
@@ -202,3 +202,47 @@ Decisions:
   up the configured metric for their uplink from `travo.main.uplink_priority` (defaulting to
   `wan=10`, `wwan=20`, `usbtether=30`). #350's `failover_same_metric` check stays intact to
   protect against pre-existing or operator-edited shared metrics.
+
+## Routing next to Tailscale (#417)
+
+Groundwork for running failover and Tailscale together (#288); until #418 the two still exclude
+each other. tailscaled 1.104.1 has its own mwan3 special case: when it starts and finds
+`/etc/config/mwan3` plus an `ip rule` with priority 2001 to 2004 and a mark, it installs its rules
+at 13xx, otherwise at 52xx (as captured in `testdata/device/axt1800-25.12.6/tailscale/ip-rule-up.txt`).
+mwan3's own rules sit between the two at 2001 and up. A model of these rules in network namespaces
+(#288; not yet measured on hardware) shows a gap either way, with the first uplink's link up but
+its upstream dead:
+
+- 13xx: tailscaled's own packets go to `main`, so they stay on the dead uplink.
+- 52xx: LAN traffic to tailnet peers carries mwan3's mark and leaves through the uplink.
+
+Decisions:
+- Failover `Enable` also writes `network` rule sections, in the same transaction as `mwan3`:
+
+  | Section | Match | Table | Priority |
+  |---|---|---|---|
+  | `travo_fo_<uplink>` | tailscaled's mark `0x80000` plus the uplink's mwan3 mark, mask `0xff3f00` | the uplink's mwan3 table | 900 + id |
+  | `travo_fo_self` | tailscaled's mark, mask `0xff0000` | `main` | 980 |
+  | `travo_fo_tailnet` | destination 100.64.0.0/10 | 52 (tailscaled's) | 990 |
+
+  They stay below 1000 because mwan3's stop deletes every rule from 1000 to 3999.
+- `travo_fo_self` keeps tailscaled's packets to other 100.64.0.0/10 addresses (an uplink behind
+  carrier NAT) out of table 52; with an exit node set they would loop into the tunnel.
+- All of 100.64.0.0/10 is looked up in table 52. It has routes only for actual peers, so any other
+  address falls through to mwan3's rules and `main`.
+- mwan3's id of an uplink (its table and mark) is the position of its section among all
+  `interface` sections. The apply probe checks it against the `mwan3_iface_in_<uplink>` marks and
+  checks the rules in the kernel (`ip -4 rule`), not in UCI (check `route_rules`). A `mmx_mask`
+  changed by hand, or a name given to one of mwan3's tables in `/etc/iproute2/rt_tables`, fails
+  this check and rolls back.
+- The rules are owned by name, like Travo's firewall sections; a section of another type on one of
+  the names is 409 `failover_conflict`. They carry no `travo_fp`: nothing else has a reason to
+  write these names, and an edited rule is replaced on the next apply.
+- They are written whether or not Tailscale is installed, and Disable keeps them like the `mwan3`
+  config. They change nothing then: without tailscaled no packet carries its mark and table 52 is
+  empty; with tailscaled but without mwan3 no packet carries an uplink mark, and the other two
+  repeat what tailscaled's own rules (5210, 5270) do.
+
+This amends "Interface metrics", which kept `network` out of a failover apply so that no active
+uplink bounces: adding a rule section is not expected to restart an interface (checked in the
+hardware playbook), and the uplink priority change already commits both configs together.

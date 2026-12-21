@@ -73,13 +73,14 @@ func startFailover(deps app.Deps, connection api.ConnectivityReader, workers *li
 	reorder, hasReorder := deps.Device.(device.UCIReorderer)
 	services, hasServices := deps.Device.(device.Services)
 	runtime, hasRuntime := deps.Device.(device.MWAN3Reader)
+	rules, hasRules := deps.Device.(device.IPRuleReader)
 	mangle, hasMangle := deps.Device.(device.MangleCleaner)
 	autostart, hasAutostart := deps.Device.(device.ServiceAutostart)
-	if !hasReorder || !hasServices || !hasRuntime || !hasMangle || !hasAutostart || connection == nil || deps.Txn == nil {
+	if !hasReorder || !hasServices || !hasRuntime || !hasRules || !hasMangle || !hasAutostart || connection == nil || deps.Txn == nil {
 		return nil
 	}
 	svc := &failover.Service{
-		UCI: deps.Device, Reorder: reorder, Ubus: deps.Device, Services: services, Runtime: runtime,
+		UCI: deps.Device, Reorder: reorder, Ubus: deps.Device, Services: services, Runtime: runtime, Rules: rules,
 		Mangle: mangle, Autostart: autostart, Exclusive: exclusive, Packages: deps.Packages, Guards: deps.Guards, Txns: deps.Txn,
 		Online:  isOnline(connection),
 		Path:    filepath.Join(deps.Paths.State, "failover.json"),

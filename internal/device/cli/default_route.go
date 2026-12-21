@@ -23,6 +23,11 @@ func (d *Device) DefaultIPv4Route(ctx context.Context) (device.IPv4DefaultRoute,
 	return parseDefaultRoutes(out)
 }
 
+// IPv4Rules is `ip -4 rule`.
+func (d *Device) IPv4Rules(ctx context.Context) (string, error) {
+	return d.run(ctx, TierRead, "ip", "-4", "rule")
+}
+
 func parseDefaultRoutes(out string) (best device.IPv4DefaultRoute, found bool, err error) {
 	out = nextHopContinuation.ReplaceAllString(out, " nexthop")
 	ambiguous, valid := false, false

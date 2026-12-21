@@ -51,6 +51,8 @@ type Device struct {
 	MWAN3Offline []string
 	MangleErr    error
 	MangleOut    string
+	// IPRulesOut replaces the `ip -4 rule` output when not empty.
+	IPRulesOut string
 	// NftRulesets holds `nft -j list ruleset <family>` captures by family; DeleteMangle
 	// edits them, counts in MangleDeletes and fails with DeleteMangleErr.
 	NftRulesets     map[string]string

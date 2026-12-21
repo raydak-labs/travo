@@ -23,6 +23,9 @@ const (
 	CheckFirstRule ProbeCheck = "first_rule"
 	// CheckPolicyMark: the Travo policy does not mark for the first uplink.
 	CheckPolicyMark ProbeCheck = "policy_mark"
+	// CheckRouteRule: a route rule is missing from the kernel, or mwan3 marks an uplink with
+	// another id than the rules use.
+	CheckRouteRule ProbeCheck = "route_rules"
 	// CheckOutbound: no internet through the policy.
 	CheckOutbound ProbeCheck = "outbound"
 )
