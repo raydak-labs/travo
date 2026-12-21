@@ -33,6 +33,8 @@ use Paraglide. A disabled anchor Button does not run its click handler.
 The component source is not an npm package, so `package.json` does not carry
 its MIT notice. That notice ships once, as
 `web/static/shadcn-svelte-LICENSE.txt`, which the build copies into `dist`.
+The notices of the bundled npm packages are generated on every build into
+`dist/THIRD-PARTY-LICENSES.md` (`build.license` in `web/vite.config.ts`).
 
 Dialogs load on demand with their routes; the toaster is part of the shell
 (79.7 KB shell gzip after #170). Accessibility remains implemented by
