@@ -52,7 +52,7 @@ func SettingsOf(b Backend, lan string) Settings {
 
 // SetSettings applies one complete settings value with `tailscale set`. A newly selected
 // exit node must prove Internet within ProbeWait, else the previous prefs are restored.
-// None can be selected while failover is on (docs/adr/0018).
+// None can be selected while failover is on (docs/adr/0047).
 func (s *Service) SetSettings(ctx context.Context, in Settings) (Status, error) {
 	var routes []string
 	if in.AdvertiseLAN {

@@ -7,7 +7,7 @@ import (
 	"github.com/raydak-labs/travo/internal/pkgmgr"
 )
 
-// The methods below are failover's view of Tailscale (failover.Tailnet, docs/adr/0018).
+// The methods below are failover's view of Tailscale (failover.Tailnet, docs/adr/0047).
 // Failover calls them while it holds Exclusive and its own service guard, so they take no
 // lock and no guard.
 

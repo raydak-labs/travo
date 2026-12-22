@@ -10,7 +10,7 @@ import (
 	"github.com/raydak-labs/travo/internal/pkgmgr"
 )
 
-// tailscaled's firewall mode in UCI (docs/adr/0018 "Failover and Tailscale"). The init
+// tailscaled's firewall mode in UCI (docs/adr/0047). The init
 // script passes it to the daemon at start and has no reload trigger: only a restart applies
 // a change (testdata/device/axt1800-25.12.6/tailscale/initd.txt).
 const (

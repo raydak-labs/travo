@@ -59,6 +59,11 @@ func TestFailoverRoutes(t *testing.T) {
 		!strings.Contains(got.Body.String(), `"reason":"hook","detail":"mwan3 mangle hook`) {
 		t.Fatalf("%d %s", got.Code, got.Body)
 	}
+	// The restored settings are not the whole story when Tailscale stayed down (#418).
+	fake.enableErr = errors.Join(fake.enableErr, failover.ErrTailscaleDown)
+	if got := post(`{"uplinks":["wan","usbtether"]}`); !strings.Contains(got.Body.String(), "tailscaled did not start again") {
+		t.Fatalf("%d %s", got.Code, got.Body)
+	}
 	fake.tx = txn.Status{}
 	for err, code := range map[error]string{
 		failover.ErrOffline:            "failover_offline",

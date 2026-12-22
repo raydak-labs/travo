@@ -65,6 +65,8 @@ func (f *fakeTxns) Apply(context.Context, []string, func(context.Context) error)
 	return errors.New("uplink priority uses Begin only")
 }
 
+func (f *fakeTxns) Reap(context.Context) {}
+
 type fakeRoutes struct {
 	found bool
 	err   error

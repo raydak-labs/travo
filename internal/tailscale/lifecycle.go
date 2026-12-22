@@ -122,34 +122,49 @@ func (s *Service) setRunning(ctx context.Context, on bool) error {
 }
 
 func (s *Service) switchOn(ctx context.Context, failover bool) error {
+	if failover {
+		return s.switchOnNextToFailover(ctx)
+	}
 	if err := s.serviceActions(ctx, "enable", "start"); err != nil {
 		return err
 	}
-	err := s.waitReady(ctx)
-	if err != nil {
-		err = fmt.Errorf("tailscaled not answering: %w", err)
+	return s.answers(ctx)
+}
+
+func (s *Service) answers(ctx context.Context) error {
+	if err := s.waitReady(ctx); err != nil {
+		return fmt.Errorf("tailscaled not answering: %w", err)
 	}
-	if !failover {
-		return err
-	}
-	exit := ""
-	if err == nil {
-		exit, err = s.ExitNode(ctx)
-	}
+	return nil
+}
+
+// switchOnNextToFailover writes the boot link only once no exit node is known to be set:
+// tailscaled comes up with the stored one. Any failure switches it off again, also when the
+// caller went away.
+func (s *Service) switchOnNextToFailover(ctx context.Context) error {
+	exit, err := s.startAndReadExitNode(ctx)
 	if err == nil && exit == "" {
-		return nil
+		return s.serviceActions(ctx, "enable")
 	}
-	// Switching off must finish even if the caller went away: the exit node took the default route.
 	off, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
 	defer cancel()
-	offErr := s.switchOff(off)
-	switch {
-	case err != nil: // whether an exit node is set is unknown
-		return errors.Join(err, offErr)
-	case offErr != nil:
-		return errors.Join(ErrExitNodeFailover, offErr)
+	if offErr := s.switchOff(off); offErr != nil {
+		return errors.Join(err, fmt.Errorf("switch off again (exit node %q): %w", exit, offErr))
+	}
+	if err != nil { // whether an exit node is set is unknown
+		return err
 	}
 	return restored{ErrExitNodeFailover}
+}
+
+func (s *Service) startAndReadExitNode(ctx context.Context) (string, error) {
+	if err := s.serviceActions(ctx, "start"); err != nil {
+		return "", err
+	}
+	if err := s.answers(ctx); err != nil {
+		return "", err
+	}
+	return s.ExitNode(ctx)
 }
 
 func (s *Service) switchOff(ctx context.Context) error {
