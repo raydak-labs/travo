@@ -22,7 +22,7 @@ type Beginner interface {
 type JoinDeps struct {
 	UCI                     device.UCI
 	Ubus                    device.Ubus
-	Routes                  device.DefaultRouteReader
+	Routes                  device.LinkRouteReader
 	Links                   device.LinkIndexReader
 	Keys                    device.WirelessKeyWriter
 	Neighbours              device.NeighbourReader
@@ -331,6 +331,6 @@ func (s *Service) provenLink(ctx context.Context, ifname string) bool {
 	if err != nil || !link.Present || !link.Carrier {
 		return false
 	}
-	route, found, err := s.join.Routes.DefaultIPv4Route(ctx)
+	route, found, err := s.join.Routes.DefaultIPv4RouteVia(ctx, ifname)
 	return err == nil && found && route.Device == ifname
 }

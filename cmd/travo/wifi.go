@@ -35,7 +35,7 @@ func startWiFi(ctx context.Context, deps app.Deps, workers *lifecycle.Group, clo
 		service := wifi.New(ctx, deps.Device, scanner)
 		out.wireless = service
 		association = service
-		routes, hasRoutes := deps.Device.(device.DefaultRouteReader)
+		routes, hasRoutes := deps.Device.(device.LinkRouteReader)
 		keys, hasKeys := deps.Device.(device.WirelessKeyWriter)
 		links, hasLinks := deps.Device.(device.LinkIndexReader)
 		neighbours, hasNeighbours := deps.Device.(device.NeighbourReader)

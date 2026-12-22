@@ -149,7 +149,7 @@ func macCheck(value string) func(string) bool {
 }
 
 // SetUplinkMAC applies the policy through a guarded transaction and proves carrier, the
-// kernel default route via the STA and the effective MAC before arming confirmation.
+// STA's own kernel default route and the effective MAC before arming confirmation.
 func (s *Service) SetUplinkMAC(ctx context.Context, req MACRequest) (txn.Status, error) {
 	if s.join == nil {
 		return txn.Status{}, ErrUnavailable
@@ -271,6 +271,6 @@ func (s *Service) macProven(ctx context.Context, section string, check func(stri
 	if link, ok := s.link(ctx, ifname); !ok || !check(link.MAC) {
 		return false
 	}
-	// Fresh link index, carrier and the kernel default route via the STA, as join.
+	// Fresh link index, carrier and the STA's own kernel default route, as join.
 	return s.provenFreshLink(ctx, ifname, oldLinks)
 }

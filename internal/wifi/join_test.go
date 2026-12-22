@@ -172,11 +172,14 @@ func TestJoinRadioAndTripwire(t *testing.T) {
 
 type joinRoute struct{ iface string }
 
-func (r joinRoute) DefaultIPv4Route(context.Context) (device.IPv4DefaultRoute, bool, error) {
-	return device.IPv4DefaultRoute{Device: r.iface}, r.iface != "", nil
+func (r joinRoute) DefaultIPv4RouteVia(_ context.Context, dev string) (device.IPv4DefaultRoute, bool, error) {
+	if r.iface != dev {
+		return device.IPv4DefaultRoute{}, false, nil
+	}
+	return device.IPv4DefaultRoute{Device: dev}, true, nil
 }
 
-func TestJoinProbeRequiresCarrierAndSelectedDefaultRoute(t *testing.T) {
+func TestJoinProbeRequiresCarrierAndOwnDefaultRoute(t *testing.T) {
 	for _, tc := range []struct {
 		name, link, route, section, ifname string
 		pass                               bool
@@ -184,7 +187,7 @@ func TestJoinProbeRequiresCarrierAndSelectedDefaultRoute(t *testing.T) {
 		{"connected", "device-status-phy0-sta0.json", "phy0-sta0", "wwan", "phy0-sta0", true},
 		{"wrong password", "wwan-down/device-status-phy0-sta0-disconnected.json", "phy0-sta0", "wwan", "phy0-sta0", false},
 		{"no default", "device-status-phy0-sta0.json", "", "wwan", "phy0-sta0", false},
-		{"ethernet default", "device-status-phy0-sta0.json", "wan", "wwan", "phy0-sta0", false},
+		{"route on ethernet only", "device-status-phy0-sta0.json", "wan", "wwan", "phy0-sta0", false},
 		{"AP with carrier and route", "device-status-phy1-ap0.json", "phy1-ap0", "default_radio1", "phy1-ap0", false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -408,5 +411,34 @@ func TestJoinWrongPasswordRestoresTransaction(t *testing.T) {
 	}
 	if _, err := manager.Get(st.ID); !errors.Is(err, txn.ErrNotFound) {
 		t.Fatal(err)
+	}
+}
+
+func kernelRoutes(reply string) *cli.Device {
+	return &cli.Device{Run: func(context.Context, string, ...string) (string, int, error) { return reply, 0, nil }}
+}
+
+func TestJoinProbeBesideAnotherUplink(t *testing.T) {
+	for _, tc := range []struct {
+		name, routes string
+		pass         bool
+	}{
+		{"ethernet preferred", "default dev wan metric 10\ndefault dev phy0-sta0 metric 20", true},
+		{"ethernet without cable", "default dev wan metric 10 linkdown\ndefault dev phy0-sta0 metric 20", true},
+		{"STA preferred", "default dev phy0-sta0 metric 10\ndefault dev wan metric 20", true},
+		{"STA without own route", "default dev wan metric 10", false},
+		{"STA route linkdown", "default dev wan metric 10\ndefault dev phy0-sta0 metric 20 linkdown", false},
+		{"tunnel ahead of STA", "default dev wg0\ndefault dev phy0-sta0 metric 20", false},
+		{"blackhole ahead of STA", "blackhole default metric 5\ndefault dev phy0-sta0 metric 20", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ubus := summaryUbus(t, "wifi-scan/connected/wireless-status.json")
+			ubus.replies[ubusKey{"network.device", "status", "phy0-sta0"}] = fixture(t, "device-status-phy0-sta0.json")
+			service := New(t.Context(), ubus, nil).WithJoin(JoinDeps{Ubus: ubus, Routes: kernelRoutes(tc.routes), Links: fixedJoinLinks(2), ProbeBudget: 10 * time.Millisecond, ProbeEvery: time.Millisecond})
+			err := service.probe(joinPlan{radio: "radio0", section: "wwan"}, map[int]struct{}{1: {}})(t.Context())
+			if (err == nil) != tc.pass {
+				t.Fatal(err)
+			}
+		})
 	}
 }

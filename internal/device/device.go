@@ -76,6 +76,14 @@ type DefaultRouteReader interface {
 	DefaultIPv4Route(context.Context) (route IPv4DefaultRoute, found bool, err error)
 }
 
+// LinkRouteReader answers whether one link has its own kernel default route,
+// whichever uplink wins the route election.
+type LinkRouteReader interface {
+	// DefaultIPv4RouteVia ignores the default routes of other uplinks. The tunnel's and
+	// routes without a link of their own (blackhole, multipath) still rank against dev's.
+	DefaultIPv4RouteVia(ctx context.Context, dev string) (route IPv4DefaultRoute, found bool, err error)
+}
+
 // IPRuleReader reads the kernel's IPv4 policy rules, `ip -4 rule`, as raw text;
 // internal/failover parses it.
 type IPRuleReader interface {
