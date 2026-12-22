@@ -127,7 +127,7 @@ func newRig(t *testing.T, installed bool) *rig {
 	d.SetService(tailscale.Package, false, false)
 	r.ts = &tailscale.Service{CLI: r.tsCLI, Packages: pm, Services: d, UCI: d, Guards: g, Every: time.Millisecond}
 	r.txns = &fakeTxns{d: d, guards: g}
-	r.s = &Service{UCI: d, Reorder: d, Ubus: d, Services: d, Runtime: d, Rules: d, Mangle: d, Autostart: d, Packages: pm, Guards: g, Txns: r.txns, Exclusive: new(sync.Mutex),
+	r.s = &Service{UCI: d, Reorder: d, Ubus: d, Committed: d, Services: d, Runtime: d, Rules: d, Mangle: d, Autostart: d, Packages: pm, Guards: g, Txns: r.txns, Exclusive: new(sync.Mutex),
 		Tailnet: r.ts, FreeBytes: func() (uint64, error) { return 64 << 20, nil },
 		Online: func(context.Context) bool { return r.online }, Path: filepath.Join(t.TempDir(), "failover.json"),
 		ProbeWait: 100 * time.Millisecond}

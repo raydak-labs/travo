@@ -20,6 +20,7 @@ const Interval = 5 * time.Second
 // which picks up the restored firewall mode), and starts and boot-enables it once a confirmed
 // apply is in place. It waits while a transaction awaits confirmation, and stays off while a
 // failover guard is kept (the next enable or disable retries), except for rescueStock.
+// A choice it cannot settle is reported and does not hold up the services.
 func (s *Service) Reconcile(ctx context.Context) error {
 	if !s.ready() {
 		return nil
@@ -29,9 +30,10 @@ func (s *Service) Reconcile(ctx context.Context) error {
 	if held, err := s.guardHeld(txn.GuardName); err != nil || held {
 		return err
 	}
-	if err := s.settle(ctx); err != nil {
-		return err
-	}
+	return errors.Join(s.settle(ctx), s.reconcileServices(ctx))
+}
+
+func (s *Service) reconcileServices(ctx context.Context) error {
 	if held, err := s.blocked(); err != nil {
 		return err
 	} else if held {

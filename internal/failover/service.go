@@ -49,10 +49,12 @@ type Transactions interface {
 
 // Service owns the failover JSON and drives mwan3 through the ports.
 type Service struct {
-	UCI      device.UCI
-	Reorder  device.UCIReorderer
-	Ubus     device.Ubus
-	Services device.Services
+	UCI     device.UCI
+	Reorder device.UCIReorderer
+	Ubus    device.Ubus
+	// Committed tells whether an enable's apply id reached the config (choice.go).
+	Committed device.CommittedUCI
+	Services  device.Services
 	// Runtime reads mwan3's tracking and mangle rules for the apply probe.
 	Runtime device.MWAN3Reader
 	// Rules reads the kernel's policy rules for the apply probe.
@@ -86,7 +88,7 @@ type Service struct {
 }
 
 func (s *Service) ready() bool {
-	return s.UCI != nil && s.Reorder != nil && s.Ubus != nil && s.Services != nil && s.Runtime != nil && s.Rules != nil && s.Mangle != nil && s.Autostart != nil && s.Packages != nil && s.FreeBytes != nil &&
+	return s.UCI != nil && s.Reorder != nil && s.Ubus != nil && s.Services != nil && s.Runtime != nil && s.Rules != nil && s.Mangle != nil && s.Autostart != nil && s.Committed != nil && s.Packages != nil && s.FreeBytes != nil &&
 		s.Txns != nil && s.Online != nil && s.Exclusive != nil && s.Guards.Path != "" && s.Path != ""
 }
 
@@ -193,7 +195,7 @@ func (s *Service) apply(ctx context.Context, set Settings, tailnet *tailnetRun) 
 	}
 	previous, err := s.previousChoice(ctx)
 	if err != nil {
-		return txn.Status{}, err
+		return txn.Status{}, errors.Join(ErrUnavailable, err)
 	}
 	configs := []string{Config, NetworkConfig}
 	if tailnet.installed {

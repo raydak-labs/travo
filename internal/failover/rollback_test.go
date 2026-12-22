@@ -1,10 +1,14 @@
 package failover
 
 import (
+	"context"
 	"errors"
+	"os"
+	"path/filepath"
 	"slices"
 	"testing"
 
+	"github.com/raydak-labs/travo/internal/device"
 	"github.com/raydak-labs/travo/internal/txn"
 )
 
@@ -51,7 +55,7 @@ var rollbacks = map[string]func(*testing.T, *rig){
 	// A new daemon over the same state dir finds the configs restored (txn.Recover).
 	"daemon restart": func(t *testing.T, r *rig) {
 		old := r.s
-		r.s = &Service{UCI: old.UCI, Reorder: old.Reorder, Ubus: old.Ubus, Services: old.Services, Runtime: old.Runtime,
+		r.s = &Service{UCI: old.UCI, Reorder: old.Reorder, Ubus: old.Ubus, Committed: old.Committed, Services: old.Services, Runtime: old.Runtime,
 			Rules: old.Rules, Mangle: old.Mangle, Autostart: old.Autostart, Packages: old.Packages, Guards: old.Guards,
 			Txns: old.Txns, Exclusive: old.Exclusive, Tailnet: old.Tailnet, FreeBytes: old.FreeBytes, Online: old.Online,
 			Path: old.Path, ProbeWait: old.ProbeWait}
@@ -220,6 +224,111 @@ func TestEnableUnchangedStagesNothing(t *testing.T) {
 	r.enableAndConfirm(t, twoUplinks)
 	if _, err := r.s.Enable(t.Context(), twoUplinks); !errors.Is(err, txn.ErrNoChanges) {
 		t.Fatalf("err = %v", err)
+	}
+}
+
+// A daemon that dies before the commit leaves the apply id staged only; recovery may fail to
+// revert it.
+func TestAStagedApplyIDIsNotAnAppliedChoice(t *testing.T) {
+	r := newRig(t, true)
+	r.enableAndConfirm(t, twoUplinks)
+	r.reconcile(t)
+	next := Settings{Enabled: true, Uplinks: []string{"wwan", "wan"}}
+	if err := r.s.stageChoice(t.Context(), next, r.settings(t)); err != nil {
+		t.Fatal(err)
+	}
+	r.reconcile(t)
+	if set := r.settings(t); !slices.Equal(set.Uplinks, twoUplinks) {
+		t.Fatalf("settings = %+v", set)
+	}
+}
+
+func TestAnUnwritableChoiceDoesNotKeepMwan3Running(t *testing.T) {
+	r := newRig(t, true)
+	r.txns.hold = true
+	if _, err := r.s.Enable(t.Context(), twoUplinks); err != nil {
+		t.Fatal(err)
+	}
+	r.restore(t)
+	dir := filepath.Dir(r.s.Path)
+	if err := os.Chmod(dir, 0o500); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(dir, 0o700) })
+	if err := r.s.Reconcile(t.Context()); err == nil {
+		t.Fatal("the settle failure is not reported")
+	}
+	if r.mwan3Running(t) {
+		t.Fatal("mwan3 still runs")
+	}
+}
+
+func TestATornChoiceDoesNotBlockTheStockRescue(t *testing.T) {
+	r := newRig(t, true)
+	if err := os.WriteFile(r.s.Path, []byte("{"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.s.Guards.AcquireExclusive(ServiceGuard, nil); err != nil {
+		t.Fatal(err)
+	}
+	r.d.SetService(Package, true, true)
+	if err := r.s.Reconcile(t.Context()); err == nil {
+		t.Fatal("the torn choice is not reported")
+	}
+	if r.mwan3Running(t) {
+		t.Fatal("mwan3 still runs on its stock config")
+	}
+}
+
+func TestEnableKeepsAChoiceItCannotRead(t *testing.T) {
+	r := newRig(t, true)
+	torn := []byte("{")
+	if err := os.WriteFile(r.s.Path, torn, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := r.s.Enable(t.Context(), twoUplinks); !errors.Is(err, ErrUnavailable) {
+		t.Fatalf("err = %v", err)
+	}
+	if b, err := os.ReadFile(r.s.Path); err != nil || string(b) != string(torn) {
+		t.Fatalf("file = %q, %v", b, err)
+	}
+}
+
+type unreadableUCI struct{ device.UCI }
+
+func (unreadableUCI) Show(context.Context, string) ([]device.Section, error) {
+	return nil, errors.New("uci: I/O error")
+}
+
+// The priority change is already pending when it saves the order.
+func TestSaveOrderNeedsNoConfigRead(t *testing.T) {
+	r := newRig(t, true)
+	r.enableAndConfirm(t, twoUplinks)
+	uci := r.s.UCI
+	r.s.UCI = unreadableUCI{uci}
+	if err := r.s.SaveOrder(t.Context(), []string{"wwan", "wan"}); err != nil {
+		t.Fatal(err)
+	}
+	r.s.UCI = uci
+	if set := r.settings(t); !set.Enabled || !slices.Equal(set.Uplinks, []string{"wwan", "wan"}) {
+		t.Fatalf("settings = %+v", set)
+	}
+}
+
+// Tailscale's gate (ADR 0047) holds while mwan3 still routes, not only while failover is chosen.
+func TestEnabledUntilMwan3IsStopped(t *testing.T) {
+	r := newRig(t, true)
+	r.txns.hold = true
+	if _, err := r.s.Enable(t.Context(), twoUplinks); err != nil {
+		t.Fatal(err)
+	}
+	r.restore(t)
+	if on, err := r.s.Enabled(t.Context()); err != nil || !on {
+		t.Fatalf("before the reconciler: %v, %v", on, err)
+	}
+	r.reconcile(t)
+	if on, err := r.s.Enabled(t.Context()); err != nil || on {
+		t.Fatalf("after the reconciler: %v, %v", on, err)
 	}
 }
 

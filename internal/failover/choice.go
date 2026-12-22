@@ -6,11 +6,9 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"log/slog"
 	"slices"
 
 	"github.com/raydak-labs/travo/internal/atomicfile"
-	"github.com/raydak-labs/travo/internal/device"
 )
 
 // applyOption on the travo_failover policy names the enable that wrote the config.
@@ -61,14 +59,10 @@ func (s *Service) effective(ctx context.Context, c choice) (Settings, error) {
 	if c.Apply == "" {
 		return c.Settings, nil
 	}
-	current, err := s.UCI.Show(ctx, Config)
-	if err != nil && !errors.Is(err, device.ErrNotFound) {
-		return Settings{}, fmt.Errorf("failover settings: %w", err)
-	}
-	applied := slices.ContainsFunc(current, func(sec device.Section) bool {
-		return sec.Name == Policy && sec.Options[applyOption] == c.Apply
-	})
+	applied, err := s.Committed.CommittedContains(ctx, Config, c.Apply)
 	switch {
+	case err != nil:
+		return Settings{}, fmt.Errorf("failover settings: %w", err)
 	case applied:
 		return c.Settings, nil
 	case c.Previous == nil:
@@ -98,18 +92,14 @@ func (s *Service) saveDisabled() error {
 
 // previousChoice is what a rollback of the next enable returns to. "Enabled" without a
 // running mwan3 is not in effect: an older Travo saved it for enables that rolled back (#427).
+// A choice it cannot read is an error: the enable would overwrite the only copy.
 func (s *Service) previousChoice(ctx context.Context) (Settings, error) {
 	set, err := s.LoadSettings(ctx)
-	if err != nil {
-		slog.Warn("failover: settings unreadable; a rollback leaves failover off", "err", err)
-		return defaultSettings(), nil
+	if err != nil || !set.Enabled {
+		return set, err
 	}
-	if set.Enabled {
-		if set.Enabled, err = s.Services.ServiceRunning(ctx, Package); err != nil {
-			return Settings{}, err
-		}
-	}
-	return set, nil
+	set.Enabled, err = s.Services.ServiceRunning(ctx, Package)
+	return set, err
 }
 
 // stageChoice ties set to the running transaction, under its lock: the config gets a new

@@ -72,15 +72,16 @@ func newDDNS(deps app.Deps, connection api.ConnectivityReader) api.DDNS {
 func newFailover(deps app.Deps, connection api.ConnectivityReader, exclusive *sync.Mutex) *failover.Service {
 	reorder, hasReorder := deps.Device.(device.UCIReorderer)
 	services, hasServices := deps.Device.(device.Services)
+	committed, hasCommitted := deps.Device.(device.CommittedUCI)
 	runtime, hasRuntime := deps.Device.(device.MWAN3Reader)
 	rules, hasRules := deps.Device.(device.IPRuleReader)
 	mangle, hasMangle := deps.Device.(device.MangleCleaner)
 	autostart, hasAutostart := deps.Device.(device.ServiceAutostart)
-	if !hasReorder || !hasServices || !hasRuntime || !hasRules || !hasMangle || !hasAutostart || connection == nil || deps.Txn == nil {
+	if !hasReorder || !hasServices || !hasCommitted || !hasRuntime || !hasRules || !hasMangle || !hasAutostart || connection == nil || deps.Txn == nil {
 		return nil
 	}
 	return &failover.Service{
-		UCI: deps.Device, Reorder: reorder, Ubus: deps.Device, Services: services, Runtime: runtime, Rules: rules,
+		UCI: deps.Device, Reorder: reorder, Ubus: deps.Device, Committed: committed, Services: services, Runtime: runtime, Rules: rules,
 		Mangle: mangle, Autostart: autostart, Exclusive: exclusive, Packages: deps.Packages, Guards: deps.Guards, Txns: deps.Txn,
 		FreeBytes: overlayFreeBytes(deps.Mock),
 		Online:    isOnline(connection),

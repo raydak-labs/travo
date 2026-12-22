@@ -1,9 +1,15 @@
 package cli
 
 import (
+	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -28,6 +34,8 @@ type Device struct {
 	AuthorizedKeysPath string
 	// SysNet overrides /sys/class/net (tests).
 	SysNet string
+	// ConfigDir overrides /etc/config (tests).
+	ConfigDir string
 	// CrontabPath overrides /etc/crontabs/root (tests).
 	CrontabPath string
 	// SysLEDs overrides /sys/class/leds (tests).
@@ -68,6 +76,19 @@ func (d *Device) Show(ctx context.Context, config string) ([]device.Section, err
 		return nil, err
 	}
 	return ParseExport(config, out)
+}
+
+// CommittedContains reads the file: uci adds staged changes to whatever it prints.
+func (d *Device) CommittedContains(_ context.Context, config, token string) (bool, error) {
+	read := d.ReadFile
+	if read == nil {
+		read = os.ReadFile
+	}
+	b, err := read(filepath.Join(cmp.Or(d.ConfigDir, "/etc/config"), config))
+	if errors.Is(err, fs.ErrNotExist) {
+		return false, nil
+	}
+	return bytes.Contains(b, []byte(token)), err
 }
 
 func (d *Device) Set(ctx context.Context, config, section, option, value string) error {

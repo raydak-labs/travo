@@ -161,6 +161,23 @@ func (d *Device) Show(_ context.Context, cfg string) ([]device.Section, error) {
 	return out, nil
 }
 
+func (d *Device) CommittedContains(_ context.Context, cfg, token string) (bool, error) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	c := d.committed[cfg]
+	if c == nil {
+		return false, nil
+	}
+	for _, s := range c.sections {
+		for _, v := range s.Options {
+			if v == token {
+				return true, nil
+			}
+		}
+	}
+	return false, nil
+}
+
 func (d *Device) Set(_ context.Context, cfg, sec, opt, val string) error {
 	d.mu.Lock()
 	defer d.mu.Unlock()

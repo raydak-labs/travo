@@ -390,9 +390,12 @@ func (s *Service) tailnetWanted(ctx context.Context, owed bool) (bool, error) {
 	return s.Autostart.ServiceEnabled(ctx, tailscale.Package)
 }
 
-// Enabled is the saved choice; tailscale.Service checks it before it installs or starts
-// Tailscale or selects an exit node, reading it under Exclusive.
+// Enabled reports that failover is chosen or mwan3 still runs, which after a rollback or a
+// failed disable outlasts the choice until it is stopped (ADR 0047).
 func (s *Service) Enabled(ctx context.Context) (bool, error) {
 	set, err := s.LoadSettings(ctx)
-	return set.Enabled, err
+	if err != nil || set.Enabled {
+		return set.Enabled, err
+	}
+	return s.Services.ServiceRunning(ctx, Package)
 }
