@@ -96,7 +96,7 @@ func setup(t *testing.T) (*Manager, *fileDevice) {
 	// scaling watchdog sleep keeps unit runs sub-second; integration uses real binaries.
 	shell := filepath.Join(root, "unit-shell")
 	ticks := filepath.Join(root, "ticks")
-	if err := os.WriteFile(shell, []byte("#!/bin/sh\nsync() { :; }\nsleep() { command sleep 0.02; echo >>'"+ticks+"'; }\nscript=$1\nshift\n. \"$script\"\n"), 0o755); err != nil {
+	if err := os.WriteFile(shell, []byte("#!/bin/sh\nsync() { :; }\nsleep() { command sleep 0.02; echo >>\"${0%/*}/ticks\"; }\nscript=$1\nshift\n. \"$script\"\n"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	cfgDir := filepath.Join(root, "config")
