@@ -66,10 +66,10 @@ func newDDNS(deps app.Deps, connection api.ConnectivityReader) api.DDNS {
 	return s
 }
 
-// startFailover wires multi-WAN failover and its mwan3 reconciler; nil without the ports
-// it needs (reorder, services, the shared connectivity probe). exclusive is shared with
-// Tailscale: the two are mutually exclusive (docs/adr/0018).
-func startFailover(deps app.Deps, connection api.ConnectivityReader, workers *lifecycle.Group, exclusive *sync.Mutex) *failover.Service {
+// newFailover wires multi-WAN failover; nil without the ports it needs (reorder, services,
+// the shared connectivity probe). exclusive is shared with Tailscale: each checks the other
+// while holding it (docs/adr/0018). The caller sets Tailnet before startFailover.
+func newFailover(deps app.Deps, connection api.ConnectivityReader, exclusive *sync.Mutex) *failover.Service {
 	reorder, hasReorder := deps.Device.(device.UCIReorderer)
 	services, hasServices := deps.Device.(device.Services)
 	runtime, hasRuntime := deps.Device.(device.MWAN3Reader)
@@ -79,19 +79,23 @@ func startFailover(deps app.Deps, connection api.ConnectivityReader, workers *li
 	if !hasReorder || !hasServices || !hasRuntime || !hasRules || !hasMangle || !hasAutostart || connection == nil || deps.Txn == nil {
 		return nil
 	}
-	svc := &failover.Service{
+	return &failover.Service{
 		UCI: deps.Device, Reorder: reorder, Ubus: deps.Device, Services: services, Runtime: runtime, Rules: rules,
 		Mangle: mangle, Autostart: autostart, Exclusive: exclusive, Packages: deps.Packages, Guards: deps.Guards, Txns: deps.Txn,
-		Online:  isOnline(connection),
-		Path:    filepath.Join(deps.Paths.State, "failover.json"),
-		Ordered: !deps.Mock, // the cli adapter keeps `uci export` order; the mock sorts by name
+		FreeBytes: overlayFreeBytes(deps.Mock),
+		Online:    isOnline(connection),
+		Path:      filepath.Join(deps.Paths.State, "failover.json"),
+		Ordered:   !deps.Mock, // the cli adapter keeps `uci export` order; the mock sorts by name
 	}
+}
+
+// startFailover starts the reconciler that keeps mwan3 in line with the settings.
+func startFailover(svc *failover.Service, workers *lifecycle.Group) {
 	workers.Go("failover-mwan3", lifecycle.Every(failover.Interval, func(ctx context.Context) {
 		if err := svc.Reconcile(ctx); err != nil && ctx.Err() == nil {
 			slog.Warn("failover reconcile", "err", err)
 		}
 	}))
-	return svc
 }
 
 // newUplinkPriority wires the uplink priority service; nil (503) without transactions.

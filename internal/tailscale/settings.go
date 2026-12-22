@@ -52,6 +52,7 @@ func SettingsOf(b Backend, lan string) Settings {
 
 // SetSettings applies one complete settings value with `tailscale set`. A newly selected
 // exit node must prove Internet within ProbeWait, else the previous prefs are restored.
+// None can be selected while failover is on (docs/adr/0018).
 func (s *Service) SetSettings(ctx context.Context, in Settings) (Status, error) {
 	var routes []string
 	if in.AdvertiseLAN {
@@ -66,6 +67,11 @@ func (s *Service) SetSettings(ctx context.Context, in Settings) (Status, error) 
 		want = Desired{AdvertiseRoutes: routes, SSH: in.SSH}
 		if in.ExitNode == "" {
 			return nil
+		}
+		if on, err := s.failoverOn(); err != nil {
+			return err
+		} else if on {
+			return ErrExitNodeFailover
 		}
 		i := slices.IndexFunc(b.ExitNodes, func(n ExitNode) bool { return n.ID == in.ExitNode })
 		ip, ok := "", false

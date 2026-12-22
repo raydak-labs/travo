@@ -17,8 +17,10 @@ func (s *Service) Install(ctx context.Context) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	defer s.exclusive()()
-	if err := s.failoverOff(); err != nil {
+	if on, err := s.failoverOn(); err != nil {
 		return err
+	} else if on {
+		return ErrFailover
 	}
 	if err := s.Guards.Clear(InstallGuard); err != nil {
 		return err
@@ -88,49 +90,76 @@ func (s *Service) serviceActions(ctx context.Context, actions ...string) error {
 // no boot link). Off is not a logout: the node key and preferences stay in the state file, so
 // switching on again rejoins the same tailnet. The DNS reconciler pops the MagicDNS layer
 // while the daemon is stopped (Want).
+//
+// While failover is on, tailscaled needs the firewall mode mwan3 can share, and no exit node.
+// A stored exit node shows only once the daemon answers; then Tailscale is switched off again.
 func (s *Service) SetRunning(ctx context.Context, on bool) (Status, error) {
-	err := func() error {
-		s.mu.Lock()
-		defer s.mu.Unlock()
-		defer s.exclusive()()
-		if held, err := s.guardHeld(InstallGuard); err != nil || held {
-			return errors.Join(err, busyIf(held))
-		}
-		if _, err := s.Packages.Version(ctx, Package); err != nil {
-			return err
-		}
-		if on {
-			if err := s.failoverOff(); err != nil {
-				return err
-			}
-		}
-		if err := s.Guards.Clear(ChangeGuard); err != nil {
-			return err
-		}
-		if err := s.Guards.Acquire(ChangeGuard); err != nil {
-			return err
-		}
-		if on {
-			if err := s.serviceActions(ctx, "enable", "start"); err != nil {
-				return fmt.Errorf("%w (guard %s kept)", err, ChangeGuard)
-			}
-			if err := s.waitReady(ctx); err != nil {
-				return fmt.Errorf("tailscaled not answering: %w (guard %s kept)", err, ChangeGuard)
-			}
-		} else {
-			if err := s.serviceActions(ctx, "stop", "disable"); err != nil {
-				return fmt.Errorf("%w (guard %s kept)", err, ChangeGuard)
-			}
-			if err := s.waitStopped(ctx); err != nil {
-				return fmt.Errorf("tailscaled still running: %w (guard %s kept)", err, ChangeGuard)
-			}
-		}
-		return s.Guards.Release(ChangeGuard)
-	}()
-	if err != nil {
+	if err := s.setRunning(ctx, on); err != nil {
 		return Status{}, err
 	}
 	return s.Status(ctx)
+}
+
+func (s *Service) setRunning(ctx context.Context, on bool) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	defer s.exclusive()()
+	if held, err := s.guardHeld(InstallGuard); err != nil || held {
+		return errors.Join(err, busyIf(held))
+	}
+	if _, err := s.Packages.Version(ctx, Package); err != nil {
+		return err
+	}
+	change := s.switchOff
+	if on {
+		failover, err := s.failoverReady(ctx)
+		if err != nil {
+			return err
+		}
+		change = func(ctx context.Context) error { return s.switchOn(ctx, failover) }
+	}
+	return s.guarded(func() error { return change(ctx) })
+}
+
+func (s *Service) switchOn(ctx context.Context, failover bool) error {
+	if err := s.serviceActions(ctx, "enable", "start"); err != nil {
+		return err
+	}
+	err := s.waitReady(ctx)
+	if err != nil {
+		err = fmt.Errorf("tailscaled not answering: %w", err)
+	}
+	if !failover {
+		return err
+	}
+	exit := ""
+	if err == nil {
+		exit, err = s.ExitNode(ctx)
+	}
+	if err == nil && exit == "" {
+		return nil
+	}
+	// Switching off must finish even if the caller went away: the exit node took the default route.
+	off, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
+	defer cancel()
+	offErr := s.switchOff(off)
+	switch {
+	case err != nil: // whether an exit node is set is unknown
+		return errors.Join(err, offErr)
+	case offErr != nil:
+		return errors.Join(ErrExitNodeFailover, offErr)
+	}
+	return restored{ErrExitNodeFailover}
+}
+
+func (s *Service) switchOff(ctx context.Context) error {
+	if err := s.serviceActions(ctx, "stop", "disable"); err != nil {
+		return err
+	}
+	if err := s.waitStopped(ctx); err != nil {
+		return fmt.Errorf("tailscaled still running: %w", err)
+	}
+	return nil
 }
 
 func (s *Service) waitReady(ctx context.Context) error {

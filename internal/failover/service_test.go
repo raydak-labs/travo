@@ -14,6 +14,7 @@ import (
 	"github.com/raydak-labs/travo/internal/device/mock"
 	"github.com/raydak-labs/travo/internal/guard"
 	"github.com/raydak-labs/travo/internal/pkgmgr"
+	"github.com/raydak-labs/travo/internal/tailscale"
 	"github.com/raydak-labs/travo/internal/txn"
 )
 
@@ -23,12 +24,44 @@ type fakeTxns struct {
 	guards   guard.Dir
 	probeErr error
 	hold     bool // keep the txn guard as if the user has not confirmed yet
+	configs  []string
+	// expire restores what the last Begin replaced, as an expired confirm window does.
+	expire func()
+	// onCommit runs between the commit and the probe.
+	onCommit func()
+}
+
+// Apply commits without a probe, like txn.Manager.Apply.
+func (f *fakeTxns) Apply(ctx context.Context, configs []string, stage func(context.Context) error) error {
+	if err := f.guards.Check(txn.Conflicts(ctx)); err != nil {
+		return err
+	}
+	if err := stage(ctx); err != nil {
+		return err
+	}
+	for _, c := range configs {
+		if err := f.d.Commit(ctx, c); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (f *fakeTxns) Begin(ctx context.Context, _ string, configs []string, stage func(context.Context) error, probe txn.Probe) (txn.Status, error) {
+	f.configs = configs
 	before := map[string][]device.Section{}
 	for _, c := range configs {
 		before[c], _ = f.d.Show(ctx, c)
+	}
+	f.expire = func() {
+		for _, c := range configs { // the watchdog restores the whole files
+			after, _ := f.d.Show(ctx, c)
+			for _, s := range after {
+				_ = f.d.DeleteSection(ctx, c, s.Name)
+			}
+			_ = f.d.Load(ctx, c, before[c])
+			_ = f.d.Commit(ctx, c)
+		}
 	}
 	if err := stage(ctx); err != nil {
 		for _, c := range configs {
@@ -49,15 +82,11 @@ func (f *fakeTxns) Begin(ctx context.Context, _ string, configs []string, stage 
 			return txn.Status{}, err
 		}
 	}
+	if f.onCommit != nil {
+		f.onCommit()
+	}
 	if f.probeErr = probe(ctx); f.probeErr != nil {
-		for _, c := range configs { // the watchdog restores the whole files
-			after, _ := f.d.Show(ctx, c)
-			for _, s := range after {
-				_ = f.d.DeleteSection(ctx, c, s.Name)
-			}
-			_ = f.d.Load(ctx, c, before[c])
-			_ = f.d.Commit(ctx, c)
-		}
+		f.expire()
 		return txn.Status{ID: "0123456789abcdef", State: txn.RolledBack}, fmt.Errorf("%w: %w", txn.ErrProbeFailed, f.probeErr) // as txn.Manager wraps it
 	}
 	if f.hold {
@@ -72,6 +101,9 @@ type rig struct {
 	pm     *pkgmgr.Mock
 	txns   *fakeTxns
 	online bool
+	// ts and tsCLI are the real Tailscale service over the same mocks (tailscale_test.go).
+	ts    *tailscale.Service
+	tsCLI *tailscale.Mock
 }
 
 func newRig(t *testing.T, installed bool) *rig {
@@ -83,9 +115,12 @@ func newRig(t *testing.T, installed bool) *rig {
 		_ = pm.Install(t.Context(), Package)
 	}
 	g := guard.Dir{Path: filepath.Join(t.TempDir(), "guards"), Now: time.Now}
-	r := &rig{d: d, pm: pm, online: true}
+	r := &rig{d: d, pm: pm, online: true, tsCLI: tailscale.NewMock()}
+	d.SetService(tailscale.Package, false, false)
+	r.ts = &tailscale.Service{CLI: r.tsCLI, Packages: pm, Services: d, UCI: d, Guards: g, Every: time.Millisecond}
 	r.txns = &fakeTxns{d: d, guards: g}
 	r.s = &Service{UCI: d, Reorder: d, Ubus: d, Services: d, Runtime: d, Rules: d, Mangle: d, Autostart: d, Packages: pm, Guards: g, Txns: r.txns, Exclusive: new(sync.Mutex),
+		Tailnet: r.ts, FreeBytes: func() (uint64, error) { return 64 << 20, nil },
 		Online: func(context.Context) bool { return r.online }, Path: filepath.Join(t.TempDir(), "failover.json"),
 		ProbeWait: 100 * time.Millisecond}
 	return r

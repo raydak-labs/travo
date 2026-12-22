@@ -182,6 +182,10 @@ func tailscaleError(what string, err error) error {
 		return fail(409, "tailscale_busy", "A Tailscale install or change is in progress or was interrupted")
 	case errors.Is(err, tailscale.ErrFailover):
 		return fail(409, "tailscale_failover_conflict", tailscale.ErrFailover.Error())
+	case errors.Is(err, tailscale.ErrFailoverNotReady):
+		return fail(409, "tailscale_failover_not_ready", tailscale.ErrFailoverNotReady.Error())
+	case errors.Is(err, tailscale.ErrExitNodeFailover):
+		return fail(409, "tailscale_exit_node_failover", tailscale.ErrExitNodeFailover.Error())
 	case errors.Is(err, tailscale.ErrOffline):
 		return fail(409, "tailscale_offline", "Tailscale installs once the router has Internet")
 	case errors.Is(err, tailscale.ErrNoSpace):

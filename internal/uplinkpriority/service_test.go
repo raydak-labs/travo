@@ -61,6 +61,10 @@ func (f *fakeTxns) Begin(ctx context.Context, _ string, configs []string, stage 
 	return txn.Status{ID: "0123456789abcdef", Configs: configs, State: txn.Pending}, nil
 }
 
+func (f *fakeTxns) Apply(context.Context, []string, func(context.Context) error) error {
+	return errors.New("uplink priority uses Begin only")
+}
+
 type fakeRoutes struct {
 	found bool
 	err   error
@@ -98,8 +102,9 @@ func newRig(t *testing.T) (*Service, *mock.Device, *fakeTxns, *fakeRoutes, *fail
 	fo := &failover.Service{
 		UCI: d, Reorder: d, Ubus: d, Services: d, Runtime: d, Rules: d, Mangle: d, Autostart: d,
 		Packages: pm, Guards: g, Txns: tx, Exclusive: new(sync.Mutex),
-		Online: func(context.Context) bool { return true },
-		Path:   filepath.Join(t.TempDir(), "failover.json"), ProbeWait: 100 * time.Millisecond,
+		Online:    func(context.Context) bool { return true },
+		FreeBytes: func() (uint64, error) { return 64 << 20, nil },
+		Path:      filepath.Join(t.TempDir(), "failover.json"), ProbeWait: 100 * time.Millisecond,
 	}
 	routes := &fakeRoutes{found: true}
 	svc := &Service{

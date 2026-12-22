@@ -19,7 +19,7 @@ type txnBody struct {
 	Started       time.Time `json:"started"`
 	WindowSeconds int       `json:"window_seconds" doc:"Confirm window, counted from when the change was armed"`
 	// Reason and Detail: why the apply probe rolled the change back, where the feature names it.
-	Reason string `json:"reason,omitempty" enum:"config,service,tracking,hook,first_rule,policy_mark,route_rules,outbound" doc:"Apply-probe check that failed (rolled_back only)"`
+	Reason string `json:"reason,omitempty" enum:"config,service,tracking,hook,first_rule,policy_mark,route_rules,tailscale,outbound" doc:"Apply-probe check that failed (rolled_back only)"`
 	Detail string `json:"detail,omitempty" doc:"The failed check's own message (rolled_back only)"`
 }
 

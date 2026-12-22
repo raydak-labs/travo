@@ -120,8 +120,8 @@ func TestTailscaleRunningRoute(t *testing.T) {
 	if len(fake.calls) != 2 || fake.calls[0] != "running true" || fake.calls[1] != "running false" {
 		t.Fatalf("calls %v", fake.calls)
 	}
-	fake.err = tailscale.ErrFailover
-	if got := put(`{"enabled":true}`); got.Code != 409 || errCode(t, got) != "tailscale_failover_conflict" {
+	fake.err = tailscale.ErrFailoverNotReady
+	if got := put(`{"enabled":true}`); got.Code != 409 || errCode(t, got) != "tailscale_failover_not_ready" {
 		t.Fatalf("failover: %d %s", got.Code, got.Body)
 	}
 }
@@ -200,6 +200,8 @@ func TestTailscaleActionRoutes(t *testing.T) {
 		{fmt.Errorf("x: %w", guard.ErrActive), 409, "tailscale_busy"},
 		{tailscale.ErrOffline, 409, "tailscale_offline"},
 		{tailscale.ErrFailover, 409, "tailscale_failover_conflict"},
+		{tailscale.ErrFailoverNotReady, 409, "tailscale_failover_not_ready"},
+		{tailscale.ErrExitNodeFailover, 409, "tailscale_exit_node_failover"},
 		{fmt.Errorf("%w: 10 MiB free", tailscale.ErrNoSpace), 409, "tailscale_no_space"},
 		{errors.New("backend error"), 503, "tailscale_failed"},
 	} {
@@ -211,7 +213,7 @@ func TestTailscaleActionRoutes(t *testing.T) {
 			}
 		}
 	}
-	if len(fake.calls) != 3*9 {
+	if len(fake.calls) != 3*11 {
 		t.Fatalf("calls %d", len(fake.calls))
 	}
 }

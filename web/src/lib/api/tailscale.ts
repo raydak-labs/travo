@@ -54,6 +54,10 @@ export function tailscaleError(code: string | undefined): string {
       return m.tailscale_err_no_space();
     case 'tailscale_failover_conflict':
       return m.tailscale_err_failover();
+    case 'tailscale_failover_not_ready':
+      return m.tailscale_err_failover_not_ready();
+    case 'tailscale_exit_node_failover':
+      return m.tailscale_err_exit_failover();
     case 'tailscale_busy':
       return m.tailscale_err_busy();
     case 'tailscale_not_running':

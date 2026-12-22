@@ -23,6 +23,10 @@ describe('tailscaleError', () => {
     expect(tailscaleError('tailscale_exit_node_offline')).toBe(m.tailscale_err_exit_offline());
     expect(tailscaleError('tailscale_no_space')).toBe(m.tailscale_err_no_space());
     expect(tailscaleError('tailscale_failover_conflict')).toBe(m.tailscale_err_failover());
+    expect(tailscaleError('tailscale_failover_not_ready')).toBe(
+      m.tailscale_err_failover_not_ready(),
+    );
+    expect(tailscaleError('tailscale_exit_node_failover')).toBe(m.tailscale_err_exit_failover());
     expect(tailscaleError(undefined)).toBe(m.tailscale_err_failed());
   });
 

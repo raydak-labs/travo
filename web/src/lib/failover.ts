@@ -36,6 +36,7 @@ const probeChecks: Record<NonNullable<TxnBody['reason']>, () => string> = {
   first_rule: m.failover_check_first_rule,
   policy_mark: m.failover_check_policy_mark,
   route_rules: m.failover_check_route_rules,
+  tailscale: m.failover_check_tailscale,
   outbound: m.failover_check_outbound,
 };
 
@@ -57,6 +58,10 @@ export function failoverRefusal(code: string | undefined): { message?: string; e
       return { error: m.failover_conflict() };
     case 'failover_tailscale_conflict':
       return { error: m.failover_tailscale_conflict() };
+    case 'failover_exit_node_conflict':
+      return { error: m.failover_exit_node_conflict() };
+    case 'failover_no_space':
+      return { error: m.failover_no_space() };
     case 'failover_same_subnet':
       return { error: m.failover_same_subnet() };
     case 'failover_same_metric':

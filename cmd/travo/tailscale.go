@@ -17,7 +17,7 @@ import (
 
 // startTailscale builds the Tailscale supervisor and the reconciler that owns the
 // `tailscale` DNS layer (docs/adr/0017). It returns nil when the device cannot drive procd services.
-// fo (nil without failover) and exclusive make Tailscale and failover mutually exclusive (docs/adr/0018).
+// fo (nil without failover) and exclusive let Tailscale and failover check each other (docs/adr/0018).
 func startTailscale(deps app.Deps, layers *dnslayer.Service, workers *lifecycle.Group, connection api.ConnectivityReader, tunnel api.VPNStatusReader, fo *failover.Service, exclusive *sync.Mutex) *tailscale.Service {
 	services, ok := deps.Device.(device.Services)
 	if !ok || deps.Tailscale == nil {

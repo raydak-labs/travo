@@ -1,14 +1,12 @@
 package failover
 
 import (
-	"context"
 	"errors"
 	"slices"
 	"strings"
 	"testing"
 
 	"github.com/raydak-labs/travo/internal/device"
-	"github.com/raydak-labs/travo/internal/pkgmgr"
 )
 
 func TestPlanMangleCleanupTakesOnlyMWAN3(t *testing.T) {
@@ -91,54 +89,12 @@ func TestDisableReportsAFailedCleanup(t *testing.T) {
 		t.Fatal("want error")
 	}
 	st, err := r.s.Status(t.Context())
-	if err != nil || st.Enabled || st.Blocked {
-		t.Fatalf("status = %+v, %v (mwan3 stopped, the guard released; disabling again retries)", st, err)
+	if err != nil || st.Enabled || st.Running || !st.Blocked {
+		t.Fatalf("status = %+v, %v (mwan3 stopped, the guard kept until disabling again works)", st, err)
 	}
-}
-
-func TestEnableRefusesWhileTailscaleRunsOrAutostarts(t *testing.T) {
-	r := newRig(t, true)
-	_ = r.pm.Install(t.Context(), TailscalePackage)
-	r.d.SetService(TailscalePackage, true, true)
-	if _, err := r.s.Enable(t.Context(), []string{"wan", "wwan"}); !errors.Is(err, ErrTailscale) {
-		t.Fatalf("err = %v", err)
-	}
-	if on, _ := r.s.Enabled(); on || len(r.d.ServiceActions) != 0 {
-		t.Fatalf("refusal changed state: enabled %v, actions %v", on, r.d.ServiceActions)
-	}
-	r.d.SetService(TailscalePackage, true, false) // stopped, but starts again at boot
-	if _, err := r.s.Enable(t.Context(), []string{"wan", "wwan"}); !errors.Is(err, ErrTailscale) {
-		t.Fatalf("boot-enabled: err = %v", err)
-	}
-	r.d.SetService(TailscalePackage, false, false) // stopped, autostart disabled
-	if _, err := r.s.Enable(t.Context(), []string{"wan", "wwan"}); err != nil {
+	r.d.DeleteMangleErr = nil
+	if err := r.s.Disable(t.Context()); err != nil {
 		t.Fatal(err)
 	}
-	if on, err := r.s.Enabled(); !on || err != nil {
-		t.Fatalf("enabled = %v, %v", on, err)
-	}
-}
-
-// failingQuery fails the version query of one package.
-type failingQuery struct {
-	*pkgmgr.Mock
-	pkg string
-}
-
-func (f failingQuery) Version(ctx context.Context, pkg string) (string, error) {
-	if pkg == f.pkg {
-		return "", errors.New("apk: database locked")
-	}
-	return f.Mock.Version(ctx, pkg)
-}
-
-func TestEnableTreatsAFailedTailscaleQueryAsAnError(t *testing.T) {
-	r := newRig(t, true)
-	r.s.Packages = failingQuery{Mock: r.pm, pkg: TailscalePackage}
-	if _, err := r.s.Enable(t.Context(), []string{"wan", "wwan"}); err == nil || errors.Is(err, ErrTailscale) {
-		t.Fatalf("err = %v", err)
-	}
-	if on, _ := r.s.Enabled(); on {
-		t.Fatal("enabled past a failed check")
-	}
+	r.noGuards(t)
 }
