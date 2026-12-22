@@ -314,3 +314,84 @@ func TestWatchdogExitsWhenItsTransactionIsGone(t *testing.T) {
 	}
 	waitFor(t, func() bool { return errors.Is(syscall.Kill(pid, 0), syscall.ESRCH) })
 }
+
+// The daemon can die between starting the watchdog and recording its pid, and come back
+// while that watchdog is restoring.
+func TestRecoverLeavesAPidlessTransactionTheWatchdogClaimed(t *testing.T) {
+	t.Parallel()
+	m, d := setup(t)
+	st, err := m.Begin(ctx, "t", []string{"network"}, stageSet(d, "network"), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	hooks := t.TempDir()
+	hold, reached := filepath.Join(hooks, "hold"), filepath.Join(hooks, "reached")
+	m.UCI = filepath.Join(hooks, "uci")
+	for path, body := range map[string]string{
+		hold:  "",
+		m.UCI: "#!/bin/sh\n: >\"${0%/*}/reached\"\nwhile [ -e \"${0%/*}/hold\" ]; do sleep 0.01; done\n",
+	} {
+		if err := os.WriteFile(path, []byte(body), 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	restored := make(chan error, 1)
+	go func() {
+		restored <- m.Spawner.Run(m.path(st.ID, "watchdog.sh"), m.watchdogArgs(st.ID, 0, 0)...)
+	}()
+	waitFor(t, func() bool { _, err := os.Stat(reached); return err == nil })
+	for _, f := range []string{"pid", "armed"} {
+		if err := os.Remove(m.path(st.ID, f)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	dead := func(int, string) bool { return false }
+
+	out, err := m.Recover(ctx, dead)
+	if err != nil || len(out) != 1 || out[0].State != Restoring || !guarded(t, m) {
+		t.Fatalf("must report the running restore: %+v %v", out, err)
+	}
+	if err := os.Remove(hold); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-restored; err != nil {
+		t.Fatal(err)
+	}
+	if got := content(t, m, "network"); got != "original network\n" {
+		t.Fatalf("restore lost its snapshot: network = %q", got)
+	}
+	if _, err := m.Recover(ctx, dead); err != nil || guarded(t, m) {
+		t.Fatalf("finished restore not cleared: %v", err)
+	}
+}
+
+// A daemon that dies while discarding leaves its own claim: it must keep a late watchdog
+// out and must not block the retry.
+func TestRecoverRetriesItsOwnInterruptedDiscard(t *testing.T) {
+	t.Parallel()
+	m, d := setup(t)
+	st, err := m.Begin(ctx, "t", []string{"network"}, stageSet(d, "network"), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(m.path(st.ID, "claim"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range []string{"pid", "armed"} {
+		if err := os.Remove(m.path(st.ID, f)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := m.Spawner.Run(m.path(st.ID, "watchdog.sh"), m.watchdogArgs(st.ID, 0, 0)...); err != nil {
+		t.Fatal(err)
+	}
+	if got := content(t, m, "network"); got != "changed\n" {
+		t.Fatalf("watchdog restored past the claim: network = %q", got)
+	}
+	if _, err := m.Recover(ctx, func(int, string) bool { return false }); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(m.path(st.ID)); !errors.Is(err, os.ErrNotExist) || guarded(t, m) {
+		t.Fatalf("stranded: %v", err)
+	}
+}
