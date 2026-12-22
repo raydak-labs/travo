@@ -17,7 +17,7 @@ type Alive func(pid int, script string) bool
 //   - restore failed: kept, guard kept
 //   - watchdog alive: kept (the user can still confirm after a daemon restart)
 //   - watchdog gone (reboot, kill) and something may be committed: restored now
-//   - crashed before the watchdog started: nothing was committed; staging reverted, removed
+//   - no watchdog pid and no watchdog claim: nothing was committed; staging reverted, removed
 //
 // The guard is released only when nothing is left pending.
 func (m *Manager) Recover(ctx context.Context, alive Alive) ([]Status, error) {
@@ -41,7 +41,7 @@ func (m *Manager) Recover(ctx context.Context, alive Alive) ([]Status, error) {
 		if !e.IsDir() || !idRe.MatchString(id) {
 			continue
 		}
-		if _, err := os.Stat(m.path(id, "pid")); errors.Is(err, os.ErrNotExist) {
+		if _, err := os.Stat(m.path(id, "pid")); errors.Is(err, os.ErrNotExist) && m.claimForDiscard(id) {
 			// Commit happens only after the pid is recorded: nothing reached /etc/config.
 			if err := m.discardUnstarted(ctx, id); err != nil {
 				pending = true
@@ -77,6 +77,18 @@ func (m *Manager) Recover(ctx context.Context, alive Alive) ([]Status, error) {
 	return out, m.Guards.Release(GuardName)
 }
 
+// claimForDiscard takes the claim a watchdog needs before it restores, and fails when a
+// watchdog holds it. The claim is a directory: created in one step, and told apart from a
+// watchdog's claim file when the daemon died while discarding.
+func (m *Manager) claimForDiscard(id string) bool {
+	claim := m.path(id, "claim")
+	if err := os.Mkdir(claim, 0o700); err == nil {
+		return true
+	}
+	fi, err := os.Stat(claim)
+	return err == nil && fi.IsDir()
+}
+
 func (m *Manager) discardUnstarted(ctx context.Context, id string) error {
 	b, err := os.ReadFile(m.path(id, "configs"))
 	if err == nil {
@@ -84,7 +96,7 @@ func (m *Manager) discardUnstarted(ctx context.Context, id string) error {
 			_ = m.Device.Revert(ctx, c)
 		}
 	}
-	return m.discard(id) // a watchdog may run without its pid recorded
+	return m.discard(id)
 }
 
 // Reap clears transactions a detached watchdog finished restoring. Without it, a
