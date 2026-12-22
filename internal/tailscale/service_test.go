@@ -95,6 +95,55 @@ func TestInstallPinsDNSOffAndReleasesGuard(t *testing.T) {
 	}
 }
 
+// stoppingDaemon behaves like the router right after `stop`: procd still lists tailscaled
+// for a few reads, and the CLI can no longer reach it.
+type stoppingDaemon struct {
+	*mock.Device
+	stopped   bool
+	lingering int
+}
+
+func (d *stoppingDaemon) ServiceAction(ctx context.Context, name, action string) error {
+	if action == "stop" {
+		d.stopped, d.lingering = true, 3
+	}
+	return d.Device.ServiceAction(ctx, name, action)
+}
+
+func (d *stoppingDaemon) ServiceRunning(ctx context.Context, name string) (bool, error) {
+	if d.lingering > 0 {
+		d.lingering--
+		return true, nil
+	}
+	return d.Device.ServiceRunning(ctx, name)
+}
+
+// stoppingCLI is the CLI against that daemon.
+type stoppingCLI struct {
+	*Mock
+	daemon *stoppingDaemon
+}
+
+func (c stoppingCLI) Status(ctx context.Context) ([]byte, error) {
+	if c.daemon.stopped {
+		return nil, errors.New("failed to connect to local tailscaled")
+	}
+	return c.Mock.Status(ctx)
+}
+
+func TestInstallReturnsOnceTailscaledIsGone(t *testing.T) {
+	r := newRig(t)
+	d := &stoppingDaemon{Device: r.dev}
+	r.svc.Services, r.svc.CLI = d, stoppingCLI{Mock: r.cli, daemon: d}
+	if err := r.svc.Install(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	st, err := r.svc.Status(t.Context())
+	if err != nil || !st.Installed || st.Running {
+		t.Fatalf("status right after install: %+v %v", st, err)
+	}
+}
+
 func TestSetRunningSwitchesTheDaemonAndKeepsTheLogin(t *testing.T) {
 	r := newRig(t)
 	r.installed(t)
