@@ -20,8 +20,8 @@ func fixedJoinLinks(index int) joinLinks {
 
 type joinRouteFunc func() string
 
-func (f joinRouteFunc) DefaultIPv4Route(ctx context.Context) (device.IPv4DefaultRoute, bool, error) {
-	return (joinRoute{f()}).DefaultIPv4Route(ctx)
+func (f joinRouteFunc) DefaultIPv4RouteVia(ctx context.Context, dev string) (device.IPv4DefaultRoute, bool, error) {
+	return (joinRoute{f()}).DefaultIPv4RouteVia(ctx, dev)
 }
 
 func TestJoinRequiresReplacementKernelLink(t *testing.T) {

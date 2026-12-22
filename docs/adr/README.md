@@ -51,3 +51,4 @@ ADRs record decisions and stay as written. A later decision that changes one is 
 | [0045](0045-same-radio-ap-sta-silent-ap.md) | AP + STA on one radio stays rejected: the AP goes off air silently (no ath11k crash) |
 | [0046](0046-orval-client.md) | Orval generates the TypeScript client; own transport with hooks (replaces hey-api from 0003, 0041) |
 | [0047](0047-failover-next-to-tailscale.md) | Failover runs next to Tailscale: Travo switches tailscaled to iptables mode while failover is on; no exit node |
+| [0048](0048-uplink-proof-own-route.md) | WiFi Join and uplink MAC prove the STA's own kernel default route, not the preferred one |

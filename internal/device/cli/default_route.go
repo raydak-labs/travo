@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/netip"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -21,6 +22,32 @@ func (d *Device) DefaultIPv4Route(ctx context.Context) (device.IPv4DefaultRoute,
 		return device.IPv4DefaultRoute{}, false, err
 	}
 	return parseDefaultRoutes(out)
+}
+
+func (d *Device) DefaultIPv4RouteVia(ctx context.Context, dev string) (device.IPv4DefaultRoute, bool, error) {
+	out, err := d.run(ctx, TierRead, "ip", "-4", "route", "show", "default")
+	if err != nil {
+		return device.IPv4DefaultRoute{}, false, err
+	}
+	return parseDefaultRoutes(withoutOtherLinks(out, dev))
+}
+
+// tunnelLink is no uplink: its default route keeps ranking against an uplink's own (ADR 0048).
+const tunnelLink = "wg0"
+
+func withoutOtherLinks(out, dev string) string {
+	out = nextHopContinuation.ReplaceAllString(out, " nexthop")
+	var kept []string
+	for line := range strings.SplitSeq(out, "\n") {
+		fields := strings.Fields(line)
+		route, _, ranked := parseDefaultCandidate(fields)
+		multipath := slices.Contains(fields, "nexthop") || slices.Contains(fields, "nhid")
+		if ranked && !multipath && !slices.Contains([]string{"", dev, tunnelLink}, route.Device) {
+			continue
+		}
+		kept = append(kept, line)
+	}
+	return strings.Join(kept, "\n")
 }
 
 // IPv4Rules is `ip -4 rule`.
@@ -54,6 +81,9 @@ func parseDefaultRoutes(out string) (best device.IPv4DefaultRoute, found bool, e
 }
 
 func parseDefaultCandidate(fields []string) (route device.IPv4DefaultRoute, usable, ranked bool) {
+	if len(fields) == 0 {
+		return route, false, false
+	}
 	usable = fields[0] == "default"
 	if fields[0] == "unicast" && len(fields) > 1 && fields[1] == "default" {
 		usable = true

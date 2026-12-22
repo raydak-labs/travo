@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"testing"
@@ -26,6 +27,35 @@ func TestDefaultRoutesFromDevice(t *testing.T) {
 			route, found, err := parseDefaultRoutes(string(raw))
 			if err != nil || found != tc.found || route != tc.route {
 				t.Fatalf("got %+v, %v, %v", route, found, err)
+			}
+		})
+	}
+}
+
+func TestDefaultRouteVia(t *testing.T) {
+	captured, err := os.ReadFile("../../../testdata/device/axt1800-25.12.6/ip-route-default.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		label, routes, dev string
+		found, unknown     bool
+	}{
+		{"captured only uplink", string(captured), "phy0-sta0", true, false},
+		{"captured other link", string(captured), "wan", false, false},
+		{"behind another uplink", "default dev wan metric 10\ndefault dev sta metric 20", "sta", true, false},
+		{"tied with another uplink", "default dev wan\ndefault dev sta", "sta", true, false},
+		{"beside an unreadable other link", "default dev wan metric 1 linkdown\ndefault dev sta metric 2", "sta", true, false},
+		{"own route linkdown", "default dev wan\ndefault dev sta metric 2 linkdown", "sta", false, true},
+		{"blackhole ahead", "blackhole default metric 3\ndefault dev sta metric 4", "sta", false, true},
+		{"multipath ahead", "default metric 3\n  nexthop dev wan weight 1\n  nexthop dev lan weight 1\ndefault dev sta metric 4", "sta", false, true},
+		{"invalid metric", "default dev wan metric nope\ndefault dev sta", "sta", false, true},
+	} {
+		t.Run(tc.label, func(t *testing.T) {
+			d := Device{Run: func(context.Context, string, ...string) (string, int, error) { return tc.routes, 0, nil }}
+			got, found, err := d.DefaultIPv4RouteVia(t.Context(), tc.dev)
+			if found != tc.found || (err != nil) != tc.unknown || (found && got.Device != tc.dev) {
+				t.Fatalf("got %+v, %v, %v", got, found, err)
 			}
 		})
 	}

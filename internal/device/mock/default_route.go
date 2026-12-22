@@ -27,3 +27,11 @@ func (d *Device) DefaultIPv4Route(ctx context.Context) (device.IPv4DefaultRoute,
 	}
 	return device.IPv4DefaultRoute{Device: "phy0-sta0", Gateway: "192.168.90.2", Source: "192.168.90.241"}, true, nil
 }
+
+func (d *Device) DefaultIPv4RouteVia(ctx context.Context, dev string) (device.IPv4DefaultRoute, bool, error) {
+	route, found, err := d.DefaultIPv4Route(ctx)
+	if !found || err != nil || route.Device != dev {
+		return device.IPv4DefaultRoute{}, false, err
+	}
+	return route, true, nil
+}
