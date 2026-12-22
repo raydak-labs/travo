@@ -74,7 +74,7 @@ func (s *Service) install(ctx context.Context) error {
 	if err := s.CLI.Set(ctx, []string{"--accept-dns=false"}); err != nil {
 		return err
 	}
-	return s.serviceActions(ctx, "stop", "disable")
+	return s.switchOff(ctx)
 }
 
 func (s *Service) serviceActions(ctx context.Context, actions ...string) error {
