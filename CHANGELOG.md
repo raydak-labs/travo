@@ -2,6 +2,63 @@
 
 Versions 0.1.0 to 0.5.0 below are releases of travo-greenfield, the rewrite that became Travo 0.11.0. Travo 0.10.3 and earlier are described in their [GitHub releases](https://github.com/raydak-labs/travo/releases); their code is on the `legacy` branch.
 
+## [0.19.0](https://github.com/raydak-labs/travo/compare/v0.18.1...v0.19.0) (2026-12-22)
+
+
+### Features
+
+* **buttons:** show why a slide switch action failed ([a0b5683](https://github.com/raydak-labs/travo/commit/a0b568354cc7fe3229bbe5d437e30a694cc654be)), refs [#345](https://github.com/raydak-labs/travo/issues/345)
+* **dnslayer:** report whether live dnsmasq reflects a recorded layer ([d0b5eee](https://github.com/raydak-labs/travo/commit/d0b5eee5f4142867575a97f1581c68c5fdd35a94))
+* **failover:** route tailnet and tailscaled traffic next to mwan3 ([819a59b](https://github.com/raydak-labs/travo/commit/819a59bc1eeb72d82ebbec4163bac7be520e2082)), refs [#417](https://github.com/raydak-labs/travo/issues/417)
+* **failover:** run Tailscale next to failover in iptables mode ([c30f5ec](https://github.com/raydak-labs/travo/commit/c30f5ecb235cf2b8357504108f92bac18e36683f))
+
+
+### Bug Fixes
+
+* **adguard:** repair a DNS layer that dnsmasq does not reflect ([580f7f4](https://github.com/raydak-labs/travo/commit/580f7f40b1dd6ab5847f6380c812edc392425ab2))
+* **deps:** update module golang.org/x/crypto to v0.62.0 ([#398](https://github.com/raydak-labs/travo/issues/398)) ([3fcf82f](https://github.com/raydak-labs/travo/commit/3fcf82f8f2652cb45179dd2e47be8e8784b863de))
+* **deps:** update module golang.org/x/net to v0.64.0 [security] ([cef3ba7](https://github.com/raydak-labs/travo/commit/cef3ba76866ad1d4abfe63b89fb199e008cd4147))
+* **deps:** update module golang.org/x/net to v0.65.0 ([#399](https://github.com/raydak-labs/travo/issues/399)) ([afeeb83](https://github.com/raydak-labs/travo/commit/afeeb830b259d8bf8ef90a5e2cede4c3221242df))
+* **failover:** keep a stopped tailscaled retryable and report it ([93f05a5](https://github.com/raydak-labs/travo/commit/93f05a512f2b343f2cc7859bb30a27f4668bd182))
+* **failover:** settle the choice on committed config only ([23b15de](https://github.com/raydak-labs/travo/commit/23b15de3921c03dde972760fe2fc034312dcce8a))
+* **failover:** take the saved choice back when an enable rolls back ([890beb5](https://github.com/raydak-labs/travo/commit/890beb507717ed44f8e1b3bdc4544db28544d5c0))
+* **tailscale:** finish an interrupted install on retry ([1ec404a](https://github.com/raydak-labs/travo/commit/1ec404afca165660d1249ab289dd287c21811e81))
+* **tailscale:** keep the install retry usable when it cannot run ([49e8dda](https://github.com/raydak-labs/travo/commit/49e8dda0ce4faee1205c5460dc28dc1a3fad8dab)), refs [#428](https://github.com/raydak-labs/travo/issues/428)
+* **tailscale:** wait for tailscaled to stop before install returns ([7fb5c23](https://github.com/raydak-labs/travo/commit/7fb5c2322dc021522c071339f82663ff56e6c7f4)), refs [#428](https://github.com/raydak-labs/travo/issues/428)
+* **txn:** leave a claimed pid-less transaction to its watchdog ([371871a](https://github.com/raydak-labs/travo/commit/371871adab77cf8acbe748c4e1c89db8ddbe0d4b))
+* **txn:** retire a finished transaction in one rename ([c725f0f](https://github.com/raydak-labs/travo/commit/c725f0f84c9962a0ff247f72cb5a38f2bfdc6967))
+* **web:** extract generic guarded-txn helper and fix non-VPN fallback errors ([8e6978c](https://github.com/raydak-labs/travo/commit/8e6978ced8307c5d182fb4001c59c3e2de7ed1ca))
+* **web:** ship licence notices of bundled npm packages ([935473a](https://github.com/raydak-labs/travo/commit/935473ab6b1d6dd5e49eb8754cc0f18b91a3fa0c)), refs [#326](https://github.com/raydak-labs/travo/issues/326)
+* **wifi:** prove the joined uplink by its own default route ([194d51c](https://github.com/raydak-labs/travo/commit/194d51c78b00643d44f2d149f065381d163fdbf7)), refs [#425](https://github.com/raydak-labs/travo/issues/425)
+
+
+### Refactoring
+
+* **failover:** move the status view into its own file ([40efbb7](https://github.com/raydak-labs/travo/commit/40efbb72e9e9483f186c5edac708b3c03d7deafe))
+* **go:** deduplicate API txn helpers, schema namer, and cmd wiring ([f2624ad](https://github.com/raydak-labs/travo/commit/f2624ad0c7632e18b2bc69f9dec18cc5c31f3edd))
+* **web:** generate the API client with Orval ([162b19e](https://github.com/raydak-labs/travo/commit/162b19e3dfc0d00389457ed014359e372496f3fd))
+* **web:** remove dead component, unused i18n keys, and duplicate helpers ([584a6d7](https://github.com/raydak-labs/travo/commit/584a6d7e195651c73c0d23e165b4ea04a576c785))
+
+
+### Documentation
+
+* add security policy and funding links from agent-presets ([cbb9146](https://github.com/raydak-labs/travo/commit/cbb9146bd5af628c46a545cd2c161f052f771748))
+* **adr:** describe how the Tailscale install ends ([ed9796f](https://github.com/raydak-labs/travo/commit/ed9796fc9bc1db5e4de6ff9b254dc1bd3da012eb))
+* **adr:** name openapi-ts as the TypeScript 7 blocker ([2d2d8d1](https://github.com/raydak-labs/travo/commit/2d2d8d1fb87f718853e7114bd9b47663ebea576c))
+* **adr:** name what the generated licence file leaves out ([8fccf2b](https://github.com/raydak-labs/travo/commit/8fccf2be9ecdc4d32d7ca80f4c69f09216e93b86))
+* **adr:** record failover next to Tailscale as ADR 0047 ([0dd8b37](https://github.com/raydak-labs/travo/commit/0dd8b3794085bc6a28fa24e011b466912a30e2d3))
+* **adr:** record the silent AP as the reason AP + STA share no radio ([cc324d4](https://github.com/raydak-labs/travo/commit/cc324d4c501d9411782ccdfb3bb5f048f1fcb8d4)), refs [#383](https://github.com/raydak-labs/travo/issues/383)
+* **adr:** renumber the failover choice ADR to 0049 ([ae457ad](https://github.com/raydak-labs/travo/commit/ae457ad4ba55e3931ee098777774b473e72a661b))
+* **agents:** drop the rewrite note and add the CI time rule from the template ([fed864f](https://github.com/raydak-labs/travo/commit/fed864fdbdbd3448a587c9894d3f659d97694fd3))
+* consolidate stub docs, split hardware playbook, and drop dead script ([ed88f95](https://github.com/raydak-labs/travo/commit/ed88f9575b983555fea4b6ac8c06b7f61b7687d6))
+* **device-facts:** record that OpenWrt's DFS-concurrent patch fixes the ch 52 AP ([9cd10f4](https://github.com/raydak-labs/travo/commit/9cd10f47e525a16c52f913ee490e3e2c772431de)), refs [#383](https://github.com/raydak-labs/travo/issues/383)
+* **device-facts:** replace the same-radio crash claim with captured behaviour ([f9b52bf](https://github.com/raydak-labs/travo/commit/f9b52bf63b3da9cb9ac241163c14614acd144025)), refs [#383](https://github.com/raydak-labs/travo/issues/383)
+* **device-facts:** say the reconnect retry restarted only the STA radio's AP ([8dc2eb1](https://github.com/raydak-labs/travo/commit/8dc2eb110b6c7f6694ea0a5b12fafd17cdb5396f)), refs [#383](https://github.com/raydak-labs/travo/issues/383)
+* rewrite README in the agent-presets layout and move details to docs ([5112883](https://github.com/raydak-labs/travo/commit/51128835650c11a023268dd35407cbd9919e14fe))
+* **spikes:** record the AdGuard layer drift run on the router ([a91b936](https://github.com/raydak-labs/travo/commit/a91b9367d9966da42494e2292e685f9eba58c981)), refs [#355](https://github.com/raydak-labs/travo/issues/355)
+* **testdata:** state the run4 clock jump and timestamp zones ([42e07ee](https://github.com/raydak-labs/travo/commit/42e07ee5a01df4e1e97a071ff7a4d1c75fd18090)), refs [#383](https://github.com/raydak-labs/travo/issues/383)
+* **wifi:** give the silent AP, not a crash, as the same-radio reason ([cbb75b9](https://github.com/raydak-labs/travo/commit/cbb75b935a1ac521bcb28f37a5a479a39943bfad)), refs [#383](https://github.com/raydak-labs/travo/issues/383)
+
 ## [0.18.1](https://github.com/raydak-labs/travo/compare/v0.18.0...v0.18.1) (2026-12-03)
 
 
