@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"syscall"
 	"testing"
 	"time"
 )
@@ -238,4 +239,78 @@ func TestShowSettledSeesAWholeTransactionDuringTheRead(t *testing.T) {
 	if got.NoTransactionDuringRead {
 		t.Fatal("a read with a whole transaction inside it must report it")
 	}
+}
+
+// A removal that stops halfway stands in for a watchdog waking during it: whatever it finds
+// at the transaction's path, it would act on.
+func TestConfirmRetiresTheTransactionInOneStep(t *testing.T) {
+	t.Parallel()
+	m, d := setup(t)
+	st, err := m.Begin(ctx, "t", []string{"network"}, stageSet(d, "network"), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	snap := filepath.Join(m.Dir, st.ID, "snap")
+	if err := os.Chmod(snap, 0o500); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		left, _ := filepath.Glob(filepath.Join(m.Dir, "*", "snap"))
+		for _, dir := range left {
+			_ = os.Chmod(dir, 0o700)
+		}
+	})
+	if _, err := m.Confirm(st.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(m.Dir, st.ID)); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("half-removed transaction left where the watchdog reads: %v", err)
+	}
+	if content(t, m, "network") != "changed\n" || guarded(t, m) {
+		t.Fatal("confirm did not keep the change")
+	}
+	if _, err := m.Recover(ctx, func(int, string) bool { return false }); err != nil {
+		t.Fatal(err)
+	}
+	if content(t, m, "network") != "changed\n" {
+		t.Fatal("recovery restored a confirmed change")
+	}
+}
+
+func TestRecoverRemovesInterruptedRemovals(t *testing.T) {
+	t.Parallel()
+	m, _ := setup(t)
+	left := filepath.Join(m.Dir, "0000000000000001.done")
+	if err := os.MkdirAll(filepath.Join(left, "snap"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := m.Recover(ctx, func(int, string) bool { return false }); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(left); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("leftover kept on flash: %v", err)
+	}
+}
+
+// Confirm can take the directory while the watchdog still waits for "armed".
+func TestWatchdogExitsWhenItsTransactionIsGone(t *testing.T) {
+	t.Parallel()
+	m, _ := setup(t)
+	dir := m.path("0000000000000001")
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	script := filepath.Join(t.TempDir(), "watchdog.sh")
+	if err := os.WriteFile(script, WatchdogScript, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	pid, err := m.Spawner.Start(script, m.watchdogArgs("0000000000000001", m.Window, m.ArmLimit)...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, func() bool { b, _ := os.ReadFile(watchdog(m).ticks); return len(b) > 0 })
+	if err := m.discard("0000000000000001"); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, func() bool { return errors.Is(syscall.Kill(pid, 0), syscall.ESRCH) })
 }

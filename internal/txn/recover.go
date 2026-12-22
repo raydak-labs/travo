@@ -34,6 +34,10 @@ func (m *Manager) Recover(ctx context.Context, alive Alive) ([]Status, error) {
 	pending := false
 	for _, e := range entries {
 		id := e.Name()
+		if strings.HasSuffix(id, discardedSuffix) {
+			_ = os.RemoveAll(m.path(id)) // the daemon died while removing it
+			continue
+		}
 		if !e.IsDir() || !idRe.MatchString(id) {
 			continue
 		}
@@ -52,7 +56,7 @@ func (m *Manager) Recover(ctx context.Context, alive Alive) ([]Status, error) {
 		st := m.outcome(id, meta)
 		switch {
 		case st.State == Confirmed:
-			_ = os.RemoveAll(m.path(id))
+			_ = m.discard(id)
 		case st.State == RolledBack:
 			out = append(out, m.finish(id, st))
 		case st.State == RollbackFailed:
@@ -80,7 +84,7 @@ func (m *Manager) discardUnstarted(ctx context.Context, id string) error {
 			_ = m.Device.Revert(ctx, c)
 		}
 	}
-	return os.RemoveAll(m.path(id))
+	return m.discard(id) // a watchdog may run without its pid recorded
 }
 
 // Reap clears transactions a detached watchdog finished restoring. Without it, a
