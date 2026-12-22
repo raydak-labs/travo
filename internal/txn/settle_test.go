@@ -10,7 +10,7 @@ import (
 )
 
 func TestBeginRecordsSettleMarkers(t *testing.T) {
-	m, d := setup(t, 60*time.Second)
+	m, d := setup(t)
 	d.DefaultRoute = true
 	dump, err := os.ReadFile("../../testdata/device/axt1800-25.12.6/wireguard/connected/interface-dump.json")
 	if err != nil {

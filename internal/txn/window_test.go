@@ -19,7 +19,7 @@ func (s *argSpawner) Start(script string, args ...string) (int, error) {
 
 func TestBeginWindowArmsTheLongerWindow(t *testing.T) {
 	t.Parallel()
-	m, d := setup(t, time.Second)
+	m, d := setup(t)
 	rec := &argSpawner{shortSpawner: m.Spawner.(*shortSpawner)}
 	m.Spawner = rec
 	st, err := m.BeginWindow(ctx, "lan", []string{"network"}, 180*time.Second, stageSet(d, "network"), nil)
@@ -39,7 +39,7 @@ func TestBeginWindowArmsTheLongerWindow(t *testing.T) {
 
 func TestBeginWindowRefusesAShorterWindow(t *testing.T) {
 	t.Parallel()
-	m, d := setup(t, time.Second)
+	m, d := setup(t)
 	_, err := m.BeginWindow(ctx, "lan", []string{"network"}, m.Window-time.Second, stageSet(d, "network"), nil)
 	if !errors.Is(err, ErrBadWindow) || guarded(t, m) {
 		t.Fatalf("err = %v, guarded = %v", err, guarded(t, m))

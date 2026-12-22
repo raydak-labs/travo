@@ -16,7 +16,7 @@ shift 5 2>/dev/null || exit 2
 
 if [ "$secs" -gt 0 ]; then
 	i=0
-	while [ ! -e "$dir/armed" ] && [ "$i" -lt "$armlimit" ]; do
+	while [ -d "$dir" ] && [ ! -e "$dir/armed" ] && [ "$i" -lt "$armlimit" ]; do
 		[ -e "$dir/claim" ] && exit 0
 		sleep 1
 		i=$((i + 1))

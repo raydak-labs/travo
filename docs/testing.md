@@ -15,6 +15,7 @@ Unit-green does not mean it works. Several real bugs shipped green because a fix
 - Test the fail-closed direction explicitly: a broken AP reads DOWN; an unknown caller is refused.
 - Property tests for the DNS layer stack (any push/pop order restores base).
 - Transaction unit tests stub host-wide `sync` so disk load cannot consume the restore timeout; container and hardware tests use real `sync`.
+- They also shrink the watchdog's `sleep`, so its confirm window and arm limit are iteration counts. Both never pass unless a test asks for expiry: a few iterations are over before a loaded runner gets to the next line.
 - Table-driven tests for caller classification using real payload shapes.
 - No destructive probes (e.g. reboot POST) against an unknown build: GET-only reachability first.
 - Verify the running binary is the one under test (path + version) before measuring.

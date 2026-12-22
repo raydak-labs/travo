@@ -12,7 +12,7 @@ import (
 
 func TestAbsentConfigIsDeletedOnRestore(t *testing.T) {
 	t.Parallel()
-	m, d := setup(t, 60*time.Second)
+	m, d := setup(t)
 	_ = d.SetType(ctx, "travo", "s", "x")
 	_ = d.Device.Commit(ctx, "travo") // known to uci, but no file on disk yet
 	st, err := m.Begin(ctx, "t", []string{"travo"}, stageSet(d, "travo"), nil)
@@ -29,7 +29,7 @@ func TestAbsentConfigIsDeletedOnRestore(t *testing.T) {
 
 func TestFailedRestoreKeepsGuardAndSaysSo(t *testing.T) {
 	t.Parallel()
-	m, d := setup(t, 60*time.Second)
+	m, d := setup(t)
 	m.Reload = []string{"false"} // restore cannot complete
 	st, err := m.Begin(ctx, "t", []string{"network"}, stageSet(d, "network"), func(context.Context) error { return errors.New("down") })
 	if err == nil || st.State != RollbackFailed || !guarded(t, m) {
@@ -39,7 +39,7 @@ func TestFailedRestoreKeepsGuardAndSaysSo(t *testing.T) {
 
 func TestBadIDsAreNotFound(t *testing.T) {
 	t.Parallel()
-	m, _ := setup(t, time.Second)
+	m, _ := setup(t)
 	for _, id := range []string{"", "../x", "0123456789abcdeg", "0123456789abcdef"} {
 		if _, err := m.Get(id); !errors.Is(err, ErrNotFound) {
 			t.Errorf("%q: %v", id, err)
@@ -49,7 +49,7 @@ func TestBadIDsAreNotFound(t *testing.T) {
 
 func TestRecoverRestoresWhenWatchdogIsGone(t *testing.T) {
 	t.Parallel()
-	m, d := setup(t, 60*time.Second)
+	m, d := setup(t)
 	st, _ := m.Begin(ctx, "t", []string{"network"}, stageSet(d, "network"), nil)
 	// simulate reboot: watchdog died, daemon restarts
 	out, err := m.Recover(ctx, func(int, string) bool { return false })
@@ -63,7 +63,7 @@ func TestRecoverRestoresWhenWatchdogIsGone(t *testing.T) {
 
 func TestRecoverKeepsLiveWatchdogAndCleansConfirmed(t *testing.T) {
 	t.Parallel()
-	m, d := setup(t, 60*time.Second)
+	m, d := setup(t)
 	st, _ := m.Begin(ctx, "t", []string{"network"}, stageSet(d, "network"), nil)
 	out, err := m.Recover(ctx, func(int, string) bool { return true })
 	if err != nil || len(out) != 1 || out[0].State != Pending || !guarded(t, m) {
@@ -83,7 +83,7 @@ func TestRecoverKeepsLiveWatchdogAndCleansConfirmed(t *testing.T) {
 
 func TestRecoverDiscardsCrashBeforeWatchdog(t *testing.T) {
 	t.Parallel()
-	m, d := setup(t, 30*time.Second)
+	m, d := setup(t)
 	_ = m.Guards.Acquire(GuardName)
 	dir := filepath.Join(m.Dir, "00000000000000aa")
 	_ = os.MkdirAll(filepath.Join(dir, "snap"), 0o700)
@@ -105,7 +105,7 @@ func TestRecoverDiscardsCrashBeforeWatchdog(t *testing.T) {
 
 func TestRollbackWaitsForClaimedRestore(t *testing.T) {
 	t.Parallel()
-	m, d := setup(t, 30*time.Second)
+	m, d := setup(t)
 	st, _ := m.Begin(ctx, "t", []string{"network"}, stageSet(d, "network"), nil)
 	_ = os.WriteFile(filepath.Join(m.Dir, st.ID, "claim"), []byte("restore\n"), 0o600) // watchdog claimed, still running
 	m.Settle = 0
@@ -126,7 +126,7 @@ func TestBadTimingRejected(t *testing.T) {
 		func(m *Manager) { m.ApplyBudget = 0 },
 		func(m *Manager) { m.ArmLimit = m.ApplyBudget }, // no margin: commit could land after restore
 	} {
-		m, d := setup(t, time.Second)
+		m, d := setup(t)
 		f(m)
 		if _, err := m.Begin(ctx, "t", []string{"network"}, stageSet(d, "network"), nil); !errors.Is(err, ErrBadWindow) {
 			t.Error(err)
@@ -139,7 +139,7 @@ func TestBadTimingRejected(t *testing.T) {
 
 func TestReapDoesNotReleaseGuardHeldByFailedRestore(t *testing.T) {
 	t.Parallel()
-	m, d := setup(t, 30*time.Second)
+	m, d := setup(t)
 	m.Reload = []string{"false"}
 	failed, _ := m.Begin(ctx, "t", []string{"network"}, stageSet(d, "network"), func(context.Context) error { return errors.New("down") })
 	if failed.State != RollbackFailed {
@@ -162,7 +162,7 @@ func TestReapDoesNotReleaseGuardHeldByFailedRestore(t *testing.T) {
 // ShowSettled waits for the stage and reads the reverted config.
 func TestShowSettledWaitsForStagingAndSeesRevert(t *testing.T) {
 	t.Parallel()
-	m, d := setup(t, 60*time.Second)
+	m, d := setup(t)
 	staged, release := make(chan struct{}), make(chan struct{})
 	done := make(chan error, 1)
 	go func() {
@@ -215,7 +215,7 @@ func TestShowSettledWaitsForStagingAndSeesRevert(t *testing.T) {
 // and its read leaves no guard behind, yet the read reports it.
 func TestShowSettledSeesAWholeTransactionDuringTheRead(t *testing.T) {
 	t.Parallel()
-	m, d := setup(t, 60*time.Second)
+	m, d := setup(t)
 	if got, err := m.ShowSettled(ctx, "network"); err != nil || !got.NoTransactionDuringRead {
 		t.Fatalf("idle read: %+v %v", got, err)
 	}
