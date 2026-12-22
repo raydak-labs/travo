@@ -52,4 +52,4 @@ ADRs record decisions and stay as written. A later decision that changes one is 
 | [0046](0046-orval-client.md) | Orval generates the TypeScript client; own transport with hooks (replaces hey-api from 0003, 0041) |
 | [0047](0047-failover-next-to-tailscale.md) | Failover runs next to Tailscale: Travo switches tailscaled to iptables mode while failover is on; no exit node |
 | [0048](0048-uplink-proof-own-route.md) | WiFi Join and uplink MAC prove the STA's own kernel default route, not the preferred one |
-| [0048](0048-failover-choice-follows-the-transaction.md) | The saved failover choice counts only while its transaction's config is committed |
+| [0049](0049-failover-choice-follows-the-transaction.md) | The saved failover choice counts only while its transaction's config is committed |
