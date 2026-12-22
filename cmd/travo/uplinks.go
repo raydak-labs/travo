@@ -68,7 +68,7 @@ func newDDNS(deps app.Deps, connection api.ConnectivityReader) api.DDNS {
 
 // newFailover wires multi-WAN failover; nil without the ports it needs (reorder, services,
 // the shared connectivity probe). exclusive is shared with Tailscale: each checks the other
-// while holding it (docs/adr/0018). The caller sets Tailnet before startFailover.
+// while holding it (docs/adr/0047). The caller sets Tailnet before startFailover.
 func newFailover(deps app.Deps, connection api.ConnectivityReader, exclusive *sync.Mutex) *failover.Service {
 	reorder, hasReorder := deps.Device.(device.UCIReorderer)
 	services, hasServices := deps.Device.(device.Services)

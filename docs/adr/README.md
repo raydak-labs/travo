@@ -49,3 +49,4 @@ ADRs record decisions and stay as written. A later decision that changes one is 
 | [0043](0043-adguard-feed-only.md) | AdGuard Home installs only from the OpenWrt feed, while the Internet probe is online |
 | [0044](0044-wireless-snapshot-sets.md) | A wireless transaction's config set covers every config it writes (`dhcp` only for the guest AP) |
 | [0045](0045-same-radio-ap-sta-silent-ap.md) | AP + STA on one radio stays rejected: the AP goes off air silently (no ath11k crash) |
+| [0047](0047-failover-next-to-tailscale.md) | Failover runs next to Tailscale: Travo switches tailscaled to iptables mode while failover is on; no exit node |

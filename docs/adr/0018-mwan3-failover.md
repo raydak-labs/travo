@@ -1,6 +1,6 @@
 # 0018 Multi-WAN failover with mwan3
 
-Status: accepted; amended in place by #277, #350, #356, #417 and #418, see "Failover and Tailscale", "Stale mangle base chains", "Interface metrics", "Configurable uplink priority" and "Routing next to Tailscale" below (recorded before the one-ADR-per-decision rule in [README](README.md))
+Status: accepted; amended in place by #277, #350, #356 and #417, see "Failover and Tailscale", "Stale mangle base chains", "Interface metrics", "Configurable uplink priority" and "Routing next to Tailscale" below (recorded before the one-ADR-per-decision rule in [README](README.md)); the mutual exclusion in "Failover and Tailscale" is replaced by [0047](0047-failover-next-to-tailscale.md)
 
 ## Context
 
@@ -81,7 +81,7 @@ IPv4 only). The mwan3 2.12.0 package of the 25.12.6 feed was inspected without i
   ("Chain already exists"), at the latest on restart; `mwan3 status` fails. Tailscale's nftables
   mode (the OpenWrt package default) writes native connmark rules into `ip`/`ip6 mangle`. With
   such a rule present the probe fails and the apply rolls back.
-  Enabling failover therefore switches Tailscale to iptables mode (below).
+  Failover and Tailscale are therefore mutually exclusive (below).
 
 - A rollback of the FIRST apply restores the stock config while mwan3 runs; its catch-all rules
   can be live for up to one reconciler tick (5 s) before mwan3 is stopped.
@@ -91,56 +91,24 @@ IPv4 only). The mwan3 2.12.0 package of the 25.12.6 feed was inspected without i
 - The 30 s failback hold-down of invariants §9 relies on mwan3 hotplug timing; the hardware
   playbook measures it before the invariant is marked `[HW]`.
 
-## Failover and Tailscale (#277, #418)
+## Failover and Tailscale (0.2.0, #277)
 
 Verified on the AXT1800: Tailscale runs with `fw_mode nftables` (package default) and writes
 native connmark rules (mask `0x00ff0000`) into `ip`/`ip6 mangle`. mwan3 2.12.0 reads its state
 only through `iptables -t mangle -S`, which then fails, so it can neither create nor delete its
 chains (router log: `create_policies_iptables (travo_failover): iptables-restore: line 2 failed:
-Chain already exists`), and its chains stay in `ip mangle` after it stops. With `fw_mode iptables`
-and `kmod-ipt-nat` the two work side by side (SPIKES.md, #288). In 0.2.0 they excluded each other
-(#277); #418 replaces that.
+Chain already exists`), and its chains stay in `ip mangle` after it stops.
 
-Decision (operator, #288): Travo switches Tailscale's firewall mode together with failover. An exit
-node stays refused, since it and failover both decide the default route.
+Decision (operator, option b): for 0.2.0 failover and Tailscale are mutually exclusive.
 
-- Enable, when the `tailscale` package is installed, also installs `kmod-ipt-nat`, stops a running
-  tailscaled, commits `tailscale.settings.fw_mode=iptables` in the same transaction as `mwan3` and
-  `network`, and starts tailscaled after mwan3 if it ran before or starts at boot. It stops first
-  because tailscaled's native rules would make the base chain check below refuse. The probe also
-  needs the backend state from before and no exit node (check `tailscale`). Tailscale is
-  unreachable for these seconds. A change of the uplink order while failover is on leaves
-  tailscaled running: it already runs in iptables mode.
-- The marker `tailscale.settings.travo_fw_mode=1` says Travo set the mode. A mode that already was
-  `iptables` gets no marker and stays after Disable. `kmod-ipt-nat` stays installed.
-- Tailscale's init script has no reload trigger, so every change of the mode needs a restart:
-  - Enable that ends without a pending transaction restarts tailscaled itself. It stops mwan3
-    first unless failover was on before: if tailscaled then fails to start, the kept guard blocks
-    the reconciler, and mwan3 must not stay on its restored stock config.
-  - After an expired window the reconciler does it in the tick that stops mwan3. If the restored
-    `mwan3` config is an earlier one of Travo's, "tailscaled runs without `fw_mode iptables`" is
-    what tells it that failover must not run.
-  - Disable sets `nftables`, deletes the marker (direct apply, no confirm: it cannot cut the user
-    off) and restarts a running tailscaled, after mwan3's chains are gone.
-- `failover-service-in-progress` covers the time tailscaled is stopped until mwan3 starts; from
-  then on the transaction guard does. A daemon crash in the probe must not leave a failover guard:
-  it would keep the reconciler from stopping an mwan3 that runs on the restored stock config.
-  Disable holds the guard from its first step to its last. A kept guard means tailscaled may be
-  stopped; a refused Enable leaves it, and the retry that starts tailscaled again removes it.
-- Exception to "a kept guard stops the reconciler": if mwan3 runs on a config that is not Travo's,
-  the reconciler stops it, once per kept guard, and leaves the guard. The stock rules can cut off
-  the router, and Enable needs internet, so nothing else would end that state by itself.
-- Refused before any write: enabling while a Tailscale install or change is unfinished (409
-  `failover_tailscale_conflict`), with an exit node selected (409 `failover_exit_node_conflict`),
-  or with less than 20 MiB free flash when a package is missing (409 `failover_no_space`).
-- While failover is on: installing Tailscale stays refused (409 `tailscale_failover_conflict`),
-  because its post-install starts tailscaled in nftables mode before Travo can set the mode.
-  Login and switching on need `fw_mode iptables` and the module (409 `tailscale_failover_not_ready`
-  otherwise, e.g. failover enabled by an older Travo). Selecting an exit node, or login and
-  switching on with one stored, is 409 `tailscale_exit_node_failover`.
-- Both services share one mutex, held through the whole failover apply, so neither changes between
-  the other's check and its settings write. A failed presence or settings read is an error, never
-  "absent".
+- Enabling failover while the `tailscale` package is installed and tailscaled runs or is
+  boot-enabled (`/etc/init.d/tailscale enabled`) answers 409 `failover_tailscale_conflict`: a
+  stopped tailscaled with autostart on would come back after a reboot and break mwan3. The
+  user stops it and disables its autostart, or removes Tailscale. Installing Tailscale or bringing it up (login) while the failover
+  settings say enabled answers 409 `tailscale_failover_conflict`. Both checks run under one mutex
+  shared by the two services, held through the whole failover apply, so neither can start
+  between the other's check and its settings write. A refusal writes nothing and keeps no guard.
+  A failed presence or settings read is an error, never "absent".
 - Disable removes mwan3's leftovers through the `MangleCleaner` device port: it reads
   `nft -j list ruleset ip|ip6`, takes the `mwan3_*` chains of table `mangle` and the rules in
   PREROUTING/OUTPUT/POSTROUTING that jump into them, and deletes them in one `nft -f -`
@@ -149,14 +117,14 @@ node stays refused, since it and failover both decide the default route.
   It is idempotent (nothing to delete, no nft call) and a re-read must find nothing left.
   Container captures: `testdata/container/openwrt-25.12.6/mwan3/nft-ruleset-*.json`.
 
-Why switch Tailscale: mwan3 has no nft backend, and `mwan3-nft` is not in the 25.12.6 feed.
+Why: mwan3 has no nft backend, and teaching it to coexist means changing Tailscale's firewall
+mode, which needs its own hardware validation. Refusing the combination is safe and small;
+option (a), switching Tailscale to `fw_mode iptables` while failover is on, is tracked in the
+follow-up issue (#279).
 
-Limits: a mode changed by hand (LuCI, shell) while failover is on is not switched back; if
-tailscaled runs meanwhile, the reconciler stops mwan3 (with a warning in the log) until failover is
-applied again. Disabling through the API while a new uplink order still awaits confirmation lets the
-expiring window bring the marked `iptables` mode back; the next Enable or Disable settles it. If the
-daemon crashes after the guard's hand-over and mwan3 is not running
-afterwards, tailscaled stays stopped until the user switches it on or the router reboots.
+Limits: only a Tailscale that is stopped AND boot-disabled lets failover enable. Starting
+or boot-enabling tailscaled by hand (LuCI, shell) while failover is on bypasses Travo's check
+and breaks mwan3 again; Travo's own install and login refuse it.
 
 ## Stale mangle base chains, probe reasons, one-subnet uplinks (0.2.0, #277)
 
@@ -237,7 +205,8 @@ Decisions:
 
 ## Routing next to Tailscale (#417)
 
-Needed to run failover and Tailscale together (#288). tailscaled 1.104.1 has its own mwan3 special case: when it starts and finds
+Groundwork for running failover and Tailscale together (#288); until #418 the two still exclude
+each other. tailscaled 1.104.1 has its own mwan3 special case: when it starts and finds
 `/etc/config/mwan3` plus an `ip rule` with priority 2001 to 2004 and a mark, it installs its rules
 at 13xx, otherwise at 52xx (as captured in `testdata/device/axt1800-25.12.6/tailscale/ip-rule-up.txt`).
 mwan3's own rules sit between the two at 2001 and up. A model of these rules in network namespaces
