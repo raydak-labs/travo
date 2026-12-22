@@ -2,6 +2,13 @@
 
 Versions 0.1.0 to 0.5.0 below are releases of travo-greenfield, the rewrite that became Travo 0.11.0. Travo 0.10.3 and earlier are described in their [GitHub releases](https://github.com/raydak-labs/travo/releases); their code is on the `legacy` branch.
 
+## [0.19.1](https://github.com/raydak-labs/travo/compare/v0.19.0...v0.19.1) (2026-12-22)
+
+
+### Documentation
+
+* **failover:** accept a Tailscale relay until failback ([#435](https://github.com/raydak-labs/travo/issues/435)) ([2f4c735](https://github.com/raydak-labs/travo/commit/2f4c73546a859e8c3f9169a583283fadaf4b82a3))
+
 ## [0.19.0](https://github.com/raydak-labs/travo/compare/v0.18.1...v0.19.0) (2026-12-22)
 
 
