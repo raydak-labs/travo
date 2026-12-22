@@ -156,7 +156,7 @@ func TestEnableRefusesBeforeAnyWrite(t *testing.T) {
 			if len(r.d.ServiceActions) != 0 || r.kmod(t) != hadKmod || r.mode(t) != stock || !r.tailscaled(t) || Active(show(t, r.d)) {
 				t.Fatalf("refusal wrote: actions %v, kmod %v, mode %+v", r.d.ServiceActions, r.kmod(t), r.mode(t))
 			}
-			if on, _ := r.s.Enabled(); on {
+			if on, _ := r.s.Enabled(t.Context()); on {
 				t.Fatal("refusal saved the settings")
 			}
 			if left, _ := r.s.Guards.Stale(); len(left) != len(guards) {
@@ -334,7 +334,7 @@ func TestEnableTreatsAFailedTailscaleQueryAsAnError(t *testing.T) {
 	if _, err := r.s.Enable(t.Context(), twoUplinks); err == nil {
 		t.Fatal("want error")
 	}
-	if on, _ := r.s.Enabled(); on || len(r.d.ServiceActions) != 0 {
+	if on, _ := r.s.Enabled(t.Context()); on || len(r.d.ServiceActions) != 0 {
 		t.Fatal("enabled past a failed check")
 	}
 }

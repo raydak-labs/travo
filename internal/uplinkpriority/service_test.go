@@ -173,7 +173,7 @@ func TestSetSyncsMwan3WhenFailoverEnabled(t *testing.T) {
 	if !slices.Equal(tx.lastConfig, []string{Config, "network", failover.Config}) {
 		t.Fatalf("configs = %v, want [travo network mwan3]", tx.lastConfig)
 	}
-	foSet, err := fo.LoadSettings()
+	foSet, err := fo.LoadSettings(t.Context())
 	if err != nil || !foSet.Enabled || !slices.Equal(foSet.Uplinks, []string{"wwan", "wan"}) {
 		t.Fatalf("failover settings after sync = %+v, %v", foSet, err)
 	}

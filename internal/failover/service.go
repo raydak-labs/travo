@@ -4,13 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io/fs"
 	"log/slog"
 	"slices"
 	"sync"
 	"time"
 
-	"github.com/raydak-labs/travo/internal/atomicfile"
 	"github.com/raydak-labs/travo/internal/device"
 	"github.com/raydak-labs/travo/internal/guard"
 	"github.com/raydak-labs/travo/internal/pkgmgr"
@@ -87,29 +85,6 @@ type Service struct {
 	rescued bool
 }
 
-// DefaultSettings: off, wan before wwan.
-var DefaultSettings = Settings{Uplinks: []string{"wan", "wwan"}}
-
-// LoadSettings reads failover.json; absence is the default, a torn file is an error.
-func (s *Service) LoadSettings() (Settings, error) {
-	var st Settings
-	err := atomicfile.ReadJSON(s.Path, &st)
-	if errors.Is(err, fs.ErrNotExist) {
-		return Settings{Enabled: DefaultSettings.Enabled, Uplinks: slices.Clone(DefaultSettings.Uplinks)}, nil
-	}
-	if err != nil {
-		return Settings{}, err
-	}
-	if st.Uplinks == nil {
-		st.Uplinks = []string{}
-	}
-	return st, st.Validate()
-}
-
-func (s *Service) saveSettings(st Settings) error {
-	return atomicfile.WriteJSON(s.Path, st, 0o600)
-}
-
 func (s *Service) ready() bool {
 	return s.UCI != nil && s.Reorder != nil && s.Ubus != nil && s.Services != nil && s.Runtime != nil && s.Rules != nil && s.Mangle != nil && s.Autostart != nil && s.Packages != nil && s.FreeBytes != nil &&
 		s.Txns != nil && s.Online != nil && s.Exclusive != nil && s.Guards.Path != "" && s.Path != ""
@@ -120,6 +95,7 @@ func (s *Service) ready() bool {
 // user confirms. The request is the explicit retry: once no check refuses it, it clears kept
 // failover guards by name.
 // Unless the apply is pending, a paused tailscaled runs again when Enable returns.
+// The settings follow the transaction: without a confirm the previous choice comes back.
 func (s *Service) Enable(ctx context.Context, uplinks []string) (txn.Status, error) {
 	if !s.ready() {
 		return txn.Status{}, ErrUnavailable
@@ -142,7 +118,7 @@ func (s *Service) Enable(ctx context.Context, uplinks []string) (txn.Status, err
 	}
 	if err == nil && st.State == txn.Pending {
 		s.bootEnabled = false // enable at boot only after the user confirms (reconciler)
-		return st, s.saveSettings(set)
+		return st, nil
 	}
 	if rerr := s.resumeTailnet(ctx, &tailnet); rerr != nil {
 		slog.Warn("failover: Tailscale did not start again after a failed enable", "err", rerr)
@@ -215,6 +191,10 @@ func (s *Service) apply(ctx context.Context, set Settings, tailnet *tailnetRun) 
 	if err := s.clearStaleBaseChains(ctx); err != nil {
 		return txn.Status{}, err
 	}
+	previous, err := s.previousChoice(ctx)
+	if err != nil {
+		return txn.Status{}, err
+	}
 	configs := []string{Config, NetworkConfig}
 	if tailnet.installed {
 		configs = append(configs, tailscale.Config)
@@ -222,10 +202,18 @@ func (s *Service) apply(ctx context.Context, set Settings, tailnet *tailnetRun) 
 	var plan Plan
 	return s.Txns.Begin(ctx, "Enable failover: "+fmt.Sprint(set.Uplinks), configs,
 		func(c context.Context) (err error) {
-			if plan, err = s.stagePlan(c, set); err != nil || !tailnet.installed {
+			if plan, err = s.stagePlan(c, set); err != nil {
 				return err
 			}
-			return s.stageIPTablesMode(c)
+			if tailnet.installed {
+				if err := s.stageIPTablesMode(c); err != nil {
+					return err
+				}
+			}
+			if previous.Enabled && slices.Equal(previous.Uplinks, set.Uplinks) {
+				return nil // the choice stays either way; nothing new stays ErrNoChanges
+			}
+			return s.stageChoice(c, set, previous)
 		},
 		func(c context.Context) error { return s.prove(c, &plan, tailnet) })
 }
@@ -304,12 +292,7 @@ func (s *Service) Disable(ctx context.Context) error {
 	defer s.mu.Unlock()
 	s.Exclusive.Lock()
 	defer s.Exclusive.Unlock()
-	set, err := s.LoadSettings()
-	if err != nil {
-		set = Settings{Uplinks: slices.Clone(DefaultSettings.Uplinks)}
-	}
-	set.Enabled = false
-	if err := s.saveSettings(set); err != nil {
+	if err := s.saveDisabled(); err != nil {
 		return err
 	}
 	interrupted, owed, err := s.interrupted()

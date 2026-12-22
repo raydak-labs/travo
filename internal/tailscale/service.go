@@ -85,7 +85,7 @@ type Service struct {
 	// nodes are refused, and tailscaled runs only in the mode mwan3 can share, all checked
 	// under Exclusive (docs/adr/0047).
 	Exclusive       *sync.Mutex
-	FailoverEnabled func() (bool, error)
+	FailoverEnabled func(context.Context) (bool, error)
 
 	mu sync.Mutex
 }

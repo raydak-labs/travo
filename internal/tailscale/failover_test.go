@@ -16,7 +16,7 @@ import (
 func (r *rig) failover(on bool, err error) *sync.Mutex {
 	mu := new(sync.Mutex)
 	r.svc.Exclusive = mu
-	r.svc.FailoverEnabled = func() (bool, error) { return on, err }
+	r.svc.FailoverEnabled = func(context.Context) (bool, error) { return on, err }
 	return mu
 }
 
@@ -240,7 +240,7 @@ func TestInstallWaitsForAFailoverEnableHoldingTheLock(t *testing.T) {
 	r := newRig(t)
 	mu := r.failover(false, nil)
 	on := false
-	r.svc.FailoverEnabled = func() (bool, error) { return on, nil }
+	r.svc.FailoverEnabled = func(context.Context) (bool, error) { return on, nil }
 	mu.Lock() // a failover enable in flight
 	done := make(chan error, 1)
 	go func() { done <- r.svc.Install(t.Context()) }()

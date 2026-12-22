@@ -1,6 +1,7 @@
 package uplinkview
 
 import (
+	"context"
 	"errors"
 	"net/netip"
 	"strconv"
@@ -25,7 +26,7 @@ type settings struct {
 	err error
 }
 
-func (s settings) LoadSettings() (failover.Settings, error) { return s.set, s.err }
+func (s settings) LoadSettings(context.Context) (failover.Settings, error) { return s.set, s.err }
 
 // captured is mock mode's AXT1800: verbatim interface dump, wireless status and sysfs links
 // (internal/device/mock/testdata/PROVENANCE.md), stock mwan3 config.

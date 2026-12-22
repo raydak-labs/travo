@@ -68,7 +68,7 @@ func (s *Service) SetSettings(ctx context.Context, in Settings) (Status, error) 
 		if in.ExitNode == "" {
 			return nil
 		}
-		if on, err := s.failoverOn(); err != nil {
+		if on, err := s.failoverOn(ctx); err != nil {
 			return err
 		} else if on {
 			return ErrExitNodeFailover

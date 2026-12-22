@@ -34,7 +34,7 @@ func (s *Service) Status(ctx context.Context) (Status, error) {
 	if !s.ready() {
 		return Status{}, ErrUnavailable
 	}
-	set, err := s.LoadSettings()
+	set, err := s.LoadSettings(ctx)
 	if err != nil {
 		return Status{}, errors.Join(ErrUnavailable, err)
 	}
