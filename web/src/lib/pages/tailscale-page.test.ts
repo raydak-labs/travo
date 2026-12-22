@@ -12,6 +12,7 @@ const base = {
   version: '1.104.1',
   running: true,
   busy: false,
+  install_unfinished: false,
   backend_state: 'Running',
   auth_url: '',
   self: {
@@ -69,5 +70,26 @@ describe('Tailscale page', () => {
     const body = page({ ...base, busy: true }).replace(/<!--[^>]*-->/g, '');
     expect(body).toMatch(/data-slot="header-toggle"[\s\S]*status-info">Change in progress</);
     expect(switchState(body, 'tailscale-running')).toEqual({ checked: true, disabled: true });
+  });
+
+  it('unfinished install: offers to finish it although the change is still marked busy', () => {
+    const body = page({ ...base, busy: true, install_unfinished: true });
+    const button = body.match(/<button[^>]*>(?:(?!<\/button>)[\s\S])*Finish install/)?.[0];
+    expect(button).toBeDefined();
+    expect(button).not.toMatch(/\sdisabled[=\s>]/);
+    expect(switchState(body, 'tailscale-running')).toEqual({ checked: true, disabled: true });
+  });
+
+  it('failed package install: Install stays usable as the retry', () => {
+    const body = page({
+      ...base,
+      installed: false,
+      running: false,
+      busy: true,
+      install_unfinished: true,
+    });
+    const button = body.match(/<button[^>]*>(?:(?!<\/button>)[\s\S])*Install Tailscale/)?.[0];
+    expect(button).toBeDefined();
+    expect(button).not.toMatch(/\sdisabled[=\s>]/);
   });
 });

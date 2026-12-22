@@ -144,6 +144,48 @@ func TestInstallReturnsOnceTailscaledIsGone(t *testing.T) {
 	}
 }
 
+// failingStop is a procd whose `stop` fails while broken is set.
+type failingStop struct {
+	*mock.Device
+	broken bool
+}
+
+func (d *failingStop) ServiceAction(ctx context.Context, name, action string) error {
+	if d.broken && action == "stop" {
+		return errors.New("procd down")
+	}
+	return d.Device.ServiceAction(ctx, name, action)
+}
+
+func TestInstallRetryFinishesAnInterruptedInstall(t *testing.T) {
+	r := newRig(t)
+	d := &failingStop{Device: r.dev, broken: true}
+	r.svc.Services = d
+	if err := r.svc.Install(t.Context()); err == nil {
+		t.Fatal("want error")
+	}
+	st, err := r.svc.Status(t.Context())
+	if err != nil || !st.Installed || !st.Running || !st.InstallUnfinished {
+		t.Fatalf("after the failure: %+v %v", st, err)
+	}
+	d.broken, r.dev.ServiceActions = false, nil
+	if err := r.svc.Install(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	st, err = r.svc.Status(t.Context())
+	if err != nil || st.Running || st.Busy || st.InstallUnfinished {
+		t.Fatalf("after the retry: %+v %v", st, err)
+	}
+	want := []string{"tailscale restart", "tailscale stop", "tailscale disable"}
+	if !slices.Equal(r.dev.ServiceActions, want) {
+		t.Fatalf("retry actions %v", r.dev.ServiceActions)
+	}
+	r.dev.ServiceActions = nil
+	if err := r.svc.Install(t.Context()); err != nil || len(r.dev.ServiceActions) != 0 {
+		t.Fatalf("a finished install must stay untouched: %v %v", err, r.dev.ServiceActions)
+	}
+}
+
 func TestSetRunningSwitchesTheDaemonAndKeepsTheLogin(t *testing.T) {
 	r := newRig(t)
 	r.installed(t)
@@ -237,12 +279,12 @@ func TestInstallFailureKeepsGuardAndRetryClearsIt(t *testing.T) {
 		t.Fatalf("err %v, guard held %v", err, r.held(t, InstallGuard))
 	}
 	st, _ := r.svc.Status(t.Context())
-	if !st.Busy {
+	if !st.Busy || !st.InstallUnfinished {
 		t.Fatal("kept guard not reported busy")
 	}
 	r.dev.ServiceErr = nil
 	if err := r.svc.Install(t.Context()); err != nil {
-		t.Fatal(err) // already installed: the retry clears the guard and is done
+		t.Fatal(err) // already installed: the retry finishes the setup
 	}
 	if r.held(t, InstallGuard) {
 		t.Fatal("retry kept the guard")

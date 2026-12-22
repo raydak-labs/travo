@@ -117,6 +117,7 @@ export const tailscale: TailscaleStatus = {
   version: '',
   running: false,
   busy: false,
+  install_unfinished: false,
   backend_state: '',
   auth_url: '',
   self: { id: '', host_name: '', dns_name: '', ips: [], online: false },

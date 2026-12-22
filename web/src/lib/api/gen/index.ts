@@ -2053,6 +2053,8 @@ export type TailscaleStatus = {
   firewall_in_sync: boolean;
   /** @nullable */
   health: string[] | null;
+  /** An install is running or did not finish; the install request finishes it */
+  install_unfinished: boolean;
   installed: boolean;
   magic_dns: TailscaleMagicDNS;
   prefs: TailscalePrefs;

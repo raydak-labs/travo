@@ -51,6 +51,8 @@ type Status struct {
 	Version   string `json:"version" doc:"Installed package version; empty when absent"`
 	Running   bool   `json:"running" doc:"procd reports a running tailscaled"`
 	Busy      bool   `json:"busy" doc:"An install or change is in progress or was interrupted"`
+	// InstallUnfinished keeps the install request open on an installed package.
+	InstallUnfinished bool `json:"install_unfinished" doc:"An install is running or did not finish; the install request finishes it"`
 	Backend
 	Settings Settings `json:"settings"`
 	// FirewallInSync: the travo_ts zone and forwardings match the settings (docs/adr/0017).
@@ -96,6 +98,9 @@ func (s *Service) Status(ctx context.Context) (Status, error) {
 		return st, err
 	}
 	st.Busy = busy
+	if st.InstallUnfinished, err = s.guardHeld(InstallGuard); err != nil {
+		return st, err
+	}
 	v, err := s.Packages.Version(ctx, Package)
 	if errors.Is(err, pkgmgr.ErrNotInstalled) {
 		return st, nil

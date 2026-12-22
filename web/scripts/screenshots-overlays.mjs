@@ -149,6 +149,50 @@ async function wifiFirstRun(driver, base, vp, shoot) {
   }
 }
 
+// An install whose last step failed: package present and off, guard kept.
+const UNFINISHED_TAILSCALE = {
+  installed: true,
+  version: '1.106.4-r2',
+  running: false,
+  busy: true,
+  install_unfinished: true,
+  backend_state: '',
+  auth_url: '',
+  self: { id: '', host_name: '', dns_name: '', ips: [], online: false },
+  magic_dns: { enabled: false, suffix: '' },
+  exit_nodes: [],
+  prefs: {
+    exit_node: '',
+    advertise_routes: [],
+    ssh: false,
+    accept_dns: false,
+    want_running: false,
+  },
+  health: [],
+  settings: { exit_node: '', advertise_lan: false, ssh: false },
+  firewall_in_sync: false,
+};
+
+async function tailscaleUnfinished(driver, base, vp, shoot) {
+  const handler = (route) => {
+    const req = route.request();
+    if (req.method() !== 'GET' || new URL(req.url()).pathname !== '/api/v1/tailscale') {
+      return route.fallback();
+    }
+    return route.fulfill({ json: UNFINISHED_TAILSCALE });
+  };
+  await driver.page.route('**/api/v1/tailscale', handler);
+  try {
+    await driver.open(`${base}/#/vpn/tailscale`, vp);
+    await driver.page
+      .locator('main', { hasText: 'Change in progress' })
+      .waitFor({ state: 'visible' });
+    await shoot('tailscale-install-unfinished');
+  } finally {
+    await driver.page.unroute('**/api/v1/tailscale', handler);
+  }
+}
+
 /** Runs every overlay flow at each viewport and scheme; `out(name, vp, scheme)` names the file. */
 export async function shootOverlays(driver, base, viewports, schemes, out) {
   const handler = (route) => {
@@ -179,6 +223,7 @@ export async function shootOverlays(driver, base, viewports, schemes, out) {
       headerMenu,
       connectDialog,
       wifiFirstRun,
+      tailscaleUnfinished,
     ]) {
       for (const viewport of viewports) {
         for (const scheme of schemes) {

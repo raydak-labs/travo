@@ -11,8 +11,9 @@ import (
 	"github.com/raydak-labs/travo/internal/pkgmgr"
 )
 
-// Install adds the package on the user's request; there is no automatic install. It clears
-// InstallGuard by name first (the explicit retry) and keeps it on any failure.
+// Install adds the package on the user's request; there is no automatic install. It holds
+// InstallGuard and keeps it on any failure. A kept guard is the unfinished install of a
+// present package: the next request (the explicit retry) finishes its setup.
 func (s *Service) Install(ctx context.Context) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -22,14 +23,18 @@ func (s *Service) Install(ctx context.Context) error {
 	} else if on {
 		return ErrFailover
 	}
-	if err := s.Guards.Clear(InstallGuard); err != nil {
+	unfinished, err := s.guardHeld(InstallGuard)
+	if err != nil {
 		return err
 	}
 	if held, err := s.guardHeld(ChangeGuard); err != nil || held {
 		return errors.Join(err, busyIf(held))
 	}
 	if _, err := s.Packages.Version(ctx, Package); err == nil {
-		return nil
+		if !unfinished {
+			return nil
+		}
+		return s.guardedInstall(ctx, s.setUp)
 	} else if !errors.Is(err, pkgmgr.ErrNotInstalled) {
 		return err
 	}
@@ -46,25 +51,37 @@ func (s *Service) Install(ctx context.Context) error {
 	} else if free < NeedFree {
 		return fmt.Errorf("%w: %d MiB free, %d MiB needed", ErrNoSpace, free>>20, NeedFree>>20)
 	}
+	return s.guardedInstall(ctx, s.install)
+}
+
+// guardedInstall runs step under InstallGuard, replacing one an earlier attempt left.
+func (s *Service) guardedInstall(ctx context.Context, step func(context.Context) error) error {
+	if err := s.Guards.Clear(InstallGuard); err != nil {
+		return err
+	}
 	if err := s.Guards.AcquireExclusive(InstallGuard, guard.RefuseTerminal); err != nil {
 		return err
 	}
-	if err := s.Packages.Update(ctx); err != nil {
-		slog.Warn("tailscale: package list refresh failed; installing from cached lists", "err", err)
-	}
-	if err := s.install(ctx); err != nil {
+	if err := step(ctx); err != nil {
 		return fmt.Errorf("%w (guard %s kept)", err, InstallGuard)
 	}
 	return s.Guards.Release(InstallGuard)
 }
 
-// install: the package's post-install already starts tailscaled (apk-add.txt). Restart makes
-// the running instance explicit so DNS can be pinned off, then Tailscale is stopped and its
-// boot link removed: it stays off until the user switches it on (SetRunning).
 func (s *Service) install(ctx context.Context) error {
+	if err := s.Packages.Update(ctx); err != nil {
+		slog.Warn("tailscale: package list refresh failed; installing from cached lists", "err", err)
+	}
 	if err := s.Packages.Install(ctx, Package); err != nil {
 		return fmt.Errorf("install %s: %w", Package, err)
 	}
+	return s.setUp(ctx)
+}
+
+// setUp: the package's post-install already starts tailscaled (apk-add.txt). Restart makes
+// the running instance explicit so DNS can be pinned off, then Tailscale is stopped and its
+// boot link removed: it stays off until the user switches it on (SetRunning).
+func (s *Service) setUp(ctx context.Context) error {
 	if err := s.Services.ServiceAction(ctx, Package, "restart"); err != nil {
 		return fmt.Errorf("%s restart: %w", Package, err)
 	}
