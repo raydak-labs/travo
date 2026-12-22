@@ -29,6 +29,9 @@ func (s *Service) Reconcile(ctx context.Context) error {
 	if held, err := s.guardHeld(txn.GuardName); err != nil || held {
 		return err
 	}
+	if err := s.settle(ctx); err != nil {
+		return err
+	}
 	if held, err := s.blocked(); err != nil {
 		return err
 	} else if held {

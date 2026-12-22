@@ -24,10 +24,10 @@ type Transactions interface {
 }
 
 type FailoverSync interface {
-	LoadSettings() (failover.Settings, error)
+	LoadSettings(context.Context) (failover.Settings, error)
 	StagePlan(ctx context.Context, current []device.Section, plan failover.Plan) error
 	ProvePlan(ctx context.Context, plan *failover.Plan) error
-	SaveOrder(uplinks []string) error
+	SaveOrder(ctx context.Context, uplinks []string) error
 }
 
 type Priority struct {
@@ -73,7 +73,7 @@ func (s *Service) Set(ctx context.Context, order []string) (txn.Status, error) {
 	var syncFO bool
 	var foUplinks []string
 	if s.Failover != nil {
-		foSet, err := s.Failover.LoadSettings()
+		foSet, err := s.Failover.LoadSettings(ctx)
 		if err != nil {
 			return txn.Status{}, errors.Join(ErrUnavailable, err)
 		}
@@ -148,7 +148,7 @@ func (s *Service) Set(ctx context.Context, order []string) (txn.Status, error) {
 		return nil
 	})
 	if err == nil && st.State == txn.Pending && syncFO {
-		if serr := s.Failover.SaveOrder(foUplinks); serr != nil {
+		if serr := s.Failover.SaveOrder(ctx, foUplinks); serr != nil {
 			return st, serr
 		}
 	}

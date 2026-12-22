@@ -146,7 +146,7 @@ func nonEmpty(v string) *string {
 
 // FailoverSettings reads failover.json (failover.Service).
 type FailoverSettings interface {
-	LoadSettings() (failover.Settings, error)
+	LoadSettings(context.Context) (failover.Settings, error)
 }
 
 // Service reads the inputs. Links and Failover are optional.
@@ -208,7 +208,7 @@ func (s *Service) failover(ctx context.Context) *Failover {
 	if s.Failover == nil || s.UCI == nil {
 		return nil
 	}
-	set, err := s.Failover.LoadSettings()
+	set, err := s.Failover.LoadSettings(ctx)
 	if err != nil {
 		return nil
 	}

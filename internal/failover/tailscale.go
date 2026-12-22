@@ -122,7 +122,7 @@ func (s *Service) tailnetNeedsRestart(ctx context.Context, t tailnetRun, install
 	if !t.wanted || !t.running || installed {
 		return t.wanted, nil
 	}
-	set, err := s.LoadSettings()
+	set, err := s.LoadSettings(ctx)
 	if err != nil {
 		return false, errors.Join(ErrUnavailable, err)
 	}
@@ -217,7 +217,7 @@ func (s *Service) resumeTailnet(ctx context.Context, t *tailnetRun) error {
 // whether tailscaled runs or is about to: outside iptables mode mwan3 cannot run next to it.
 // That is what a rollback leaves when it brings back an earlier config of Travo's.
 func (s *Service) mwan3Wanted(ctx context.Context, tailscaled bool) (bool, error) {
-	set, err := s.LoadSettings()
+	set, err := s.LoadSettings(ctx)
 	if err != nil {
 		return false, err
 	}
@@ -392,7 +392,7 @@ func (s *Service) tailnetWanted(ctx context.Context, owed bool) (bool, error) {
 
 // Enabled is the saved choice; tailscale.Service checks it before it installs or starts
 // Tailscale or selects an exit node, reading it under Exclusive.
-func (s *Service) Enabled() (bool, error) {
-	set, err := s.LoadSettings()
+func (s *Service) Enabled(ctx context.Context) (bool, error) {
+	set, err := s.LoadSettings(ctx)
 	return set.Enabled, err
 }

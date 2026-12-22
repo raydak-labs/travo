@@ -17,7 +17,7 @@ func (s *Service) Install(ctx context.Context) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	defer s.exclusive()()
-	if on, err := s.failoverOn(); err != nil {
+	if on, err := s.failoverOn(ctx); err != nil {
 		return err
 	} else if on {
 		return ErrFailover

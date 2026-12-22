@@ -20,10 +20,10 @@ func (s *Service) ProvePlan(ctx context.Context, plan *Plan) error {
 }
 
 // SaveOrder updates the persisted failover.json uplink order while preserving Enabled.
-func (s *Service) SaveOrder(uplinks []string) error {
+func (s *Service) SaveOrder(ctx context.Context, uplinks []string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	set, err := s.LoadSettings()
+	set, err := s.LoadSettings(ctx)
 	if err != nil {
 		return err
 	}

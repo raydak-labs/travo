@@ -146,7 +146,7 @@ func TestEnableInstallsStopsStockThenAppliesAndProves(t *testing.T) {
 	if !slices.Equal(r.d.ServiceActions, []string{"mwan3 stop", "mwan3 disable", "mwan3 restart"}) {
 		t.Fatalf("service actions = %v (stock config must be stopped before any start)", r.d.ServiceActions)
 	}
-	set, _ := r.s.LoadSettings()
+	set, _ := r.s.LoadSettings(t.Context())
 	if !set.Enabled || !slices.Equal(set.Uplinks, []string{"wwan", "wan"}) {
 		t.Fatalf("settings = %+v", set)
 	}
@@ -181,7 +181,7 @@ func TestProbeFailureRollsBackAndReconcilerStopsMwan3(t *testing.T) {
 	if Active(show(t, r.d)) {
 		t.Fatal("rolled-back config still active")
 	}
-	if set, _ := r.s.LoadSettings(); set.Enabled {
+	if set, _ := r.s.LoadSettings(t.Context()); set.Enabled {
 		t.Fatal("a rolled-back enable was recorded")
 	}
 	// mwan3 was started by the probe and now runs the restored stock config.

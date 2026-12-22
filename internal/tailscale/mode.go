@@ -48,11 +48,11 @@ func ParseFirewallMode(current []device.Section) (m FirewallMode, ok bool) {
 }
 
 // failoverOn reads failover's saved choice; callers hold exclusive().
-func (s *Service) failoverOn() (bool, error) {
+func (s *Service) failoverOn(ctx context.Context) (bool, error) {
 	if s.FailoverEnabled == nil {
 		return false, nil
 	}
-	on, err := s.FailoverEnabled()
+	on, err := s.FailoverEnabled(ctx)
 	if err != nil {
 		return false, fmt.Errorf("failover settings: %w", err)
 	}
@@ -63,7 +63,7 @@ func (s *Service) failoverOn() (bool, error) {
 // up: iptables, with its kernel module. A router that enabled failover before Travo could
 // switch the mode has neither. Callers hold exclusive().
 func (s *Service) failoverReady(ctx context.Context) (on bool, err error) {
-	if on, err = s.failoverOn(); err != nil || !on {
+	if on, err = s.failoverOn(ctx); err != nil || !on {
 		return on, err
 	}
 	if s.UCI == nil {

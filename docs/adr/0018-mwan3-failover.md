@@ -1,6 +1,6 @@
 # 0018 Multi-WAN failover with mwan3
 
-Status: accepted; amended in place by #277, #350, #356 and #417, see "Failover and Tailscale", "Stale mangle base chains", "Interface metrics", "Configurable uplink priority" and "Routing next to Tailscale" below (recorded before the one-ADR-per-decision rule in [README](README.md)); the mutual exclusion in "Failover and Tailscale" is replaced by [0047](0047-failover-next-to-tailscale.md)
+Status: accepted; amended in place by #277, #350, #356 and #417, see "Failover and Tailscale", "Stale mangle base chains", "Interface metrics", "Configurable uplink priority" and "Routing next to Tailscale" below (recorded before the one-ADR-per-decision rule in [README](README.md)); the mutual exclusion in "Failover and Tailscale" is replaced by [0047](0047-failover-next-to-tailscale.md); how Enable saves the settings is amended by [0048](0048-failover-choice-follows-the-transaction.md)
 
 ## Context
 
