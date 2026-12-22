@@ -1,6 +1,6 @@
 import { render } from 'svelte/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getTailscaleQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import { getGetTailscaleQueryKey } from '../api/gen';
 import { resetQueries, seedQuery } from '../query.test-helper';
 import { switchState } from '../ui/switch-html.test-helper';
 import Tailscale from './Tailscale.svelte';
@@ -30,7 +30,7 @@ const base = {
 };
 
 function page(data: unknown) {
-  seedQuery(getTailscaleQueryKey(), data);
+  seedQuery(getGetTailscaleQueryKey(), data);
   return render(Tailscale).body;
 }
 

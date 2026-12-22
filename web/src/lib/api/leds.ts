@@ -1,13 +1,13 @@
 import { m } from '../paraglide/messages.js';
 import { client } from './client';
-import { getLeds, type LedSchedule, type LedStatus, setLed, setLedSchedule, setLeds } from './gen';
-import type { Client } from './gen/client';
+import { getLeds, type LEDSchedule, type LEDStatus, setLed, setLedSchedule, setLeds } from './gen';
 import { APIRequestError, errorCode } from './request';
+import type { Client } from './transport';
 
 export async function fetchLEDs(
   signal?: AbortSignal,
   requestClient: Client = client,
-): Promise<LedStatus> {
+): Promise<LEDStatus> {
   const { data, response } = await getLeds({ signal, client: requestClient });
   if (!data) throw new APIRequestError(m.leds_unavailable(), response?.status);
   return data;
@@ -25,23 +25,23 @@ export function ledsError(code: string | undefined): string {
 }
 
 /** Client check before saving; the daemon validates again. */
-export function scheduleProblem(s: LedSchedule): string | undefined {
+export function scheduleProblem(s: LEDSchedule): string | undefined {
   const clock = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
   if (!clock.test(s.off_at) || !clock.test(s.on_at)) return m.leds_err_schedule();
   if (s.enabled && s.off_at === s.on_at) return m.leds_err_same_time();
   return undefined;
 }
 
-type Result = { status: LedStatus } | { error: string };
+type Result = { status: LEDStatus } | { error: string };
 
-function result(data: LedStatus | undefined, error: unknown): Result {
+function result(data: LEDStatus | undefined, error: unknown): Result {
   if (data) return { status: data };
   return { error: ledsError(errorCode(error)) };
 }
 
 export async function setLEDsOff(off: boolean): Promise<Result> {
   try {
-    const { data, error } = await setLeds({ body: { off } });
+    const { data, error } = await setLeds({ off });
     return result(data, error);
   } catch {
     return { error: ledsError(undefined) };
@@ -50,16 +50,16 @@ export async function setLEDsOff(off: boolean): Promise<Result> {
 
 export async function setLEDOff(name: string, off: boolean): Promise<Result> {
   try {
-    const { data, error } = await setLed({ body: { name, off } });
+    const { data, error } = await setLed({ name, off });
     return result(data, error);
   } catch {
     return { error: ledsError(undefined) };
   }
 }
 
-export async function saveLEDSchedule(schedule: LedSchedule): Promise<Result> {
+export async function saveLEDSchedule(schedule: LEDSchedule): Promise<Result> {
   try {
-    const { data, error } = await setLedSchedule({ body: schedule });
+    const { data, error } = await setLedSchedule(schedule);
     return result(data, error);
   } catch {
     return { error: ledsError(undefined) };

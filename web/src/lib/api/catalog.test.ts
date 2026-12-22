@@ -46,9 +46,9 @@ describe('services catalog', () => {
     expect(await changeCatalog('vnstat', 'install')).toEqual({ view });
     expect(await changeCatalog('vnstat', 'remove')).toEqual({ error: m.catalog_err_in_use() });
     await changeCatalog('vnstat', 'off');
-    expect(vi.mocked(setCatalogAutostart).mock.calls[0]?.[0]).toMatchObject({
-      path: { id: 'vnstat' },
-      body: { enabled: false },
-    });
+    expect(vi.mocked(setCatalogAutostart).mock.calls[0]?.slice(0, 2)).toEqual([
+      'vnstat',
+      { enabled: false },
+    ]);
   });
 });

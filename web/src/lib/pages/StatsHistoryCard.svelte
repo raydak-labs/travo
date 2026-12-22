@@ -1,7 +1,7 @@
 <script lang="ts">
 import Button from '#lib/components/ui/button/button.svelte';
 import * as ToggleGroup from '#lib/components/ui/toggle-group';
-import { getStatsHistoryQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import { getGetStatsHistoryQueryKey } from '../api/gen';
 import { clearStatsHistory, fetchStatsHistory, type HistoryRange } from '../api/stats-history';
 import type { ChartSeries, ChartTimeAxis } from '../chart';
 import { formatBitRate, formatBytes, formatUptime } from '../format';
@@ -27,7 +27,7 @@ const rangeItemClass =
 
 // One-off load per range: points are 10 min buckets, a poll would add nothing.
 const history = apiQuery(
-  () => getStatsHistoryQueryKey({ query: { hours } }),
+  () => getGetStatsHistoryQueryKey({ hours }),
   (signal) => fetchStatsHistory(hours, signal),
 );
 const confirm = createConfirm();
@@ -83,7 +83,7 @@ async function reset() {
   try {
     if (await clearStatsHistory()) {
       notify.success(m.history_reset_done());
-      void invalidate(getStatsHistoryQueryKey({ query: { hours } }));
+      void invalidate(getGetStatsHistoryQueryKey({ hours }));
     } else {
       notify.error(m.history_reset_failed());
     }

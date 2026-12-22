@@ -1,7 +1,7 @@
 import { m } from '../paraglide/messages.js';
 import { client } from './client';
 import {
-  type ApConfig,
+  type APConfig,
   getSystemSettings,
   getWiFiAccessPoints,
   getWiFiSchedule,
@@ -10,8 +10,8 @@ import {
   type WiFiScheduleRule,
   type WiFiScheduleRun,
 } from './gen';
-import type { Client } from './gen/client';
 import { APIRequestError, errorCode } from './request';
+import type { Client } from './transport';
 
 export type { WiFiScheduleRule, WiFiScheduleRun };
 
@@ -20,7 +20,7 @@ export type ScheduleView = {
   rules: WiFiScheduleRule[];
   runs: WiFiScheduleRun[];
   cronRunning: boolean | null;
-  aps: ApConfig[];
+  aps: APConfig[];
   /** IANA zone of the router clock; undefined when the settings could not be read. */
   zone?: string;
 };
@@ -58,7 +58,7 @@ export type RuleForm = {
   enabled: boolean;
 };
 
-export function emptyForm(aps: ApConfig[]): RuleForm {
+export function emptyForm(aps: APConfig[]): RuleForm {
   const first = aps.find((ap) => !ap.guest) ?? aps[0];
   return {
     id: '',
@@ -205,7 +205,7 @@ export async function saveSchedule(
   requestClient: Client = client,
 ): Promise<SaveOutcome> {
   try {
-    const { data, error } = await setWiFiSchedule({ body: { rules }, client: requestClient });
+    const { data, error } = await setWiFiSchedule({ rules }, { client: requestClient });
     if (data) return { rules: data.rules };
     const code = errorCode(error);
     return code === 'wifi_lockout_risk' ? { lockout: true } : { error: scheduleError(code) };

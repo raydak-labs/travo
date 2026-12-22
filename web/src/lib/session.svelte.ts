@@ -75,7 +75,7 @@ const STALE_STATE = new Set(['setup_required', 'already_set']);
  * `verifyCookie` asks the daemon whether the browser kept the session cookie before the
  * session starts: a browser can refuse it silently (ADR 0039). Only a clear 401 means
  * refused; any other answer must not fail a login or setup that worked. The check bypasses
- * the global 401 interceptor: the state changes only once the check has fully answered.
+ * the session-expiry hook: the state changes only once the check has fully answered.
  */
 async function finish(
   call: Promise<Outcome & { data?: SessionBody }>,
@@ -145,16 +145,16 @@ export const session = {
 
   login: (password: string): Promise<AuthResult> => {
     setupNotice = null;
-    return finish(postLogin({ body: { password } }), true);
+    return finish(postLogin({ password }), true);
   },
   async setup(password: string): Promise<AuthResult> {
-    const result = await finish(postSetupPassword({ body: { password } }), true);
+    const result = await finish(postSetupPassword({ password }), true);
     // The guard has moved on to login, which shows the notice.
     if (!result.ok && result.code === 'session_not_kept') setupNotice = result.code;
     return result;
   },
   changePassword: (current: string, next: string): Promise<AuthResult> =>
-    finish(postPassword({ body: { current, new: next } })),
+    finish(postPassword({ current, new: next })),
 
   /** Ends the session locally whatever the daemon answered: the cookie is gone or useless either way. */
   async logout(): Promise<void> {

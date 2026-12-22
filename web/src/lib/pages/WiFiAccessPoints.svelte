@@ -6,10 +6,7 @@ import Input from '#lib/components/ui/input/input.svelte';
 import Label from '#lib/components/ui/label/label.svelte';
 import Switch from '#lib/components/ui/switch/switch.svelte';
 import type { TxnBody } from '../api/gen';
-import {
-  getWiFiAccessPointsQueryKey,
-  getWiFiGuestQueryKey,
-} from '../api/gen/@tanstack/svelte-query.gen';
+import { getGetWiFiAccessPointsQueryKey, getGetWiFiGuestQueryKey } from '../api/gen';
 import { fetchAccessPoints, fetchGuest, updateAccessPoint, updateGuest } from '../api/wifi';
 import { m } from '../paraglide/messages.js';
 import { apiQuery, loadView } from '../query';
@@ -33,8 +30,8 @@ let {
   apply: (ssid: string, send: (acknowledge: boolean) => Send) => void;
 } = $props();
 
-const aps = apiQuery(() => getWiFiAccessPointsQueryKey(), fetchAccessPoints);
-const guest = apiQuery(() => getWiFiGuestQueryKey(), fetchGuest);
+const aps = apiQuery(() => getGetWiFiAccessPointsQueryKey(), fetchAccessPoints);
+const guest = apiQuery(() => getGetWiFiGuestQueryKey(), fetchGuest);
 // Editing target: an AP section, or 'guest' for the guest network.
 let editing = $state<{ section: string; enabled: boolean }>();
 let open = $state(false);

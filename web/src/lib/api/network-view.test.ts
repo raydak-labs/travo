@@ -73,10 +73,10 @@ describe('network view', () => {
     const restart = vi.mocked(restartNetworkInterface);
     restart.mockResolvedValueOnce(reply({ interface: 'wwan', up: false, elapsed_seconds: 30 }));
     await expect(restartUplink('wwan')).resolves.toEqual({ up: false });
-    expect(restart.mock.calls[0]?.[0]?.body).toBeUndefined();
+    expect(restart.mock.calls[0]?.[1]).toBeUndefined();
     restart.mockResolvedValueOnce(refused('wifi_lockout_risk'));
     await expect(restartUplink('wwan', true)).resolves.toEqual({ lockout: true });
-    expect(restart.mock.calls[1]?.[0]?.body).toEqual({ acknowledge_lockout: true });
+    expect(restart.mock.calls[1]?.[1]).toEqual({ acknowledge_lockout: true });
     restart.mockResolvedValueOnce(refused('transaction_pending'));
     await expect(restartUplink('wan')).resolves.toEqual({
       error: 'A change is waiting for confirmation; confirm or roll it back first.',

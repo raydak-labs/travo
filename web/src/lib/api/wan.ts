@@ -1,11 +1,11 @@
 import { m } from '../paraglide/messages.js';
 import { client } from './client';
-import { getWanSettings, type WanRequest, type WanView } from './gen';
-import type { Client } from './gen/client';
+import { getWanSettings, type WANRequest, type WANView } from './gen';
 import { APIRequestError, errorCode } from './request';
+import type { Client } from './transport';
 
-export type { WanRequest, WanView };
-export type WanProto = WanView['proto'];
+export type { WANRequest, WANView };
+export type WanProto = WANView['proto'];
 
 /** The form's editable state; the password is write-only and starts empty. */
 export type WanForm = {
@@ -17,7 +17,7 @@ export type WanForm = {
   password: string;
 };
 
-export function formFrom(view: WanView): WanForm {
+export function formFrom(view: WANView): WanForm {
   return {
     proto: view.proto,
     ipaddr: view.ipaddr,
@@ -37,7 +37,7 @@ export function parseDNS(text: string): string[] {
 }
 
 /** Builds the strict PUT body: only the chosen protocol's fields, an empty password omitted. */
-export function requestFrom(form: WanForm): WanRequest {
+export function requestFrom(form: WanForm): WANRequest {
   switch (form.proto) {
     case 'static':
       return {
@@ -78,7 +78,7 @@ export function wanRefusal(code: string | undefined): { message?: string; error?
 export async function fetchWAN(
   signal?: AbortSignal,
   requestClient: Client = client,
-): Promise<WanView> {
+): Promise<WANView> {
   const { data, error, response } = await getWanSettings({ signal, client: requestClient });
   if (!data) {
     const code = errorCode(error);

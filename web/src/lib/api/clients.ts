@@ -11,8 +11,8 @@ import {
   reserveClient,
   setClientAlias,
 } from './gen';
-import type { Client } from './gen/client';
 import { APIRequestError, errorCode } from './request';
+import type { Client } from './transport';
 
 export type { LanClient, Reservation };
 
@@ -88,20 +88,20 @@ async function outcome(call: () => Promise<{ data?: unknown; error?: unknown }>)
 }
 
 export function saveAlias(mac: string, alias: string): Promise<Outcome> {
-  return outcome(() => setClientAlias({ path: { mac }, body: { alias: alias.trim() } }));
+  return outcome(() => setClientAlias(mac, { alias: alias.trim() }));
 }
 
 export function reserve(mac: string, ip: string, name: string): Promise<Outcome> {
   const body = name.trim() ? { mac, ip: ip.trim(), name: name.trim() } : { mac, ip: ip.trim() };
-  return outcome(() => reserveClient({ body }));
+  return outcome(() => reserveClient(body));
 }
 
 export function unreserve(mac: string): Promise<Outcome> {
-  return outcome(() => deleteReservation({ path: { mac } }));
+  return outcome(() => deleteReservation(mac));
 }
 
 export function kick(mac: string): Promise<Outcome> {
-  return outcome(() => kickClient({ path: { mac } }));
+  return outcome(() => kickClient(mac));
 }
 
 /** Runs the dialog's steps in order and stops at the first failure; resolves to its message. */

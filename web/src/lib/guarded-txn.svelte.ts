@@ -78,7 +78,7 @@ export function createGuardedTxn<T = void>(refresh: () => unknown, options: Guar
     statusPoll = current;
     const timeout = setTimeout(() => current.abort(), 4000);
     try {
-      const response = await getTransaction({ path: { id }, signal: current.signal });
+      const response = await getTransaction(id, { signal: current.signal });
       if (current.signal.aborted || statusPoll !== current || transaction?.id !== id) return;
       if (response.data) accept(response.data);
       else if (response.response?.status === 404) {
@@ -101,7 +101,7 @@ export function createGuardedTxn<T = void>(refresh: () => unknown, options: Guar
     statusPoll = undefined;
     try {
       const operation = confirm ? confirmTransaction : rollbackTransaction;
-      const response = await operation({ path: { id: transaction.id }, signal: request.signal });
+      const response = await operation(transaction.id, { signal: request.signal });
       if (request.signal.aborted) return;
       if (response.data) accept(response.data);
       else if (response.error?.code === 'restoring' || response.error?.code === 'rollback_failed') {

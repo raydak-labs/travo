@@ -3,7 +3,7 @@ import Button from '#lib/components/ui/button/button.svelte';
 import * as Dialog from '#lib/components/ui/dialog';
 import Input from '#lib/components/ui/input/input.svelte';
 import Label from '#lib/components/ui/label/label.svelte';
-import type { JoinWiFiData, Network, WiFiSummary } from '../api/gen';
+import type { JoinWiFiInputBody, Network, WiFiSummary } from '../api/gen';
 import { m } from '../paraglide/messages.js';
 import Status from '../ui/Status.svelte';
 import { apsMovedByJoin } from '../wifi-move';
@@ -20,9 +20,9 @@ let {
   network: Network;
   summary?: WiFiSummary;
   busy?: boolean;
-  submit: (body: JoinWiFiData['body']) => void;
+  submit: (body: JoinWiFiInputBody) => void;
   /** Stores the credentials without touching the uplink; resolves to an error message or nothing. */
-  save?: (body: JoinWiFiData['body']) => Promise<string | undefined>;
+  save?: (body: JoinWiFiInputBody) => Promise<string | undefined>;
   close: () => void;
   returnFocus?: HTMLElement | null;
 } = $props();
@@ -33,7 +33,7 @@ let saving = $state(false);
 let saveError = $state('');
 let form = $state<HTMLFormElement | null>(null);
 
-function body(): JoinWiFiData['body'] {
+function body(): JoinWiFiInputBody {
   return { ssid: network.ssid, security: network.security, key };
 }
 

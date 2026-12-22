@@ -2,19 +2,19 @@ import { m } from '../paraglide/messages.js';
 import { client } from './client';
 import {
   addDnsName,
-  type DhcpSettings,
-  type DhcpView,
-  type DnsName,
+  type DHCPSettings,
+  type DHCPView,
+  type DNSName,
   type DnsNamesOutputBody,
   deleteDnsName,
   getDhcpSettings,
   listDnsNames,
   setDhcpSettings,
 } from './gen';
-import type { Client } from './gen/client';
 import { APIRequestError, errorCode } from './request';
+import type { Client } from './transport';
 
-export type { DhcpSettings, DhcpView, DnsName };
+export type { DHCPSettings, DHCPView, DNSName };
 
 /** Mirrors the daemon's lease rule: <n>m (n ≥ 2), <n>h, <n>d, or infinite. */
 export function validLeaseTime(value: string): boolean {
@@ -26,8 +26,8 @@ export function validLeaseTime(value: string): boolean {
 
 /** Whether a save turns the server off: the dialog then warns that devices lose their address. */
 export function turnsOff(
-  before: Pick<DhcpSettings, 'enabled'>,
-  after: Pick<DhcpSettings, 'enabled'>,
+  before: Pick<DHCPSettings, 'enabled'>,
+  after: Pick<DHCPSettings, 'enabled'>,
 ): boolean {
   return before.enabled && !after.enabled;
 }
@@ -60,18 +60,18 @@ export function dnsNameError(code: string | undefined): string {
 export async function fetchDHCP(
   signal?: AbortSignal,
   requestClient: Client = client,
-): Promise<DhcpView> {
+): Promise<DHCPView> {
   const { data, error, response } = await getDhcpSettings({ signal, client: requestClient });
   if (!data) throw new APIRequestError(dhcpError(errorCode(error)), response?.status);
   return data;
 }
 
 export async function saveDHCP(
-  settings: DhcpSettings,
+  settings: DHCPSettings,
   requestClient: Client = client,
-): Promise<{ view: DhcpView } | { error: string }> {
+): Promise<{ view: DHCPView } | { error: string }> {
   try {
-    const { data, error } = await setDhcpSettings({ body: settings, client: requestClient });
+    const { data, error } = await setDhcpSettings(settings, { client: requestClient });
     return data ? { view: data } : { error: dhcpError(errorCode(error)) };
   } catch {
     return { error: dhcpError(undefined) };
@@ -91,12 +91,12 @@ export async function addDNSName(
   name: string,
   ip: string,
   requestClient: Client = client,
-): Promise<{ entry: DnsName } | { error: string }> {
+): Promise<{ entry: DNSName } | { error: string }> {
   try {
-    const { data, error } = await addDnsName({
-      body: { name: name.trim(), ip: ip.trim() },
-      client: requestClient,
-    });
+    const { data, error } = await addDnsName(
+      { name: name.trim(), ip: ip.trim() },
+      { client: requestClient },
+    );
     return data ? { entry: data } : { error: dnsNameError(errorCode(error)) };
   } catch {
     return { error: dnsNameError(undefined) };
@@ -109,7 +109,7 @@ export async function removeDNSName(
   requestClient: Client = client,
 ): Promise<{ ok: true } | { error: string }> {
   try {
-    const { data, error } = await deleteDnsName({ path: { id }, client: requestClient });
+    const { data, error } = await deleteDnsName(id, { client: requestClient });
     if (data || errorCode(error) === 'not_found') return { ok: true };
     return { error: dnsNameError(errorCode(error)) };
   } catch {

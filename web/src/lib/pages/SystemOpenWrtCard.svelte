@@ -4,7 +4,7 @@ import ExternalLink from '@lucide/svelte/icons/external-link';
 import Button from '#lib/components/ui/button/button.svelte';
 import * as Collapsible from '#lib/components/ui/collapsible';
 import type { OpenWrtCheck } from '../api/gen';
-import { getOpenWrtUpdatesQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import { getGetOpenWrtUpdatesQueryKey } from '../api/gen';
 import {
   attendedSysupgradeURL,
   fetchOpenWrtUpdates,
@@ -16,7 +16,7 @@ import LoadState from '../ui/LoadState.svelte';
 import Section from '../ui/Section.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
 
-const last = apiQuery(() => getOpenWrtUpdatesQueryKey(), fetchOpenWrtUpdates);
+const last = apiQuery(() => getGetOpenWrtUpdatesQueryKey(), fetchOpenWrtUpdates);
 let fresh = $state<OpenWrtCheck>();
 const result = $derived(fresh ?? last.data);
 // The link names this host: LuCI listens next to Travo (server rendering has no location).

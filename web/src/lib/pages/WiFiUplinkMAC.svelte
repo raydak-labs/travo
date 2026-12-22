@@ -1,8 +1,8 @@
 <script lang="ts">
 import Button from '#lib/components/ui/button/button.svelte';
 import Input from '#lib/components/ui/input/input.svelte';
-import type { SetWiFiUplinkMacData, TxnBody } from '../api/gen';
-import { getWiFiUplinkMacQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import type { SetMACInputBody, TxnBody } from '../api/gen';
+import { getGetWiFiUplinkMacQueryKey } from '../api/gen';
 import { fetchUplinkMAC, updateUplinkMAC } from '../api/wifi';
 import { m } from '../paraglide/messages.js';
 import { apiQuery, loadView } from '../query';
@@ -15,7 +15,7 @@ type Send = () => Promise<{ data?: TxnBody; error?: { code?: string } }>;
 let { busy = false, apply }: { busy?: boolean; apply: (label: string, send: Send) => void } =
   $props();
 
-const policy = apiQuery(() => getWiFiUplinkMacQueryKey(), fetchUplinkMAC);
+const policy = apiQuery(() => getGetWiFiUplinkMacQueryKey(), fetchUplinkMAC);
 let custom = $state('');
 
 const modeLabel = {
@@ -24,7 +24,7 @@ const modeLabel = {
   custom: m.wifi_mac_mode_custom,
 };
 
-function set(body: SetWiFiUplinkMacData['body']) {
+function set(body: SetMACInputBody) {
   apply(m.wifi_mac_title(), () => updateUplinkMAC(body));
 }
 

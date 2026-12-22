@@ -5,8 +5,7 @@ import Plus from '@lucide/svelte/icons/plus';
 import X from '@lucide/svelte/icons/x';
 import { onDestroy } from 'svelte';
 import Button from '#lib/components/ui/button/button.svelte';
-import { enableFailover } from '../api/gen';
-import { getFailoverQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import { enableFailover, getGetFailoverQueryKey } from '../api/gen';
 import {
   failoverRefusal,
   failoverRolledBack,
@@ -29,17 +28,17 @@ import Section from '../ui/Section.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
 import Status from '../ui/Status.svelte';
 
-const fo = apiQuery(() => getFailoverQueryKey(), fetchFailover, 5000);
+const fo = apiQuery(() => getGetFailoverQueryKey(), fetchFailover, 5000);
 // The draft priority list; undefined follows the saved settings.
 let draft = $state<Uplink[]>();
 const order = $derived(draft ?? ((fo.data?.uplinks ?? []) as Uplink[]));
 const txn = createGuardedTxn(
   () => {
     draft = undefined;
-    return invalidate(getFailoverQueryKey());
+    return invalidate(getGetFailoverQueryKey());
   },
   {
-    submit: (_input, signal) => enableFailover({ body: { uplinks: order }, signal }),
+    submit: (_input, signal) => enableFailover({ uplinks: order }, { signal }),
     refusal: failoverRefusal,
     confirmed: m.failover_confirmed,
     rolledBack: failoverRolledBack,
@@ -83,7 +82,7 @@ async function stop() {
   stopping = false;
   if ('error' in result) notify.error(result.error);
   else notify.success(result.message);
-  await invalidate(getFailoverQueryKey());
+  await invalidate(getGetFailoverQueryKey());
 }
 </script>
 

@@ -1,7 +1,6 @@
 <script lang="ts">
 import Button from '#lib/components/ui/button/button.svelte';
-import { setIpv6Settings } from '../api/gen';
-import { getIpv6SettingsQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import { getGetIpv6SettingsQueryKey, setIpv6Settings } from '../api/gen';
 import { fetchIPv6, ipv6Refusal } from '../api/ipv6';
 import { attachGuardedTxn, createGuardedTxn } from '../guarded-txn.svelte';
 import { m } from '../paraglide/messages.js';
@@ -13,9 +12,9 @@ import Section from '../ui/Section.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
 import Status from '../ui/Status.svelte';
 
-const loader = apiQuery(() => getIpv6SettingsQueryKey(), fetchIPv6);
-const txn = createGuardedTxn<boolean>(() => invalidate(getIpv6SettingsQueryKey()), {
-  submit: (enabled, signal) => setIpv6Settings({ body: { enabled }, signal }),
+const loader = apiQuery(() => getGetIpv6SettingsQueryKey(), fetchIPv6);
+const txn = createGuardedTxn<boolean>(() => invalidate(getGetIpv6SettingsQueryKey()), {
+  submit: (enabled, signal) => setIpv6Settings({ enabled }, { signal }),
   refusal: ipv6Refusal,
   confirmed: m.ipv6_confirmed,
   rolledBack: m.ipv6_rolled_back,

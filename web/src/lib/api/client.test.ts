@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { session } from '../session.svelte';
 import { client, isAuthEndpoint, scopedAPIClient } from './client';
+import { getDashboardConnectivity } from './gen';
 
 describe('isAuthEndpoint', () => {
   it.each([
@@ -17,14 +18,14 @@ describe('isAuthEndpoint', () => {
 });
 
 describe('scopedAPIClient', () => {
-  it('inherits transport and same-origin credentials without the global expiry interceptor', async () => {
+  it('inherits transport and same-origin credentials without the expiry hook', async () => {
     const fetchFn = vi.fn(async (_request: Request) => jsonResponse());
-    client.setConfig({ baseUrl: 'http://daemon.test', fetch: fetchFn as unknown as typeof fetch });
+    client.setConfig({ baseUrl: 'http://daemon.test', fetch: fetchFn });
     const expire = vi.spyOn(session, 'expire').mockImplementation(() => {});
     const scoped = scopedAPIClient();
-    await scoped.get({ url: '/api/v1/dashboard/connectivity' });
+    await getDashboardConnectivity({ client: scoped });
     expect(expire).not.toHaveBeenCalled();
-    await client.get({ url: '/api/v1/dashboard/connectivity' });
+    await getDashboardConnectivity();
     expect(expire).toHaveBeenCalledTimes(1);
     const request = fetchFn.mock.calls[0]?.[0];
     expect(request?.credentials).toBe('same-origin');

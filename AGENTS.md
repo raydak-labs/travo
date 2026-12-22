@@ -17,7 +17,7 @@ Local env vars (e.g. router IP, password) live in gitignored `mise.local.toml`. 
 
 Follows https://github.com/BlackDark/agent-presets/blob/main/stack/core.md and `stack/embedded-ui.md`.
 Deviations:
-- Backend Go with Huma-generated OpenAPI + hey-api client: no hand-written spec (docs/adr/0003).
+- Backend Go with Huma-generated OpenAPI + Orval client: no hand-written spec (docs/adr/0003, 0046).
 - Paraglide with `en` only (docs/adr/0004).
 - No Zod in the daemon path; Zod Mini/Valibot only if a UI boundary outside the generated client needs runtime validation (none so far, docs/adr/0031).
 - Distribution is a release tarball + install script, not a package (docs/adr/0007).

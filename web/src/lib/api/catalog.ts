@@ -8,8 +8,8 @@ import {
   removeCatalogService,
   setCatalogAutostart,
 } from './gen';
-import type { Client } from './gen/client';
 import { APIRequestError, errorCode } from './request';
+import type { Client } from './transport';
 
 export type { CatalogItem, CatalogView };
 export type CatalogAction = 'install' | 'remove' | 'on' | 'off';
@@ -65,14 +65,14 @@ export async function changeCatalog(
   try {
     const { data, error } =
       action === 'install'
-        ? await installCatalogService({ path, client: requestClient })
+        ? await installCatalogService(path.id, { client: requestClient })
         : action === 'remove'
-          ? await removeCatalogService({ path, client: requestClient })
-          : await setCatalogAutostart({
-              path,
-              body: { enabled: action === 'on' },
-              client: requestClient,
-            });
+          ? await removeCatalogService(path.id, { client: requestClient })
+          : await setCatalogAutostart(
+              path.id,
+              { enabled: action === 'on' },
+              { client: requestClient },
+            );
     return data ? { view: data } : { error: catalogError(errorCode(error)) };
   } catch {
     return { error: catalogError(undefined) };

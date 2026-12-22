@@ -3,8 +3,8 @@ import Lightbulb from '@lucide/svelte/icons/lightbulb';
 import Button from '#lib/components/ui/button/button.svelte';
 import Input from '#lib/components/ui/input/input.svelte';
 import Switch from '#lib/components/ui/switch/switch.svelte';
-import type { LedSchedule } from '../api/gen';
-import { getLedsQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import type { LEDSchedule } from '../api/gen';
+import { getGetLedsQueryKey } from '../api/gen';
 import {
   fetchLEDs,
   ledLabel,
@@ -22,8 +22,8 @@ import Section from '../ui/Section.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
 import Status from '../ui/Status.svelte';
 
-const loader = apiQuery(() => getLedsQueryKey(), fetchLEDs);
-let form = $state<LedSchedule>({ enabled: false, off_at: '23:00', on_at: '07:00' });
+const loader = apiQuery(() => getGetLedsQueryKey(), fetchLEDs);
+let form = $state<LEDSchedule>({ enabled: false, off_at: '23:00', on_at: '07:00' });
 const formSync = formFrom(loader, (data) => {
   form = { ...data.schedule };
 });
@@ -38,7 +38,7 @@ const mutation = apiMutation({
     refill?: boolean;
   }) => action(),
   success: (_data, { done }) => done,
-  invalidate: [getLedsQueryKey()],
+  invalidate: [getGetLedsQueryKey()],
   onSuccess: (_data, { refill }) => {
     if (refill) formSync.refill();
   },

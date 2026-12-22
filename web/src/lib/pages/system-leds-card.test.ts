@@ -1,6 +1,6 @@
 import { render } from 'svelte/server';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { getLedsQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import { getGetLedsQueryKey } from '../api/gen';
 import { resetQueries, seedQuery } from '../query.test-helper';
 import { switchState } from '../ui/switch-html.test-helper';
 import SystemLEDsCard from './SystemLEDsCard.svelte';
@@ -14,7 +14,7 @@ const schedule = { enabled: false, off_at: '23:00', on_at: '07:00' };
 describe('LEDs card', () => {
   beforeEach(resetQueries);
   it('lists LEDs by readable name with the kernel name as hint, all on', () => {
-    seedQuery(getLedsQueryKey(), { leds, off: false, schedule });
+    seedQuery(getGetLedsQueryKey(), { leds, off: false, schedule });
     const body = render(SystemLEDsCard).body;
     expect(body).toContain('Power (blue)');
     expect(body).toContain('blue:run');
@@ -29,7 +29,7 @@ describe('LEDs card', () => {
   });
 
   it('held off: the all-LEDs switch is off and says why', () => {
-    seedQuery(getLedsQueryKey(), {
+    seedQuery(getGetLedsQueryKey(), {
       leds: leds.map((l) => ({ ...l, on: false, held_off: true })),
       off: true,
       schedule,
@@ -41,18 +41,18 @@ describe('LEDs card', () => {
   });
 
   it('shows the dark window only while night mode is on', () => {
-    seedQuery(getLedsQueryKey(), { leds, off: false, schedule });
+    seedQuery(getGetLedsQueryKey(), { leds, off: false, schedule });
     const off = render(SystemLEDsCard).body;
     expect(switchState(off, 'leds-night')?.checked).toBe(false);
     expect(off.match(/<input[^>]*type="time"[^>]*>/g) ?? []).toHaveLength(0);
-    seedQuery(getLedsQueryKey(), { leds, off: false, schedule: { ...schedule, enabled: true } });
+    seedQuery(getGetLedsQueryKey(), { leds, off: false, schedule: { ...schedule, enabled: true } });
     const on = render(SystemLEDsCard).body.match(/<input[^>]*type="time"[^>]*>/g) ?? [];
     expect(on).toHaveLength(2);
     for (const input of on) expect(input).not.toContain('disabled=""');
   });
 
   it('no LEDs: says so', () => {
-    seedQuery(getLedsQueryKey(), { leds: [], off: false, schedule });
+    seedQuery(getGetLedsQueryKey(), { leds: [], off: false, schedule });
     expect(render(SystemLEDsCard).body).toContain('no LEDs');
   });
 });

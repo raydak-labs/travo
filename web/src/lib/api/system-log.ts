@@ -1,11 +1,11 @@
 import { m } from '../paraglide/messages.js';
 import type { StatusKind } from '../ui/status';
 import { client } from './client';
-import { type GetSystemLogData, getSystemLog, type LogEntry, type LogPage } from './gen';
-import type { Client } from './gen/client';
+import { type GetSystemLogParams, getSystemLog, type LogEntry, type LogPage } from './gen';
 import { APIRequestError } from './request';
+import type { Client } from './transport';
 
-export type LogLevel = NonNullable<NonNullable<GetSystemLogData['query']>['level']>;
+export type LogLevel = NonNullable<GetSystemLogParams['level']>;
 
 /** Levels offered in the filter, most severe kept: "warn" shows warn, err, crit, alert, emerg. */
 export const LOG_LEVELS: LogLevel[] = ['err', 'warn', 'notice', 'info', 'debug'];
@@ -13,7 +13,7 @@ export const LOG_LEVELS: LogLevel[] = ['err', 'warn', 'notice', 'info', 'debug']
 export type LogQuery = { lines: number; level?: LogLevel; filter: string };
 
 /** Only the parameters that narrow the query; an empty filter is not sent. */
-export function logQuery(q: LogQuery): NonNullable<GetSystemLogData['query']> {
+export function logQuery(q: LogQuery): GetSystemLogParams {
   const filter = q.filter.trim().slice(0, 128);
   return {
     lines: Math.min(Math.max(Math.trunc(q.lines) || 200, 1), 1000),
@@ -27,11 +27,7 @@ export async function fetchSystemLog(
   signal?: AbortSignal,
   requestClient: Client = client,
 ): Promise<LogPage> {
-  const { data, response } = await getSystemLog({
-    query: logQuery(q),
-    signal,
-    client: requestClient,
-  });
+  const { data, response } = await getSystemLog(logQuery(q), { signal, client: requestClient });
   if (!data) throw new APIRequestError(m.logs_unavailable(), response?.status);
   return data;
 }

@@ -1,15 +1,15 @@
 import { m } from '../paraglide/messages.js';
 import { client } from './client';
-import { getSqm, type SqmSettings, setSqm } from './gen';
-import type { Client } from './gen/client';
+import { getSqm, type SQMSettings, setSqm } from './gen';
 import type { NetworkInterface } from './network-view';
 import { APIRequestError, errorCode } from './request';
+import type { Client } from './transport';
 
-export type { SqmSettings };
+export type { SQMSettings };
 
-export const SQM_QDISCS: readonly SqmSettings['qdisc'][] = ['cake', 'fq_codel'];
+export const SQM_QDISCS: readonly SQMSettings['qdisc'][] = ['cake', 'fq_codel'];
 
-export const SQM_SCRIPTS: readonly SqmSettings['script'][] = [
+export const SQM_SCRIPTS: readonly SQMSettings['script'][] = [
   'piece_of_cake.qos',
   'layer_cake.qos',
   'simple.qos',
@@ -17,7 +17,7 @@ export const SQM_SCRIPTS: readonly SqmSettings['script'][] = [
   'simplest_tbf.qos',
 ];
 
-export const SQM_LINKLAYERS: readonly SqmSettings['linklayer'][] = ['none', 'ethernet', 'atm'];
+export const SQM_LINKLAYERS: readonly SQMSettings['linklayer'][] = ['none', 'ethernet', 'atm'];
 
 export type InterfaceOption = { value: string; label: string };
 
@@ -72,7 +72,7 @@ export function sqmInterfaceOptions(
 export async function fetchSQM(
   signal?: AbortSignal,
   requestClient: Client = client,
-): Promise<SqmSettings> {
+): Promise<SQMSettings> {
   const { data, error, response } = await getSqm({ signal, client: requestClient });
   if (!data) {
     const errCode = errorCode(error);
@@ -82,10 +82,10 @@ export async function fetchSQM(
 }
 
 export async function saveSQM(
-  settings: SqmSettings,
+  settings: SQMSettings,
   requestClient: Client = client,
-): Promise<{ settings: SqmSettings } | { error: string }> {
-  const body: SqmSettings = {
+): Promise<{ settings: SQMSettings } | { error: string }> {
+  const body: SQMSettings = {
     enabled: settings.enabled,
     interface: settings.interface.trim(),
     download: Math.trunc(Number(settings.download) || 0),
@@ -96,7 +96,7 @@ export async function saveSQM(
     overhead: Math.trunc(Number(settings.overhead) || 0),
   };
   try {
-    const { data, error } = await setSqm({ body, client: requestClient });
+    const { data, error } = await setSqm(body, { client: requestClient });
     return data ? { settings: data } : { error: sqmError(errorCode(error)) };
   } catch {
     return { error: sqmError(undefined) };

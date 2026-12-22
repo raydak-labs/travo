@@ -152,7 +152,7 @@ describe('wifi schedule api', () => {
   it('separates a lockout refusal from other errors and sends the set as given', async () => {
     vi.mocked(setWiFiSchedule).mockResolvedValueOnce(refused('wifi_lockout_risk'));
     await expect(saveSchedule([rule])).resolves.toEqual({ lockout: true });
-    expect(vi.mocked(setWiFiSchedule).mock.calls[0]?.[0]?.body).toEqual({ rules: [rule] });
+    expect(vi.mocked(setWiFiSchedule).mock.calls[0]?.[0]).toEqual({ rules: [rule] });
     vi.mocked(setWiFiSchedule).mockResolvedValueOnce(refused('wifi_ap_not_found', 404));
     await expect(saveSchedule([rule])).resolves.toEqual({
       error: scheduleError('wifi_ap_not_found'),

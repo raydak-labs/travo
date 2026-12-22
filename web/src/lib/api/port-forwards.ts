@@ -1,8 +1,8 @@
 import { m } from '../paraglide/messages.js';
 import { client } from './client';
 import { listPortForwards, type PortForward, type PortForwardRequest } from './gen';
-import type { Client } from './gen/client';
 import { APIRequestError } from './request';
+import type { Client } from './transport';
 
 export type { PortForward, PortForwardRequest };
 export type ForwardProto = PortForwardRequest['proto'];

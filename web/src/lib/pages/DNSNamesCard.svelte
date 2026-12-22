@@ -8,8 +8,8 @@ import * as Dialog from '#lib/components/ui/dialog';
 import Input from '#lib/components/ui/input/input.svelte';
 import Label from '#lib/components/ui/label/label.svelte';
 import * as Table from '#lib/components/ui/table';
-import { addDNSName, type DnsName, fetchDNSNames, removeDNSName } from '../api/dhcp';
-import { listDnsNamesQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import { addDNSName, type DNSName, fetchDNSNames, removeDNSName } from '../api/dhcp';
+import { getListDnsNamesQueryKey } from '../api/gen';
 import { m } from '../paraglide/messages.js';
 import { apiMutation, apiQuery, loadView } from '../query';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
@@ -18,21 +18,21 @@ import EmptyState from '../ui/EmptyState.svelte';
 import LoadState from '../ui/LoadState.svelte';
 import Section from '../ui/Section.svelte';
 
-const names = apiQuery(() => listDnsNamesQueryKey(), fetchDNSNames);
+const names = apiQuery(() => getListDnsNamesQueryKey(), fetchDNSNames);
 const confirm = createConfirm();
 let name = $state('');
 let ip = $state('');
 let invalid = $state(false);
 let adding = $state(false);
 
-function label(entry: DnsName): string {
+function label(entry: DNSName): string {
   return entry.names.join(' ');
 }
 
-const addMutation = apiMutation<{ name: string; ip: string }, { entry: DnsName }>({
+const addMutation = apiMutation<{ name: string; ip: string }, { entry: DNSName }>({
   fn: (vars) => addDNSName(vars.name, vars.ip),
   success: ({ entry }) => m.dns_names_added({ name: label(entry), ip: entry.ip }),
-  invalidate: [listDnsNamesQueryKey()],
+  invalidate: [getListDnsNamesQueryKey()],
   onSuccess: () => {
     name = '';
     ip = '';
@@ -41,9 +41,9 @@ const addMutation = apiMutation<{ name: string; ip: string }, { entry: DnsName }
 });
 
 const removeMutation = apiMutation({
-  fn: (entry: DnsName) => removeDNSName(entry.id),
+  fn: (entry: DNSName) => removeDNSName(entry.id),
   success: (_data, entry) => m.dns_names_removed({ name: label(entry) }),
-  invalidate: [listDnsNamesQueryKey()],
+  invalidate: [getListDnsNamesQueryKey()],
   invalidateOnError: true,
 });
 
@@ -57,7 +57,7 @@ function add(event: SubmitEvent) {
   addMutation.mutate({ name, ip });
 }
 
-async function remove(entry: DnsName) {
+async function remove(entry: DNSName) {
   if (busy) return;
   const ok = await confirm.ask({
     title: m.dns_names_remove_title({ name: label(entry) }),

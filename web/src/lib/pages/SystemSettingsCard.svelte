@@ -3,7 +3,7 @@ import Button from '#lib/components/ui/button/button.svelte';
 import Input from '#lib/components/ui/input/input.svelte';
 import Switch from '#lib/components/ui/switch/switch.svelte';
 import Textarea from '#lib/components/ui/textarea/textarea.svelte';
-import { getSystemSettingsQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import { getGetSystemSettingsQueryKey } from '../api/gen';
 import { fetchDeviceSettings, saveDeviceSettings, validHostname } from '../api/system-settings';
 import { formFrom } from '../form.svelte';
 import { m } from '../paraglide/messages.js';
@@ -12,7 +12,7 @@ import LoadState from '../ui/LoadState.svelte';
 import Section from '../ui/Section.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
 
-const loader = apiQuery(() => getSystemSettingsQueryKey(), fetchDeviceSettings);
+const loader = apiQuery(() => getGetSystemSettingsQueryKey(), fetchDeviceSettings);
 let hostname = $state('');
 let zonename = $state('');
 let ntpEnabled = $state(true);
@@ -29,7 +29,7 @@ const formSync = formFrom(loader, (data) => {
 const saveMutation = apiMutation({
   fn: (vars: Parameters<typeof saveDeviceSettings>) => saveDeviceSettings(...vars),
   success: () => m.settings_saved(),
-  invalidate: [getSystemSettingsQueryKey()],
+  invalidate: [getGetSystemSettingsQueryKey()],
   onSuccess: () => formSync.refill(),
 });
 const busy = $derived(saveMutation.isPending);

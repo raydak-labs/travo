@@ -9,11 +9,12 @@ import Input from '#lib/components/ui/input/input.svelte';
 import Label from '#lib/components/ui/label/label.svelte';
 import * as Table from '#lib/components/ui/table';
 import { clientName, fetchClients } from '../api/clients';
-import { addPortForward, deletePortForward } from '../api/gen';
 import {
-  listClientsQueryKey,
-  listPortForwardsQueryKey,
-} from '../api/gen/@tanstack/svelte-query.gen';
+  addPortForward,
+  deletePortForward,
+  getListClientsQueryKey,
+  getListPortForwardsQueryKey,
+} from '../api/gen';
 import {
   emptyForm,
   type ForwardForm,
@@ -34,20 +35,18 @@ import LoadState from '../ui/LoadState.svelte';
 import Section from '../ui/Section.svelte';
 import SelectField from '../ui/SelectField.svelte';
 
-const forwards = apiQuery(() => listPortForwardsQueryKey(), fetchPortForwards);
+const forwards = apiQuery(() => getListPortForwardsQueryKey(), fetchPortForwards);
 // LAN clients only feed the target suggestions; the card works without them.
-const lan = apiQuery(() => listClientsQueryKey(), fetchClients);
+const lan = apiQuery(() => getListClientsQueryKey(), fetchClients);
 const confirm = createConfirm();
 let form = $state<ForwardForm>(emptyForm());
 // The forward a guarded remove acts on; empty while adding. `txn.busy` serialises.
 let removing = '';
 
 // run(true) adds the form's forward, run(false) removes `removing`.
-const txn = createGuardedTxn<boolean>(() => invalidate(listPortForwardsQueryKey()), {
+const txn = createGuardedTxn<boolean>(() => invalidate(getListPortForwardsQueryKey()), {
   submit: (add, signal) =>
-    add
-      ? addPortForward({ body: requestFrom(form), signal })
-      : deletePortForward({ path: { id: removing }, signal }),
+    add ? addPortForward(requestFrom(form), { signal }) : deletePortForward(removing, { signal }),
   refusal: forwardRefusal,
   confirmed: m.port_forwards_confirmed,
   rolledBack: m.port_forwards_rolled_back,

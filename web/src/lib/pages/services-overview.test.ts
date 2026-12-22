@@ -1,9 +1,6 @@
 import { render } from 'svelte/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  getAdGuardQueryKey,
-  getServicesCatalogQueryKey,
-} from '../api/gen/@tanstack/svelte-query.gen';
+import { getGetAdGuardQueryKey, getGetServicesCatalogQueryKey } from '../api/gen';
 import { resetQueries, seedQuery } from '../query.test-helper';
 import Services from './Services.svelte';
 
@@ -23,13 +20,13 @@ const entry = (id: string, installed: boolean) => ({
 
 function page() {
   vi.stubGlobal('window', { location: { protocol: 'http:', hostname: '192.168.1.1' } });
-  seedQuery(getAdGuardQueryKey(), {
+  seedQuery(getGetAdGuardQueryKey(), {
     installed: true,
     running: true,
     default_dns: true,
     topology: 'default',
   });
-  seedQuery(getServicesCatalogQueryKey(), {
+  seedQuery(getGetServicesCatalogQueryKey(), {
     busy: false,
     entries: [entry('sqm', true), entry('watchcat', true), entry('vnstat', false)],
   });

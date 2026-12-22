@@ -2,12 +2,12 @@
 import { onDestroy } from 'svelte';
 import { href } from '../router';
 import '../api/client';
-import { getVpnProfiles } from '../api/gen';
 import {
-  getTailscaleQueryKey,
-  getVpnProfilesQueryKey,
-  getVpnStatusQueryKey,
-} from '../api/gen/@tanstack/svelte-query.gen';
+  getGetTailscaleQueryKey,
+  getGetVpnProfilesQueryKey,
+  getGetVpnStatusQueryKey,
+  getVpnProfiles,
+} from '../api/gen';
 import { fetchTailscale, tailscalePhase } from '../api/tailscale';
 import { fetchVpnStatus } from '../api/vpn-status';
 import { formatUptime } from '../format';
@@ -29,18 +29,18 @@ import VPNSplitRow from './VPNSplitRow.svelte';
 import VPNTunnelSwitch from './VPNTunnelSwitch.svelte';
 
 // The VPN overview: every VPN with its state and switch, then the rules for tunnel traffic.
-const status = apiQuery(() => getVpnStatusQueryKey(), fetchVpnStatus, 10000);
+const status = apiQuery(() => getGetVpnStatusQueryKey(), fetchVpnStatus, 10000);
 const profiles = apiQuery(
-  () => getVpnProfilesQueryKey(),
+  () => getGetVpnProfilesQueryKey(),
   async (signal) => {
     const result = await getVpnProfiles({ signal });
     if (!result.data) throw new Error(m.vpn_unavailable());
     return result.data;
   },
 );
-const tailscale = apiQuery(() => getTailscaleQueryKey(), fetchTailscale, 10000);
-const tunnel = createTunnelControl(() => invalidate(getVpnStatusQueryKey()));
-const tailscaleControl = createTailscaleControl(() => invalidate(getTailscaleQueryKey()));
+const tailscale = apiQuery(() => getGetTailscaleQueryKey(), fetchTailscale, 10000);
+const tunnel = createTunnelControl(() => invalidate(getGetVpnStatusQueryKey()));
+const tailscaleControl = createTailscaleControl(() => invalidate(getGetTailscaleQueryKey()));
 onDestroy(() => {
   tunnel.stop();
   tailscaleControl.stop();

@@ -7,7 +7,7 @@ import * as Dialog from '#lib/components/ui/dialog';
 import Input from '#lib/components/ui/input/input.svelte';
 import Label from '#lib/components/ui/label/label.svelte';
 import Switch from '#lib/components/ui/switch/switch.svelte';
-import { getWiFiScheduleQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import { getGetWiFiScheduleQueryKey } from '../api/gen';
 import {
   dayName,
   daysLabel,
@@ -36,7 +36,7 @@ import SelectField from '../ui/SelectField.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
 import Status from '../ui/Status.svelte';
 
-const schedule = apiQuery(() => getWiFiScheduleQueryKey(), fetchSchedule);
+const schedule = apiQuery(() => getGetWiFiScheduleQueryKey(), fetchSchedule);
 const confirm = createConfirm();
 let saving = $state(false);
 let open = $state(false);
@@ -70,7 +70,7 @@ async function save(
       return false;
     }
     notify.success(done);
-    void invalidate(getWiFiScheduleQueryKey());
+    void invalidate(getGetWiFiScheduleQueryKey());
     return true;
   } finally {
     saving = false;

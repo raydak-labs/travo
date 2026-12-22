@@ -2,8 +2,8 @@ import { m } from '../paraglide/messages.js';
 import { luciUrl } from './catalog';
 import { client } from './client';
 import { checkOpenWrtUpdates, getOpenWrtUpdates, type OpenWrtCheck } from './gen';
-import type { Client } from './gen/client';
 import { APIRequestError, errorCode } from './request';
+import type { Client } from './transport';
 
 export async function fetchOpenWrtUpdates(
   signal?: AbortSignal,
@@ -23,7 +23,7 @@ export async function runOpenWrtCheck(
   refreshLists: boolean,
 ): Promise<{ result: OpenWrtCheck } | { error: string }> {
   try {
-    const { data, error } = await checkOpenWrtUpdates({ body: { refresh_lists: refreshLists } });
+    const { data, error } = await checkOpenWrtUpdates({ refresh_lists: refreshLists });
     if (data) return { result: data };
     return { error: openWrtCheckError(errorCode(error)) };
   } catch {

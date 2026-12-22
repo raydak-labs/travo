@@ -66,7 +66,7 @@ depends = ["web:paraglide", "gen"] # gen first: check reads src/lib/api/gen
 run = "pnpm -C web check"
 
 [tasks.gen]
-description = "Regenerate the hey-api client from the Go spec (web/openapi.json is a git-ignored intermediate)"
+description = "Regenerate the Orval client from the Go spec (web/openapi.json is a git-ignored intermediate)"
 depends = ["web:install"]
 run = '''
 go run ./cmd/openapi > web/openapi.json

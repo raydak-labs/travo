@@ -2,9 +2,8 @@ import { m } from '../paraglide/messages.js';
 import { errorCode } from './request';
 import './client';
 import {
-  type CreateWiFiProfileData,
   createWiFiProfile,
-  type DisconnectWiFiUplinkData,
+  type DisconnectWiFiInputBody,
   deleteWiFiProfile,
   disconnectWiFiUplink,
   getWiFi,
@@ -14,17 +13,17 @@ import {
   getWiFiReconnect,
   getWiFiScan,
   getWiFiUplinkMac,
-  type JoinWiFiData,
+  type JoinWiFiInputBody,
   joinWiFi,
   reorderWiFiProfiles,
-  type SetupWiFiAccessPointsData,
-  type SetWiFiGuestData,
-  type SetWiFiUplinkMacData,
+  type SetGuestInputBody,
+  type SetMACInputBody,
+  type SetupAPsInputBody,
   selectWiFiProfile,
   setupWiFiAccessPoints,
   setWiFiGuest,
   setWiFiUplinkMac,
-  type UpdateWiFiAccessPointData,
+  type UpdateAPInputBody,
   updateWiFiAccessPoint,
 } from './gen';
 
@@ -46,16 +45,13 @@ export async function fetchWifiScan(signal?: AbortSignal) {
   return response.data;
 }
 
-export function joinWifi(body: JoinWiFiData['body'], signal?: AbortSignal) {
-  return joinWiFi({ body, signal });
+export function joinWifi(body: JoinWiFiInputBody, signal?: AbortSignal) {
+  return joinWiFi(body, { signal });
 }
 
 // Disables the uplink STA and restores the APs a Join displaced, as one guarded transaction.
-export function disconnectWifiUplink(
-  body?: DisconnectWiFiUplinkData['body'],
-  signal?: AbortSignal,
-) {
-  return disconnectWiFiUplink({ body, signal });
+export function disconnectWifiUplink(body?: DisconnectWiFiInputBody, signal?: AbortSignal) {
+  return disconnectWiFiUplink(body, { signal });
 }
 
 export async function fetchWifiProfiles(signal?: AbortSignal) {
@@ -70,20 +66,20 @@ export async function fetchWifiReconnect(signal?: AbortSignal) {
   return response.data;
 }
 
-export function saveWifiProfile(body: CreateWiFiProfileData['body'], signal?: AbortSignal) {
-  return createWiFiProfile({ body, signal });
+export function saveWifiProfile(body: JoinWiFiInputBody, signal?: AbortSignal) {
+  return createWiFiProfile(body, { signal });
 }
 
 export function reorderWifiProfiles(ids: string[], signal?: AbortSignal) {
-  return reorderWiFiProfiles({ body: { ids }, signal });
+  return reorderWiFiProfiles({ ids }, { signal });
 }
 
 export function forgetWifiProfile(id: string, signal?: AbortSignal) {
-  return deleteWiFiProfile({ path: { id }, signal });
+  return deleteWiFiProfile(id, { signal });
 }
 
 export function selectWifiProfile(id: string, signal?: AbortSignal) {
-  return selectWiFiProfile({ path: { id }, signal });
+  return selectWiFiProfile(id, { signal });
 }
 
 export async function fetchAccessPoints(signal?: AbortSignal) {
@@ -92,12 +88,8 @@ export async function fetchAccessPoints(signal?: AbortSignal) {
   return response.data.aps;
 }
 
-export function updateAccessPoint(
-  section: string,
-  body: UpdateWiFiAccessPointData['body'],
-  signal?: AbortSignal,
-) {
-  return updateWiFiAccessPoint({ path: { section }, body, signal });
+export function updateAccessPoint(section: string, body: UpdateAPInputBody, signal?: AbortSignal) {
+  return updateWiFiAccessPoint(section, body, { signal });
 }
 
 export async function fetchGuest(signal?: AbortSignal) {
@@ -106,8 +98,8 @@ export async function fetchGuest(signal?: AbortSignal) {
   return response.data;
 }
 
-export function updateGuest(body: SetWiFiGuestData['body'], signal?: AbortSignal) {
-  return setWiFiGuest({ body, signal });
+export function updateGuest(body: SetGuestInputBody, signal?: AbortSignal) {
+  return setWiFiGuest(body, { signal });
 }
 
 export async function fetchUplinkMAC(signal?: AbortSignal) {
@@ -118,10 +110,10 @@ export async function fetchUplinkMAC(signal?: AbortSignal) {
   throw new Error(m.wifi_unavailable());
 }
 
-export function updateUplinkMAC(body: SetWiFiUplinkMacData['body'], signal?: AbortSignal) {
-  return setWiFiUplinkMac({ body, signal });
+export function updateUplinkMAC(body: SetMACInputBody, signal?: AbortSignal) {
+  return setWiFiUplinkMac(body, { signal });
 }
 
-export function setupAccessPoints(body: SetupWiFiAccessPointsData['body'], signal?: AbortSignal) {
-  return setupWiFiAccessPoints({ body, signal });
+export function setupAccessPoints(body: SetupAPsInputBody, signal?: AbortSignal) {
+  return setupWiFiAccessPoints(body, { signal });
 }

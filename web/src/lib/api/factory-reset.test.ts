@@ -33,7 +33,7 @@ describe('factory reset helpers', () => {
   it('sends the typed phrase and reports refusals', async () => {
     vi.mocked(postFactoryReset).mockResolvedValueOnce(reply({ status: 'ok' }));
     expect(await requestFactoryReset('factory reset')).toEqual({ ok: true });
-    expect(postFactoryReset).toHaveBeenCalledWith({ body: { confirm: 'factory reset' } });
+    expect(postFactoryReset).toHaveBeenCalledWith({ confirm: 'factory reset' });
     vi.mocked(postFactoryReset).mockResolvedValueOnce(
       reply(undefined, { code: 'operation_in_progress' }, 409),
     );

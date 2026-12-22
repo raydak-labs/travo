@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createClient } from './gen/client';
 import { fetchSQM, saveSQM, sqmError, sqmInterfaceOptions } from './sqm';
+import { createClient } from './transport';
 
 function mockClient(status: number, body: unknown) {
   return createClient({

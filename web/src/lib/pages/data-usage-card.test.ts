@@ -2,7 +2,7 @@ import { render } from 'svelte/server';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { dataUsageError } from '../api/data-usage';
 import type { DataUsageView } from '../api/gen';
-import { getDataUsageQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import { getGetDataUsageQueryKey } from '../api/gen';
 import { bytesToGib, dailyTraffic, gibToBytes, recentEvents, usedPercent } from '../data-usage';
 import { resetQueries, seedQuery } from '../query.test-helper';
 import DataUsageCard from './DataUsageCard.svelte';
@@ -43,7 +43,7 @@ describe('data usage card', () => {
   };
 
   it('shows the budget state, the billing period and the uptime log', () => {
-    seedQuery(getDataUsageQueryKey(), base);
+    seedQuery(getGetDataUsageQueryKey(), base);
     const body = render(DataUsageCard).body;
     expect(body).toContain('9.0 GB of 10.0 GB (90%)');
     expect(body).toContain('2026-11-05 to before 2026-12-05');
@@ -62,9 +62,9 @@ describe('data usage card', () => {
   });
 
   it('offers the reset only for an unreadable budget file', () => {
-    seedQuery(getDataUsageQueryKey(), { ...base, budget_state: 'unreadable' });
+    seedQuery(getGetDataUsageQueryKey(), { ...base, budget_state: 'unreadable' });
     expect(render(DataUsageCard).body).toContain('Reset budget');
-    seedQuery(getDataUsageQueryKey(), base);
+    seedQuery(getGetDataUsageQueryKey(), base);
     expect(render(DataUsageCard).body).not.toContain('Reset budget');
   });
 

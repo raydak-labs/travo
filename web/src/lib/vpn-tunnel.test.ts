@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { client } from './api/gen/client.gen';
+import { client } from './api/transport';
 import { createGuardedTxn } from './guarded-txn.svelte';
 import { createTunnelControl, tunnelEnabled, tunnelRefusal } from './vpn-tunnel.svelte';
 
@@ -26,7 +26,7 @@ function serve(routes: Route) {
     if (!hit) throw new Error(`unexpected ${key}`);
     return hit();
   });
-  client.setConfig({ baseUrl: 'http://daemon.test', fetch: fetchFn as unknown as typeof fetch });
+  client.setConfig({ baseUrl: 'http://daemon.test', fetch: fetchFn });
   return calls;
 }
 

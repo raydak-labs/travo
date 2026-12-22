@@ -1,10 +1,10 @@
 import { m } from '../paraglide/messages.js';
 import { client } from './client';
-import { type DdnsRequest, type DdnsView, getDdns, installDdns, setDdns } from './gen';
-import type { Client } from './gen/client';
+import { type DDNSRequest, type DDNSView, getDdns, installDdns, setDdns } from './gen';
 import { APIRequestError, errorCode } from './request';
+import type { Client } from './transport';
 
-export type { DdnsRequest, DdnsView };
+export type { DDNSRequest, DDNSView };
 
 /** Maps the API's stable error codes to a message; never parses error text. */
 export function ddnsError(code: string | undefined): string {
@@ -33,8 +33,8 @@ export function ddnsError(code: string | undefined): string {
 }
 
 /** The strict PUT body; an empty password keeps the stored one and is omitted. */
-export function ddnsRequest(form: DdnsRequest): DdnsRequest {
-  const body: DdnsRequest = {
+export function ddnsRequest(form: DDNSRequest): DDNSRequest {
+  const body: DDNSRequest = {
     enabled: form.enabled,
     service: form.service,
     domain: form.domain.trim(),
@@ -47,18 +47,18 @@ export function ddnsRequest(form: DdnsRequest): DdnsRequest {
 export async function fetchDDNS(
   signal?: AbortSignal,
   requestClient: Client = client,
-): Promise<DdnsView> {
+): Promise<DDNSView> {
   const { data, error, response } = await getDdns({ signal, client: requestClient });
   if (!data) throw new APIRequestError(ddnsError(errorCode(error)), response?.status);
   return data;
 }
 
 export async function saveDDNS(
-  form: DdnsRequest,
+  form: DDNSRequest,
   requestClient: Client = client,
-): Promise<{ view: DdnsView } | { error: string }> {
+): Promise<{ view: DDNSView } | { error: string }> {
   try {
-    const { data, error } = await setDdns({ body: ddnsRequest(form), client: requestClient });
+    const { data, error } = await setDdns(ddnsRequest(form), { client: requestClient });
     return data ? { view: data } : { error: ddnsError(errorCode(error)) };
   } catch {
     return { error: ddnsError(undefined) };
@@ -67,7 +67,7 @@ export async function saveDDNS(
 
 export async function installDDNS(
   requestClient: Client = client,
-): Promise<{ view: DdnsView } | { error: string }> {
+): Promise<{ view: DDNSView } | { error: string }> {
   try {
     const { data, error } = await installDdns({ client: requestClient });
     return data ? { view: data } : { error: ddnsError(errorCode(error)) };

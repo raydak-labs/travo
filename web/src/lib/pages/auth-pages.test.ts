@@ -1,6 +1,6 @@
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
-import { client } from '../api/gen/client.gen';
+import { client } from '../api/transport';
 import { m } from '../paraglide/messages.js';
 import { session } from '../session.svelte';
 import Login from './Login.svelte';
@@ -38,7 +38,7 @@ describe('auth pages', () => {
       new URL(request.url).pathname === '/api/v1/setup/password'
         ? Response.json({ expires_in: 100, csrf_token: 't' })
         : Response.json({ error: 'x', code: 'unauthenticated' }, { status: 401 });
-    client.setConfig({ baseUrl: 'http://daemon.test', fetch: fetchFn as unknown as typeof fetch });
+    client.setConfig({ baseUrl: 'http://daemon.test', fetch: fetchFn });
     expect(await session.setup('password-1')).toEqual({ ok: false, code: 'session_not_kept' });
     const { body } = render(Login);
     expect(body).toContain('role="alert"');

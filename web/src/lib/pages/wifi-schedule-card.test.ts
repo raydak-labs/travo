@@ -1,6 +1,6 @@
 import { render } from 'svelte/server';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { getWiFiScheduleQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import { getGetWiFiScheduleQueryKey } from '../api/gen';
 import type { ScheduleView } from '../api/wifi-schedule';
 import { resetQueries, seedQuery } from '../query.test-helper';
 import WiFiScheduleCard from './WiFiScheduleCard.svelte';
@@ -40,7 +40,7 @@ describe('wifi schedule card', () => {
       aps: [{ ...ap, section: 'default_radio1', ssid: 'Home' }],
       zone: 'Europe/Berlin',
     };
-    seedQuery(getWiFiScheduleQueryKey(), view);
+    seedQuery(getGetWiFiScheduleQueryKey(), view);
     const body = render(WiFiScheduleCard).body;
     expect(body).toContain('local time (Europe/Berlin)');
     expect(body).toContain('Off 23:00, on 07:00, Mon to Fri');
@@ -61,7 +61,7 @@ describe('wifi schedule card', () => {
       cronRunning: false,
       aps: [{ ...ap, section: 's', ssid: 'Home' }],
     };
-    seedQuery(getWiFiScheduleQueryKey(), view);
+    seedQuery(getGetWiFiScheduleQueryKey(), view);
     const body = render(WiFiScheduleCard).body;
     expect(body).toContain('No schedule.');
     expect(body).toContain('cron service is not running');

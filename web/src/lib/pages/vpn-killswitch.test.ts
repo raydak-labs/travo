@@ -1,7 +1,7 @@
 import { render } from 'svelte/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { KillSwitchState, TunnelStatus } from '../api/gen';
-import { getVpnKillSwitchQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import { getGetVpnKillSwitchQueryKey } from '../api/gen';
 import { resetQueries, seedQuery } from '../query.test-helper';
 import { switchState } from '../ui/switch-html.test-helper';
 import { killSwitchRefusal } from '../vpn-tunnel.svelte';
@@ -15,7 +15,7 @@ const tunnel = (state: TunnelStatus['state'], stale = false): TunnelStatus => ({
 });
 
 function card(data: KillSwitchState | undefined, status?: TunnelStatus) {
-  if (data) seedQuery(getVpnKillSwitchQueryKey(), data);
+  if (data) seedQuery(getGetVpnKillSwitchQueryKey(), data);
   return render(VPNKillSwitchRow, { props: { tunnel: status } }).body.replace(/<!--.*?-->/g, '');
 }
 

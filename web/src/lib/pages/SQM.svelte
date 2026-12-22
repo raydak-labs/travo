@@ -4,17 +4,14 @@ import Button from '#lib/components/ui/button/button.svelte';
 import Input from '#lib/components/ui/input/input.svelte';
 import Switch from '#lib/components/ui/switch/switch.svelte';
 import { luciUrl } from '../api/catalog';
-import {
-  getSqmQueryKey,
-  listNetworkInterfacesQueryKey,
-} from '../api/gen/@tanstack/svelte-query.gen';
+import { getGetSqmQueryKey, getListNetworkInterfacesQueryKey } from '../api/gen';
 import { fetchInterfaces } from '../api/network-view';
 import {
   fetchSQM,
   SQM_LINKLAYERS,
   SQM_QDISCS,
   SQM_SCRIPTS,
-  type SqmSettings,
+  type SQMSettings,
   saveSQM,
   sqmInterfaceOptions,
 } from '../api/sqm';
@@ -27,10 +24,10 @@ import Section from '../ui/Section.svelte';
 import SelectField from '../ui/SelectField.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
 
-const sqm = apiQuery(() => getSqmQueryKey(), fetchSQM);
-const net = apiQuery(() => listNetworkInterfacesQueryKey(), fetchInterfaces);
+const sqm = apiQuery(() => getGetSqmQueryKey(), fetchSQM);
+const net = apiQuery(() => getListNetworkInterfacesQueryKey(), fetchInterfaces);
 
-let form = $state<SqmSettings>({
+let form = $state<SQMSettings>({
   enabled: false,
   interface: 'eth1',
   download: 0,
@@ -46,11 +43,11 @@ const formSync = formFrom(sqm, (data) => {
 });
 
 const saveMutation = apiMutation({
-  fn: (next: SqmSettings) => saveSQM(next),
+  fn: (next: SQMSettings) => saveSQM(next),
   toastId: 'sqm',
   progress: () => m.sqm_applying(),
   success: () => m.sqm_saved(),
-  invalidate: [getSqmQueryKey()],
+  invalidate: [getGetSqmQueryKey()],
   onSuccess: ({ settings }) => {
     form = { ...settings };
     formSync.refill();
@@ -60,7 +57,7 @@ const busy = $derived(saveMutation.isPending);
 
 const interfaceOptions = $derived(sqmInterfaceOptions(net.data?.interfaces ?? [], form.interface));
 
-const linklayerLabels: Record<SqmSettings['linklayer'], () => string> = {
+const linklayerLabels: Record<SQMSettings['linklayer'], () => string> = {
   none: m.sqm_linklayer_none,
   ethernet: m.sqm_linklayer_ethernet,
   atm: m.sqm_linklayer_atm,

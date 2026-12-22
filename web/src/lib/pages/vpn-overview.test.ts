@@ -1,10 +1,10 @@
 import { render } from 'svelte/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  getTailscaleQueryKey,
-  getVpnProfilesQueryKey,
-  getVpnStatusQueryKey,
-} from '../api/gen/@tanstack/svelte-query.gen';
+  getGetTailscaleQueryKey,
+  getGetVpnProfilesQueryKey,
+  getGetVpnStatusQueryKey,
+} from '../api/gen';
 import { resetQueries, seedQuery } from '../query.test-helper';
 import { tailscale } from '../topology.test-inputs';
 import { switchState } from '../ui/switch-html.test-helper';
@@ -16,14 +16,14 @@ vi.mock('./VPNSplitRow.svelte', () => ({ default: () => {} }));
 vi.mock('./VPNDNSRow.svelte', () => ({ default: () => {} }));
 
 function page(profiles: unknown, tunnel: string, ts: unknown) {
-  seedQuery(getVpnStatusQueryKey(), {
+  seedQuery(getGetVpnStatusQueryKey(), {
     state: tunnel,
     stale: false,
     observed_at: '',
     handshake_age_seconds: null,
   });
-  seedQuery(getTailscaleQueryKey(), ts);
-  seedQuery(getVpnProfilesQueryKey(), profiles);
+  seedQuery(getGetTailscaleQueryKey(), ts);
+  seedQuery(getGetVpnProfilesQueryKey(), profiles);
   return render(VPN).body.replace(/<!--[^>]*-->/g, '');
 }
 const tailscaleRow = (body: string) => {

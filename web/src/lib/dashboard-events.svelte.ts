@@ -12,11 +12,11 @@ import type {
   TailscaleStatus,
   ThroughputBody,
 } from './api/gen';
-import type { Client } from './api/gen/client';
 import { APIRequestError } from './api/request';
 import { fetchSystemInfo } from './api/system';
 import { fetchTailscale } from './api/tailscale';
 import { fetchThroughput } from './api/throughput';
+import type { Client } from './api/transport';
 import {
   type DashboardSourceName,
   errorStatus,

@@ -1,8 +1,8 @@
 import { m } from '../paraglide/messages.js';
 import { client } from './client';
 import { addSshKey, deleteSshKey, getSshKeys, type KeyList, type PublicKey } from './gen';
-import type { Client } from './gen/client';
 import { APIRequestError, errorCode } from './request';
+import type { Client } from './transport';
 
 export async function fetchSSHKeys(
   signal?: AbortSignal,
@@ -38,7 +38,7 @@ export function pastedKey(text: string): string | undefined {
 
 export async function addSSHKey(line: string): Promise<{ key: PublicKey } | { error: string }> {
   try {
-    const { data, error } = await addSshKey({ body: { key: line } });
+    const { data, error } = await addSshKey({ key: line });
     return data ? { key: data } : { error: sshKeyError(errorCode(error)) };
   } catch {
     return { error: sshKeyError(undefined) };
@@ -48,7 +48,7 @@ export async function addSSHKey(line: string): Promise<{ key: PublicKey } | { er
 /** Removing a key that is already gone counts as done. */
 export async function removeSSHKey(id: string): Promise<{ ok: true } | { error: string }> {
   try {
-    const { data, error } = await deleteSshKey({ path: { id } });
+    const { data, error } = await deleteSshKey(id);
     if (data || errorCode(error) === 'not_found') return { ok: true };
     return { error: sshKeyError(errorCode(error)) };
   } catch {

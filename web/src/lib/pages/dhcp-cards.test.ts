@@ -1,9 +1,6 @@
 import { render } from 'svelte/server';
 import { beforeEach, describe, expect, it } from 'vitest';
-import {
-  getDhcpSettingsQueryKey,
-  listDnsNamesQueryKey,
-} from '../api/gen/@tanstack/svelte-query.gen';
+import { getGetDhcpSettingsQueryKey, getListDnsNamesQueryKey } from '../api/gen';
 import { resetQueries, seedQuery } from '../query.test-helper';
 import DHCPServerCard from './DHCPServerCard.svelte';
 import DNSNamesCard from './DNSNamesCard.svelte';
@@ -11,7 +8,7 @@ import DNSNamesCard from './DNSNamesCard.svelte';
 describe('DHCP server card', () => {
   beforeEach(resetQueries);
   it('shows the pool on the committed subnet', () => {
-    seedQuery(getDhcpSettingsQueryKey(), {
+    seedQuery(getGetDhcpSettingsQueryKey(), {
       enabled: true,
       start: 100,
       limit: 150,
@@ -28,7 +25,7 @@ describe('DHCP server card', () => {
   });
 
   it('warns while the server is off', () => {
-    seedQuery(getDhcpSettingsQueryKey(), {
+    seedQuery(getGetDhcpSettingsQueryKey(), {
       enabled: false,
       start: 100,
       limit: 150,
@@ -44,7 +41,7 @@ describe('DHCP server card', () => {
 describe('local DNS names card', () => {
   beforeEach(resetQueries);
   it('lists entries; only Travo entries are removable', () => {
-    seedQuery(listDnsNamesQueryKey(), {
+    seedQuery(getListDnsNamesQueryKey(), {
       names: [
         { id: 'travo_dns_1', names: ['nas'], ip: '192.168.1.20', owned: true },
         { id: 'cfg0ab', names: ['router', 'gw'], ip: '192.168.1.1', owned: false },
@@ -58,7 +55,7 @@ describe('local DNS names card', () => {
   });
 
   it('empty: says so', () => {
-    seedQuery(listDnsNamesQueryKey(), { names: [] });
+    seedQuery(getListDnsNamesQueryKey(), { names: [] });
     expect(render(DNSNamesCard).body).toContain('No local DNS names yet.');
   });
 });

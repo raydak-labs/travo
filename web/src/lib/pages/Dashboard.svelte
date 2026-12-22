@@ -3,10 +3,7 @@ import Wifi from '@lucide/svelte/icons/wifi';
 import { onDestroy } from 'svelte';
 import Button from '#lib/components/ui/button/button.svelte';
 import * as Collapsible from '#lib/components/ui/collapsible';
-import {
-  getIpv6SettingsQueryKey,
-  getVpnStatusQueryKey,
-} from '../api/gen/@tanstack/svelte-query.gen';
+import { getGetIpv6SettingsQueryKey, getGetVpnStatusQueryKey } from '../api/gen';
 import { fetchIPv6 } from '../api/ipv6';
 import { fetchVpnStatus } from '../api/vpn-status';
 import { captiveCardVisible } from '../captive';
@@ -43,11 +40,11 @@ const resources = $derived(events.resources);
 const throughput = $derived(events.throughput);
 const tailscale = $derived(events.tailscale);
 // Same status poll and guarded toggle as the VPN page: Enable, then Confirm (two taps).
-const vpn = apiQuery(() => getVpnStatusQueryKey(), fetchVpnStatus, 10000);
+const vpn = apiQuery(() => getGetVpnStatusQueryKey(), fetchVpnStatus, 10000);
 const vpnView = $derived({ ...loadView(vpn), data: vpn.data });
 // IPv6 is a setting, not live state: read it once for the map badge.
-const ipv6 = apiQuery(() => getIpv6SettingsQueryKey(), fetchIPv6);
-const tunnel = createTunnelControl(() => invalidate(getVpnStatusQueryKey()));
+const ipv6 = apiQuery(() => getGetIpv6SettingsQueryKey(), fetchIPv6);
+const tunnel = createTunnelControl(() => invalidate(getGetVpnStatusQueryKey()));
 const tailscaleControl = createTailscaleControl(() => events.tailscale.retry());
 const topology = $derived(
   topologyModel({

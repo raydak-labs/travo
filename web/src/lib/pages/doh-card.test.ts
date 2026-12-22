@@ -1,14 +1,14 @@
 import { render } from 'svelte/server';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { dohError, validDoH } from '../api/doh';
-import { getAdGuardDohQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import { getGetAdGuardDohQueryKey } from '../api/gen';
 import { resetQueries, seedQuery } from '../query.test-helper';
 import DoHCard from './DoHCard.svelte';
 
 describe('DoH card', () => {
   beforeEach(resetQueries);
   it('shows whether the upstream is encrypted', () => {
-    seedQuery(getAdGuardDohQueryKey(), {
+    seedQuery(getGetAdGuardDohQueryKey(), {
       upstreams: ['https://dns10.quad9.net/dns-query'],
       encrypted: true,
     });

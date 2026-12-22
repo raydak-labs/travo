@@ -7,8 +7,8 @@ import {
   getApiTokens,
   type Token,
 } from './gen';
-import type { Client } from './gen/client';
 import { APIRequestError, errorCode } from './request';
+import type { Client } from './transport';
 
 export type TokenScope = Token['scope'];
 
@@ -51,7 +51,7 @@ export async function createToken(
   scope: TokenScope,
 ): Promise<{ created: ApiTokenCreated } | { error: string }> {
   try {
-    const { data, error } = await createApiToken({ body: { name, scope } });
+    const { data, error } = await createApiToken({ name, scope });
     return data ? { created: data } : { error: tokenError(errorCode(error)) };
   } catch {
     return { error: tokenError(undefined) };
@@ -61,7 +61,7 @@ export async function createToken(
 /** Revokes a token. An unknown id is already gone, which is what the caller wanted. */
 export async function revokeToken(id: string): Promise<{ ok: true } | { error: string }> {
   try {
-    const { data, error } = await deleteApiToken({ path: { id } });
+    const { data, error } = await deleteApiToken(id);
     if (data || errorCode(error) === 'not_found') return { ok: true };
     return { error: tokenError(errorCode(error)) };
   } catch {

@@ -6,7 +6,7 @@ ADRs record decisions and stay as written. A later decision that changes one is 
 |---|---|
 | [0001](0001-clean-room-greenfield.md) | Clean-room rewrite beside old Travo: reuse lessons, not code |
 | [0002](0002-single-go-daemon-with-ports.md) | One Go daemon; all OpenWrt access behind `Device` / `PackageManager` ports |
-| [0003](0003-api-and-client-generation.md) | Huma generates OpenAPI 3.1, hey-api generates the TypeScript client (validation narrowed by 0031) |
+| [0003](0003-api-and-client-generation.md) | Huma generates OpenAPI 3.1, hey-api generates the TypeScript client (validation narrowed by 0031, generator replaced by 0046) |
 | [0004](0004-frontend-stack.md) | Svelte 5 SPA with hash routing, Paraglide `en` only (UI size limits removed by 0036) |
 | [0005](0005-transactions-and-watchdog.md) | Own transaction layer with an out-of-process rollback watchdog |
 | [0006](0006-adguard-package-and-topology.md) | AdGuard Home package on 127.0.0.1:5353 behind dnsmasq, fail-open, memory caps |
@@ -49,4 +49,5 @@ ADRs record decisions and stay as written. A later decision that changes one is 
 | [0043](0043-adguard-feed-only.md) | AdGuard Home installs only from the OpenWrt feed, while the Internet probe is online |
 | [0044](0044-wireless-snapshot-sets.md) | A wireless transaction's config set covers every config it writes (`dhcp` only for the guest AP) |
 | [0045](0045-same-radio-ap-sta-silent-ap.md) | AP + STA on one radio stays rejected: the AP goes off air silently (no ath11k crash) |
+| [0046](0046-orval-client.md) | Orval generates the TypeScript client; own transport with hooks (replaces hey-api from 0003, 0041) |
 | [0047](0047-failover-next-to-tailscale.md) | Failover runs next to Tailscale: Travo switches tailscaled to iptables mode while failover is on; no exit node |

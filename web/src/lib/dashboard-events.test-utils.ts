@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import { createClient } from './api/gen/client';
+import { createClient } from './api/transport';
 import { createDashboardEvents } from './dashboard-events.svelte';
 
 export const CONNECTIVITY = '/api/v1/dashboard/connectivity';
@@ -95,8 +95,7 @@ export function harness(handler: Handler) {
   });
   const client = createClient({
     baseUrl: 'http://daemon.test',
-    credentials: 'same-origin',
-    fetch: fetchFn as unknown as typeof fetch,
+    fetch: fetchFn,
   });
   let generation = 1;
   const expire = vi.fn(() => {

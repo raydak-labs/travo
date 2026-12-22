@@ -2,8 +2,7 @@
 import { onDestroy } from 'svelte';
 import Button from '#lib/components/ui/button/button.svelte';
 import '../api/client';
-import { type DnsVerification, verifyVpndns } from '../api/gen';
-import { getVpndnsQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import { type DNSVerification, getGetVpndnsQueryKey, verifyVpndns } from '../api/gen';
 import { fetchVpnDns } from '../api/vpn-status';
 import { m } from '../paraglide/messages.js';
 import { apiQuery, invalidate, loadView } from '../query';
@@ -12,9 +11,9 @@ import SettingsRow from '../ui/SettingsRow.svelte';
 import Status from '../ui/Status.svelte';
 
 const request = new AbortController();
-const dns = apiQuery(() => getVpndnsQueryKey(), fetchVpnDns, 10000);
+const dns = apiQuery(() => getGetVpndnsQueryKey(), fetchVpnDns, 10000);
 let verifying = $state(false);
-let verified = $state<DnsVerification['result']>();
+let verified = $state<DNSVerification['result']>();
 let verifyError = $state('');
 onDestroy(() => {
   request.abort();
@@ -45,7 +44,7 @@ async function verify() {
     if (request.signal.aborted) return;
     if (response.data) verified = response.data.result;
     else verifyError = m.vpn_dns_unavailable();
-    void invalidate(getVpndnsQueryKey());
+    void invalidate(getGetVpndnsQueryKey());
   } catch {
     if (!request.signal.aborted) verifyError = m.vpn_dns_unavailable();
   } finally {

@@ -1,35 +1,7 @@
-import type { GetDashboardEventsData } from './api/gen';
-import type { Client } from './api/gen/client';
-import { createSseClient } from './api/gen/core/serverSentEvents.gen';
+import { EventSourceParserStream } from 'eventsource-parser/stream';
+import { getGetDashboardEventsUrl } from './api/gen';
 import { APIRequestError } from './api/request';
-
-const EVENTS_URL = '/api/v1/dashboard/events' satisfies GetDashboardEventsData['url'];
-
-/** Normalize all SSE line endings before the generated parser sees a chunk. */
-export function normalizeEventBody(body: ReadableStream<Uint8Array>): ReadableStream<Uint8Array> {
-  let pendingCR = false;
-  return body.pipeThrough(
-    new TransformStream<Uint8Array, Uint8Array>({
-      transform(chunk, controller) {
-        const out = new Uint8Array(chunk.length + 1);
-        let length = 0;
-        for (const byte of chunk) {
-          if (pendingCR) {
-            out[length++] = 10;
-            pendingCR = false;
-            if (byte === 10) continue;
-          }
-          if (byte === 13) pendingCR = true;
-          else out[length++] = byte;
-        }
-        controller.enqueue(out.subarray(0, length));
-      },
-      flush(controller) {
-        if (pendingCR) controller.enqueue(new Uint8Array([10]));
-      },
-    }),
-  );
-}
+import { type Client, send } from './api/transport';
 
 export type EventStreamOptions = {
   client: Client;
@@ -39,47 +11,64 @@ export type EventStreamOptions = {
   onEvent: (name: string, data: unknown) => void;
 };
 
+/** Calls `onEvent` for each complete event until the body ends; aborting cancels the body. */
+export async function readEvents(
+  body: ReadableStream<Uint8Array<ArrayBuffer>>,
+  signal: AbortSignal,
+  onEvent: EventStreamOptions['onEvent'],
+): Promise<void> {
+  const reader = body
+    .pipeThrough(new TextDecoderStream(), { signal })
+    .pipeThrough(new EventSourceParserStream())
+    .getReader();
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done || signal.aborted) return;
+      onEvent(value.event ?? 'message', parseData(value.data));
+    }
+  } finally {
+    // A throwing `onEvent` must not leave the connection open.
+    await reader.cancel().catch(() => {});
+  }
+}
+
+/** Data that is not JSON stays text: only the event's consumer knows whether that is an error. */
+function parseData(data: string): unknown {
+  try {
+    return JSON.parse(data);
+  } catch {
+    return data;
+  }
+}
+
 /**
  * Reads GET /dashboard/events once until it ends or fails. Reconnecting is the caller's
  * job (fresh ownership checks, no resume ID). Resolves `unauthorized` on 401.
+ * Orval's own `getDashboardEvents` yields the data without the event name, so it cannot be used.
  */
 export async function readEventStream(
   options: EventStreamOptions,
 ): Promise<'retry' | 'unauthorized'> {
   const { client, signal } = options;
-  const transport = client.getConfig().fetch ?? globalThis.fetch;
-  let failure: unknown;
-  const { stream } = createSseClient({
-    url: client.buildUrl({ url: EVENTS_URL }),
-    credentials: 'same-origin',
-    signal,
-    sseMaxRetryAttempts: 1,
-    fetch: async (request) => {
-      signal.throwIfAborted();
-      const response = await transport(request);
-      if (signal.aborted) {
-        await response.body?.cancel();
-        signal.throwIfAborted();
-      }
-      checkEventResponse(response);
-      options.onOpen();
-      // checkEventResponse proved the body exists.
-      return new Response(
-        normalizeEventBody(response.body as ReadableStream<Uint8Array>),
-        response,
-      );
-    },
-    onSseError: (error) => {
-      failure = error;
-    },
-    onSseEvent: (event) => options.onEvent(event.event ?? 'message', event.data),
-  });
-  for await (const event of stream) void event;
-  return failure instanceof APIRequestError && failure.status === 401 ? 'unauthorized' : 'retry';
+  try {
+    signal.throwIfAborted();
+    const response = await send(getGetDashboardEventsUrl(), { client, signal });
+    if (signal.aborted) {
+      await response.body?.cancel();
+      return 'retry';
+    }
+    const body = checkEventResponse(response);
+    options.onOpen();
+    await readEvents(body, signal, options.onEvent);
+    return 'retry';
+  } catch (error) {
+    return error instanceof APIRequestError && error.status === 401 ? 'unauthorized' : 'retry';
+  }
 }
 
-/** Throws unless the response is a 200 text/event-stream with a body. */
-export function checkEventResponse(response: Response): void {
+/** The body of a 200 text/event-stream response; throws for any other response. */
+export function checkEventResponse(response: Response): ReadableStream<Uint8Array<ArrayBuffer>> {
   if (response.status === 401) throw new APIRequestError('Session expired', 401);
   if (response.status !== 200) throw new Error(`Events HTTP ${response.status}`);
   const contentType = response.headers.get('Content-Type')?.split(';', 1)[0]?.trim().toLowerCase();
@@ -87,4 +76,5 @@ export function checkEventResponse(response: Response): void {
     throw new Error(`Events content type: ${contentType ?? 'missing'}`);
   }
   if (!response.body) throw new Error('Events response has no body');
+  return response.body;
 }

@@ -81,12 +81,10 @@ describe('device settings helpers', () => {
       servers: 'pool.ntp.org',
     });
     expect(setSystemSettings).toHaveBeenCalledWith({
-      body: {
-        hostname: 'travo',
-        zonename: 'UTC',
-        timezone: 'GMT0',
-        ntp: { enabled: true, servers: ['pool.ntp.org'] },
-      },
+      hostname: 'travo',
+      zonename: 'UTC',
+      timezone: 'GMT0',
+      ntp: { enabled: true, servers: ['pool.ntp.org'] },
     });
   });
 
@@ -98,7 +96,7 @@ describe('device settings helpers', () => {
       ntpEnabled: false,
       servers: '',
     });
-    expect(vi.mocked(setSystemSettings).mock.calls[0]?.[0].body.timezone).toBe('');
+    expect(vi.mocked(setSystemSettings).mock.calls[0]?.[0].timezone).toBe('');
     expect(result).toEqual({ error: settingsError('uci_busy') });
   });
 });

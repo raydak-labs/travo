@@ -10,8 +10,8 @@ import {
   type TailscaleSettings,
   type TailscaleStatus,
 } from './gen';
-import type { Client } from './gen/client';
 import { APIRequestError, errorCode } from './request';
+import type { Client } from './transport';
 
 export async function fetchTailscale(signal?: AbortSignal, requestClient: Client = client) {
   const { data, response } = await getTailscale({ signal, client: requestClient });
@@ -90,11 +90,11 @@ export async function changeTailscale(
           : action === 'logout'
             ? await logoutTailscale({ signal })
             : action === 'on' || action === 'off'
-              ? await setTailscaleRunning({ signal, body: { enabled: action === 'on' } })
-              : await setTailscaleSettings({
-                  signal,
-                  body: settings ?? { exit_node: '', advertise_lan: false, ssh: false },
-                });
+              ? await setTailscaleRunning({ enabled: action === 'on' }, { signal })
+              : await setTailscaleSettings(
+                  settings ?? { exit_node: '', advertise_lan: false, ssh: false },
+                  { signal },
+                );
     if (response.data) return { status: response.data };
     return { error: tailscaleError(errorCode(response.error)) };
   } catch {

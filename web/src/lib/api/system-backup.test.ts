@@ -17,7 +17,6 @@ describe('configuration backup download', () => {
     vi.mocked(getSystemBackup).mockResolvedValue({
       data,
       response: new Response(data),
-      request: new Request('http://localhost'),
     });
     const click = vi.fn();
     const link = { click, href: '', download: '' };
@@ -27,7 +26,7 @@ describe('configuration backup download', () => {
 
     await downloadSystemBackup();
 
-    expect(getSystemBackup).toHaveBeenCalledWith({ parseAs: 'blob' });
+    expect(getSystemBackup).toHaveBeenCalledOnce();
     expect(create).toHaveBeenCalledWith(data);
     expect(link).toMatchObject({ href: 'blob:test', download: 'travo-config.tar.gz' });
     expect(click).toHaveBeenCalledOnce();
@@ -40,7 +39,6 @@ describe('configuration backup download', () => {
       data: undefined,
       error: { code: 'backup_failed', error: 'Could not create configuration backup' },
       response: new Response(null, { status: 500 }),
-      request: new Request('http://localhost'),
     });
     const create = vi.spyOn(URL, 'createObjectURL');
     await expect(downloadSystemBackup()).rejects.toThrow('Configuration backup failed');

@@ -1,7 +1,7 @@
 import { render } from 'svelte/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TunnelStatus } from '../api/gen';
-import { getVpnStatusQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import { getGetVpnStatusQueryKey } from '../api/gen';
 import { resetQueries, seedQuery, seedQueryError } from '../query.test-helper';
 import type { LoadStatus } from '../ui/load-status';
 import { switchState } from '../ui/switch-html.test-helper';
@@ -34,8 +34,8 @@ function dashboard(
       observed_at: '2026-11-13T22:47:16Z',
       handshake_age_seconds: null,
     } satisfies TunnelStatus);
-  if (status.state === 'error') seedQueryError(getVpnStatusQueryKey(), status.message, snapshot);
-  else seedQuery(getVpnStatusQueryKey(), snapshot);
+  if (status.state === 'error') seedQueryError(getGetVpnStatusQueryKey(), status.message, snapshot);
+  else seedQuery(getGetVpnStatusQueryKey(), snapshot);
   return render(Dashboard, { props: { events: dashboardEvents as never } }).body.replace(
     /<!--.*?-->/g,
     '',

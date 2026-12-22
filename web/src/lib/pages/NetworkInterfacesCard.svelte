@@ -3,10 +3,7 @@ import RotateCw from '@lucide/svelte/icons/rotate-cw';
 import Shield from '@lucide/svelte/icons/shield';
 import Button from '#lib/components/ui/button/button.svelte';
 import * as Table from '#lib/components/ui/table';
-import {
-  listFirewallZonesQueryKey,
-  listNetworkInterfacesQueryKey,
-} from '../api/gen/@tanstack/svelte-query.gen';
+import { getListFirewallZonesQueryKey, getListNetworkInterfacesQueryKey } from '../api/gen';
 import {
   fetchInterfaces,
   fetchZones,
@@ -27,8 +24,8 @@ import Section from '../ui/Section.svelte';
 import Status from '../ui/Status.svelte';
 
 // Read-only view except the uplink restart; edits stay in LuCI. Uptime moves, so the list refreshes.
-const ifaces = apiQuery(() => listNetworkInterfacesQueryKey(), fetchInterfaces, 10000);
-const zones = apiQuery(() => listFirewallZonesQueryKey(), fetchZones, 30000);
+const ifaces = apiQuery(() => getListNetworkInterfacesQueryKey(), fetchInterfaces, 10000);
+const zones = apiQuery(() => getListFirewallZonesQueryKey(), fetchZones, 30000);
 const confirm = createConfirm();
 let restarting = $state<string>();
 
@@ -63,7 +60,7 @@ async function restart(name: Restartable) {
     if (result.up) notify.success(m.netview_restart_up({ name }), id);
     else notify.info(m.netview_restart_not_up({ name }), id);
   }
-  void invalidate(listNetworkInterfacesQueryKey());
+  void invalidate(getListNetworkInterfacesQueryKey());
 }
 </script>
 

@@ -10,8 +10,8 @@ export const csrf = {
 
 const SAFE = new Set(['GET', 'HEAD', 'OPTIONS']);
 
-/** Request interceptor for the generated client: adds X-CSRF-Token on unsafe methods only. */
-export function csrfInterceptor(request: Request): Request {
+/** Request hook of the default client: adds X-CSRF-Token on unsafe methods only. */
+export function withCSRF(request: Request): Request {
   const value = csrf.get();
   if (value && !SAFE.has(request.method.toUpperCase())) {
     request.headers.set('X-CSRF-Token', value);

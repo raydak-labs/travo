@@ -18,7 +18,7 @@ let {
 }: { expert: boolean; hosts?: string[]; busy?: boolean; refresh: () => unknown } = $props();
 
 const txn = createGuardedTxn<boolean>(() => refresh(), {
-  submit: (on, signal) => setAdGuardTopology({ body: { mode: on ? 'expert' : 'default' }, signal }),
+  submit: (on, signal) => setAdGuardTopology({ mode: on ? 'expert' : 'default' }, { signal }),
   refusal: topologyRefusal,
   confirmed: m.adguard_topology_confirmed,
   rolledBack: m.adguard_topology_rolled_back,

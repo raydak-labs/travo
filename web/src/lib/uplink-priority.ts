@@ -1,8 +1,8 @@
 import './api/client';
 import { client } from './api/client';
 import { getUplinkPriority, type TxnBody } from './api/gen';
-import type { Client } from './api/gen/client';
 import { APIRequestError } from './api/request';
+import type { Client } from './api/transport';
 import { failoverRolledBack, type Uplink } from './failover';
 import { m } from './paraglide/messages.js';
 

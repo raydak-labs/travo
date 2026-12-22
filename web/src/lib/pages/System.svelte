@@ -2,7 +2,7 @@
 import Download from '@lucide/svelte/icons/download';
 import Button from '#lib/components/ui/button/button.svelte';
 import '../api/client';
-import { getSystemInfoQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import { getGetSystemInfoQueryKey } from '../api/gen';
 import { downloadSystemBackup, fetchSystemInfo } from '../api/system';
 import { formatBytes, formatLoad, formatUptime } from '../format';
 import { m } from '../paraglide/messages.js';
@@ -19,7 +19,7 @@ import SystemSettingsCard from './SystemSettingsCard.svelte';
 
 // The System overview: what this router is, its name and time, and the backup. Restart, the
 // theme and Log out live in the header menu; access (tokens, keys, password) has its own page.
-const info = apiQuery(() => getSystemInfoQueryKey(), fetchSystemInfo);
+const info = apiQuery(() => getGetSystemInfoQueryKey(), fetchSystemInfo);
 let backupPending = $state(false);
 
 async function downloadBackup() {

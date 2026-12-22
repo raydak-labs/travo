@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { createSseClient, type StreamEvent } from './api/gen/core/serverSentEvents.gen';
-import { normalizeEventBody } from './dashboard-sse';
+import { createClient } from './api/transport';
+import { readEventStream, readEvents } from './dashboard-sse';
 import { deferred } from './deferred.test-utils';
 
-function stream(chunks: Uint8Array[]): ReadableStream<Uint8Array> {
+type StreamEvent = { event: string; data: unknown };
+
+function stream(chunks: Uint8Array<ArrayBuffer>[]): ReadableStream<Uint8Array<ArrayBuffer>> {
   return new ReadableStream({
     start(controller) {
       for (const chunk of chunks) controller.enqueue(chunk);
@@ -12,28 +14,12 @@ function stream(chunks: Uint8Array[]): ReadableStream<Uint8Array> {
   });
 }
 
-async function consume(
-  body: ReadableStream<Uint8Array>,
+function consume(
+  body: ReadableStream<Uint8Array<ArrayBuffer>>,
   events: StreamEvent[],
   signal = new AbortController().signal,
-  requests: Request[] = [],
 ): Promise<void> {
-  const { stream } = createSseClient({
-    url: 'http://daemon.test/api/v1/dashboard/events',
-    signal,
-    sseMaxRetryAttempts: 1,
-    fetch: async (request) => {
-      requests.push(request as Request);
-      return new Response(normalizeEventBody(body), {
-        status: 200,
-        headers: { 'Content-Type': 'text/event-stream' },
-      });
-    },
-    onSseEvent: (event) => {
-      if (event.event) events.push(event);
-    },
-  });
-  for await (const event of stream) void event;
+  return readEvents(body, signal, (event, data) => events.push({ event, data }));
 }
 
 const encode = (text: string) => new TextEncoder().encode(text);
@@ -57,13 +43,24 @@ describe('dashboard SSE framing', () => {
 
   it('does not resume an event ID on a replacement subscription', async () => {
     const requests: Request[] = [];
-    await consume(
-      stream([encode('id: 42\nretry: 9000\nevent: connectivity\ndata: {"internet":"online"}\n\n')]),
-      [],
-      undefined,
-      requests,
-    );
-    await consume(stream([encode(': connected\n\n')]), [], undefined, requests);
+    const bodies = [
+      'id: 42\nretry: 9000\nevent: connectivity\ndata: {"internet":"online"}\n\n',
+      ': connected\n\n',
+    ];
+    const client = createClient({
+      baseUrl: 'http://daemon.test',
+      fetch: async (request) => {
+        requests.push(request);
+        return new Response(bodies[requests.length - 1], {
+          headers: { 'Content-Type': 'text/event-stream' },
+        });
+      },
+    });
+    const { signal } = new AbortController();
+    for (const _ of bodies) {
+      await readEventStream({ client, signal, onOpen: () => {}, onEvent: () => {} });
+    }
+    expect(requests).toHaveLength(2);
     expect(requests[1]?.headers.get('Last-Event-ID')).toBeNull();
   });
 
@@ -91,7 +88,7 @@ describe('dashboard SSE framing', () => {
   it('cancels a pending read when ownership is aborted', async () => {
     const controller = new AbortController();
     const cancelled = deferred<void>();
-    const body = new ReadableStream<Uint8Array>({
+    const body = new ReadableStream<Uint8Array<ArrayBuffer>>({
       pull() {
         return new Promise(() => {});
       },
@@ -103,7 +100,7 @@ describe('dashboard SSE framing', () => {
     await Promise.resolve();
     await Promise.resolve();
     controller.abort();
-    await consumed;
+    await expect(consumed).rejects.toThrow();
     await cancelled.promise;
   });
 });

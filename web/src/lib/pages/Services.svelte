@@ -13,10 +13,10 @@ import {
   sizeMiB,
 } from '../api/catalog';
 import {
-  getAdGuardQueryKey,
-  getServicesCatalogQueryKey,
-  getSqmQueryKey,
-} from '../api/gen/@tanstack/svelte-query.gen';
+  getGetAdGuardQueryKey,
+  getGetServicesCatalogQueryKey,
+  getGetSqmQueryKey,
+} from '../api/gen';
 import { m } from '../paraglide/messages.js';
 import { apiMutation, apiQuery, invalidate, loadView } from '../query';
 import { href } from '../router';
@@ -29,8 +29,8 @@ import Status from '../ui/Status.svelte';
 
 // Every optional service at a glance: installed ones first (state and one action), then the
 // ones that can be installed. Services with a page here open it; the others open LuCI.
-const adguard = apiQuery(() => getAdGuardQueryKey(), fetchAdGuard, 10000);
-const catalog = apiQuery(() => getServicesCatalogQueryKey(), fetchCatalog);
+const adguard = apiQuery(() => getGetAdGuardQueryKey(), fetchAdGuard, 10000);
+const catalog = apiQuery(() => getGetServicesCatalogQueryKey(), fetchCatalog);
 const confirm = createConfirm();
 
 const catalogMutation = apiMutation({
@@ -42,13 +42,13 @@ const catalogMutation = apiMutation({
   success: (_data, { item }) => m.catalog_done({ name: name(item) }),
   invalidate: ({ item }) =>
     item.id === 'sqm'
-      ? [getServicesCatalogQueryKey(), getSqmQueryKey()]
-      : [getServicesCatalogQueryKey()],
+      ? [getGetServicesCatalogQueryKey(), getGetSqmQueryKey()]
+      : [getGetServicesCatalogQueryKey()],
   onError: (_err, { item }) => {
     void invalidate(
       ...(item.id === 'sqm'
-        ? [getServicesCatalogQueryKey(), getSqmQueryKey()]
-        : [getServicesCatalogQueryKey()]),
+        ? [getGetServicesCatalogQueryKey(), getGetSqmQueryKey()]
+        : [getGetServicesCatalogQueryKey()]),
     );
   },
 });

@@ -17,11 +17,7 @@ import {
   runClientEdit,
   unreserve,
 } from '../api/clients';
-import { setClientBlocked } from '../api/gen';
-import {
-  listClientsQueryKey,
-  listReservationsQueryKey,
-} from '../api/gen/@tanstack/svelte-query.gen';
+import { getListClientsQueryKey, getListReservationsQueryKey, setClientBlocked } from '../api/gen';
 import { wake } from '../api/wol';
 import type { ClientEdit } from '../clients';
 import { connectionStatus } from '../clients';
@@ -38,21 +34,21 @@ import Section from '../ui/Section.svelte';
 import Status from '../ui/Status.svelte';
 import ClientEditDialog from './ClientEditDialog.svelte';
 
-const list = apiQuery(() => listClientsQueryKey(), fetchClients, 10000);
-const reservations = apiQuery(() => listReservationsQueryKey(), fetchReservations);
+const list = apiQuery(() => getListClientsQueryKey(), fetchClients, 10000);
+const reservations = apiQuery(() => getListReservationsQueryKey(), fetchReservations);
 const confirm = createConfirm();
 let editing = $state<LanClient>();
 // The client the guarded block toggle acts on; set before each request, which `block.busy` serialises.
 let target = $state<LanClient>();
 
 function refresh() {
-  void invalidate(listClientsQueryKey(), listReservationsQueryKey());
+  void invalidate(getListClientsQueryKey(), getListReservationsQueryKey());
 }
 
 const kickMutation = apiMutation({
   fn: ({ mac }: { mac: string; name: string }) => kick(mac),
   success: (_data, { name }) => m.clients_kicked({ name }),
-  invalidate: [listClientsQueryKey(), listReservationsQueryKey()],
+  invalidate: [getListClientsQueryKey(), getListReservationsQueryKey()],
   invalidateOnError: true,
 });
 
@@ -66,7 +62,7 @@ const wakeMutation = apiMutation({
 const unreserveMutation = apiMutation({
   fn: (r: Reservation) => unreserve(r.mac),
   success: () => m.clients_reservation_removed(),
-  invalidate: [listClientsQueryKey(), listReservationsQueryKey()],
+  invalidate: [getListClientsQueryKey(), getListReservationsQueryKey()],
   invalidateOnError: true,
 });
 
@@ -75,8 +71,7 @@ const busy = $derived(
 );
 
 const block = createGuardedTxn<boolean>(refresh, {
-  submit: (blocked, signal) =>
-    setClientBlocked({ path: { mac: target?.mac ?? '' }, body: { blocked }, signal }),
+  submit: (blocked, signal) => setClientBlocked(target?.mac ?? '', { blocked }, { signal }),
   refusal: blockRefusal,
   confirmed: m.clients_block_confirmed,
   rolledBack: m.clients_block_rolled_back,

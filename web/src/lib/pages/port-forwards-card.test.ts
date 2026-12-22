@@ -1,6 +1,6 @@
 import { render } from 'svelte/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { listPortForwardsQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import { getListPortForwardsQueryKey } from '../api/gen';
 import { resetQueries, seedQuery } from '../query.test-helper';
 import PortForwardsCard from './PortForwardsCard.svelte';
 
@@ -12,7 +12,7 @@ describe('port forwards card', () => {
     vi.stubGlobal('fetch', () => new Promise(() => {}));
   });
   it('lists forwards; only Travo forwards are removable', () => {
-    seedQuery(listPortForwardsQueryKey(), [
+    seedQuery(getListPortForwardsQueryKey(), [
       {
         ...base,
         id: 'travo_fwd_1',
@@ -46,7 +46,7 @@ describe('port forwards card', () => {
   });
 
   it('empty: says so and offers the form', () => {
-    seedQuery(listPortForwardsQueryKey(), []);
+    seedQuery(getListPortForwardsQueryKey(), []);
     const body = render(PortForwardsCard).body;
     expect(body).toContain('No port forwards.');
     expect(body).toContain('Add forward');

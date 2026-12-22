@@ -5,7 +5,7 @@ vi.hoisted(() => {
 });
 
 import { QueryObserver } from '@tanstack/svelte-query';
-import { getAdGuardQueryKey, getSqmQueryKey } from './api/gen/@tanstack/svelte-query.gen';
+import { getGetAdGuardQueryKey, getGetSqmQueryKey } from './api/gen';
 import { APIRequestError } from './api/request';
 import { isServicesUnavailable, isSqmAbsent, visibleNavChildren } from './nav-state';
 import { apiQueryOptions, invalidate, queryClient } from './query';
@@ -14,7 +14,7 @@ import { resetQueries } from './query.test-helper';
 describe('shell nav visibility via TanStack Query', () => {
   beforeEach(resetQueries);
 
-  it('shows SQM after invalidating getSqmQueryKey without a reload', async () => {
+  it('shows SQM after invalidating getGetSqmQueryKey without a reload', async () => {
     const fetchSqm = vi
       .fn()
       .mockRejectedValueOnce(new APIRequestError('SQM not installed', 503, 'sqm_not_installed'))
@@ -22,7 +22,7 @@ describe('shell nav visibility via TanStack Query', () => {
 
     const observer = new QueryObserver(
       queryClient,
-      apiQueryOptions(getSqmQueryKey(), fetchSqm, undefined, true),
+      apiQueryOptions(getGetSqmQueryKey(), fetchSqm, undefined, true),
     );
     const destroy = observer.subscribe(() => {});
     try {
@@ -31,7 +31,7 @@ describe('shell nav visibility via TanStack Query', () => {
       expect(absent).toBe(true);
       expect(visibleNavChildren('services', absent)).not.toContain('/services/sqm');
 
-      await invalidate(getSqmQueryKey());
+      await invalidate(getGetSqmQueryKey());
       await vi.waitFor(() => expect(observer.getCurrentResult().isSuccess).toBe(true));
       const afterInstall =
         observer.getCurrentResult().isError && isSqmAbsent(observer.getCurrentResult().error);
@@ -48,11 +48,11 @@ describe('shell nav visibility via TanStack Query', () => {
 
     const sqmObserver = new QueryObserver(
       queryClient,
-      apiQueryOptions(getSqmQueryKey(), fetchSqm, undefined, true),
+      apiQueryOptions(getGetSqmQueryKey(), fetchSqm, undefined, true),
     );
     const adguardObserver = new QueryObserver(
       queryClient,
-      apiQueryOptions(getAdGuardQueryKey(), fetchAdGuard, undefined, true),
+      apiQueryOptions(getGetAdGuardQueryKey(), fetchAdGuard, undefined, true),
     );
     const destroySqm = sqmObserver.subscribe(() => {});
     const destroyAdGuard = adguardObserver.subscribe(() => {});
