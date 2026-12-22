@@ -259,18 +259,10 @@ func TestReconcileStopsAStockMwan3BehindAKeptGuard(t *testing.T) {
 	if err := r.s.Reconcile(t.Context()); err != nil || len(r.d.ServiceActions) != n {
 		t.Fatalf("retried for the same guard: %v %v", err, r.d.ServiceActions)
 	}
+	if err := r.s.Disable(t.Context()); err == nil { // replaces the guard, and fails as well
+		t.Fatal("want the stop error")
+	}
 	r.d.ServiceErr = nil
-	if err := r.s.Guards.Release(ServiceGuard); err != nil {
-		t.Fatal(err)
-	}
-	r.d.SetService(Package, false, false)
-	if err := r.s.Reconcile(t.Context()); err != nil {
-		t.Fatal(err)
-	}
-	r.d.SetService(Package, true, true)
-	if err := r.s.Guards.Acquire(ServiceGuard); err != nil { // another change died
-		t.Fatal(err)
-	}
 	r.d.ServiceActions = nil
 	if err := r.s.Reconcile(t.Context()); err != nil {
 		t.Fatal(err)
@@ -304,5 +296,61 @@ func TestReconcileStopsMwan3WhenTailscaleMisbehaves(t *testing.T) {
 				t.Fatalf("status = %+v, %v", st, err)
 			}
 		})
+	}
+}
+
+func TestReconcileStopsAStockMwan3AfterAFailedInstall(t *testing.T) {
+	r := newRig(t, true)
+	r.d.SetService(Package, true, true)
+	if err := r.s.Guards.Acquire(InstallGuard); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.s.Reconcile(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if st, err := r.s.Status(t.Context()); err != nil || st.Running || !st.Blocked {
+		t.Fatalf("status = %+v, %v", st, err)
+	}
+}
+
+// A tailscaled that ran without starting at boot leaves no trace once it is stopped; the
+// kept guard remembers it for either retry.
+func TestARetryStartsATailscaledThatDoesNotStartAtBoot(t *testing.T) {
+	for name, retry := range map[string]func(*rig) error{
+		"disable": func(r *rig) error { return r.s.Disable(t.Context()) },
+		"enable":  func(r *rig) error { _, err := r.s.Enable(t.Context(), twoUplinks); return err },
+	} {
+		t.Run(name, func(t *testing.T) {
+			r := loggedInRig(t)
+			r.d.SetService(tailscale.Package, false, true)
+			if _, err := r.s.Enable(t.Context(), twoUplinks); err != nil {
+				t.Fatal(err)
+			}
+			r.s.Tailnet = &faultyTailnet{Tailnet: r.ts, startErr: errors.New("tailscaled not answering")}
+			for range 2 {
+				if err := r.s.Disable(t.Context()); err == nil || r.tailscaled(t) {
+					t.Fatalf("disable: %v, running %v", err, r.tailscaled(t))
+				}
+			}
+			r.s.Tailnet = r.ts
+			if err := retry(r); err != nil || !r.tailscaled(t) {
+				t.Fatalf("retry: %v, running %v", err, r.tailscaled(t))
+			}
+			r.noGuards(t)
+		})
+	}
+}
+
+// An expired window that nobody polled must not refuse the next Enable.
+func TestEnableReapsARestoredTransaction(t *testing.T) {
+	r := loggedInRig(t)
+	r.txns.hold = true
+	if _, err := r.s.Enable(t.Context(), twoUplinks); err != nil {
+		t.Fatal(err)
+	}
+	r.txns.expire()
+	r.txns.restored = true
+	if _, err := r.s.Enable(t.Context(), twoUplinks); err != nil {
+		t.Fatalf("err = %v", err)
 	}
 }

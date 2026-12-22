@@ -57,6 +57,9 @@ func (s *server) enableFailover(ctx context.Context, in *failoverEnableInput) (*
 		var pe *failover.ProbeError
 		if st.State == txn.RolledBack && errors.As(err, &pe) {
 			out.Body.Reason, out.Body.Detail = string(pe.Check), pe.Err.Error()
+			if errors.Is(err, failover.ErrTailscaleDown) {
+				out.Body.Detail += "; " + failover.ErrTailscaleDown.Error()
+			}
 		}
 		return out, nil
 	}

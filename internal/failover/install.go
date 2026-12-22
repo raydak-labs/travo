@@ -47,6 +47,7 @@ func (s *Service) install(ctx context.Context, withTailscale bool) (bool, error)
 	if err := s.Guards.Clear(InstallGuard); err != nil {
 		return false, err
 	}
+	s.rescued = false
 	if err := s.Guards.AcquireExclusive(InstallGuard, guard.RefuseTerminal); err != nil {
 		return false, fmt.Errorf("failover guard: %w", err)
 	}

@@ -29,6 +29,14 @@ type fakeTxns struct {
 	expire func()
 	// onCommit runs between the commit and the probe.
 	onCommit func()
+	// restored: the window expired and the watchdog is done, but nothing dropped the guard yet.
+	restored bool
+}
+
+func (f *fakeTxns) Reap(context.Context) {
+	if f.restored {
+		_ = f.guards.Release(txn.GuardName)
+	}
 }
 
 // Apply commits without a probe, like txn.Manager.Apply.

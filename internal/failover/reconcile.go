@@ -26,15 +26,14 @@ func (s *Service) Reconcile(ctx context.Context) error {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if held, err := s.guardHeld(txn.GuardName, InstallGuard); err != nil || held {
+	if held, err := s.guardHeld(txn.GuardName); err != nil || held {
 		return err
 	}
-	if held, err := s.guardHeld(ServiceGuard); err != nil {
+	if held, err := s.blocked(); err != nil {
 		return err
 	} else if held {
 		return s.rescueStock(ctx)
 	}
-	s.rescued = false
 	if _, err := s.Packages.Version(ctx, Package); errors.Is(err, pkgmgr.ErrNotInstalled) {
 		return nil
 	} else if err != nil {

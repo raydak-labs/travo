@@ -9,10 +9,11 @@ import (
 	"time"
 
 	"github.com/raydak-labs/travo/internal/device"
+	"github.com/raydak-labs/travo/internal/guard"
 	"github.com/raydak-labs/travo/internal/tailscale"
 )
 
-// Running Tailscale next to mwan3 (ADR 0018 "Failover and Tailscale"). In its default
+// Running Tailscale next to mwan3 (ADR 0047). In its default
 // nftables mode tailscaled writes native rules into ip mangle, and mwan3 cannot manage its
 // chains there. So Enable stops tailscaled, switches it to iptables mode in the same
 // transaction as mwan3, and starts it again; Disable and a rollback switch it back.
@@ -37,6 +38,8 @@ const resumeTimeout = 60 * time.Second
 var (
 	// ErrTailscale: the package or its config may be half changed.
 	ErrTailscale = errors.New("a Tailscale install or change is in progress or was interrupted; finish it on the Tailscale page, then enable failover")
+	// ErrTailscaleDown comes with the reason Enable failed for.
+	ErrTailscaleDown = errors.New("tailscaled did not start again; enabling or disabling failover retries it")
 	// ErrExitNode: an exit node and failover both decide the default route.
 	ErrExitNode = errors.New("a Tailscale exit node is in use; failover cannot run next to it")
 )
@@ -44,7 +47,8 @@ var (
 // tailnetRun is Tailscale's part in one Enable; the zero value is "no Tailscale".
 type tailnetRun struct {
 	installed bool
-	// wanted: tailscaled runs or starts at boot, so it has to run after the apply.
+	// wanted: tailscaled runs, starts at boot or was stopped by a failed change, so it has to
+	// run after the apply.
 	wanted  bool
 	running bool
 	// state is the settled BackendState before the stop, which has to come back; empty
@@ -79,7 +83,11 @@ func (s *Service) inspectTailnet(ctx context.Context) (tailnetRun, error) {
 	if err != nil {
 		return t, wrapTailnet("enabled", err)
 	}
-	t.wanted = t.running || boot
+	_, owed, err := s.interrupted()
+	if err != nil {
+		return t, err
+	}
+	t.wanted = t.running || boot || owed
 	if !t.running {
 		return t, nil
 	}
@@ -133,7 +141,7 @@ func (s *Service) pauseTailnet(ctx context.Context, t *tailnetRun) error {
 	if err := s.Guards.Clear(ServiceGuard); err != nil || !t.restart {
 		return err
 	}
-	if err := s.acquireServiceGuard(); err != nil {
+	if err := s.acquireServiceGuard(true); err != nil {
 		return err
 	}
 	t.guarded = true
@@ -187,7 +195,7 @@ func (s *Service) resumeTailnet(ctx context.Context, t *tailnetRun) error {
 	}
 	ctx = context.WithoutCancel(ctx)
 	if !t.guarded {
-		if err := s.acquireServiceGuard(); err != nil {
+		if err := s.acquireServiceGuard(true); err != nil {
 			return err
 		}
 		t.guarded = true
@@ -292,8 +300,9 @@ func (s *Service) stageNFTablesMode(ctx context.Context) error {
 // revertTailnet undoes stageIPTablesMode once mwan3 is stopped and its chains are gone, and
 // restarts a running tailscaled to apply it. Without the marker there is nothing to undo.
 // interrupted: an earlier change kept the guard and may have left tailscaled stopped, so one
-// that starts at boot is started again even when the marker is gone. Callers hold ServiceGuard.
-func (s *Service) revertTailnet(ctx context.Context, interrupted bool) error {
+// that starts at boot or ran before (owed) is started again even when the marker is gone.
+// Callers hold ServiceGuard.
+func (s *Service) revertTailnet(ctx context.Context, interrupted, owed bool) error {
 	if s.Tailnet == nil {
 		return nil
 	}
@@ -304,7 +313,7 @@ func (s *Service) revertTailnet(ctx context.Context, interrupted bool) error {
 	restart := false // read before the marker goes: a failed read has to stay retryable
 	switch {
 	case interrupted:
-		restart, err = s.tailnetWanted(ctx)
+		restart, err = s.tailnetWanted(ctx, owed)
 	case m.Marked:
 		restart, err = s.Tailnet.Running(ctx)
 	}
@@ -319,6 +328,12 @@ func (s *Service) revertTailnet(ctx context.Context, interrupted bool) error {
 	if !restart {
 		return nil
 	}
+	if err := s.Guards.Clear(ServiceGuard); err != nil { // write it again, now owing tailscaled
+		return err
+	}
+	if err := s.acquireServiceGuard(true); err != nil {
+		return err
+	}
 	return s.restartTailnet(ctx)
 }
 
@@ -328,12 +343,12 @@ func (s *Service) revertTailnet(ctx context.Context, interrupted bool) error {
 func (s *Service) stopUnwanted(ctx context.Context) error {
 	s.Exclusive.Lock()
 	defer s.Exclusive.Unlock()
-	if err := s.acquireServiceGuard(); err != nil {
+	restart, readErr := s.tailnetWanted(ctx, false)
+	if err := s.acquireServiceGuard(restart); err != nil {
 		return err
 	}
-	restart, err := s.tailnetWanted(ctx)
-	if err != nil || !restart {
-		return s.releaseServiceGuard(errors.Join(err, s.mwan3Actions(ctx, "stop", "disable")))
+	if !restart {
+		return s.releaseServiceGuard(errors.Join(readErr, s.mwan3Actions(ctx, "stop", "disable")))
 	}
 	return s.releaseServiceGuard(s.stopMwan3NextToTailnet(ctx))
 }
@@ -350,9 +365,16 @@ func (s *Service) stopMwan3NextToTailnet(ctx context.Context) error {
 	return errors.Join(s.mwan3Actions(ctx, "stop", "disable"), s.restartTailnet(ctx))
 }
 
-// tailnetWanted: Tailscale is installed and runs or starts at boot. An interrupted Tailscale
-// change is left to the user's retry.
-func (s *Service) tailnetWanted(ctx context.Context) (bool, error) {
+// interrupted: an earlier change kept ServiceGuard; owed: it had stopped tailscaled.
+func (s *Service) interrupted() (kept, owed bool, err error) {
+	held, err := s.Guards.Stale()
+	i := slices.IndexFunc(held, func(g guard.Info) bool { return g.Name == ServiceGuard })
+	return i >= 0, i >= 0 && held[i].Detail[owedDetail] != "", err
+}
+
+// tailnetWanted: Tailscale is installed and runs, starts at boot or is owed. An interrupted
+// Tailscale change is left to the user's retry.
+func (s *Service) tailnetWanted(ctx context.Context, owed bool) (bool, error) {
 	if s.Tailnet == nil {
 		return false, nil
 	}
@@ -362,8 +384,8 @@ func (s *Service) tailnetWanted(ctx context.Context) (bool, error) {
 	if on, err := s.Tailnet.Installed(ctx); err != nil || !on {
 		return false, err
 	}
-	if on, err := s.Tailnet.Running(ctx); err != nil || on {
-		return on, err
+	if on, err := s.Tailnet.Running(ctx); err != nil || on || owed {
+		return err == nil, err
 	}
 	return s.Autostart.ServiceEnabled(ctx, tailscale.Package)
 }

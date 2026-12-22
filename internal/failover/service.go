@@ -45,6 +45,8 @@ var (
 type Transactions interface {
 	Begin(ctx context.Context, summary string, configs []string, stage func(context.Context) error, probe txn.Probe) (txn.Status, error)
 	Apply(ctx context.Context, configs []string, stage func(context.Context) error) error
+	// Reap drops the guard of a transaction whose window expired and is restored.
+	Reap(ctx context.Context)
 }
 
 // Service owns the failover JSON and drives mwan3 through the ports.
@@ -76,12 +78,12 @@ type Service struct {
 	Ordered   bool
 	ProbeWait time.Duration
 	// Exclusive is shared with tailscale.Service: each reads the other's state and changes
-	// tailscaled only while holding it (ADR 0018). Taken after mu.
+	// tailscaled only while holding it (ADR 0047). Taken after mu.
 	Exclusive *sync.Mutex
 
 	mu          sync.Mutex
 	bootEnabled bool
-	// rescued: Reconcile already tried rescueStock for the ServiceGuard that is held.
+	// rescued: Reconcile already tried rescueStock for the guard that is held.
 	rescued bool
 }
 
@@ -147,7 +149,7 @@ func (s *Service) Enable(ctx context.Context, uplinks []string) (txn.Status, err
 		if errors.Is(err, txn.ErrNoChanges) {
 			return st, rerr // not the harmless answer
 		}
-		err = errors.Join(err, rerr)
+		err = errors.Join(err, ErrTailscaleDown, rerr)
 	}
 	return st, err
 }
@@ -158,6 +160,7 @@ func (s *Service) prepare(ctx context.Context, set Settings) (tailnetRun, error)
 	if err != nil {
 		return tailnetRun{}, err
 	}
+	s.Txns.Reap(ctx)
 	if err := s.Guards.Check(refusePending(ctx)); err != nil {
 		return tailnetRun{}, err
 	}
@@ -309,25 +312,25 @@ func (s *Service) Disable(ctx context.Context) error {
 	if err := s.saveSettings(set); err != nil {
 		return err
 	}
-	interrupted, err := s.guardHeld(ServiceGuard)
+	interrupted, owed, err := s.interrupted()
 	if err != nil {
 		return err
 	}
 	if err := s.Guards.Clear(ServiceGuard); err != nil {
 		return err
 	}
-	if err := s.acquireServiceGuard(); err != nil {
+	if err := s.acquireServiceGuard(owed); err != nil {
 		return err
 	}
 	// Finish even if the caller went away: half a disable leaves the guard behind.
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), disableTimeout)
 	defer cancel()
-	return s.releaseServiceGuard(s.disable(ctx, interrupted))
+	return s.releaseServiceGuard(s.disable(ctx, interrupted, owed))
 }
 
 // disable runs under one ServiceGuard: a step that failed is retried by the next Disable,
 // which learns from the kept guard that tailscaled may be stopped.
-func (s *Service) disable(ctx context.Context, interrupted bool) error {
+func (s *Service) disable(ctx context.Context, interrupted, owed bool) error {
 	if _, err := s.Packages.Version(ctx, Package); !errors.Is(err, pkgmgr.ErrNotInstalled) {
 		if err := s.mwan3Actions(ctx, "stop", "disable"); err != nil {
 			return err
@@ -341,12 +344,12 @@ func (s *Service) disable(ctx context.Context, interrupted bool) error {
 	if err := s.Guards.Clear(InstallGuard); err != nil {
 		return err
 	}
-	return s.revertTailnet(ctx, interrupted)
+	return s.revertTailnet(ctx, interrupted, owed)
 }
 
 // serviceActions runs mwan3 init actions under ServiceGuard.
 func (s *Service) serviceActions(ctx context.Context, actions ...string) error {
-	if err := s.acquireServiceGuard(); err != nil {
+	if err := s.acquireServiceGuard(false); err != nil {
 		return err
 	}
 	return s.releaseServiceGuard(s.mwan3Actions(ctx, actions...))
@@ -361,8 +364,18 @@ func (s *Service) mwan3Actions(ctx context.Context, actions ...string) error {
 	return nil
 }
 
-func (s *Service) acquireServiceGuard() error {
-	if err := s.Guards.Acquire(ServiceGuard); err != nil {
+// owedDetail in ServiceGuard says that tailscaled ran before the change stopped it. A retry
+// cannot see that otherwise: tailscaled may run without starting at boot.
+const owedDetail = "tailscaled"
+
+// acquireServiceGuard notes in the guard whether the change owes the user a running tailscaled.
+func (s *Service) acquireServiceGuard(owed bool) error {
+	s.rescued = false // a new guard, a new attempt
+	var detail map[string]string
+	if owed {
+		detail = map[string]string{owedDetail: "start"}
+	}
+	if err := s.Guards.AcquireExclusiveWith(ServiceGuard, detail, nil); err != nil {
 		if errors.Is(err, guard.ErrActive) {
 			return ErrBusy
 		}

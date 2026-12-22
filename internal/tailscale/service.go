@@ -37,7 +37,7 @@ var (
 	ErrNoSpace    = errors.New("not enough free flash for Tailscale")
 	ErrNotRunning = errors.New("tailscaled is not running")
 	// ErrFailover: the package's post-install starts tailscaled in nftables mode, which breaks
-	// a running mwan3 (ADR 0018).
+	// a running mwan3 (ADR 0047).
 	ErrFailover = errors.New("failover is on; turn it off to install Tailscale, then turn it on again")
 	// ErrFailoverNotReady: failover was enabled without switching Tailscale's firewall mode.
 	ErrFailoverNotReady = errors.New("failover is not set up for Tailscale; apply failover again, then turn Tailscale on")
@@ -81,7 +81,7 @@ type Service struct {
 	// Exclusive is shared with failover.Service; FailoverEnabled reads its saved choice
 	// (both nil: no failover on this device). While failover is enabled Install and exit
 	// nodes are refused, and tailscaled runs only in the mode mwan3 can share, all checked
-	// under Exclusive (docs/adr/0018).
+	// under Exclusive (docs/adr/0047).
 	Exclusive       *sync.Mutex
 	FailoverEnabled func() (bool, error)
 
