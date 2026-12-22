@@ -29,7 +29,7 @@ func (m *Manager) Confirm(id string) (Status, error) {
 	if err := errors.Join(werr, f.Sync(), f.Close()); err != nil {
 		return Status{}, err
 	}
-	_ = os.RemoveAll(m.path(id))
+	_ = m.discard(id)
 	m.releaseIfIdle()
 	return Status{Meta: meta, State: Confirmed}, nil
 }

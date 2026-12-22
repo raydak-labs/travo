@@ -54,10 +54,27 @@ func (m *Manager) waitOutcome(id string, meta Meta) Status {
 // The guard is released only when no other transaction is left on disk.
 func (m *Manager) finish(id string, st Status) Status {
 	if st.State == RolledBack {
-		_ = os.RemoveAll(m.path(id))
+		_ = m.discard(id)
 		m.releaseIfIdle()
 	}
 	return st
+}
+
+// discardedSuffix marks a transaction directory whose removal has started.
+const discardedSuffix = ".done"
+
+// discard removes a finished transaction. The rename takes it from the watchdog in one step:
+// one that wakes during a file-by-file removal finds no "claim", takes it, and deletes every
+// config whose snapshot is already gone.
+func (m *Manager) discard(id string) error {
+	gone := m.path(id + discardedSuffix)
+	if err := os.Rename(m.path(id), gone); err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return nil
+		}
+		return err
+	}
+	return os.RemoveAll(gone)
 }
 
 func (m *Manager) releaseIfIdle() {
