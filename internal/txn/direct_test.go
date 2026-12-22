@@ -13,7 +13,7 @@ import (
 
 func TestDirectApplyCommitsAndReloads(t *testing.T) {
 	t.Parallel()
-	m, d := setup(t, time.Second)
+	m, d := setup(t)
 	_ = d.SetType(ctx, "dhcp", "s", "x")
 	_ = d.Device.Commit(ctx, "dhcp")
 	if err := m.Apply(ctx, []string{"dhcp"}, stageSet(d, "dhcp")); err != nil {
@@ -26,7 +26,7 @@ func TestDirectApplyCommitsAndReloads(t *testing.T) {
 
 func TestDirectApplyRefusesConnectivityConfigs(t *testing.T) {
 	t.Parallel()
-	m, d := setup(t, time.Second)
+	m, d := setup(t)
 	for _, c := range []string{"wireless", "network", "firewall"} {
 		if err := m.Apply(ctx, []string{"dhcp", c}, stageSet(d, c)); err == nil {
 			t.Errorf("%s applied without watchdog", c)
@@ -39,7 +39,7 @@ func TestDirectApplyRefusesConnectivityConfigs(t *testing.T) {
 
 func TestDirectApplyRevertsOnStageAndCommitError(t *testing.T) {
 	t.Parallel()
-	m, d := setup(t, time.Second)
+	m, d := setup(t)
 	_ = d.SetType(ctx, "dhcp", "s", "x")
 	_ = d.Device.Commit(ctx, "dhcp")
 	err := m.Apply(ctx, []string{"dhcp"}, func(ctx context.Context) error {
@@ -63,7 +63,7 @@ func TestDirectApplyRevertsOnStageAndCommitError(t *testing.T) {
 
 func TestDirectApplyRefusesForeignStaged(t *testing.T) {
 	t.Parallel()
-	m, d := setup(t, time.Second)
+	m, d := setup(t)
 	_ = d.SetType(ctx, "dhcp", "s", "x")
 	if err := m.Apply(ctx, []string{"dhcp"}, stageSet(d, "dhcp")); !errors.Is(err, ErrForeignStaged) {
 		t.Fatal(err)
@@ -75,7 +75,7 @@ func TestDirectApplyRefusesForeignStaged(t *testing.T) {
 
 func TestApplyWithLocksRefusesConnectivityConfigsAndBadLockNames(t *testing.T) {
 	t.Parallel()
-	m, d := setup(t, time.Second)
+	m, d := setup(t)
 	for _, c := range []string{"wireless", "network", "firewall"} {
 		if err := m.ApplyWithLocks(ctx, []string{"dhcp", c}, []string{"network"}, stageSet(d, c)); err == nil {
 			t.Errorf("%s applied without watchdog", c)
@@ -92,7 +92,7 @@ func TestApplyWithLocksRefusesConnectivityConfigsAndBadLockNames(t *testing.T) {
 // One sorted acquisition: a Begin taking the same configs in the other order waits, never deadlocks.
 func TestApplyWithLocksTakesSortedLocksOnce(t *testing.T) {
 	t.Parallel()
-	m, d := setup(t, 60*time.Second)
+	m, d := setup(t)
 	_ = d.SetType(ctx, "dhcp", "s", "x")
 	_ = d.Device.Commit(ctx, "dhcp")
 	var begun <-chan error
@@ -114,7 +114,7 @@ func TestApplyWithLocksTakesSortedLocksOnce(t *testing.T) {
 // Configs only in lockOnly are locked, never checked for foreign changes, committed or reverted.
 func TestApplyWithLocksLeavesLockOnlyConfigsAlone(t *testing.T) {
 	t.Parallel()
-	m, d := setup(t, time.Second)
+	m, d := setup(t)
 	_ = d.SetType(ctx, "dhcp", "s", "x")
 	_ = d.Device.Commit(ctx, "dhcp")
 	_ = stageSet(d, "network")(ctx) // someone else's staged edit
@@ -139,7 +139,7 @@ func TestApplyWithLocksLeavesLockOnlyConfigsAlone(t *testing.T) {
 // A WireGuard Begin that starts mid-apply stages network only after dhcp is committed and reloaded.
 func TestApplyWithLocksBlocksWireGuardBeginUntilReloaded(t *testing.T) {
 	t.Parallel()
-	m, d := setup(t, 60*time.Second)
+	m, d := setup(t)
 	_ = d.SetType(ctx, "dhcp", "s", "x")
 	_ = d.Device.Commit(ctx, "dhcp")
 	var begun <-chan error

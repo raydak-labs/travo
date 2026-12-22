@@ -24,7 +24,7 @@ func TestBeginApplyDeadlineRollsBack(t *testing.T) {
 	adapterErr := errors.New("command interrupted")
 	for _, phase := range []string{"commit", "reload", "probe"} {
 		t.Run(phase, func(t *testing.T) {
-			m, d := setup(t, MinWindow)
+			m, d := setup(t)
 			// Starting the watchdog and syncing its PID are part of the live budget.
 			// Give them room on loaded CI hosts so this test reaches its target phase.
 			m.ApplyBudget = 2 * time.Second
@@ -101,7 +101,7 @@ func TestBeginApplyDeadlineRollsBack(t *testing.T) {
 }
 
 func TestBeginCanceledAfterCommitRollsBack(t *testing.T) {
-	m, d := setup(t, MinWindow)
+	m, d := setup(t)
 	request, cancel := context.WithCancel(ctx)
 	defer cancel()
 	m.Device = deadlineDevice{Device: d,

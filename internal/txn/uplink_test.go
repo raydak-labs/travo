@@ -16,7 +16,7 @@ import (
 )
 
 func TestWireGuardRecordsUplinkBeforeSpawning(t *testing.T) {
-	m, d := setup(t, 60*time.Second)
+	m, d := setup(t)
 	d.DefaultRoute = true
 	dump, err := os.ReadFile("../../testdata/device/axt1800-25.12.6/wireguard/connected/interface-dump.json")
 	if err != nil {
@@ -165,7 +165,7 @@ func TestWireGuardUplinkBaselineSelection(t *testing.T) {
 		{"multiple mappings", "phy0-sta0", ambiguous, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			m, d := setup(t, time.Minute)
+			m, d := setup(t)
 			m.Device = uplinkTestDevice{d, tc.route}
 			if tc.dump != nil {
 				d.SetUbusReply("network.interface", "dump", tc.dump)
@@ -205,11 +205,10 @@ func TestWireGuardMarkedUplinkRollbackPaths(t *testing.T) {
 	}
 	for _, scenario := range []string{"explicit", "failed probe", "timeout", "startup recovery"} {
 		t.Run(scenario, func(t *testing.T) {
-			window := time.Minute
+			m, d := setup(t)
 			if scenario == "timeout" {
-				window = time.Second
+				watchdog(m).window = immediately
 			}
-			m, d := setup(t, window)
 			d.DefaultRoute = true
 			d.SetUbusReply("network.interface", "dump", dump)
 			root := t.TempDir()
@@ -292,7 +291,7 @@ func finishMarkedUplinkRollback(t *testing.T, m *Manager, scenario string, st St
 		if _, err := os.Stat(m.path(st.ID, "claim")); !errors.Is(err, os.ErrNotExist) {
 			t.Fatalf("watchdog claimed restore before recovery: %v", err)
 		}
-		recovered, _ := setup(t, time.Minute)
+		recovered, _ := setup(t)
 		recovered.Dir, recovered.ConfigDir, recovered.Guards = m.Dir, m.ConfigDir, m.Guards
 		out, err := recovered.Recover(ctx, func(int, string) bool { return false })
 		if err != nil || len(out) != 1 || out[0].ID != st.ID {

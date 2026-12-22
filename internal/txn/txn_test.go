@@ -38,14 +38,24 @@ func (d *fileDevice) Commit(ctx context.Context, cfg string) error {
 	return d.Device.Commit(ctx, cfg)
 }
 
-// shortSpawner rewrites the window argument so unit tests need not wait MinWindow.
+// shortSpawner rewrites the watchdog's deadlines. The unit shell shrinks every sleep to
+// 20 ms, so they count loop iterations, not seconds. They never pass unless a test asks: a
+// deadline a few iterations long expires under load while the test still needs the watchdog.
 type shortSpawner struct {
 	ShellSpawner
-	window time.Duration
-	armArg string // overrides arm limit when set
+	window string
+	arm    string
+	ticks  string // the unit shell appends one line per watchdog sleep
 	mu     sync.Mutex
 	pids   []int
 }
+
+const (
+	never       = "1000000"
+	immediately = "1"
+)
+
+func watchdog(m *Manager) *shortSpawner { return m.Spawner.(*shortSpawner) }
 
 // stopAll kills every watchdog session this spawner started and waits until each is reaped.
 // The scaled sleep lets a watchdog restore within milliseconds, so one still writing into the
@@ -61,10 +71,7 @@ func (s *shortSpawner) stopAll(t *testing.T) {
 
 func (s *shortSpawner) Start(script string, args ...string) (int, error) {
 	args = append([]string(nil), args...)
-	args[2] = fmt.Sprint(int(s.window / time.Second))
-	if s.armArg != "" {
-		args[3] = s.armArg
-	}
+	args[2], args[3] = s.window, s.arm
 	pid, err := s.ShellSpawner.Start(script, args...)
 	if err == nil {
 		s.mu.Lock()
@@ -81,16 +88,15 @@ type stepClock struct{ n atomic.Int64 }
 
 func (c *stepClock) Now() time.Time { return time.Unix(1700000000+c.n.Add(1), 0) }
 
-// fastWindow: tests shrink the watchdog's seconds via a scripted window; Manager enforces
-// MinWindow, so tests that need a quick timeout set Window after construction checks.
-func setup(t *testing.T, window time.Duration) (*Manager, *fileDevice) {
+func setup(t *testing.T) (*Manager, *fileDevice) {
 	t.Helper()
 	root := t.TempDir()
 	// These tests prove transaction state, not host-wide disk durability or wall-clock
 	// sleep length. A real sync can exceed the restore timeout on loaded runners, and
 	// scaling watchdog sleep keeps unit runs sub-second; integration uses real binaries.
 	shell := filepath.Join(root, "unit-shell")
-	if err := os.WriteFile(shell, []byte("#!/bin/sh\nsync() { :; }\nsleep() { command sleep 0.02; }\nscript=$1\nshift\n. \"$script\"\n"), 0o755); err != nil {
+	ticks := filepath.Join(root, "ticks")
+	if err := os.WriteFile(shell, []byte("#!/bin/sh\nsync() { :; }\nsleep() { command sleep 0.02; echo >>'"+ticks+"'; }\nscript=$1\nshift\n. \"$script\"\n"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	cfgDir := filepath.Join(root, "config")
@@ -103,7 +109,7 @@ func setup(t *testing.T, window time.Duration) (*Manager, *fileDevice) {
 		_ = d.SetType(ctx, c, "s", "x")
 		_ = d.Device.Commit(ctx, c)
 	}
-	spawner := &shortSpawner{Shell: shell, RunTimeout: 10 * time.Second, window: window}
+	spawner := &shortSpawner{Shell: shell, RunTimeout: 10 * time.Second, window: never, arm: never, ticks: ticks}
 	t.Cleanup(func() { spawner.stopAll(t) })
 	var n atomic.Int64
 	m := &Manager{
@@ -160,7 +166,7 @@ func waitFor(t *testing.T, cond func() bool) {
 
 func TestConfirmKeepsChangeAndDisarmsWatchdog(t *testing.T) {
 	t.Parallel() // each test owns its temp dirs and manager
-	m, d := setup(t, 1*time.Second)
+	m, d := setup(t)
 	st, err := m.Begin(ctx, "test", []string{"network"}, stageSet(d, "network"), nil)
 	if err != nil || st.State != Pending {
 		t.Fatal(st, err)
@@ -190,7 +196,8 @@ func TestConfirmKeepsChangeAndDisarmsWatchdog(t *testing.T) {
 
 func TestNoConfirmWatchdogRestores(t *testing.T) {
 	t.Parallel()
-	m, d := setup(t, 1*time.Second)
+	m, d := setup(t)
+	watchdog(m).window = immediately
 	st, err := m.Begin(ctx, "test", []string{"network", "wireless"}, func(ctx context.Context) error {
 		return errors.Join(stageSet(d, "network")(ctx), stageSet(d, "wireless")(ctx))
 	}, nil)
@@ -208,6 +215,7 @@ func TestNoConfirmWatchdogRestores(t *testing.T) {
 	if guarded(t, m) {
 		t.Fatal("timeout restore left the guard: next change would be blocked until restart")
 	}
+	watchdog(m).window = never
 	st2, err := m.Begin(ctx, "next", []string{"network"}, stageSet(d, "network"), nil)
 	if err != nil {
 		t.Fatalf("second Begin after timeout restore: %v", err)
@@ -219,9 +227,11 @@ func TestNoConfirmWatchdogRestores(t *testing.T) {
 
 func TestTimeoutRestoreIsReapedByNextBeginWithoutStatusCall(t *testing.T) {
 	t.Parallel()
-	m, d := setup(t, 1*time.Second)
+	m, d := setup(t)
+	watchdog(m).window = immediately
 	st, _ := m.Begin(ctx, "t", []string{"network"}, stageSet(d, "network"), nil)
 	waitFor(t, func() bool { _, err := os.Stat(filepath.Join(m.Dir, st.ID, "result")); return err == nil })
+	watchdog(m).window = never
 	st2, err := m.Begin(ctx, "next", []string{"network"}, stageSet(d, "network"), nil)
 	if err != nil {
 		t.Fatal(err)
@@ -235,7 +245,8 @@ func TestTimeoutRestoreIsReapedByNextBeginWithoutStatusCall(t *testing.T) {
 // or guarded workers (uplink reconnect, DNS layers) stay idle (found on the AXT1800).
 func TestReapReleasesGuardAfterUnpolledTimeoutRestore(t *testing.T) {
 	t.Parallel()
-	m, d := setup(t, 1*time.Second)
+	m, d := setup(t)
+	watchdog(m).window = immediately
 	st, _ := m.Begin(ctx, "t", []string{"network"}, stageSet(d, "network"), nil)
 	waitFor(t, func() bool { _, err := os.Stat(filepath.Join(m.Dir, st.ID, "result")); return err == nil })
 	if !guarded(t, m) {
@@ -252,8 +263,16 @@ func TestReapReleasesGuardAfterUnpolledTimeoutRestore(t *testing.T) {
 
 func TestWindowStartsAfterArm(t *testing.T) {
 	t.Parallel()
-	m, d := setup(t, 1*time.Second)
-	slow := func(context.Context) error { time.Sleep(80 * time.Millisecond); return nil } // longer than the scaled 20 ms window
+	m, d := setup(t)
+	const window = 50
+	watchdog(m).window = strconv.Itoa(window)
+	slow := func(context.Context) error { // outlasts a whole window
+		waitFor(t, func() bool {
+			b, _ := os.ReadFile(watchdog(m).ticks)
+			return len(b) > window
+		})
+		return nil
+	}
 	st, err := m.Begin(ctx, "t", []string{"network"}, stageSet(d, "network"), slow)
 	if err != nil || st.State != Pending {
 		t.Fatalf("slow probe ate the window: %+v %v", st, err)
@@ -265,8 +284,8 @@ func TestWindowStartsAfterArm(t *testing.T) {
 
 func TestArmLimitRestoresWhenApplyHangs(t *testing.T) {
 	t.Parallel()
-	m, d := setup(t, 30*time.Second)
-	m.Spawner.(*shortSpawner).armArg = "1" // the script's view; Manager validation uses ArmLimit
+	m, d := setup(t)
+	watchdog(m).arm = immediately // the script's view; Manager validation uses ArmLimit
 	hang := func(context.Context) error {
 		waitFor(t, func() bool {
 			matches, _ := filepath.Glob(filepath.Join(m.Dir, "*", "result"))
@@ -285,7 +304,7 @@ func TestArmLimitRestoresWhenApplyHangs(t *testing.T) {
 
 func TestStopDuringBeginDoesNotCommit(t *testing.T) {
 	t.Parallel()
-	m, d := setup(t, 30*time.Second)
+	m, d := setup(t)
 	stop := false
 	m.Stopped = func() bool { return stop }
 	_, err := m.Begin(ctx, "t", []string{"network"}, func(ctx context.Context) error {
@@ -299,7 +318,7 @@ func TestStopDuringBeginDoesNotCommit(t *testing.T) {
 
 func TestConfirmBeforeArmIsRefused(t *testing.T) {
 	t.Parallel()
-	m, d := setup(t, 30*time.Second)
+	m, d := setup(t)
 	st, _ := m.Begin(ctx, "t", []string{"network"}, stageSet(d, "network"), nil)
 	_ = os.Remove(filepath.Join(m.Dir, st.ID, "armed")) // as during commit/reload/probe
 	if _, err := m.Confirm(st.ID); !errors.Is(err, ErrClosed) {
@@ -313,7 +332,7 @@ func TestConfirmBeforeArmIsRefused(t *testing.T) {
 
 func TestProbeFailureRollsBackAtOnce(t *testing.T) {
 	t.Parallel()
-	m, d := setup(t, 60*time.Second)
+	m, d := setup(t)
 	st, err := m.Begin(ctx, "t", []string{"network"}, stageSet(d, "network"), func(context.Context) error {
 		return errors.New("wlan1 carrier=false")
 	})
@@ -330,7 +349,7 @@ func TestProbeFailureRollsBackAtOnce(t *testing.T) {
 
 func TestCommitFailureRollsBack(t *testing.T) {
 	t.Parallel()
-	m, d := setup(t, 60*time.Second)
+	m, d := setup(t)
 	d.commitErr = errors.New("disk full")
 	st, err := m.Begin(ctx, "t", []string{"network"}, stageSet(d, "network"), nil)
 	if err == nil || st.State != RolledBack {
@@ -340,7 +359,7 @@ func TestCommitFailureRollsBack(t *testing.T) {
 
 func TestStageErrorRevertsAndCommitsNothing(t *testing.T) {
 	t.Parallel()
-	m, d := setup(t, 60*time.Second)
+	m, d := setup(t)
 	_, err := m.Begin(ctx, "t", []string{"network"}, func(ctx context.Context) error {
 		_ = stageSet(d, "network")(ctx)
 		return errors.New("validation")
@@ -355,7 +374,7 @@ func TestStageErrorRevertsAndCommitsNothing(t *testing.T) {
 
 func TestRefusals(t *testing.T) {
 	t.Parallel()
-	m, d := setup(t, 60*time.Second)
+	m, d := setup(t)
 	if _, err := m.Begin(ctx, "t", []string{"network"}, func(context.Context) error { return nil }, nil); !errors.Is(err, ErrNoChanges) {
 		t.Errorf("no changes: %v", err)
 	}
@@ -381,7 +400,7 @@ func TestRefusals(t *testing.T) {
 
 func TestSecondTransactionWhilePendingIsRefused(t *testing.T) {
 	t.Parallel()
-	m, d := setup(t, 60*time.Second)
+	m, d := setup(t)
 	st, _ := m.Begin(ctx, "t", []string{"network"}, stageSet(d, "network"), nil)
 	if _, err := m.Begin(ctx, "t", []string{"wireless"}, stageSet(d, "wireless"), nil); !errors.Is(err, ErrActive) {
 		t.Fatal(err)

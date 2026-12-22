@@ -32,7 +32,7 @@ func TestBeginWireGuardRecordsBaselineBeforeWatchdog(t *testing.T) {
 		{"invalid", "yes", ""},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			m, d := setup(t, 60*time.Second)
+			m, d := setup(t)
 			if tt.name != "missing" {
 				for _, err := range []error{
 					d.SetType(ctx, "network", "wg0", "interface"),
@@ -152,7 +152,7 @@ esac
 }
 
 func TestWireGuardRollbackFailureKeepsGuard(t *testing.T) {
-	m, d := setup(t, 60*time.Second)
+	m, d := setup(t)
 	root := t.TempDir()
 	for _, bin := range []string{"ubus", "sync"} {
 		code := "#!/bin/sh\nexit 1\n"
