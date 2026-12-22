@@ -64,6 +64,12 @@ describe('Failover card', () => {
   it('flags an enabled failover that is not running', () => {
     expect(card({ enabled: true, installed: true })).toContain('Enabled, not running');
   });
+
+  it('lets an unfinished disable be retried', () => {
+    const body = card({ installed: true, blocked: true });
+    expect(body).toContain('Last change unfinished');
+    expect(body).toContain('Disable failover');
+  });
 });
 
 describe('failover helpers', () => {
@@ -76,9 +82,10 @@ describe('failover helpers', () => {
 
   it('maps refusals and warnings', () => {
     expect(failoverRefusal('failover_offline').error).toContain('working internet connection');
-    expect(failoverRefusal('failover_tailscale_conflict').error).toContain(
-      'turn off its autostart',
-    );
+    expect(failoverRefusal('failover_tailscale_conflict').error).toContain('did not finish');
+    expect(failoverRefusal('failover_exit_node_conflict').error).toContain('exit node');
+    expect(failoverRefusal('failover_no_space').error).toContain('free flash');
+    expect(failoverRolledBack({ reason: 'tailscale' })).toContain('Tailscale did not come back');
     expect(failoverRefusal('failover_same_subnet').error).toContain('same network');
     expect(failoverRefusal('failover_same_metric').error).toContain('Join the WiFi uplink again');
     expect(failoverRefusal('failover_mangle_incompatible').error).toContain('firewall');

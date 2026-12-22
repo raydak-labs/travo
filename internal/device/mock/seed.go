@@ -43,6 +43,12 @@ var FirewallExport []byte
 //go:embed testdata/mwan3-stock-config.txt
 var MWAN3Stock []byte
 
+// TailscaleStock is the tailscale package's own /etc/config/tailscale; mock mode loads it so
+// failover can switch the firewall mode.
+//
+//go:embed testdata/uci-tailscale.txt
+var TailscaleStock []byte
+
 // SQMExport is the sqm-scripts package's own /etc/config/sqm exported via uci (25.12.6 feed);
 // mock mode loads it so SQM settings work without a device.
 //

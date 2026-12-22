@@ -85,10 +85,9 @@ func (s *Service) interfaceUp(ctx context.Context, name string) bool {
 	return err == nil && st.Up
 }
 
-func (s *Service) blocked() (bool, error) {
-	stale, err := s.Guards.Stale()
-	if err != nil {
-		return false, err
-	}
-	return slices.ContainsFunc(stale, func(g guard.Info) bool { return g.Name == InstallGuard || g.Name == ServiceGuard }), nil
+func (s *Service) blocked() (bool, error) { return s.guardHeld(InstallGuard, ServiceGuard) }
+
+func (s *Service) guardHeld(names ...string) (bool, error) {
+	held, err := s.Guards.Stale()
+	return slices.ContainsFunc(held, func(g guard.Info) bool { return slices.Contains(names, g.Name) }), err
 }

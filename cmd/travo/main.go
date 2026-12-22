@@ -237,11 +237,17 @@ func run(addr, listenTLS, proxyListen string, useMock, firstRun bool, hostAllow 
 	defer updates.close()
 
 	aghService := startAdGuard(ctx, deps, dnsLayers, workers, connection)
-	exclusive := new(sync.Mutex) // failover and Tailscale exclude each other (docs/adr/0018)
-	fo := startFailover(deps, connection, workers, exclusive)
+	exclusive := new(sync.Mutex) // failover and Tailscale check each other under it (docs/adr/0018)
+	fo := newFailover(deps, connection, exclusive)
 	var tailscaleSvc api.Tailscale
 	if svc := startTailscale(deps, dnsLayers, workers, connection, vpn.status, fo, exclusive); svc != nil {
 		tailscaleSvc = svc
+		if fo != nil {
+			fo.Tailnet = svc
+		}
+	}
+	if fo != nil {
+		startFailover(fo, workers)
 	}
 	apiDeps := buildAPIDeps(apiWiring{
 		ctx:           ctx,

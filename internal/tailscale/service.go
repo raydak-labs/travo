@@ -36,8 +36,13 @@ var (
 	ErrOffline    = errors.New("no Internet uplink yet")
 	ErrNoSpace    = errors.New("not enough free flash for Tailscale")
 	ErrNotRunning = errors.New("tailscaled is not running")
-	// ErrFailover: mwan3 cannot manage its chains next to Tailscale's nftables rules (ADR 0018).
-	ErrFailover = errors.New("failover is enabled; disable failover before installing or starting Tailscale")
+	// ErrFailover: the package's post-install starts tailscaled in nftables mode, which breaks
+	// a running mwan3 (ADR 0018).
+	ErrFailover = errors.New("failover is on; turn it off to install Tailscale, then turn it on again")
+	// ErrFailoverNotReady: failover was enabled without switching Tailscale's firewall mode.
+	ErrFailoverNotReady = errors.New("failover is not set up for Tailscale; apply failover again, then turn Tailscale on")
+	// ErrExitNodeFailover: an exit node and failover both decide the default route.
+	ErrExitNodeFailover = errors.New("a Tailscale exit node cannot be used while failover is on")
 )
 
 // Status is the read-only view. A failed presence check is an error, never "absent" (invariants §13).
@@ -74,8 +79,9 @@ type Service struct {
 	// ProbeWait bounds the Internet proof after selecting an exit node.
 	ProbeWait time.Duration
 	// Exclusive is shared with failover.Service; FailoverEnabled reads its saved choice
-	// (both nil: no failover on this device). Install and Login refuse while failover is
-	// enabled, checked under Exclusive (docs/adr/0018).
+	// (both nil: no failover on this device). While failover is enabled Install and exit
+	// nodes are refused, and tailscaled runs only in the mode mwan3 can share, all checked
+	// under Exclusive (docs/adr/0018).
 	Exclusive       *sync.Mutex
 	FailoverEnabled func() (bool, error)
 
@@ -148,8 +154,14 @@ func (s *Service) guardHeld(name string) (bool, error) {
 // Login brings tailscaled up with Travo's prefs. Before login the CLI times out in
 // NeedsLogin by design; the returned status then carries the auth URL.
 func (s *Service) Login(ctx context.Context) (Status, error) {
-	off := func(context.Context, Backend) error { return s.failoverOff() }
-	err := s.changeChecked(ctx, off, func(ctx context.Context, b Backend) error {
+	check := func(ctx context.Context, b Backend) error {
+		on, err := s.failoverReady(ctx)
+		if err == nil && on && b.Prefs.ExitNode != "" {
+			return ErrExitNodeFailover
+		}
+		return err
+	}
+	err := s.changeChecked(ctx, check, func(ctx context.Context, b Backend) error {
 		err := s.CLI.Up(ctx, LoginArgs(CurrentDesired(b)))
 		if errors.Is(err, ErrUpTimeout) {
 			return nil
@@ -171,14 +183,13 @@ func (s *Service) Logout(ctx context.Context) (Status, error) {
 	return s.Status(ctx)
 }
 
-// change runs one user-initiated write under ChangeGuard. The user's action is the
-// explicit retry, so a guard left by an earlier failure is cleared by name first.
+// change runs one user-initiated write under ChangeGuard.
 func (s *Service) change(ctx context.Context, apply func(context.Context, Backend) error) error {
 	return s.changeChecked(ctx, nil, apply)
 }
 
 // changeChecked runs check before the guard is taken: a refusal writes nothing and leaves
-// no guard. An apply error wrapped in restored releases the guard (the old state is live).
+// no guard.
 func (s *Service) changeChecked(ctx context.Context, check, apply func(context.Context, Backend) error) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -195,13 +206,20 @@ func (s *Service) changeChecked(ctx context.Context, check, apply func(context.C
 			return err
 		}
 	}
+	return s.guarded(func() error { return apply(ctx, b) })
+}
+
+// guarded runs one change under ChangeGuard. The user's action is the explicit retry, so a
+// guard left by an earlier failure is cleared by name first. A failure keeps the guard,
+// unless it is wrapped in restored.
+func (s *Service) guarded(change func() error) error {
 	if err := s.Guards.Clear(ChangeGuard); err != nil {
 		return err
 	}
 	if err := s.Guards.Acquire(ChangeGuard); err != nil {
 		return err
 	}
-	if err := apply(ctx, b); err != nil {
+	if err := change(); err != nil {
 		if r, ok := errors.AsType[restored](err); ok {
 			return errors.Join(r.error, s.Guards.Release(ChangeGuard))
 		}
@@ -233,21 +251,6 @@ func (s *Service) exclusive() func() {
 	}
 	s.Exclusive.Lock()
 	return s.Exclusive.Unlock
-}
-
-// failoverOff refuses Tailscale while failover is enabled; callers hold exclusive().
-func (s *Service) failoverOff() error {
-	if s.FailoverEnabled == nil {
-		return nil
-	}
-	on, err := s.FailoverEnabled()
-	if err != nil {
-		return fmt.Errorf("failover settings: %w", err)
-	}
-	if on {
-		return ErrFailover
-	}
-	return nil
 }
 
 func busyIf(held bool) error {

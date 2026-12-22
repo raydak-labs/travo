@@ -76,6 +76,10 @@ func (s *server) enableFailover(ctx context.Context, in *failoverEnableInput) (*
 		return nil, fail(http.StatusConflict, "failover_mangle_incompatible", failover.ErrMangleIncompatible.Error())
 	case errors.Is(err, failover.ErrTailscale):
 		return nil, fail(http.StatusConflict, "failover_tailscale_conflict", failover.ErrTailscale.Error())
+	case errors.Is(err, failover.ErrExitNode):
+		return nil, fail(http.StatusConflict, "failover_exit_node_conflict", failover.ErrExitNode.Error())
+	case errors.Is(err, failover.ErrNoSpace):
+		return nil, fail(http.StatusConflict, "failover_no_space", err.Error())
 	case errors.Is(err, failover.ErrConflict):
 		return nil, fail(http.StatusConflict, "failover_conflict", failover.ErrConflict.Error())
 	case errors.Is(err, txn.ErrNoChanges):

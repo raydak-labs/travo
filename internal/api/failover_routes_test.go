@@ -64,6 +64,8 @@ func TestFailoverRoutes(t *testing.T) {
 		failover.ErrOffline:            "failover_offline",
 		failover.ErrConflict:           "failover_conflict",
 		failover.ErrTailscale:          "failover_tailscale_conflict",
+		failover.ErrExitNode:           "failover_exit_node_conflict",
+		failover.ErrNoSpace:            "failover_no_space",
 		failover.ErrMangleIncompatible: "failover_mangle_incompatible",
 		failover.ErrSameSubnet:         "failover_same_subnet",
 		failover.ErrSameMetric:         "failover_same_metric",

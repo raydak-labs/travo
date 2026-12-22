@@ -13,9 +13,10 @@ func (s *Service) StagePlan(ctx context.Context, current []device.Section, plan 
 }
 
 // ProvePlan restarts mwan3 and verifies the committed config, tracking, mangle rules and
-// outbound reachability against plan.
+// outbound reachability against plan. tailscaled keeps running: it notices that mwan3's stop
+// deleted its rules and adds them again.
 func (s *Service) ProvePlan(ctx context.Context, plan *Plan) error {
-	return s.prove(ctx, plan)
+	return s.prove(ctx, plan, &tailnetRun{})
 }
 
 // SaveOrder updates the persisted failover.json uplink order while preserving Enabled.

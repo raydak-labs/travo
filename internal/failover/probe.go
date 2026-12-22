@@ -26,6 +26,8 @@ const (
 	// CheckRouteRule: a route rule is missing from the kernel, or mwan3 marks an uplink with
 	// another id than the rules use.
 	CheckRouteRule ProbeCheck = "route_rules"
+	// CheckTailscale: tailscaled did not start, or is not in the state it had before.
+	CheckTailscale ProbeCheck = "tailscale"
 	// CheckOutbound: no internet through the policy.
 	CheckOutbound ProbeCheck = "outbound"
 )

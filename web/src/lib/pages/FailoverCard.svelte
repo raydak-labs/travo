@@ -101,7 +101,7 @@ async function stop() {
       {/if}
     {/if}
     {#if fo.data && !txn.busy}
-      {#if fo.data.enabled || fo.data.running}
+      {#if fo.data.enabled || fo.data.running || fo.data.blocked}
         <Button variant="destructive" size="sm" type="button" disabled={stopping} onclick={stop}>{m.failover_disable()}</Button>
       {/if}
       <Button variant="outline" size="sm" type="button" disabled={order.length < 2} onclick={apply}>{fo.data.enabled ? m.failover_apply() : m.failover_enable()}</Button>
