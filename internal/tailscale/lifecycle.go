@@ -34,8 +34,17 @@ func (s *Service) Install(ctx context.Context) error {
 		if !unfinished {
 			return nil
 		}
-		return s.guardedInstall(ctx, s.setUp)
+		// Kept while the retry runs or is refused, so the install stays unfinished.
+		if err := s.Guards.Check(guard.RefuseTerminal); err != nil {
+			return err
+		}
+		return s.underInstallGuard(ctx, s.setUp)
 	} else if !errors.Is(err, pkgmgr.ErrNotInstalled) {
+		return err
+	}
+	// Nothing landed, so nothing is unfinished. A kept guard would block the WiFi join an
+	// offline retry needs.
+	if err := s.Guards.Clear(InstallGuard); err != nil {
 		return err
 	}
 	if !s.Online(ctx) {
@@ -51,17 +60,14 @@ func (s *Service) Install(ctx context.Context) error {
 	} else if free < NeedFree {
 		return fmt.Errorf("%w: %d MiB free, %d MiB needed", ErrNoSpace, free>>20, NeedFree>>20)
 	}
-	return s.guardedInstall(ctx, s.install)
-}
-
-// guardedInstall runs step under InstallGuard, replacing one an earlier attempt left.
-func (s *Service) guardedInstall(ctx context.Context, step func(context.Context) error) error {
-	if err := s.Guards.Clear(InstallGuard); err != nil {
-		return err
-	}
 	if err := s.Guards.AcquireExclusive(InstallGuard, guard.RefuseTerminal); err != nil {
 		return err
 	}
+	return s.underInstallGuard(ctx, s.install)
+}
+
+// underInstallGuard runs step with InstallGuard held and releases it only on success.
+func (s *Service) underInstallGuard(ctx context.Context, step func(context.Context) error) error {
 	if err := step(ctx); err != nil {
 		return fmt.Errorf("%w (guard %s kept)", err, InstallGuard)
 	}

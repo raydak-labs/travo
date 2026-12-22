@@ -112,9 +112,14 @@ func (s *Service) Status(ctx context.Context) (Status, error) {
 	if st.Running, err = s.Services.ServiceRunning(ctx, Package); err != nil || !st.Running {
 		return st, err
 	}
-	if st.Backend, err = s.backend(ctx); err != nil {
+	backend, err := s.backend(ctx)
+	if err != nil {
+		if st.InstallUnfinished { // a silent daemon must not hide the retry
+			return st, nil
+		}
 		return st, err
 	}
+	st.Backend = backend
 	lan, err := s.lanPrefix(ctx)
 	if err != nil && !errors.Is(err, ErrNoLAN) {
 		return st, err

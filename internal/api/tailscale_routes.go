@@ -17,7 +17,7 @@ import (
 // Tailscale is the slice of tailscale.Service the API needs.
 type Tailscale interface {
 	Status(context.Context) (tailscale.Status, error)
-	// Install is explicit only; it clears the install guard by name (the retry path).
+	// Install is explicit only; it is also the retry that finishes an interrupted install.
 	Install(context.Context) error
 	Login(context.Context) (tailscale.Status, error)
 	Logout(context.Context) (tailscale.Status, error)
