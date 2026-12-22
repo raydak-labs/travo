@@ -1,4 +1,4 @@
-# 0048 The saved failover choice follows its transaction
+# 0049 The saved failover choice follows its transaction
 
 Status: accepted (#427, #421); amends [0018](0018-mwan3-failover.md) "Lifecycle"
 
