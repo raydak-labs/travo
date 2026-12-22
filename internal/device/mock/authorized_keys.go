@@ -15,7 +15,6 @@ func (d *Device) ReadAuthorizedKeys(context.Context) ([]byte, error) {
 	return slices.Clone(d.authorizedKeys), nil
 }
 
-// WriteAuthorizedKeys replaces the in-memory file.
 func (d *Device) WriteAuthorizedKeys(_ context.Context, data []byte) error {
 	d.mu.Lock()
 	defer d.mu.Unlock()

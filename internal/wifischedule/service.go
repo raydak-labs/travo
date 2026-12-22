@@ -87,7 +87,6 @@ func (s *Service) load() (Rules, error) {
 	return r, nil
 }
 
-// Get returns the stored rules.
 func (s *Service) Get(context.Context) (Rules, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()

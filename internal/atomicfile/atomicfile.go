@@ -44,7 +44,6 @@ func Write(path string, data []byte, perm os.FileMode) error {
 	return d.Sync()
 }
 
-// WriteJSON marshals v and writes it atomically.
 func WriteJSON(path string, v any, perm os.FileMode) error {
 	b, err := json.MarshalIndent(v, "", "  ")
 	if err != nil {

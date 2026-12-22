@@ -50,7 +50,6 @@ var (
 	ErrNotConfigurable = errors.New("button keeps its stock behaviour")
 )
 
-// Valid reports whether a is one of the fixed actions.
 func (a Action) Valid() bool { return a == None || a == VPN || a == GuestWiFi }
 
 // Button is one hardware button as the API shows it.

@@ -87,7 +87,6 @@ func Reservations(dhcp []device.Section) []Reservation {
 	return out
 }
 
-// HostSection is the section Travo uses for mac.
 func HostSection(mac string) string { return HostPrefix + strings.ReplaceAll(mac, ":", "") }
 
 // LANPrefix reads network.lan's IPv4 address: CIDR in ipaddr (25.12, see

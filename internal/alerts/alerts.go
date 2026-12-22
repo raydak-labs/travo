@@ -28,7 +28,6 @@ const (
 	Info Severity = "info"
 )
 
-// Codes.
 const (
 	CodeStaleGuard           = "stale_guard"
 	CodeOverlayLow           = "overlay_low"
@@ -66,7 +65,6 @@ type Alert struct {
 	Since    *time.Time `json:"since" nullable:"true" doc:"When the condition started; null when unknown"`
 }
 
-// AlertList is the API body.
 type AlertList struct {
 	Alerts []Alert `json:"alerts" nullable:"false"`
 }

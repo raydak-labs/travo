@@ -2,7 +2,6 @@
 // data table. Configuration stays in LuCI; Travo only installs and turns them on or off.
 package catalog
 
-// MiB is 2^20 bytes.
 const MiB = 1 << 20
 
 // Headroom is the free flash kept after an install (invariants §15).
@@ -40,7 +39,6 @@ var Entries = []Entry{
 	{ID: "speedtest", Packages: []string{"speedtestcpp"}, Size: 3 * MiB},
 }
 
-// Find returns the entry with id.
 func Find(id string) (Entry, bool) {
 	for _, e := range Entries {
 		if e.ID == id {

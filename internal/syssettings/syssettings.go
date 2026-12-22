@@ -58,7 +58,6 @@ type Service struct {
 	OnChange func(Settings)
 }
 
-// Get reads the current settings.
 func (s *Service) Get(ctx context.Context) (Settings, error) {
 	secs, err := s.UCI.Show(ctx, config)
 	if err != nil {
