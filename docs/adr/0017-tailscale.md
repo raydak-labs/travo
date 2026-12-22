@@ -1,6 +1,6 @@
 # 0017 Tailscale through the OpenWrt package
 
-Status: accepted (install, login and MagicDNS layer: #179; exit node, routes, SSH, firewall: #180)
+Status: accepted (install, login and MagicDNS layer: #179; exit node, routes, SSH, firewall: #180); the refusals while failover is on are replaced by [0047](0047-failover-next-to-tailscale.md)
 
 Tailscale is the OpenWrt `tailscale` package (1.104.1-r1 on 25.12.6, pulls `kmod-tun`), driven through the `tailscale` CLI. Travo ships no Tailscale code: the binaries are 26 MiB installed and would blow the 12.8 MB budget (invariants §15). Evidence: `testdata/device/axt1800-25.12.6/tailscale/`.
 
@@ -9,7 +9,7 @@ Tailscale is the OpenWrt `tailscale` package (1.104.1-r1 on 25.12.6, pulls `kmod
 - Explicit only, never automatic: Tailscale is opt-in. The install is guarded (`tailscale-install-in-progress`), needs the real Internet probe and 46 MiB free overlay (26 MiB installed size + 20 MB headroom); the measured overlay growth was 12.3 MiB (ubifs compression), so the check is conservative.
 - The package's post-install starts tailscaled on its own. Travo still runs `enable` and `restart`, waits until `tailscale status --json` answers, and pins `--accept-dns=false`. Any failure keeps the guard; the user's next install request clears it by name.
 - `apk del` leaves `/etc/tailscale/` (node key, state, SSH host keys) and `/var/lib/tailscale/`. Uninstall is not offered yet; when it is, it removes those explicitly (device-facts §15).
-- Installing while failover is on is refused (409 `tailscale_failover_conflict`): the post-install starts tailscaled in nftables mode, which breaks a running mwan3. An installed Tailscale runs next to failover in iptables mode, which failover's enable sets ([ADR 0018](0018-mwan3-failover.md) "Failover and Tailscale").
+- Install and login are refused (409 `tailscale_failover_conflict`) while failover is enabled: Tailscale's nftables rules in `ip mangle` break mwan3 ([ADR 0018](0018-mwan3-failover.md) "Failover and Tailscale"; running both together is #279).
 
 ## Preferences are owned by Travo
 
@@ -28,8 +28,6 @@ Tailscale is the OpenWrt `tailscale` package (1.104.1-r1 on 25.12.6, pulls `kmod
 - `PUT /api/v1/tailscale/settings` takes the complete set (`exit_node` as a peer's stable ID, `advertise_lan`, `ssh`) and applies it with one `tailscale set`. The exit node must be a peer with `ExitNodeOption`; Travo passes its Tailscale IPv4 address. LAN access stays on while an exit node is used. `advertise_lan` advertises the masked IPv4 prefix of `network.lan` (25.12 writes CIDR; older `ipaddr` + `netmask` is read too); nothing else is advertised.
 - A newly selected exit node is live state that moves the default route, so it must prove Internet (the shared real probe) within 20 s. Otherwise the previous prefs are written back, the guard is released and the answer is 409 `tailscale_exit_node_offline`. If writing them back fails, the guard stays.
 - Not a UCI transaction: the prefs live in tailscaled's state file, which the watchdog cannot snapshot. The probe-and-restore above replaces the confirm window. The admin UI stays reachable throughout (br-lan is local and `--exit-node-allow-lan-access` is on).
-
-- No exit node while failover is on (409 `tailscale_exit_node_failover`): both decide the default route ([ADR 0018](0018-mwan3-failover.md) "Failover and Tailscale"). One stored in the state file shows only once tailscaled runs, so switching Tailscale on with one is undone.
 
 ## Firewall zone and the WireGuard kill switch
 
