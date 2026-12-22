@@ -291,6 +291,64 @@ func TestInstallFailureKeepsGuardAndRetryClearsIt(t *testing.T) {
 	}
 }
 
+func TestInstallRetryThatCannotStartDropsTheGuardOfAnAbsentPackage(t *testing.T) {
+	for name, tc := range map[string]struct {
+		mod  func(*Service)
+		want error
+	}{
+		"offline":  {func(s *Service) { s.Online = func(context.Context) bool { return false } }, ErrOffline},
+		"no space": {func(s *Service) { s.FreeBytes = func() (uint64, error) { return 40 << 20, nil } }, ErrNoSpace},
+	} {
+		t.Run(name, func(t *testing.T) {
+			r := newRig(t)
+			// A failed download leaves the guard; kept, it would block the WiFi join that
+			// gets the router online again.
+			if err := r.svc.Guards.Acquire(InstallGuard); err != nil {
+				t.Fatal(err)
+			}
+			tc.mod(r.svc)
+			if err := r.svc.Install(t.Context()); !errors.Is(err, tc.want) {
+				t.Fatalf("got %v", err)
+			}
+			if r.held(t, InstallGuard) {
+				t.Fatal("guard kept")
+			}
+		})
+	}
+}
+
+func TestRefusedRetryKeepsTheUnfinishedMarker(t *testing.T) {
+	r := newRig(t)
+	r.installed(t)
+	for _, g := range []string{InstallGuard, "reboot-in-progress"} {
+		if err := r.svc.Guards.Acquire(g); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := r.svc.Install(t.Context()); !errors.Is(err, guard.ErrActive) {
+		t.Fatalf("got %v", err)
+	}
+	if !r.held(t, InstallGuard) || len(r.dev.ServiceActions) != 0 {
+		t.Fatalf("guard held %v, actions %v", r.held(t, InstallGuard), r.dev.ServiceActions)
+	}
+}
+
+func TestStatusOffersTheRetryWhileTailscaledIsSilent(t *testing.T) {
+	r := newRig(t)
+	r.installed(t)
+	r.svc.CLI = stoppingCLI{Mock: r.cli, daemon: &stoppingDaemon{Device: r.dev, stopped: true}}
+	if _, err := r.svc.Status(t.Context()); err == nil {
+		t.Fatal("a silent daemon after a finished install is an error")
+	}
+	if err := r.svc.Guards.Acquire(InstallGuard); err != nil {
+		t.Fatal(err)
+	}
+	st, err := r.svc.Status(t.Context())
+	if err != nil || !st.Installed || !st.Running || !st.InstallUnfinished {
+		t.Fatalf("%+v %v", st, err)
+	}
+}
+
 func TestLoginReturnsAuthURLThenRuns(t *testing.T) {
 	r := newRig(t)
 	r.installed(t)
