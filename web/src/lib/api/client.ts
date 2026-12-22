@@ -1,6 +1,6 @@
 import { session } from '../session.svelte';
-import { csrfInterceptor } from './csrf';
-import { client } from './gen/client.gen';
+import { withCSRF } from './csrf';
+import { client } from './transport';
 
 // A 401 from these is a wrong password, not an expired session.
 const AUTH_ENDPOINTS = ['/api/v1/auth/login', '/api/v1/setup/password'];
@@ -10,15 +10,12 @@ export function isAuthEndpoint(url: string): boolean {
   return AUTH_ENDPOINTS.includes(pathname);
 }
 
-/** Response interceptor: any other 401 means the session is gone, so the guard must show login. */
-export function sessionExpiryInterceptor(response: Response, request: Request): Response {
+/** Response hook: any other 401 means the session is gone, so the guard must show login. */
+export function expireSession(response: Response, request: Request): void {
   if (response.status === 401 && !isAuthEndpoint(request.url)) session.expire();
-  return response;
 }
 
-client.setConfig({ baseUrl: '', credentials: 'same-origin' });
-client.interceptors.request.use(csrfInterceptor);
-client.interceptors.response.use(sessionExpiryInterceptor);
+client.setConfig({ onRequest: withCSRF, onResponse: expireSession });
 
 // Lives apart so `session.svelte.ts` can use it without importing this module back.
 export { scopedAPIClient } from './scoped-client';

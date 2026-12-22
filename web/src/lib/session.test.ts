@@ -4,7 +4,7 @@ import { deferred } from './deferred.test-utils';
 // Fresh module graph per test: the session is module state and must start `unknown`.
 let session: typeof import('./session.svelte').session;
 let csrf: typeof import('./api/csrf').csrf;
-let client: typeof import('./api/gen/client.gen').client;
+let client: typeof import('./api/transport').client;
 let getHealth: typeof import('./api/gen').getHealth;
 
 // The generated client takes its transport from config: fake it, no network.
@@ -20,7 +20,7 @@ function serve(routes: Route) {
     if (hit instanceof Error) throw hit;
     return hit.clone();
   });
-  client.setConfig({ baseUrl: 'http://daemon.test', fetch: fetchFn as unknown as typeof fetch });
+  client.setConfig({ baseUrl: 'http://daemon.test', fetch: fetchFn });
   return fetchFn;
 }
 
@@ -34,9 +34,9 @@ beforeEach(async () => {
   vi.resetModules();
   ({ session } = await import('./session.svelte'));
   ({ csrf } = await import('./api/csrf'));
-  ({ client } = await import('./api/gen/client.gen'));
+  ({ client } = await import('./api/transport'));
   ({ getHealth } = await import('./api/gen'));
-  await import('./api/client'); // registers the CSRF and 401 interceptors on the client
+  await import('./api/client'); // adds the CSRF and 401 hooks to the client
 });
 
 afterEach(() => {
@@ -144,7 +144,7 @@ describe('session expiry', () => {
   });
 });
 
-describe('401 interceptor', () => {
+describe('401 hook', () => {
   it('expires the session on a 401 from a normal route', async () => {
     serve(loggedIn);
     await session.login('pw');
@@ -191,7 +191,7 @@ describe('session mutations', () => {
       expect(request.headers.get('X-CSRF-Token')).toBe('tok');
       return pending.promise;
     });
-    client.setConfig({ baseUrl: 'http://daemon.test', fetch: fetchFn as unknown as typeof fetch });
+    client.setConfig({ baseUrl: 'http://daemon.test', fetch: fetchFn });
     const loggingOut = session.logout();
     expect(session.state).toBe('anonymous');
     expect(session.generation).toBe(generation + 1);
@@ -326,7 +326,7 @@ describe('setup cookie check', () => {
       });
       return new Response(stream, { status: 401, headers: { 'Content-Type': 'application/json' } });
     });
-    client.setConfig({ baseUrl: 'http://daemon.test', fetch: fetchFn as unknown as typeof fetch });
+    client.setConfig({ baseUrl: 'http://daemon.test', fetch: fetchFn });
     const settingUp = session.setup('password-1');
     await vi.waitFor(() => expect(sendBody).toBeDefined());
     await new Promise((resolve) => setTimeout(resolve, 0));

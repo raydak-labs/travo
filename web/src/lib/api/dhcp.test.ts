@@ -50,7 +50,7 @@ describe('dhcp', () => {
     vi.mocked(setDhcpSettings).mockResolvedValueOnce(answer(view));
     const body = { enabled: true, start: 10, limit: 20, leasetime: '1h' };
     expect(await saveDHCP(body)).toEqual({ view });
-    expect(vi.mocked(setDhcpSettings).mock.calls[0]?.[0]?.body).toEqual(body);
+    expect(vi.mocked(setDhcpSettings).mock.calls[0]?.[0]).toEqual(body);
     vi.mocked(setDhcpSettings).mockResolvedValueOnce(
       answer(undefined, { code: 'dhcp_foreign_config' }),
     );
@@ -63,7 +63,7 @@ describe('dhcp', () => {
     const entry = { id: 'travo_dns_1', names: ['nas'], ip: '192.168.1.20', owned: true };
     vi.mocked(addDnsName).mockResolvedValueOnce(answer(entry));
     expect(await addDNSName(' nas ', ' 192.168.1.20 ')).toEqual({ entry });
-    expect(vi.mocked(addDnsName).mock.calls[0]?.[0]?.body).toEqual({
+    expect(vi.mocked(addDnsName).mock.calls[0]?.[0]).toEqual({
       name: 'nas',
       ip: '192.168.1.20',
     });

@@ -13,11 +13,14 @@ import * as Table from '#lib/components/ui/table';
 import Textarea from '#lib/components/ui/textarea/textarea.svelte';
 import { errorCode } from '../api/request';
 import '../api/client';
-import { deleteVpnProfile, getVpnProfiles, postVpnProfile, selectVpnProfile } from '../api/gen';
 import {
-  getVpnProfilesQueryKey,
-  getVpnStatusQueryKey,
-} from '../api/gen/@tanstack/svelte-query.gen';
+  deleteVpnProfile,
+  getGetVpnProfilesQueryKey,
+  getGetVpnStatusQueryKey,
+  getVpnProfiles,
+  postVpnProfile,
+  selectVpnProfile,
+} from '../api/gen';
 import { fetchVpnStatus } from '../api/vpn-status';
 import { formatUptime } from '../format';
 import { m } from '../paraglide/messages.js';
@@ -36,16 +39,16 @@ import VPNTunnelSwitch from './VPNTunnelSwitch.svelte';
 // WireGuard: the tunnel switch and the profile list. Adding a profile is a dialog (paste or
 // file); using or deleting one is in the row menu.
 const request = new AbortController();
-const status = apiQuery(() => getVpnStatusQueryKey(), fetchVpnStatus, 10000);
+const status = apiQuery(() => getGetVpnStatusQueryKey(), fetchVpnStatus, 10000);
 const profiles = apiQuery(
-  () => getVpnProfilesQueryKey(),
+  () => getGetVpnProfilesQueryKey(),
   async (signal) => {
     const result = await getVpnProfiles({ signal });
     if (!result.data) throw new Error(m.vpn_unavailable());
     return result.data;
   },
 );
-const tunnel = createTunnelControl(() => invalidate(getVpnStatusQueryKey()));
+const tunnel = createTunnelControl(() => invalidate(getGetVpnStatusQueryKey()));
 const confirm = createConfirm();
 const formId = $props.id();
 // Why the switch is off-limits, or how fresh the tunnel is; shown under the header.
@@ -97,10 +100,10 @@ async function change(action: 'import' | 'select' | 'delete', id = '', label = n
     const options = { signal: request.signal };
     const response =
       action === 'import'
-        ? await postVpnProfile({ ...options, body: { name, config } })
+        ? await postVpnProfile({ name, config }, options)
         : action === 'select'
-          ? await selectVpnProfile({ ...options, path: { id } })
-          : await deleteVpnProfile({ ...options, path: { id } });
+          ? await selectVpnProfile(id, options)
+          : await deleteVpnProfile(id, options);
     if (request.signal.aborted) return;
     if (!response.data) {
       const code = errorCode(response.error);
@@ -127,7 +130,7 @@ async function change(action: 'import' | 'select' | 'delete', id = '', label = n
           ? m.vpn_profile_selected({ name: label })
           : m.vpn_profile_deleted({ name: label }),
     );
-    await invalidate(getVpnProfilesQueryKey());
+    await invalidate(getGetVpnProfilesQueryKey());
   } catch {
     if (!request.signal.aborted) notify.error(m.vpn_save_failed());
   } finally {

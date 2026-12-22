@@ -2,7 +2,7 @@ import { render } from 'svelte/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { adguardError, adguardUrl } from '../api/adguard';
 import type { AdGuardStatus } from '../api/gen';
-import { getAdGuardQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import { getGetAdGuardQueryKey } from '../api/gen';
 import { resetQueries, seedQuery } from '../query.test-helper';
 import { switchState } from '../ui/switch-html.test-helper';
 import AdGuard from './AdGuard.svelte';
@@ -24,7 +24,7 @@ const installed: AdGuardStatus = {
 };
 
 function page(status: AdGuardStatus) {
-  seedQuery(getAdGuardQueryKey(), status);
+  seedQuery(getGetAdGuardQueryKey(), status);
   vi.stubGlobal('window', { location: { protocol: 'http:', hostname: '192.168.1.1' } });
   return render(AdGuard).body;
 }

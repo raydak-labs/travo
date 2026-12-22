@@ -1,16 +1,13 @@
 import { render } from 'svelte/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TunnelStatus } from '../api/gen';
-import {
-  getVpnProfilesQueryKey,
-  getVpnStatusQueryKey,
-} from '../api/gen/@tanstack/svelte-query.gen';
+import { getGetVpnProfilesQueryKey, getGetVpnStatusQueryKey } from '../api/gen';
 import { resetQueries, seedQuery } from '../query.test-helper';
 import { switchState } from '../ui/switch-html.test-helper';
 import WireGuard from './WireGuard.svelte';
 
 function vpn(status: TunnelStatus) {
-  seedQuery(getVpnStatusQueryKey(), status);
+  seedQuery(getGetVpnStatusQueryKey(), status);
   return render(WireGuard).body;
 }
 
@@ -27,7 +24,7 @@ describe('WireGuard tunnel status', () => {
   beforeEach(() => {
     resetQueries();
     vi.stubGlobal('fetch', () => new Promise(() => {}));
-    seedQuery(getVpnProfilesQueryKey(), {
+    seedQuery(getGetVpnProfilesQueryKey(), {
       profiles: [{ id: 'p1', name: 'Home' }],
       selected_id: 'p1',
     });

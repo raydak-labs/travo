@@ -21,7 +21,7 @@ import { page } from '$app/state';
 import '../app.css';
 import '#lib/api/client';
 import { fetchAdGuard } from '#lib/api/adguard';
-import { getAdGuardQueryKey, getSqmQueryKey } from '#lib/api/gen/@tanstack/svelte-query.gen';
+import { getGetAdGuardQueryKey, getGetSqmQueryKey } from '#lib/api/gen';
 import { fetchSQM } from '#lib/api/sqm';
 import { ownDashboardEvents, restoreDashboardEvents } from '#lib/app-dashboard-events';
 import logo from '#lib/assets/logo.webp';
@@ -126,13 +126,13 @@ function setGroup(group: NavGroup, open: boolean) {
 const authenticated = $derived(session.state === 'authenticated');
 
 const adguardNav = apiQuery(
-  () => getAdGuardQueryKey(),
+  () => getGetAdGuardQueryKey(),
   fetchAdGuard,
   undefined,
   () => authenticated,
 );
 const sqmNav = apiQuery(
-  () => getSqmQueryKey(),
+  () => getGetSqmQueryKey(),
   fetchSQM,
   undefined,
   () => authenticated,

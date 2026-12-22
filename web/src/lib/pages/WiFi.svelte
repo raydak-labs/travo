@@ -4,19 +4,17 @@ import { onDestroy, onMount } from 'svelte';
 import Button from '#lib/components/ui/button/button.svelte';
 import {
   confirmTransaction,
+  getGetWiFiProfilesQueryKey,
+  getGetWiFiQueryKey,
+  getGetWiFiReconnectQueryKey,
   getTransaction,
-  type JoinWiFiData,
+  type JoinWiFiInputBody,
   rollbackTransaction,
   type ScanResult,
   type Sta,
   type TxnBody,
   type WiFiProfileSummary,
 } from '../api/gen';
-import {
-  getWiFiProfilesQueryKey,
-  getWiFiQueryKey,
-  getWiFiReconnectQueryKey,
-} from '../api/gen/@tanstack/svelte-query.gen';
 import { errorCode } from '../api/request';
 import {
   disconnectWifiUplink,
@@ -66,17 +64,17 @@ let {
   initialScanData?: ScanResult;
 } = $props();
 
-const summary = apiQuery(() => getWiFiQueryKey(), fetchWifi);
+const summary = apiQuery(() => getGetWiFiQueryKey(), fetchWifi);
 const uplinkPart = () => part === 'uplink';
 const profiles = apiQuery(
-  () => getWiFiProfilesQueryKey(),
+  () => getGetWiFiProfilesQueryKey(),
   fetchWifiProfiles,
   undefined,
   uplinkPart,
 );
 // The worker ticks every minute; a 30 s poll shows each attempt within one tick.
 const reconnect = apiQuery(
-  () => getWiFiReconnectQueryKey(),
+  () => getGetWiFiReconnectQueryKey(),
   fetchWifiReconnect,
   30_000,
   uplinkPart,
@@ -151,7 +149,7 @@ async function submit(start: Start, send: Send, acknowledge?: () => void) {
   }
 }
 
-function submitJoin(body: JoinWiFiData['body']) {
+function submitJoin(body: JoinWiFiInputBody) {
   // A join that moves the AP can be refused for lockout; "Apply anyway" resends acknowledged.
   return submit(
     { ssid: body.ssid },
@@ -206,7 +204,7 @@ async function poll() {
   activePoll = pollRequest;
   const timeout = setTimeout(() => pollRequest.abort(), 4000);
   try {
-    const response = await getTransaction({ path: { id }, signal: pollRequest.signal });
+    const response = await getTransaction(id, { signal: pollRequest.signal });
     if (
       pollRequest.signal.aborted ||
       activePoll !== pollRequest ||
@@ -238,7 +236,7 @@ async function poll() {
 // A settled change may have moved the uplink or the APs: reread every card that shows them.
 // The remount (apVersion) also drops the cards' unsaved drafts so they refill from the reread.
 function refreshAfterChange() {
-  void invalidate(getWiFiQueryKey(), getWiFiProfilesQueryKey());
+  void invalidate(getGetWiFiQueryKey(), getGetWiFiProfilesQueryKey());
   apVersion++;
 }
 
@@ -253,10 +251,7 @@ async function settle(confirm: boolean) {
   activePoll = undefined;
   const operation = confirm ? confirmTransaction : rollbackTransaction;
   try {
-    const response = await operation({
-      path: { id: joining.transaction.id },
-      signal: request.signal,
-    });
+    const response = await operation(joining.transaction.id, { signal: request.signal });
     if (request.signal.aborted) return;
     if (response.data) {
       joining = reduceJoin(joining, {
@@ -297,7 +292,7 @@ async function changeProfiles(
     if (!response.data) {
       notify.error(savedChangeError(errorCode(response.error)));
     } else if (done) notify.success(done);
-    await invalidate(getWiFiProfilesQueryKey());
+    await invalidate(getGetWiFiProfilesQueryKey());
   } catch {
     if (!request.signal.aborted) notify.error(savedChangeError(undefined));
   } finally {

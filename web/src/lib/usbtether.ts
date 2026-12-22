@@ -1,8 +1,8 @@
 import './api/client';
 import { client } from './api/client';
-import { getUsbTether, installUsbTetherDrivers, type UsbTetherStatus } from './api/gen';
-import type { Client } from './api/gen/client';
+import { getUsbTether, installUsbTetherDrivers, type USBTetherStatus } from './api/gen';
 import { APIRequestError, errorCode } from './api/request';
+import type { Client } from './api/transport';
 import { m } from './paraglide/messages.js';
 
 export type Phone = 'android' | 'ios';
@@ -21,11 +21,10 @@ export async function installDrivers(
   signal?: AbortSignal,
   requestClient: Client = client,
 ): Promise<{ message: string } | { error: string }> {
-  const { data, error } = await installUsbTetherDrivers({
-    body: { phone },
-    signal,
-    client: requestClient,
-  });
+  const { data, error } = await installUsbTetherDrivers(
+    { phone },
+    { signal, client: requestClient },
+  );
   if (data) {
     return {
       message: data.installed ? m.usbtether_drivers_installed() : m.usbtether_drivers_present(),
@@ -61,7 +60,7 @@ export function usbTetherRefusal(code: string | undefined): { message?: string; 
 
 /** Driver state of one phone type: installed only when every package is; unknown wins over absent. */
 export function driverState(
-  status: UsbTetherStatus,
+  status: USBTetherStatus,
   phone: Phone,
 ): 'installed' | 'absent' | 'unknown' {
   const states = status.drivers.filter((d) => d.phone === phone).map((d) => d.state);
@@ -70,7 +69,7 @@ export function driverState(
 }
 
 /** The bound link is gone: the phone was unplugged or came back under another name. */
-export function boundLinkMissing(status: UsbTetherStatus): boolean {
+export function boundLinkMissing(status: USBTetherStatus): boolean {
   return status.configured && !status.links.some((l) => l.name === status.device);
 }
 
@@ -78,7 +77,7 @@ export function boundLinkMissing(status: UsbTetherStatus): boolean {
  * The iPhone link an enable targets has no carrier: the phone is locked, does not trust the
  * router yet, or Personal Hotspot is off. Live, the first enable rolled back for this reason.
  */
-export function iphoneNotReady(status: UsbTetherStatus | undefined, device: string): boolean {
+export function iphoneNotReady(status: USBTetherStatus | undefined, device: string): boolean {
   const link = status?.links.find((l) => l.name === device);
   return link?.kind === 'ipheth' && link.carrier === false;
 }
@@ -86,7 +85,7 @@ export function iphoneNotReady(status: UsbTetherStatus | undefined, device: stri
 /** Adds the iPhone hint to a refusal or rollback toast when iphoneNotReady explains it. */
 export function withIphoneHint(
   text: string,
-  status: UsbTetherStatus | undefined,
+  status: USBTetherStatus | undefined,
   device: string,
 ): string {
   return iphoneNotReady(status, device) ? `${text} ${m.usbtether_iphone_hint()}` : text;

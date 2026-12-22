@@ -29,7 +29,7 @@ export async function requestFactoryReset(
   typed: string,
 ): Promise<{ ok: true } | { error: string }> {
   try {
-    const { data, error } = await postFactoryReset({ body: { confirm: typed } });
+    const { data, error } = await postFactoryReset({ confirm: typed });
     if (data) return { ok: true };
     return { error: resetError(errorCode(error)) };
   } catch {

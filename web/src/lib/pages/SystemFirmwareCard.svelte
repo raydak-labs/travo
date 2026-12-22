@@ -12,7 +12,7 @@ import {
   uploadFirmware,
 } from '../api/firmware';
 import type { FirmwareImage } from '../api/gen';
-import { getFirmwareQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import { getGetFirmwareQueryKey } from '../api/gen';
 import { formatBytes } from '../format';
 import { m } from '../paraglide/messages.js';
 import { apiMutation, apiQuery, invalidate, loadView } from '../query';
@@ -25,7 +25,7 @@ import Section from '../ui/Section.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
 import Status from '../ui/Status.svelte';
 
-const status = apiQuery(() => getFirmwareQueryKey(), fetchFirmware);
+const status = apiQuery(() => getGetFirmwareQueryKey(), fetchFirmware);
 const confirm = createConfirm();
 let files = $state<FileList>();
 let fileInput = $state<HTMLInputElement | null>(null);
@@ -47,7 +47,7 @@ const uploadMutation = apiMutation<File, { image: FirmwareImage }>({
   onError: () => {
     // The daemon dropped the previous image before taking this one: show what it holds now.
     uploaded = undefined;
-    void invalidate(getFirmwareQueryKey());
+    void invalidate(getGetFirmwareQueryKey());
   },
 });
 

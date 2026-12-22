@@ -1,7 +1,7 @@
 import { render } from 'svelte/server';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { StatsHistoryBody } from '../api/gen';
-import { getStatsHistoryQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import { getGetStatsHistoryQueryKey } from '../api/gen';
 import { resetQueries, seedQuery } from '../query.test-helper';
 import StatsHistoryCard from './StatsHistoryCard.svelte';
 
@@ -17,7 +17,7 @@ describe('stats history card', () => {
   beforeEach(resetQueries);
   it('charts Down and Up per uplink, clients and uptime with min/max/last summaries', () => {
     seedQuery(
-      getStatsHistoryQueryKey({ query: { hours: 24 } }),
+      getGetStatsHistoryQueryKey({ hours: 24 }),
       body({
         points: [
           {
@@ -67,7 +67,7 @@ describe('stats history card', () => {
   });
 
   it('empty and degraded: says so and offers the reset', () => {
-    seedQuery(getStatsHistoryQueryKey({ query: { hours: 24 } }), body({ persistence: 'degraded' }));
+    seedQuery(getGetStatsHistoryQueryKey({ hours: 24 }), body({ persistence: 'degraded' }));
     const html = render(StatsHistoryCard).body;
     expect(html).toContain('No history yet. The first point appears within 10 minutes.');
     expect(html).toContain('Not saved');

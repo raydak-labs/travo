@@ -8,7 +8,7 @@ import Input from '#lib/components/ui/input/input.svelte';
 import Label from '#lib/components/ui/label/label.svelte';
 import * as Table from '#lib/components/ui/table';
 import type { ApiTokenCreated, Token } from '../api/gen';
-import { getApiTokensQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import { getGetApiTokensQueryKey } from '../api/gen';
 import {
   createToken,
   fetchTokens,
@@ -30,7 +30,7 @@ import PasswordDialog from './PasswordDialog.svelte';
 import SystemSSHKeysCard from './SystemSSHKeysCard.svelte';
 import TokenSecretDialog from './TokenSecretDialog.svelte';
 
-const tokens = apiQuery(() => getApiTokensQueryKey(), fetchTokens);
+const tokens = apiQuery(() => getGetApiTokensQueryKey(), fetchTokens);
 let name = $state('');
 let scope = $state<TokenScope>('read');
 let failure = $state<string>();
@@ -44,7 +44,7 @@ const createMutation = apiMutation<
   { created: ApiTokenCreated }
 >({
   fn: (vars) => createToken(vars.valid, vars.scope),
-  invalidate: [getApiTokensQueryKey()],
+  invalidate: [getGetApiTokensQueryKey()],
   onSuccess: (data) => {
     name = '';
     scope = 'read';
@@ -56,7 +56,7 @@ const createMutation = apiMutation<
 const revokeMutation = apiMutation({
   fn: (token: Token) => revokeToken(token.id),
   success: (_data, token) => m.tokens_revoked({ name: token.name }),
-  invalidate: [getApiTokensQueryKey()],
+  invalidate: [getGetApiTokensQueryKey()],
   invalidateOnError: true,
 });
 

@@ -1,8 +1,7 @@
 <script lang="ts">
 import Switch from '#lib/components/ui/switch/switch.svelte';
 import '../api/client';
-import { setVpnKillSwitch, type TunnelStatus } from '../api/gen';
-import { getVpnKillSwitchQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import { getGetVpnKillSwitchQueryKey, setVpnKillSwitch, type TunnelStatus } from '../api/gen';
 import { fetchKillSwitch } from '../api/vpn-status';
 import { attachGuardedTxn, createGuardedTxn } from '../guarded-txn.svelte';
 import { m } from '../paraglide/messages.js';
@@ -15,9 +14,9 @@ import { killSwitchRefusal } from '../vpn-tunnel.svelte';
 
 let { tunnel }: { tunnel?: TunnelStatus } = $props();
 
-const state = apiQuery(() => getVpnKillSwitchQueryKey(), fetchKillSwitch, 10000);
-const txn = createGuardedTxn<boolean>(() => invalidate(getVpnKillSwitchQueryKey()), {
-  submit: (enabled, signal) => setVpnKillSwitch({ body: { enabled }, signal }),
+const state = apiQuery(() => getGetVpnKillSwitchQueryKey(), fetchKillSwitch, 10000);
+const txn = createGuardedTxn<boolean>(() => invalidate(getGetVpnKillSwitchQueryKey()), {
+  submit: (enabled, signal) => setVpnKillSwitch({ enabled }, { signal }),
   refusal: killSwitchRefusal,
   confirmed: m.vpn_kill_confirmed,
   rolledBack: m.vpn_kill_rolled_back,

@@ -3,7 +3,7 @@ import Button from '#lib/components/ui/button/button.svelte';
 import Input from '#lib/components/ui/input/input.svelte';
 import Label from '#lib/components/ui/label/label.svelte';
 import type { TxnBody } from '../api/gen';
-import { getWiFiAccessPointsQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import { getGetWiFiAccessPointsQueryKey } from '../api/gen';
 import { fetchAccessPoints, setupAccessPoints } from '../api/wifi';
 import { m } from '../paraglide/messages.js';
 import { apiQuery, loadView } from '../query';
@@ -18,7 +18,7 @@ type Send = () => Promise<{ data?: TxnBody; error?: { code?: string } }>;
 let { busy = false, apply }: { busy?: boolean; apply: (label: string, send: Send) => void } =
   $props();
 
-const aps = apiQuery(() => getWiFiAccessPointsQueryKey(), fetchAccessPoints);
+const aps = apiQuery(() => getGetWiFiAccessPointsQueryKey(), fetchAccessPoints);
 let ssid = $state('Travo');
 let key = $state('');
 

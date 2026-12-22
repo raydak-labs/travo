@@ -1,8 +1,8 @@
 import { m } from '../paraglide/messages.js';
 import { client } from './client';
 import { getStatsHistory, resetStatsHistory } from './gen';
-import type { Client } from './gen/client';
 import { APIRequestError } from './request';
+import type { Client } from './transport';
 
 export type HistoryRange = 24 | 168;
 
@@ -11,11 +11,7 @@ export async function fetchStatsHistory(
   signal?: AbortSignal,
   requestClient: Client = client,
 ) {
-  const { data, response } = await getStatsHistory({
-    query: { hours },
-    signal,
-    client: requestClient,
-  });
+  const { data, response } = await getStatsHistory({ hours }, { signal, client: requestClient });
   if (!data) throw new APIRequestError(m.history_unavailable(), response?.status);
   return data;
 }

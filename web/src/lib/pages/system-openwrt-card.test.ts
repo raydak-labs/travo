@@ -1,7 +1,7 @@
 import { render } from 'svelte/server';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { OpenWrtCheck } from '../api/gen';
-import { getOpenWrtUpdatesQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import { getGetOpenWrtUpdatesQueryKey } from '../api/gen';
 import { resetQueries, seedQuery } from '../query.test-helper';
 import SystemOpenWrtCard from './SystemOpenWrtCard.svelte';
 
@@ -20,7 +20,7 @@ const checked: OpenWrtCheck = {
 describe('OpenWrt updates card', () => {
   beforeEach(resetQueries);
   it('shows the last result, the packages and the LuCI link', () => {
-    seedQuery(getOpenWrtUpdatesQueryKey(), checked);
+    seedQuery(getGetOpenWrtUpdatesQueryKey(), checked);
     const body = render(SystemOpenWrtCard).body;
     expect(body).toContain('25.12.6');
     expect(body).toContain('1 packages can be upgraded');
@@ -33,7 +33,7 @@ describe('OpenWrt updates card', () => {
   });
 
   it('says when no check ran yet', () => {
-    seedQuery(getOpenWrtUpdatesQueryKey(), { ...checked, checked_at: null, packages: [] });
+    seedQuery(getGetOpenWrtUpdatesQueryKey(), { ...checked, checked_at: null, packages: [] });
     expect(render(SystemOpenWrtCard).body).toContain('Not since the service started');
   });
 });

@@ -1,13 +1,13 @@
 import { render } from 'svelte/server';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { getSshKeysQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import { getGetSshKeysQueryKey } from '../api/gen';
 import { resetQueries, seedQuery } from '../query.test-helper';
 import SystemSSHKeysCard from './SystemSSHKeysCard.svelte';
 
 describe('SSH keys card', () => {
   beforeEach(resetQueries);
   it('lists keys by comment and fingerprint with a labelled remove', () => {
-    seedQuery(getSshKeysQueryKey(), {
+    seedQuery(getGetSshKeysQueryKey(), {
       keys: [
         {
           id: 'a'.repeat(64),
@@ -27,7 +27,7 @@ describe('SSH keys card', () => {
   });
 
   it('empty: says so and hides the unmanaged note', () => {
-    seedQuery(getSshKeysQueryKey(), { keys: [], unmanaged: 0 });
+    seedQuery(getGetSshKeysQueryKey(), { keys: [], unmanaged: 0 });
     const body = render(SystemSSHKeysCard).body;
     expect(body).toContain('No SSH keys yet.');
     expect(body).not.toContain('more line(s)');

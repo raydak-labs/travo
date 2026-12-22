@@ -1,7 +1,7 @@
 import { client } from './client';
 import { getSystemBackup, getSystemInfo } from './gen';
-import type { Client } from './gen/client';
 import { APIRequestError } from './request';
+import type { Client } from './transport';
 
 /** Resolves with the system body; rejects on transport, HTTP or shape errors so callers never see "absent". */
 export async function fetchSystemInfo(signal?: AbortSignal, requestClient: Client = client) {
@@ -15,7 +15,7 @@ export async function fetchSystemInfo(signal?: AbortSignal, requestClient: Clien
 }
 
 export async function downloadSystemBackup() {
-  const { data, response } = await getSystemBackup({ parseAs: 'blob' });
+  const { data, response } = await getSystemBackup();
   if (!response?.ok || !(data instanceof Blob) || data.type !== 'application/gzip' || !data.size) {
     throw new Error('Configuration backup failed');
   }

@@ -2,8 +2,8 @@ import { m } from '../paraglide/messages.js';
 import type { StatusKind } from '../ui/status';
 import { client } from './client';
 import { type Diagnosis, runNetworkDiagnostic } from './gen';
-import type { Client } from './gen/client';
 import { errorCode } from './request';
+import type { Client } from './transport';
 
 export type { Diagnosis };
 
@@ -42,11 +42,10 @@ export async function runDiagnostic(
   requestClient: Client = client,
 ): Promise<DiagnosticOutcome> {
   try {
-    const { data, error } = await runNetworkDiagnostic({
-      body: { tool, target: target.trim() },
-      signal,
-      client: requestClient,
-    });
+    const { data, error } = await runNetworkDiagnostic(
+      { tool, target: target.trim() },
+      { signal, client: requestClient },
+    );
     if (data) return { diagnosis: data };
     return { error: diagnosticError(errorCode(error)) };
   } catch {

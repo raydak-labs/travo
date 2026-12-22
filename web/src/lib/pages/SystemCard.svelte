@@ -40,7 +40,7 @@ const memoryWarning = $derived(alerts.find((a) => a.code === 'memory_low'));
       {#if memoryWarning}<Status kind="warn">{alertMessage(memoryWarning)}</Status>{/if}
       <div>
         <SettingsRow label={m.dashboard_cpu_load()}>
-          {#snippet control()}<span class="tabular-nums">{formatLoad([d.load[0]])}</span>{/snippet}
+          {#snippet control()}<span class="tabular-nums">{formatLoad(d.load.slice(0, 1))}</span>{/snippet}
         </SettingsRow>
         {#each [[m.system_memory(), d.memory], [m.system_storage(), d.storage]] as const as [label, b] (label)}
           <div data-slot="settings-row" class="flex flex-col gap-2 py-3 [[data-slot=settings-row]+&]:border-t [[data-slot=settings-row]+&]:border-border">

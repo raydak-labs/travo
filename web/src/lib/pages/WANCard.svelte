@@ -1,9 +1,7 @@
 <script lang="ts">
 import Button from '#lib/components/ui/button/button.svelte';
 import Input from '#lib/components/ui/input/input.svelte';
-
-import { setWanSettings } from '../api/gen';
-import { getWanSettingsQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import { getGetWanSettingsQueryKey, setWanSettings } from '../api/gen';
 import {
   fetchWAN,
   requestFrom,
@@ -23,7 +21,7 @@ import Section from '../ui/Section.svelte';
 import SelectField from '../ui/SelectField.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
 
-const wan = apiQuery(() => getWanSettingsQueryKey(), fetchWAN);
+const wan = apiQuery(() => getGetWanSettingsQueryKey(), fetchWAN);
 let form = $state<WanForm>({
   proto: 'dhcp',
   ipaddr: '',
@@ -35,8 +33,8 @@ let form = $state<WanForm>({
 const formSync = formFrom(wan, (data) => {
   form = wanFormFrom(data);
 });
-const txn = createGuardedTxn(() => invalidate(getWanSettingsQueryKey()), {
-  submit: (_input, signal) => setWanSettings({ body: requestFrom(form), signal }),
+const txn = createGuardedTxn(() => invalidate(getGetWanSettingsQueryKey()), {
+  submit: (_input, signal) => setWanSettings(requestFrom(form), { signal }),
   refusal: wanRefusal,
   confirmed: m.wan_confirmed,
   rolledBack: m.wan_rolled_back,

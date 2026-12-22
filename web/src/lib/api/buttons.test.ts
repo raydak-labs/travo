@@ -63,10 +63,7 @@ describe('button helpers', () => {
   it('saves the action and maps refusals', async () => {
     vi.mocked(setButtonAction).mockResolvedValue(reply(status));
     expect(await saveButtonAction('switch', 'vpn')).toEqual({ status });
-    expect(setButtonAction).toHaveBeenCalledWith({
-      path: { name: 'switch' },
-      body: { action: 'vpn' },
-    });
+    expect(setButtonAction).toHaveBeenCalledWith('switch', { action: 'vpn' });
     vi.mocked(setButtonAction).mockResolvedValue(reply(undefined, { code: 'uci_busy' }, 409));
     expect(await saveButtonAction('switch', 'none')).toEqual({ error: buttonsError('uci_busy') });
     vi.mocked(setButtonAction).mockRejectedValue(new Error('network'));

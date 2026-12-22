@@ -1,6 +1,6 @@
 import { render } from 'svelte/server';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { getButtonsQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import { getGetButtonsQueryKey } from '../api/gen';
 import { resetQueries, seedQuery } from '../query.test-helper';
 import SystemButtonsCard from './SystemButtonsCard.svelte';
 
@@ -16,7 +16,7 @@ const slide = { name: 'switch', label: 'switch', hotplug: 'BTN_0', configurable:
 describe('Buttons card', () => {
   beforeEach(resetQueries);
   it('keeps reset stock and offers the switch actions', () => {
-    seedQuery(getButtonsQueryKey(), { buttons: [reset, { ...slide, action: 'none' }] });
+    seedQuery(getGetButtonsQueryKey(), { buttons: [reset, { ...slide, action: 'none' }] });
     const body = render(SystemButtonsCard).body;
     expect(body).toContain('Stock behaviour');
     expect(body).toContain('factory reset');
@@ -26,7 +26,7 @@ describe('Buttons card', () => {
   });
 
   it('shows the mapped action and the last slide', () => {
-    seedQuery(getButtonsQueryKey(), {
+    seedQuery(getGetButtonsQueryKey(), {
       buttons: [
         reset,
         { ...slide, action: 'vpn', last: { at: 100, position: 'released', outcome: 'applied' } },
@@ -39,20 +39,20 @@ describe('Buttons card', () => {
 
   it('says why the last slide failed when the router knows', () => {
     const last = { at: 100, position: 'pressed', outcome: 'failed' } as const;
-    seedQuery(getButtonsQueryKey(), {
+    seedQuery(getGetButtonsQueryKey(), {
       buttons: [{ ...slide, action: 'vpn', last: { ...last, reason: 'vpn_ipv6_enabled' } }],
     });
     expect(render(SystemButtonsCard).body).toContain('on position, failed: Turn IPv6 off');
 
     resetQueries();
-    seedQuery(getButtonsQueryKey(), { buttons: [{ ...slide, action: 'vpn', last }] });
+    seedQuery(getGetButtonsQueryKey(), { buttons: [{ ...slide, action: 'vpn', last }] });
     const body = render(SystemButtonsCard).body;
     expect(body).toContain('on position, failed');
     expect(body).not.toContain('failed:');
   });
 
   it('no buttons: says so', () => {
-    seedQuery(getButtonsQueryKey(), { buttons: [] });
+    seedQuery(getGetButtonsQueryKey(), { buttons: [] });
     expect(render(SystemButtonsCard).body).toContain('no hardware buttons');
   });
 });

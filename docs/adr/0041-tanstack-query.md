@@ -1,6 +1,6 @@
 # 0041 TanStack Query for server state
 
-Status: accepted; amends the state layer of [0004](0004-frontend-stack.md)
+Status: accepted; amends the state layer of [0004](0004-frontend-stack.md); query keys come from Orval since [0046](0046-orval-client.md)
 
 ## Context
 

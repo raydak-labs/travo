@@ -3,14 +3,14 @@ import Button from '#lib/components/ui/button/button.svelte';
 import Input from '#lib/components/ui/input/input.svelte';
 import Label from '#lib/components/ui/label/label.svelte';
 import { dohPresets, fetchDoH, saveDoH, validDoH } from '../api/doh';
-import { getAdGuardDohQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import { getGetAdGuardDohQueryKey } from '../api/gen';
 import { m } from '../paraglide/messages.js';
 import { apiMutation, apiQuery, loadView } from '../query';
 import LoadState from '../ui/LoadState.svelte';
 import Section from '../ui/Section.svelte';
 import Status from '../ui/Status.svelte';
 
-const loader = apiQuery(() => getAdGuardDohQueryKey(), fetchDoH);
+const loader = apiQuery(() => getGetAdGuardDohQueryKey(), fetchDoH);
 let url = $state('');
 let failure = $state<string>();
 
@@ -20,7 +20,7 @@ const saveMutation = apiMutation({
   // AdGuard tests the server first (up to its 10 s upstream timeout).
   progress: () => m.doh_testing(),
   success: () => m.doh_saved(),
-  invalidate: [getAdGuardDohQueryKey()],
+  invalidate: [getGetAdGuardDohQueryKey()],
   onSuccess: () => {
     url = '';
   },

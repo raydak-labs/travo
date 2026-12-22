@@ -1,6 +1,6 @@
 // Stub payloads for the stats history and data usage responses in Playwright tests and
 // screenshots (`e2e/charts.spec.ts`, `screenshots.mjs`). Shapes follow the generated API types
-// (`StatsHistoryBody`, `DataUsageView` in src/lib/api/gen/types.gen.ts); they model API states,
+// (`StatsHistoryBody`, `DataUsageView` in src/lib/api/gen/index.ts); they model API states,
 // not router captures, so no router is involved.
 
 /** Newest history bucket end: 2026-11-18 12:00 UTC. */

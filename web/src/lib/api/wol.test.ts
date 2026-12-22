@@ -62,12 +62,12 @@ describe('wake-on-lan', () => {
     const done = { mac: 'aa:bb:cc:dd:ee:ff', interfaces: ['lan'] };
     send.mockResolvedValueOnce(answer(done));
     await expect(wake(' aa:bb:cc:dd:ee:ff ')).resolves.toEqual({ wake: done });
-    expect(send.mock.calls[0]?.[0]?.body).toEqual({ mac: 'aa:bb:cc:dd:ee:ff' });
+    expect(send.mock.calls[0]?.[0]).toEqual({ mac: 'aa:bb:cc:dd:ee:ff' });
     send.mockResolvedValueOnce(answer(undefined, { code: 'invalid_interface' }));
     await expect(wake('aa:bb:cc:dd:ee:ff', 'guest')).resolves.toEqual({
       error: 'That network is not available for Wake-on-LAN.',
     });
-    expect(send.mock.calls[1]?.[0]?.body).toEqual({ mac: 'aa:bb:cc:dd:ee:ff', interface: 'guest' });
+    expect(send.mock.calls[1]?.[0]).toEqual({ mac: 'aa:bb:cc:dd:ee:ff', interface: 'guest' });
     send.mockRejectedValueOnce(new Error('offline'));
     await expect(wake('aa:bb:cc:dd:ee:ff')).resolves.toEqual({
       error: 'Could not send the wake packet.',

@@ -2,8 +2,8 @@
 import Button from '#lib/components/ui/button/button.svelte';
 import Input from '#lib/components/ui/input/input.svelte';
 import Switch from '#lib/components/ui/switch/switch.svelte';
-import { type DhcpView, fetchDHCP, saveDHCP, turnsOff, validLeaseTime } from '../api/dhcp';
-import { getDhcpSettingsQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import { type DHCPView, fetchDHCP, saveDHCP, turnsOff, validLeaseTime } from '../api/dhcp';
+import { getGetDhcpSettingsQueryKey } from '../api/gen';
 import { formFrom } from '../form.svelte';
 import { m } from '../paraglide/messages.js';
 import { apiMutation, apiQuery, loadView } from '../query';
@@ -13,7 +13,7 @@ import LoadState from '../ui/LoadState.svelte';
 import Section from '../ui/Section.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
 
-const loader = apiQuery(() => getDhcpSettingsQueryKey(), fetchDHCP);
+const loader = apiQuery(() => getGetDhcpSettingsQueryKey(), fetchDHCP);
 const confirm = createConfirm();
 let enabled = $state(true);
 let start = $state(100);
@@ -22,7 +22,7 @@ let leasetime = $state('');
 let failure = $state<string>();
 // The last state the daemon reported: a successful save's answer until the next load, so a
 // failed refresh never compares a turn-off against stale data.
-let saved = $state<DhcpView>();
+let saved = $state<DHCPView>();
 const baseline = $derived(saved ?? loader.data);
 
 const formSync = formFrom(loader, (data) => {
@@ -36,7 +36,7 @@ const formSync = formFrom(loader, (data) => {
 const saveMutation = apiMutation({
   fn: (next: Parameters<typeof saveDHCP>[0]) => saveDHCP(next),
   success: () => m.dhcp_saved(),
-  invalidate: [getDhcpSettingsQueryKey()],
+  invalidate: [getGetDhcpSettingsQueryKey()],
   onSuccess: ({ view }) => {
     saved = view;
     formSync.refill();

@@ -7,8 +7,8 @@ import {
   resetDataBudget,
   setDataBudget,
 } from './gen';
-import type { Client } from './gen/client';
 import { APIRequestError, errorCode } from './request';
+import type { Client } from './transport';
 
 export type { DataUsageBudget, DataUsageView };
 
@@ -40,7 +40,7 @@ export async function saveDataBudget(
   requestClient: Client = client,
 ): Promise<Result> {
   try {
-    const { data, error } = await setDataBudget({ body: budget, client: requestClient });
+    const { data, error } = await setDataBudget(budget, { client: requestClient });
     return data ? { view: data } : { error: dataUsageError(errorCode(error)) };
   } catch {
     return { error: dataUsageError(undefined) };

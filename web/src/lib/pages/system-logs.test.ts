@@ -1,6 +1,6 @@
 import { render } from 'svelte/server';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { getSystemLogQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import { getGetSystemLogQueryKey } from '../api/gen';
 import { resetQueries, seedQuery } from '../query.test-helper';
 import SystemLogs from './SystemLogs.svelte';
 
@@ -8,7 +8,7 @@ describe('System log page', () => {
   beforeEach(resetQueries);
   it('shows entries with level, program and the truncation note', () => {
     // Shapes from testdata/device/axt1800-25.12.6/logs/logread.txt.
-    seedQuery(getSystemLogQueryKey({ query: { lines: 500 } }), {
+    seedQuery(getGetSystemLogQueryKey({ lines: 500 }), {
       entries: [
         {
           time: '2026-11-17T21:58:37',
@@ -40,7 +40,7 @@ describe('System log page', () => {
   });
 
   it('says when nothing matches', () => {
-    seedQuery(getSystemLogQueryKey({ query: { lines: 500 } }), { entries: [], truncated: false });
+    seedQuery(getGetSystemLogQueryKey({ lines: 500 }), { entries: [], truncated: false });
     expect(render(SystemLogs).body).toContain('No log lines match.');
   });
 });

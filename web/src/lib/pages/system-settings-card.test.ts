@@ -1,13 +1,13 @@
 import { render } from 'svelte/server';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { getSystemSettingsQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import { getGetSystemSettingsQueryKey } from '../api/gen';
 import { resetQueries, seedQuery, seedQueryError } from '../query.test-helper';
 import SystemSettingsCard from './SystemSettingsCard.svelte';
 
 describe('Device settings card', () => {
   beforeEach(resetQueries);
   it('offers the zone list and the NTP fields', () => {
-    seedQuery(getSystemSettingsQueryKey(), {
+    seedQuery(getGetSystemSettingsQueryKey(), {
       settings: {
         hostname: 'OpenWrt',
         zonename: 'UTC',
@@ -25,7 +25,7 @@ describe('Device settings card', () => {
   });
 
   it('shows a load error with retry instead of the form', () => {
-    seedQueryError(getSystemSettingsQueryKey(), 'Device settings are unavailable');
+    seedQueryError(getGetSystemSettingsQueryKey(), 'Device settings are unavailable');
     const body = render(SystemSettingsCard).body;
     expect(body).toContain('Device settings are unavailable');
     // The form is gone; its Save in the card footer stays but cannot submit.

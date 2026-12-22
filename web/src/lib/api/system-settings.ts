@@ -1,8 +1,8 @@
 import { m } from '../paraglide/messages.js';
 import { client } from './client';
 import { getSystemSettings, getTimezones, type SystemSettingsBody, setSystemSettings } from './gen';
-import type { Client } from './gen/client';
 import { APIRequestError, errorCode } from './request';
+import type { Client } from './transport';
 
 export type DeviceSettings = { settings: SystemSettingsBody; zonenames: string[] };
 
@@ -60,7 +60,7 @@ export async function saveDeviceSettings(
     ntp: { enabled: form.ntpEnabled, servers: parseServers(form.servers) },
   };
   try {
-    const { data, error } = await setSystemSettings({ body });
+    const { data, error } = await setSystemSettings(body);
     if (data) return { settings: data };
     return { error: settingsError(errorCode(error)) };
   } catch {

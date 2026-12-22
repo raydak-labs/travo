@@ -2,8 +2,7 @@
 import { onDestroy } from 'svelte';
 import Button from '#lib/components/ui/button/button.svelte';
 import Input from '#lib/components/ui/input/input.svelte';
-import { setLanAddress } from '../api/gen';
-import { getLanAddressQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import { getGetLanAddressQueryKey, setLanAddress } from '../api/gen';
 import {
   ANSWER_WAIT_MS,
   adoptedTxn,
@@ -24,7 +23,7 @@ import { notify } from '../ui/notify';
 import Section from '../ui/Section.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
 
-const loader = apiQuery(() => getLanAddressQueryKey(), fetchLAN);
+const loader = apiQuery(() => getGetLanAddressQueryKey(), fetchLAN);
 const confirm = createConfirm();
 const request = new AbortController();
 let address = $state('');
@@ -36,7 +35,7 @@ const tick = setInterval(() => (now = performance.now()), 1000);
 
 // On the new address the pending change is adopted by the shared transaction control, which
 // shows the confirm window with Keep change / Roll back.
-const txn = createGuardedTxn(() => invalidate(getLanAddressQueryKey()), {
+const txn = createGuardedTxn(() => invalidate(getGetLanAddressQueryKey()), {
   submit: async () => ({
     data: loader.data?.pending ? adoptedTxn(loader.data.pending) : undefined,
   }),
@@ -71,7 +70,7 @@ const left = $derived(moving ? Math.max(0, Math.ceil((moving.deadline - now) / 1
 async function send(next: string, old: string) {
   sending = true;
   const started = performance.now();
-  const put = setLanAddress({ body: { address: next }, signal: request.signal });
+  const put = setLanAddress({ address: next }, { signal: request.signal });
   const wait = new Promise<'lost'>((resolve) => setTimeout(() => resolve('lost'), ANSWER_WAIT_MS));
   let outcome: MoveOutcome;
   try {
@@ -85,7 +84,7 @@ async function send(next: string, old: string) {
     moving = { url: moveURL(next, location), old, deadline: started + outcome.seconds * 1000 };
   } else if (outcome.kind === 'rolled_back') {
     notify.error(m.lan_rolled_back());
-    void invalidate(getLanAddressQueryKey());
+    void invalidate(getGetLanAddressQueryKey());
   } else if (outcome.error) {
     notify.error(outcome.error);
   } else if (outcome.message) {

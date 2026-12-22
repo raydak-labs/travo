@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { getLeds, type LedStatus, setLedSchedule, setLeds } from './gen';
+import { getLeds, type LEDStatus, setLedSchedule, setLeds } from './gen';
 import { fetchLEDs, ledsError, saveLEDSchedule, scheduleProblem, setLEDsOff } from './leds';
 
 vi.mock('./client', () => ({ client: {} }));
@@ -8,7 +8,7 @@ vi.mock('./gen', () => ({ getLeds: vi.fn(), setLeds: vi.fn(), setLedSchedule: vi
 afterEach(() => vi.resetAllMocks());
 
 // The AXT1800 LEDs of testdata leds/sysfs-default.tsv (mmc0:: is left to the kernel).
-const status: LedStatus = {
+const status: LEDStatus = {
   leds: [
     { name: 'blue:run', trigger: 'none', on: true, held_off: false },
     { name: 'white:system', trigger: 'none', on: false, held_off: false },
@@ -50,7 +50,7 @@ describe('LED helpers', () => {
   it('sends off and the schedule, reporting refusals', async () => {
     vi.mocked(setLeds).mockResolvedValue(reply({ ...status, off: true }));
     expect(await setLEDsOff(true)).toEqual({ status: { ...status, off: true } });
-    expect(setLeds).toHaveBeenCalledWith({ body: { off: true } });
+    expect(setLeds).toHaveBeenCalledWith({ off: true });
     vi.mocked(setLedSchedule).mockResolvedValue(
       reply(undefined, { code: 'led_schedule_invalid' }, 400),
     );

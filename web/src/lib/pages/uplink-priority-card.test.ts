@@ -1,7 +1,7 @@
 import { render } from 'svelte/server';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { UplinkPriority } from '../api/gen';
-import { getUplinkPriorityQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import { getGetUplinkPriorityQueryKey } from '../api/gen';
 import { resetQueries, seedQuery } from '../query.test-helper';
 import {
   sameUplinkOrder,
@@ -11,7 +11,7 @@ import {
 import UplinkPriorityCard from './UplinkPriorityCard.svelte';
 
 function card(data: UplinkPriority) {
-  seedQuery(getUplinkPriorityQueryKey(), data);
+  seedQuery(getGetUplinkPriorityQueryKey(), data);
   return render(UplinkPriorityCard).body.replace(/<!--.*?-->/g, '');
 }
 

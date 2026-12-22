@@ -1,8 +1,8 @@
 import { m } from '../paraglide/messages.js';
 import { client } from './client';
 import { getVpndns, getVpnKillSwitch, getVpnSplit, getVpnStatus } from './gen';
-import type { Client } from './gen/client';
 import { APIRequestError } from './request';
+import type { Client } from './transport';
 
 export async function fetchVpnStatus(signal?: AbortSignal, requestClient: Client = client) {
   const { data, response } = await getVpnStatus({ signal, client: requestClient });

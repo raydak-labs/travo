@@ -1,18 +1,18 @@
 import { render } from 'svelte/server';
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { DnsStatus } from '../api/gen';
-import { getVpndnsQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import type { DNSStatus } from '../api/gen';
+import { getGetVpndnsQueryKey } from '../api/gen';
 import { resetQueries, seedQuery, seedQueryError } from '../query.test-helper';
 import type { LoadStatus } from '../ui/load-status';
 import VPNDNSCard from './VPNDNSRow.svelte';
 
-function card(data: DnsStatus | undefined, status: LoadStatus = { state: 'ready' }) {
-  if (status.state === 'error') seedQueryError(getVpndnsQueryKey(), status.message, data);
-  else seedQuery(getVpndnsQueryKey(), data);
+function card(data: DNSStatus | undefined, status: LoadStatus = { state: 'ready' }) {
+  if (status.state === 'error') seedQueryError(getGetVpndnsQueryKey(), status.message, data);
+  else seedQuery(getGetVpndnsQueryKey(), data);
   return render(VPNDNSCard).body;
 }
 
-const active: DnsStatus = {
+const active: DNSStatus = {
   layer: 'active',
   resolvers: ['10.64.0.1'],
   effective: ['10.64.0.1'],

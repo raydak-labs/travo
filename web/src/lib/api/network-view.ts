@@ -9,8 +9,8 @@ import {
   restartNetworkInterface,
   type Zone,
 } from './gen';
-import type { Client } from './gen/client';
 import { APIRequestError, errorCode } from './request';
+import type { Client } from './transport';
 
 export type { Interface as NetworkInterface, Zone as FirewallZone };
 
@@ -82,11 +82,11 @@ export async function restartUplink(
   requestClient: Client = client,
 ): Promise<RestartOutcome> {
   try {
-    const { data, error } = await restartNetworkInterface({
-      path: { name },
-      body: acknowledge ? { acknowledge_lockout: true } : undefined,
-      client: requestClient,
-    });
+    const { data, error } = await restartNetworkInterface(
+      name,
+      acknowledge ? { acknowledge_lockout: true } : undefined,
+      { client: requestClient },
+    );
     if (data) return { up: data.up };
     const code = errorCode(error);
     return code === 'wifi_lockout_risk' ? { lockout: true } : { error: restartError(code) };

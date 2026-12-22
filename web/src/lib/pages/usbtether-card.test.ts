@@ -1,7 +1,7 @@
 import { render } from 'svelte/server';
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { UsbTetherStatus } from '../api/gen';
-import { getUsbTetherQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import type { USBTetherStatus } from '../api/gen';
+import { getGetUsbTetherQueryKey } from '../api/gen';
 import { resetQueries, seedQuery } from '../query.test-helper';
 import {
   boundLinkMissing,
@@ -12,14 +12,14 @@ import {
 } from '../usbtether';
 import USBTetherCard from './USBTetherCard.svelte';
 
-const drivers = (android: string, ios: string): UsbTetherStatus['drivers'] => [
+const drivers = (android: string, ios: string): USBTetherStatus['drivers'] => [
   { package: 'kmod-usb-net-rndis', phone: 'android', state: android as 'installed' },
   { package: 'kmod-usb-net-cdc-ncm', phone: 'android', state: android as 'installed' },
   { package: 'kmod-usb-net-ipheth', phone: 'ios', state: ios as 'installed' },
   { package: 'usbmuxd', phone: 'ios', state: ios as 'installed' },
 ];
 
-const base: UsbTetherStatus = {
+const base: USBTetherStatus = {
   links: [],
   drivers: drivers('absent', 'absent'),
   configured: false,
@@ -30,8 +30,8 @@ const base: UsbTetherStatus = {
   install_blocked: false,
 };
 
-function card(data: Partial<UsbTetherStatus>) {
-  seedQuery(getUsbTetherQueryKey(), { ...base, ...data });
+function card(data: Partial<USBTetherStatus>) {
+  seedQuery(getGetUsbTetherQueryKey(), { ...base, ...data });
   return render(USBTetherCard).body.replace(/<!--.*?-->/g, '');
 }
 
@@ -97,7 +97,7 @@ describe('USB tethering helpers', () => {
     );
     expect(driverState({ ...base, drivers: drivers('installed', 'absent') }, 'ios')).toBe('absent');
     const mixed = drivers('installed', 'absent');
-    mixed[1] = { ...mixed[1], state: 'unknown' } as UsbTetherStatus['drivers'][number];
+    mixed[1] = { ...mixed[1], state: 'unknown' } as USBTetherStatus['drivers'][number];
     expect(driverState({ ...base, drivers: mixed }, 'android')).toBe('unknown');
   });
 
@@ -115,7 +115,7 @@ describe('USB tethering helpers', () => {
   });
 
   it('adds the iPhone hint only for an iPhone link without carrier', () => {
-    const st = (kind: 'ipheth' | 'rndis', carrier: boolean | null): UsbTetherStatus => ({
+    const st = (kind: 'ipheth' | 'rndis', carrier: boolean | null): USBTetherStatus => ({
       ...base,
       links: [{ name: 'eth1', kind, carrier }],
     });

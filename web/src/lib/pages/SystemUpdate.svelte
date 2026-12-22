@@ -63,7 +63,7 @@ async function changeOperation(request: AbortController, version?: string) {
   try {
     const options = { signal: request.signal };
     const response = version
-      ? await postSystemUpdateApply({ ...options, body: { version } })
+      ? await postSystemUpdateApply({ version }, options)
       : await postSystemUpdateRecover(options);
     if (!request.signal.aborted) {
       if (response.data) operation = response.data;
@@ -103,7 +103,7 @@ const labels = {
 async function check(mode: 'automatic' | 'manual', request: AbortController) {
   pending = true;
   try {
-    const response = await postSystemUpdateCheck({ body: { mode }, signal: request.signal });
+    const response = await postSystemUpdateCheck({ mode }, { signal: request.signal });
     if (!request.signal.aborted) result = response.data;
   } catch {
     if (!request.signal.aborted) result = undefined;
@@ -127,7 +127,7 @@ async function verify(version: string, request: AbortController) {
   verifying = true;
   verifyFailed = false;
   try {
-    const response = await postSystemUpdateStage({ body: { version }, signal: request.signal });
+    const response = await postSystemUpdateStage({ version }, { signal: request.signal });
     if (request.signal.aborted) return;
     if (response.data) stage = response.data;
     else {

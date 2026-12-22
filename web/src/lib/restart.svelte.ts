@@ -23,7 +23,7 @@ async function run() {
   if (state !== 'idle') return;
   state = 'requesting';
   try {
-    const { data, error } = await postSystemReboot({ body: { confirm: true } });
+    const { data, error } = await postSystemReboot({ confirm: true });
     if (!data) {
       failed(rebootErrorKey(errorCode(error)));
       return;

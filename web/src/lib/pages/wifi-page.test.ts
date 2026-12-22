@@ -2,10 +2,10 @@ import { render } from 'svelte/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ScanResult, WiFiProfileList, WiFiReconnectStatus, WiFiSummary } from '../api/gen';
 import {
-  getWiFiProfilesQueryKey,
-  getWiFiQueryKey,
-  getWiFiReconnectQueryKey,
-} from '../api/gen/@tanstack/svelte-query.gen';
+  getGetWiFiProfilesQueryKey,
+  getGetWiFiQueryKey,
+  getGetWiFiReconnectQueryKey,
+} from '../api/gen';
 import { resetQueries, seedQuery, seedQueryError } from '../query.test-helper';
 import WiFi from './WiFi.svelte';
 
@@ -90,10 +90,10 @@ describe('WiFi page', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   function renderWiFi(options?: Parameters<typeof render<typeof WiFi>>[1]) {
-    if (summaryError) seedQueryError(getWiFiQueryKey(), summaryError, summary);
-    else seedQuery(getWiFiQueryKey(), summary);
-    seedQuery(getWiFiProfilesQueryKey(), saved);
-    seedQuery(getWiFiReconnectQueryKey(), reconnect);
+    if (summaryError) seedQueryError(getGetWiFiQueryKey(), summaryError, summary);
+    else seedQuery(getGetWiFiQueryKey(), summary);
+    seedQuery(getGetWiFiProfilesQueryKey(), saved);
+    seedQuery(getGetWiFiReconnectQueryKey(), reconnect);
     return render(WiFi, options);
   }
 

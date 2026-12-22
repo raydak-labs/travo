@@ -4,8 +4,13 @@ import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 import { onDestroy, untrack } from 'svelte';
 import Button from '#lib/components/ui/button/button.svelte';
 import * as Dialog from '#lib/components/ui/dialog';
-import type { JoinWiFiData, Network, ScanResult, WiFiSummary as WiFiSummaryData } from '../api/gen';
-import { getWiFiProfilesQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import type {
+  JoinWiFiInputBody,
+  Network,
+  ScanResult,
+  WiFiSummary as WiFiSummaryData,
+} from '../api/gen';
+import { getGetWiFiProfilesQueryKey } from '../api/gen';
 import { errorCode } from '../api/request';
 import { fetchWifiScan, saveWifiProfile } from '../api/wifi';
 import { m } from '../paraglide/messages.js';
@@ -35,7 +40,7 @@ let {
   summary: WiFiSummaryData | undefined;
   busy: boolean;
   joining: boolean;
-  submit: (body: JoinWiFiData['body']) => Promise<void>;
+  submit: (body: JoinWiFiInputBody) => Promise<void>;
 } = $props();
 
 const request = new AbortController();
@@ -76,11 +81,11 @@ async function scan() {
 }
 
 // Saving stores credentials only; the live uplink is untouched.
-async function saveProfile(body: JoinWiFiData['body']): Promise<string | undefined> {
+async function saveProfile(body: JoinWiFiInputBody): Promise<string | undefined> {
   try {
     const response = await saveWifiProfile(body, request.signal);
     if (!response.data) return saveError(errorCode(response.error));
-    void invalidate(getWiFiProfilesQueryKey());
+    void invalidate(getGetWiFiProfilesQueryKey());
     return undefined;
   } catch {
     return saveError(undefined);

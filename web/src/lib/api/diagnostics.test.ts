@@ -37,7 +37,7 @@ describe('diagnostics', () => {
     };
     run.mockResolvedValueOnce(answer(diagnosis));
     await expect(runDiagnostic('ping', ' 10.0.1.1 ')).resolves.toEqual({ diagnosis });
-    expect(run.mock.calls[0]?.[0]?.body).toEqual({ tool: 'ping', target: '10.0.1.1' });
+    expect(run.mock.calls[0]?.[0]).toEqual({ tool: 'ping', target: '10.0.1.1' });
     run.mockResolvedValueOnce(answer(undefined, { code: 'diagnostics_busy' }));
     await expect(runDiagnostic('ping', 'x')).resolves.toEqual({
       error: 'Another diagnostic is running; try again when it finishes.',

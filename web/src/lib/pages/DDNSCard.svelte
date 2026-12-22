@@ -2,8 +2,8 @@
 import Button from '#lib/components/ui/button/button.svelte';
 import Input from '#lib/components/ui/input/input.svelte';
 import Switch from '#lib/components/ui/switch/switch.svelte';
-import { type DdnsRequest, type DdnsView, fetchDDNS, installDDNS, saveDDNS } from '../api/ddns';
-import { getDdnsQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import { type DDNSRequest, type DDNSView, fetchDDNS, installDDNS, saveDDNS } from '../api/ddns';
+import { getGetDdnsQueryKey } from '../api/gen';
 import { formFrom } from '../form.svelte';
 import { m } from '../paraglide/messages.js';
 import { apiMutation, apiQuery, loadView } from '../query';
@@ -13,8 +13,8 @@ import SelectField from '../ui/SelectField.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
 import Status from '../ui/Status.svelte';
 
-const loader = apiQuery(() => getDdnsQueryKey(), fetchDDNS);
-let form = $state<DdnsRequest>({
+const loader = apiQuery(() => getGetDdnsQueryKey(), fetchDDNS);
+let form = $state<DDNSRequest>({
   enabled: false,
   service: '',
   domain: '',
@@ -38,15 +38,15 @@ const formSync = formFrom(
 const saved = {
   toastId: 'ddns',
   progress: () => m.ddns_applying(),
-  invalidate: [getDdnsQueryKey()],
+  invalidate: [getGetDdnsQueryKey()],
   onSuccess: () => formSync.refill(),
 };
-const save = apiMutation<DdnsRequest, { view: DdnsView }>({
+const save = apiMutation<DDNSRequest, { view: DDNSView }>({
   ...saved,
   fn: (form) => saveDDNS(form),
   success: () => m.ddns_saved(),
 });
-const install = apiMutation<void, { view: DdnsView }>({
+const install = apiMutation<void, { view: DDNSView }>({
   ...saved,
   fn: () => installDDNS(),
   success: () => m.ddns_installed(),

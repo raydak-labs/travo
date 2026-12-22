@@ -1,16 +1,13 @@
 import { render } from 'svelte/server';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { ClientList, Reservation } from '../api/clients';
-import {
-  listClientsQueryKey,
-  listReservationsQueryKey,
-} from '../api/gen/@tanstack/svelte-query.gen';
+import { getListClientsQueryKey, getListReservationsQueryKey } from '../api/gen';
 import { resetQueries, seedQuery } from '../query.test-helper';
 import Clients from './Clients.svelte';
 
 function page(list: ClientList, reserved: Reservation[] = []) {
-  seedQuery(listClientsQueryKey(), list);
-  seedQuery(listReservationsQueryKey(), reserved);
+  seedQuery(getListClientsQueryKey(), list);
+  seedQuery(getListReservationsQueryKey(), reserved);
   return render(Clients).body;
 }
 

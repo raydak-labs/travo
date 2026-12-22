@@ -10,7 +10,7 @@ import {
   runLabel,
   saveButtonAction,
 } from '../api/buttons';
-import { getButtonsQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import { getGetButtonsQueryKey } from '../api/gen';
 import { runTime } from '../api/wifi-schedule';
 import { m } from '../paraglide/messages.js';
 import { apiMutation, apiQuery, loadView } from '../query';
@@ -23,12 +23,12 @@ import SelectField from '../ui/SelectField.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
 import Status from '../ui/Status.svelte';
 
-const loader = apiQuery(() => getButtonsQueryKey(), fetchButtons);
+const loader = apiQuery(() => getGetButtonsQueryKey(), fetchButtons);
 const confirm = createConfirm();
 const saveMutation = apiMutation({
   fn: ({ name, action }: { name: string; action: ButtonAction }) => saveButtonAction(name, action),
   success: () => m.buttons_saved(),
-  invalidate: [getButtonsQueryKey()],
+  invalidate: [getGetButtonsQueryKey()],
 });
 const busy = $derived(saveMutation.isPending);
 

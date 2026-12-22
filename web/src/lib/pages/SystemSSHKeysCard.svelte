@@ -8,7 +8,7 @@ import Label from '#lib/components/ui/label/label.svelte';
 import * as Table from '#lib/components/ui/table';
 import Textarea from '#lib/components/ui/textarea/textarea.svelte';
 import type { PublicKey } from '../api/gen';
-import { getSshKeysQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import { getGetSshKeysQueryKey } from '../api/gen';
 import { addSSHKey, fetchSSHKeys, pastedKey, removeSSHKey } from '../api/ssh-keys';
 import { m } from '../paraglide/messages.js';
 import { apiMutation, apiQuery, loadView } from '../query';
@@ -18,7 +18,7 @@ import EmptyState from '../ui/EmptyState.svelte';
 import LoadState from '../ui/LoadState.svelte';
 import Section from '../ui/Section.svelte';
 
-const keys = apiQuery(() => getSshKeysQueryKey(), fetchSSHKeys);
+const keys = apiQuery(() => getGetSshKeysQueryKey(), fetchSSHKeys);
 const confirm = createConfirm();
 let text = $state('');
 let invalid = $state(false);
@@ -31,7 +31,7 @@ function label(key: PublicKey): string {
 const addMutation = apiMutation<string, { key: PublicKey }>({
   fn: (line) => addSSHKey(line),
   success: ({ key }) => m.ssh_added({ name: label(key) }),
-  invalidate: [getSshKeysQueryKey()],
+  invalidate: [getGetSshKeysQueryKey()],
   onSuccess: () => {
     text = '';
     adding = false;
@@ -41,7 +41,7 @@ const addMutation = apiMutation<string, { key: PublicKey }>({
 const removeMutation = apiMutation({
   fn: (key: PublicKey) => removeSSHKey(key.id),
   success: (_data, key) => m.ssh_removed({ name: label(key) }),
-  invalidate: [getSshKeysQueryKey()],
+  invalidate: [getGetSshKeysQueryKey()],
   invalidateOnError: true,
 });
 

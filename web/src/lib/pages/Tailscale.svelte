@@ -5,7 +5,7 @@ import LogIn from '@lucide/svelte/icons/log-in';
 import LogOut from '@lucide/svelte/icons/log-out';
 import { onDestroy } from 'svelte';
 import Button from '#lib/components/ui/button/button.svelte';
-import { getTailscaleQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import { getGetTailscaleQueryKey } from '../api/gen';
 import { fetchTailscale, tailscalePhase } from '../api/tailscale';
 import { m } from '../paraglide/messages.js';
 import { apiQuery, invalidate, loadView } from '../query';
@@ -21,9 +21,9 @@ import SettingsRow from '../ui/SettingsRow.svelte';
 import TailscaleOptions from './TailscaleOptions.svelte';
 import { tailscaleStates } from './tailscale-states';
 
-const ts = apiQuery(() => getTailscaleQueryKey(), fetchTailscale, 10000);
+const ts = apiQuery(() => getGetTailscaleQueryKey(), fetchTailscale, 10000);
 const confirm = createConfirm();
-const control = createTailscaleControl(() => invalidate(getTailscaleQueryKey()));
+const control = createTailscaleControl(() => invalidate(getGetTailscaleQueryKey()));
 const { change } = control;
 onDestroy(() => {
   control.stop();
@@ -104,7 +104,7 @@ const phaseStatus = tailscaleStates;
   </LoadState>
 
   {#if ts.data && tailscalePhase(ts.data) === 'connected'}
-    <TailscaleOptions status={ts.data} disabled={control.pending !== undefined || ts.data.busy} {confirm} onchange={(settings) => change('settings', settings)} refresh={() => invalidate(getTailscaleQueryKey())} />
+    <TailscaleOptions status={ts.data} disabled={control.pending !== undefined || ts.data.busy} {confirm} onchange={(settings) => change('settings', settings)} refresh={() => invalidate(getGetTailscaleQueryKey())} />
   {/if}
 </div>
 

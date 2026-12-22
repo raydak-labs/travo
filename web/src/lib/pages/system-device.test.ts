@@ -1,6 +1,6 @@
 import { render } from 'svelte/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getSystemInfoQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import { getGetSystemInfoQueryKey } from '../api/gen';
 import { resetQueries, seedQuery } from '../query.test-helper';
 
 const info = {
@@ -28,7 +28,7 @@ describe('System overview', () => {
     vi.doMock('./SystemSSHKeysCard.svelte', () => ({ default: () => {} }));
     const { default: System } = await import('./System.svelte');
     // A server render never runs effects, so seed the query the page reads.
-    seedQuery(getSystemInfoQueryKey(), info);
+    seedQuery(getGetSystemInfoQueryKey(), info);
     const { body } = render(System);
     vi.unstubAllGlobals();
     vi.doUnmock('./SystemSettingsCard.svelte');

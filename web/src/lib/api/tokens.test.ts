@@ -72,7 +72,7 @@ describe('API token helpers', () => {
     const created = { ...newer, token: 'tgt_secret' };
     vi.mocked(createApiToken).mockResolvedValue(reply(created));
     expect(await createToken('backup', 'admin')).toEqual({ created });
-    expect(createApiToken).toHaveBeenCalledWith({ body: { name: 'backup', scope: 'admin' } });
+    expect(createApiToken).toHaveBeenCalledWith({ name: 'backup', scope: 'admin' });
   });
 
   it('maps a create failure by code and a transport failure to the generic message', async () => {
@@ -85,7 +85,7 @@ describe('API token helpers', () => {
   it('treats revoking an unknown token as done', async () => {
     vi.mocked(deleteApiToken).mockResolvedValueOnce(reply({ status: 'ok' }));
     expect(await revokeToken(older.id)).toEqual({ ok: true });
-    expect(deleteApiToken).toHaveBeenCalledWith({ path: { id: older.id } });
+    expect(deleteApiToken).toHaveBeenCalledWith(older.id);
     vi.mocked(deleteApiToken).mockResolvedValueOnce(reply(undefined, { code: 'not_found' }, 404));
     expect(await revokeToken(older.id)).toEqual({ ok: true });
     vi.mocked(deleteApiToken).mockResolvedValueOnce(

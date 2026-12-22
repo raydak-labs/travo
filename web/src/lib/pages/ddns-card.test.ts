@@ -1,14 +1,14 @@
 import { render } from 'svelte/server';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ddnsError, ddnsRequest } from '../api/ddns';
-import type { DdnsView } from '../api/gen';
-import { getDdnsQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import type { DDNSView } from '../api/gen';
+import { getGetDdnsQueryKey } from '../api/gen';
 import { resetQueries, seedQuery } from '../query.test-helper';
 import DDNSCard from './DDNSCard.svelte';
 
 describe('DDNS card', () => {
   beforeEach(resetQueries);
-  const base: DdnsView = {
+  const base: DDNSView = {
     installed: true,
     enabled: true,
     service: 'duckdns.org',
@@ -20,12 +20,12 @@ describe('DDNS card', () => {
   };
 
   it('offers the install when the package is absent', () => {
-    seedQuery(getDdnsQueryKey(), { ...base, installed: false, services: [] });
+    seedQuery(getGetDdnsQueryKey(), { ...base, installed: false, services: [] });
     expect(render(DDNSCard).body).toContain('Install ddns-scripts');
   });
 
   it('shows the chosen provider in the select and never a stored token', () => {
-    seedQuery(getDdnsQueryKey(), base);
+    seedQuery(getGetDdnsQueryKey(), base);
     const body = render(DDNSCard).body;
     // The provider list opens in a popover; the closed trigger shows the current choice.
     expect(body).toMatch(/data-slot="select-trigger"[\s\S]*?duckdns\.org/);

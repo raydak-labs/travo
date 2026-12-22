@@ -4,8 +4,7 @@ import * as Dialog from '#lib/components/ui/dialog';
 import Label from '#lib/components/ui/label/label.svelte';
 import Textarea from '#lib/components/ui/textarea/textarea.svelte';
 import '../api/client';
-import { setVpnSplit } from '../api/gen';
-import { getVpnSplitQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import { getGetVpnSplitQueryKey, setVpnSplit } from '../api/gen';
 import { fetchSplit } from '../api/vpn-status';
 import { attachGuardedTxn, createGuardedTxn } from '../guarded-txn.svelte';
 import { m } from '../paraglide/messages.js';
@@ -14,7 +13,7 @@ import LoadState from '../ui/LoadState.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
 import { parseRoutes, splitRefusal } from '../vpn-tunnel.svelte';
 
-const split = apiQuery(() => getVpnSplitQueryKey(), fetchSplit, 10000);
+const split = apiQuery(() => getGetVpnSplitQueryKey(), fetchSplit, 10000);
 const formId = $props.id();
 let open = $state(false);
 let draft = $state<string>();
@@ -22,10 +21,10 @@ const text = $derived(draft ?? split.data?.routes.join('\n') ?? '');
 const txn = createGuardedTxn(
   () => {
     draft = undefined;
-    return invalidate(getVpnSplitQueryKey());
+    return invalidate(getGetVpnSplitQueryKey());
   },
   {
-    submit: (_input, signal) => setVpnSplit({ body: { routes: parseRoutes(text) }, signal }),
+    submit: (_input, signal) => setVpnSplit({ routes: parseRoutes(text) }, { signal }),
     refusal: splitRefusal,
     confirmed: m.vpn_split_confirmed,
     rolledBack: m.vpn_split_rolled_back,

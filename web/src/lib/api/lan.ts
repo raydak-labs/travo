@@ -1,10 +1,10 @@
 import { m } from '../paraglide/messages.js';
 import { client } from './client';
-import { getLanAddress, type LanPending, type LanView, type TxnBody } from './gen';
-import type { Client } from './gen/client';
+import { getLanAddress, type LANPending, type LANView, type TxnBody } from './gen';
 import { APIRequestError, errorCode } from './request';
+import type { Client } from './transport';
 
-export type { LanPending, LanView };
+export type { LANPending, LANView };
 
 /** Seconds the old-address page counts down when the PUT never answered (window + apply). */
 export const LOST_ANSWER_SECONDS = 180 + 65;
@@ -65,7 +65,7 @@ export function moveOutcome(
 }
 
 /** The pending change as the transaction control adopts it on the new address. */
-export function adoptedTxn(p: LanPending): TxnBody {
+export function adoptedTxn(p: LANPending): TxnBody {
   return {
     id: p.id,
     state: 'pending',
@@ -79,7 +79,7 @@ export function adoptedTxn(p: LanPending): TxnBody {
 export async function fetchLAN(
   signal?: AbortSignal,
   requestClient: Client = client,
-): Promise<LanView> {
+): Promise<LANView> {
   const { data, error, response } = await getLanAddress({ signal, client: requestClient });
   if (!data) {
     const code = errorCode(error);

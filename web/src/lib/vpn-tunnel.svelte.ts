@@ -72,7 +72,7 @@ export function killSwitchRefusal(code: string | undefined): { message?: string;
  */
 export function createTunnelControl(refresh: () => unknown): TunnelControl {
   return createGuardedTxn<boolean>(refresh, {
-    submit: (enabled, signal) => setVpnTunnel({ body: { enabled }, signal }),
+    submit: (enabled, signal) => setVpnTunnel({ enabled }, { signal }),
     refusal: tunnelRefusal,
     confirmed: m.vpn_tunnel_confirmed,
     rolledBack: m.vpn_tunnel_rolled_back,

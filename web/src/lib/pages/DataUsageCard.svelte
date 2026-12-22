@@ -12,7 +12,7 @@ import {
   fetchDataUsage,
   saveDataBudget,
 } from '../api/data-usage';
-import { getDataUsageQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import { getGetDataUsageQueryKey } from '../api/gen';
 import {
   bytesToGib,
   dailyTraffic,
@@ -40,7 +40,7 @@ import type { StatusKind } from '../ui/status';
 import TimeSeriesChart from '../ui/TimeSeriesChart.svelte';
 
 const ALL_UPLINKS = ['wan', 'wwan', 'usbtether'] as const;
-const loader = apiQuery(() => getDataUsageQueryKey(), fetchDataUsage);
+const loader = apiQuery(() => getGetDataUsageQueryKey(), fetchDataUsage);
 const confirm = createConfirm();
 let range = $state<'today' | 'billing'>('billing');
 const rangeItemClass =
@@ -65,7 +65,7 @@ const formSync = formFrom(loader, (data) => {
   };
 });
 
-const saved = { invalidate: [getDataUsageQueryKey()], onSuccess: () => formSync.refill() };
+const saved = { invalidate: [getGetDataUsageQueryKey()], onSuccess: () => formSync.refill() };
 const saveBudget = apiMutation<DataUsageBudget, { view: DataUsageView }>({
   ...saved,
   fn: (budget) => saveDataBudget(budget),

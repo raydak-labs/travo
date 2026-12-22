@@ -1,7 +1,7 @@
 import { render } from 'svelte/server';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Token } from '../api/gen';
-import { getApiTokensQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import { getGetApiTokensQueryKey } from '../api/gen';
 import { resetQueries, seedQuery, seedQueryError } from '../query.test-helper';
 import SystemTokens from './SystemAccess.svelte';
 import TokenSecretDialog from './TokenSecretDialog.svelte';
@@ -14,7 +14,7 @@ const token: Token = {
 };
 
 function page(tokens: Token[]) {
-  seedQuery(getApiTokensQueryKey(), tokens);
+  seedQuery(getGetApiTokensQueryKey(), tokens);
   return render(SystemTokens).body;
 }
 
@@ -42,7 +42,7 @@ describe('Access page: API tokens', () => {
   });
 
   it('shows the load error with retry', () => {
-    seedQueryError(getApiTokensQueryKey(), 'API tokens are unavailable');
+    seedQueryError(getGetApiTokensQueryKey(), 'API tokens are unavailable');
     const body = render(SystemTokens).body;
     expect(body).toContain('API tokens are unavailable');
     expect(body).toContain('Retry');

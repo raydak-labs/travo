@@ -1,7 +1,7 @@
 import { render } from 'svelte/server';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { FailoverStatus } from '../api/gen';
-import { getFailoverQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import { getGetFailoverQueryKey } from '../api/gen';
 import {
   failoverRefusal,
   failoverRolledBack,
@@ -28,7 +28,7 @@ const base: FailoverStatus = {
 };
 
 function card(data: Partial<FailoverStatus>) {
-  seedQuery(getFailoverQueryKey(), { ...base, ...data });
+  seedQuery(getGetFailoverQueryKey(), { ...base, ...data });
   return render(FailoverCard).body.replace(/<!--.*?-->/g, '');
 }
 

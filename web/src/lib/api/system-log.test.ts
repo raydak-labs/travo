@@ -39,7 +39,7 @@ describe('system log helpers', () => {
       response: new Response(null),
     } as never);
     await fetchSystemLog({ lines: 50, level: 'err', filter: '' });
-    expect(vi.mocked(getSystemLog).mock.calls[0]?.[0]?.query).toEqual({ lines: 50, level: 'err' });
+    expect(vi.mocked(getSystemLog).mock.calls[0]?.[0]).toEqual({ lines: 50, level: 'err' });
     vi.mocked(getSystemLog).mockResolvedValueOnce({
       data: undefined,
       request: new Request('http://localhost'),

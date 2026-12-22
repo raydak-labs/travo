@@ -25,7 +25,7 @@ describe('restart', () => {
   it('goes back to idle when the daemon refuses, so the user can try again', async () => {
     postSystemReboot.mockResolvedValue({ error: { code: 'txn_pending' } });
     await restart.ask(confirmAnswer(true));
-    expect(postSystemReboot).toHaveBeenCalledWith({ body: { confirm: true } });
+    expect(postSystemReboot).toHaveBeenCalledWith({ confirm: true });
     expect(restart.state).toBe('idle');
   });
 });

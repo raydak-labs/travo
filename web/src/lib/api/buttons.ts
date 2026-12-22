@@ -7,8 +7,8 @@ import {
   type HardwareButton,
   setButtonAction,
 } from './gen';
-import type { Client } from './gen/client';
 import { APIRequestError, errorCode } from './request';
+import type { Client } from './transport';
 
 export type ButtonAction = HardwareButton['action'];
 
@@ -105,7 +105,7 @@ export type Result = { status: ButtonStatus } | { error: string };
 
 export async function saveButtonAction(name: string, action: ButtonAction): Promise<Result> {
   try {
-    const { data, error } = await setButtonAction({ path: { name }, body: { action } });
+    const { data, error } = await setButtonAction(name, { action });
     if (data) return { status: data };
     return { error: buttonsError(errorCode(error)) };
   } catch {

@@ -2,8 +2,7 @@
 import Smartphone from '@lucide/svelte/icons/smartphone';
 import { onDestroy } from 'svelte';
 import Button from '#lib/components/ui/button/button.svelte';
-import { setUsbTether } from '../api/gen';
-import { getUsbTetherQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import { getGetUsbTetherQueryKey, setUsbTether } from '../api/gen';
 import { attachGuardedTxn, createGuardedTxn } from '../guarded-txn.svelte';
 import { m } from '../paraglide/messages.js';
 import { apiQuery, invalidate, loadView } from '../query';
@@ -25,12 +24,12 @@ import {
   withIphoneHint,
 } from '../usbtether';
 
-const usb = apiQuery(() => getUsbTetherQueryKey(), fetchUsbTether, 5000);
+const usb = apiQuery(() => getGetUsbTetherQueryKey(), fetchUsbTether, 5000);
 // The link the next enable binds; empty lets the daemon pick the only detected one.
 let chosen = '';
-const txn = createGuardedTxn<boolean>(() => invalidate(getUsbTetherQueryKey()), {
+const txn = createGuardedTxn<boolean>(() => invalidate(getGetUsbTetherQueryKey()), {
   submit: (enabled, signal) =>
-    setUsbTether({ body: enabled && chosen ? { enabled, device: chosen } : { enabled }, signal }),
+    setUsbTether(enabled && chosen ? { enabled, device: chosen } : { enabled }, { signal }),
   refusal: (code) => {
     const r = usbTetherRefusal(code);
     return r.error ? { error: withIphoneHint(r.error, usb.data, chosen) } : r;
@@ -63,7 +62,7 @@ async function install(phone: Phone) {
   installing = undefined;
   if ('error' in result) notify.error(result.error, 'usbtether-install');
   else notify.success(result.message, 'usbtether-install');
-  await invalidate(getUsbTetherQueryKey());
+  await invalidate(getGetUsbTetherQueryKey());
 }
 
 // Both directions change which uplink carries traffic; disabling the only uplink cuts the router off.

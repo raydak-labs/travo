@@ -2,11 +2,12 @@
 import ArrowDown from '@lucide/svelte/icons/arrow-down';
 import ArrowUp from '@lucide/svelte/icons/arrow-up';
 import Button from '#lib/components/ui/button/button.svelte';
-import { setUplinkPriority, type UplinkPriority } from '../api/gen';
 import {
-  getFailoverQueryKey,
-  getUplinkPriorityQueryKey,
-} from '../api/gen/@tanstack/svelte-query.gen';
+  getGetFailoverQueryKey,
+  getGetUplinkPriorityQueryKey,
+  setUplinkPriority,
+  type UplinkPriority,
+} from '../api/gen';
 import { moveUplink, UPLINKS, type Uplink } from '../failover';
 import { attachGuardedTxn, createGuardedTxn } from '../guarded-txn.svelte';
 import { m } from '../paraglide/messages.js';
@@ -23,7 +24,7 @@ import {
   uplinkPriorityRolledBack,
 } from '../uplink-priority';
 
-const prio = apiQuery(() => getUplinkPriorityQueryKey(), fetchUplinkPriority);
+const prio = apiQuery(() => getGetUplinkPriorityQueryKey(), fetchUplinkPriority);
 // Draft priority list; undefined follows the saved order.
 let draft = $state<Uplink[]>();
 const saved = $derived((prio.data?.order ?? UPLINKS) as Uplink[]);
@@ -33,11 +34,14 @@ const dirty = $derived(!sameUplinkOrder(order, saved));
 const txn = createGuardedTxn(
   async () => {
     draft = undefined;
-    await Promise.all([invalidate(getUplinkPriorityQueryKey()), invalidate(getFailoverQueryKey())]);
+    await Promise.all([
+      invalidate(getGetUplinkPriorityQueryKey()),
+      invalidate(getGetFailoverQueryKey()),
+    ]);
   },
   {
     submit: (_input, signal) =>
-      setUplinkPriority({ body: { order: order as UplinkPriority['order'] }, signal }),
+      setUplinkPriority({ order: order as UplinkPriority['order'] }, { signal }),
     refusal: uplinkPriorityRefusal,
     confirmed: m.uplink_priority_confirmed,
     rolledBack: uplinkPriorityRolledBack,

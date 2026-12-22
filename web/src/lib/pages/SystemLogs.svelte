@@ -7,7 +7,7 @@ import { onDestroy } from 'svelte';
 import Button from '#lib/components/ui/button/button.svelte';
 import * as Collapsible from '#lib/components/ui/collapsible';
 import Input from '#lib/components/ui/input/input.svelte';
-import { getSystemLogQueryKey } from '../api/gen/@tanstack/svelte-query.gen';
+import { getGetSystemLogQueryKey } from '../api/gen';
 import {
   fetchSystemLog,
   LOG_LEVELS,
@@ -30,7 +30,7 @@ let filter = $state('');
 // The query follows the applied filter; typing applies it once the user pauses.
 let applied = $state({ lines: 500, level: undefined as LogLevel | undefined, filter: '' });
 const log = apiQuery(
-  () => getSystemLogQueryKey({ query: logQuery(applied) }),
+  () => getGetSystemLogQueryKey(logQuery(applied)),
   (signal) => fetchSystemLog(applied, signal),
 );
 let typing: ReturnType<typeof setTimeout> | undefined;
@@ -39,7 +39,7 @@ onDestroy(() => clearTimeout(typing));
 function apply() {
   clearTimeout(typing);
   applied = { lines: 500, level: level || undefined, filter: filter.trim() };
-  void invalidate(getSystemLogQueryKey({ query: logQuery(applied) }));
+  void invalidate(getGetSystemLogQueryKey(logQuery(applied)));
 }
 
 function onFilterInput() {

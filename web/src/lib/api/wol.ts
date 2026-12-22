@@ -1,8 +1,8 @@
 import { m } from '../paraglide/messages.js';
 import { client } from './client';
 import { type Interface, type Wake, wakeOnLan } from './gen';
-import type { Client } from './gen/client';
 import { errorCode } from './request';
+import type { Client } from './transport';
 
 export type { Wake };
 
@@ -48,11 +48,10 @@ export async function wake(
   requestClient: Client = client,
 ): Promise<WakeOutcome> {
   try {
-    const { data, error } = await wakeOnLan({
-      body: iface ? { mac: mac.trim(), interface: iface } : { mac: mac.trim() },
-      signal,
-      client: requestClient,
-    });
+    const { data, error } = await wakeOnLan(
+      iface ? { mac: mac.trim(), interface: iface } : { mac: mac.trim() },
+      { signal, client: requestClient },
+    );
     if (data) return { wake: data };
     return { error: wakeError(errorCode(error)) };
   } catch {
