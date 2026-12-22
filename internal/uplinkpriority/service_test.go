@@ -102,7 +102,7 @@ func newRig(t *testing.T) (*Service, *mock.Device, *fakeTxns, *fakeRoutes, *fail
 	g := guard.Dir{Path: filepath.Join(t.TempDir(), "guards"), Now: time.Now}
 	tx := &fakeTxns{d: d}
 	fo := &failover.Service{
-		UCI: d, Reorder: d, Ubus: d, Services: d, Runtime: d, Rules: d, Mangle: d, Autostart: d,
+		UCI: d, Reorder: d, Ubus: d, Committed: d, Services: d, Runtime: d, Rules: d, Mangle: d, Autostart: d,
 		Packages: pm, Guards: g, Txns: tx, Exclusive: new(sync.Mutex),
 		Online:    func(context.Context) bool { return true },
 		FreeBytes: func() (uint64, error) { return 64 << 20, nil },

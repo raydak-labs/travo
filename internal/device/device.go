@@ -25,6 +25,12 @@ var ErrNotFound = errors.New("not found")
 
 // UCI mirrors `uci` semantics. Set is create-or-update (upsert) like the real tool.
 // Staged changes are process-global per config until Commit or Revert.
+// CommittedUCI reads only what is committed: UCI.Show includes staged changes.
+type CommittedUCI interface {
+	// CommittedContains reports whether the committed config holds token; a missing config does not.
+	CommittedContains(ctx context.Context, config, token string) (bool, error)
+}
+
 type UCI interface {
 	Show(ctx context.Context, config string) ([]Section, error)
 	// Set writes one option; the section must exist (use AddSection first).

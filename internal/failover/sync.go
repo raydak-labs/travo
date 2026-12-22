@@ -4,6 +4,7 @@ import (
 	"context"
 	"slices"
 
+	"github.com/raydak-labs/travo/internal/atomicfile"
 	"github.com/raydak-labs/travo/internal/device"
 )
 
@@ -19,17 +20,22 @@ func (s *Service) ProvePlan(ctx context.Context, plan *Plan) error {
 	return s.prove(ctx, plan, &tailnetRun{})
 }
 
-// SaveOrder updates the persisted failover.json uplink order while preserving Enabled.
-func (s *Service) SaveOrder(ctx context.Context, uplinks []string) error {
+// SaveOrder updates the persisted uplink order while preserving Enabled. It reads no config:
+// the priority transaction is already pending. An unsettled choice takes the order on both
+// sides, whichever turns out to be in effect.
+func (s *Service) SaveOrder(_ context.Context, uplinks []string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	set, err := s.LoadSettings(ctx)
+	c, err := s.loadChoice()
 	if err != nil {
 		return err
 	}
-	set.Uplinks = slices.Clone(uplinks)
-	if err := set.Validate(); err != nil {
+	c.Uplinks = slices.Clone(uplinks)
+	if c.Previous != nil {
+		c.Previous.Uplinks = slices.Clone(uplinks)
+	}
+	if err := c.Validate(); err != nil {
 		return err
 	}
-	return s.saveSettings(set)
+	return atomicfile.WriteJSON(s.Path, c, 0o600)
 }

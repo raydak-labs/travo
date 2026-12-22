@@ -18,6 +18,15 @@ on a restored config of Travo's that nobody had confirmed. Separately, an enable
   the previous choice before the commit.
 - "Enabled" with mwan3 not running counts as off for that previous choice. Older versions saved it
   for enables that had rolled back, and a retry must not return to it.
+- "Committed" means the `mwan3` file itself (`device.CommittedUCI`). `uci export` includes staged
+  changes, and an enable that dies before its commit can leave its id staged.
+- Enable refuses a choice it cannot read, rather than replace the only copy with a default.
+  Disable rewrites a torn file.
+- Tailscale's gate counts failover as on while mwan3 runs, so it stays closed between a rollback
+  and the reconciler's stop.
+- The reconciler reports a choice it cannot settle and still stops or starts the services.
+- A priority change writes the new order into the choice and its previous one, so saving it needs
+  no config read after the transaction is pending.
 - Disable turns both the choice and its previous one off, and keeps the id until it is settled.
 - Reading the settings takes the new choice while the committed `mwan3` config carries the id, and
   the previous one otherwise. No rollback path has to report back.
