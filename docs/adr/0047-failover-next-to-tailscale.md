@@ -69,3 +69,8 @@ Disabling through the API while a new uplink order still awaits confirmation let
 window bring the marked `iptables` mode back; the next Enable or Disable settles it. If the daemon
 crashes after the guard's hand-over and mwan3 is not running afterwards, tailscaled stays stopped
 until the user switches it on or the router reboots.
+
+After a switch the tailnet can stay on a DERP relay until failback (#429): on the test router no
+direct path formed over a phone hotspot, with or without a switch, while one did form over `wan`.
+The hotspot's NAT is the likely cause, not proven. A peer that answers again within 60 s is enough;
+Travo does not flush conntrack or restart tailscaled to force a direct path.
