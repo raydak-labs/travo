@@ -48,9 +48,10 @@ const phaseStatus = tailscaleStates;
       {#if ts.data}
         {@const st = ts.data}
         {@const phase = tailscalePhase(st)}
-        {#if !st.installed}
-          <Button variant="outline" size="sm" type="button" disabled={control.pending !== undefined || st.busy} onclick={() => change('install')}><Download aria-hidden="true" />{m.tailscale_install()}</Button>
-        {:else}
+        {#if !st.installed || st.install_unfinished}
+          <Button variant="outline" size="sm" type="button" disabled={control.pending !== undefined || (st.busy && !st.install_unfinished)} onclick={() => change('install')}><Download aria-hidden="true" />{st.installed ? m.tailscale_finish_install() : m.tailscale_install()}</Button>
+        {/if}
+        {#if st.installed}
           <HeaderToggle id="tailscale-running" label={m.tailscale_title()}
             status={st.busy ? m.tailscale_busy() : phaseStatus[phase].label()} kind={st.busy ? 'info' : phaseStatus[phase].kind}
             checked={st.running} disabled={control.pending !== undefined || st.busy} onchange={(on) => void change(on ? 'on' : 'off')} />

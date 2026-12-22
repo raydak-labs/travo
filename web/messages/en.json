@@ -885,6 +885,7 @@
   "tailscale_version": "Version {version}",
   "tailscale_absent_body": "The Tailscale package is not installed. Installing needs an Internet connection and about 46 MB of free flash.",
   "tailscale_install": "Install Tailscale",
+  "tailscale_finish_install": "Finish install",
   "tailscale_installing": "Installing Tailscale…",
   "tailscale_applying": "Applying…",
   "tailscale_done": "Tailscale updated.",
