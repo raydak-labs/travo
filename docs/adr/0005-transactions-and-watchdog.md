@@ -1,6 +1,6 @@
 # 0005 Self-owned transactions with an out-of-process watchdog
 
-Status: accepted (watchdog proven on hardware by spike S4, testdata/device/axt1800-25.12.6/SPIKES.md)
+Status: accepted (watchdog proven on hardware by spike S4, testdata/device/axt1800-25.12.6/SPIKES.md); confirmed by the daemon itself only for the exceptions in [invariants](../invariants.md) §1 ([0027](0027-wifi-schedule.md), [0029](0029-slide-switch-self-confirm.md), [0050](0050-wired-join-self-confirm.md))
 
 rpcd `uci apply` rollback snapshots at apply time and needs a session id and stored root login ([device-facts §4](../device-facts.md)). Travo does not use it.
 

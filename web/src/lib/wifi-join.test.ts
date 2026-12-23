@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Network, TxnBody } from './api/gen';
 import WiFiJoinDialog from './pages/WiFiJoinDialog.svelte';
 import WiFiScanList from './pages/WiFiScanList.svelte';
-import { joinError, reduceJoin } from './wifi-join';
+import { joinError, joinPhase, reduceJoin } from './wifi-join';
 
 const network: Network = {
   ssid: 'Uplink',
@@ -44,6 +44,22 @@ describe('WiFi join', () => {
       state: 'failed',
       code: 'transaction_not_found',
     });
+  });
+
+  it('says a join was kept when the daemon confirmed it, without a prompt', () => {
+    const confirmed = { ...pending, state: 'confirmed' as const };
+    const joining = reduceJoin({ state: 'idle' }, { type: 'start', ssid: 'Uplink' });
+    const kept = reduceJoin(joining, { type: 'transaction', now: 1000, transaction: confirmed });
+    expect(joinPhase(kept, false)).toEqual({
+      phase: 'done',
+      tone: 'success',
+      text: 'Connected to Uplink. The change is kept without asking because you are on a cable.',
+    });
+
+    const armed = reduceJoin(joining, { type: 'transaction', now: 1000, transaction: pending });
+    expect(joinPhase(armed, false)).toMatchObject({ phase: 'pending' });
+    const byUser = reduceJoin(armed, { type: 'transaction', now: 3000, transaction: confirmed });
+    expect(joinPhase(byUser, false)).toMatchObject({ phase: 'done', text: 'Change confirmed' });
   });
 
   it('marks a disconnect start and reads its transaction like a join', () => {

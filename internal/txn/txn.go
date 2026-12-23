@@ -1,6 +1,7 @@
 // Package txn is the only way to change live state (ADR 0005):
-// guard -> snapshot -> detached watchdog -> commit -> reload -> probe -> arm -> user confirm.
-// The watchdog restores the snapshot unless the user confirms in time; the backend never confirms.
+// guard -> snapshot -> detached watchdog -> commit -> reload -> probe -> arm -> confirm.
+// The watchdog restores the snapshot unless the change is confirmed in time. The user confirms;
+// the daemon does so only for the exceptions listed in invariants §1.
 package txn
 
 import (

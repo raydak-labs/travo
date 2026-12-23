@@ -49,6 +49,11 @@ Roll back, then the outcome (confirmed, rolled back, rollback failed, refused). 
 phases cannot be swiped away and close with their page; errors stay until dismissed.
 Write a pure `…Phase` mapper for a new flow (see `joinPhase`, `controlPhase`) and test it.
 
+A WiFi join may answer `confirmed` at once: the daemon kept it because the join was proven and
+the caller is wired ([ADR 0050](adr/0050-wired-join-self-confirm.md)). The toast then goes from progress straight to the outcome and
+says that the change was kept and why. The page never decides this itself; `pending` always
+shows the confirm window.
+
 ## Other results: `notify`
 
 Saved, deleted, imported, failed: `notify.success(text)`, `notify.error(text)`. A long

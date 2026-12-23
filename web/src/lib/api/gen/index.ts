@@ -12016,6 +12016,7 @@ export const getJoinWiFiUrl = () => {
 }
 
 /**
+ * Answers `pending` when the change waits for confirmTransaction, or `confirmed` when the daemon kept it itself: the join was proven and the caller is on an Ethernet port.
  * @summary Join an uplink network (guarded transaction)
  */
 export const joinWiFi = (joinWiFiInputBody: JoinWiFiInputBody, options?: Parameters<typeof apiRequest>[1]) => {
@@ -12067,7 +12068,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type JoinWiFiMutationError = ApiError
     export type JoinWiFiMutationVariables = {data: JoinWiFiInputBody}
 
-    /** @summary Join an uplink network (guarded transaction) */
+    /**
+ * Answers `pending` when the change waits for confirmTransaction, or `confirmed` when the daemon kept it itself: the join was proven and the caller is on an Ethernet port.
+ * @summary Join an uplink network (guarded transaction)
+ */
 export const createJoinWiFi = <TError = ApiError,
     TContext = unknown>(options?: () => { mutation?:CreateMutationOptions<Awaited<ReturnType<typeof joinWiFi>>, TError,JoinWiFiMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
  , queryClient?: () => QueryClient): CreateMutationResult<

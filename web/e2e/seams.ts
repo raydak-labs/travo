@@ -8,6 +8,7 @@ export interface SeamState {
   disconnectState: string | undefined;
   disconnectNoUplink: boolean;
   confirmLost: boolean;
+  joinState: string | undefined;
   transactionGone: boolean;
 }
 
@@ -20,6 +21,7 @@ export async function installSeams(page: Page): Promise<SeamState> {
     disconnectState: undefined,
     disconnectNoUplink: false,
     confirmLost: false,
+    joinState: undefined,
     transactionGone: false,
   };
 
@@ -65,7 +67,8 @@ export async function installSeams(page: Page): Promise<SeamState> {
     }
 
     if (path === '/api/v1/wifi/join' || path === '/api/v1/vpn/tunnel') {
-      state.txnState = 'pending';
+      const joined = path === '/api/v1/wifi/join' ? state.joinState : undefined;
+      state.txnState = joined ?? 'pending';
       return route.fulfill({ status: 200, json: transaction() });
     }
 

@@ -67,6 +67,7 @@ func TestWiFiJoinRoute(t *testing.T) {
 		code  string
 	}{
 		{nil, txn.Pending, 202, ""},
+		{nil, txn.Confirmed, 202, ""},
 		{txn.ErrProbeFailed, txn.RolledBack, 202, ""},
 		{txn.ErrProbeFailed, txn.Restoring, 202, ""},
 		{txn.ErrProbeFailed, txn.RollbackFailed, 202, ""},
@@ -120,7 +121,13 @@ func TestWiFiJoinDeliversAcknowledgeAndCaller(t *testing.T) {
 	e := newEnvWithDashboard(t, nil, nil, nil, func(d *Deps) { d.WiFiJoin = join })
 	cookie, csrf := e.login()
 	rec := e.do(req{method: http.MethodPost, path: "/api/v1/wifi/join", cookie: cookie, csrf: csrf, body: `{"ssid":"Network","security":"open","acknowledge_lockout":true}`})
-	if rec.Code != 202 || !got.Acknowledge || !got.Caller.IsValid() {
-		t.Fatal(rec.Code, got.Acknowledge, got.Caller)
+	if rec.Code != 202 || !got.Acknowledge || !got.Caller.IsValid() || !got.KeepIfWired {
+		t.Fatal(rec.Code, got.Acknowledge, got.Caller, got.KeepIfWired)
+	}
+	for _, field := range []string{"caller", "keep_if_wired", "wired"} {
+		body := `{"ssid":"Network","security":"open","` + field + `":true}`
+		if rec := e.do(req{method: http.MethodPost, path: "/api/v1/wifi/join", cookie: cookie, csrf: csrf, body: body}); rec.Code != 400 {
+			t.Fatalf("client-sent %s: %d, want 400", field, rec.Code)
+		}
 	}
 }

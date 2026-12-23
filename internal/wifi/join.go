@@ -27,6 +27,7 @@ type JoinDeps struct {
 	Keys                    device.WirelessKeyWriter
 	Neighbours              device.NeighbourReader
 	Txns                    Beginner
+	Wired                   WiredJoin
 	Clock                   func() time.Time
 	ProbeBudget, ProbeEvery time.Duration
 }
@@ -47,6 +48,9 @@ type JoinRequest struct {
 	// Acknowledge overrides a lockout refusal (invariants §2); Caller is the client IP.
 	Acknowledge bool
 	Caller      netip.Addr
+	// KeepIfWired confirms the Join without the user when Caller is proven wired and the
+	// probe passed (ADR 0050). Set by the daemon, never from the request body.
+	KeepIfWired bool
 }
 
 var (
@@ -135,6 +139,7 @@ func (s *Service) Join(ctx context.Context, req JoinRequest) (txn.Status, error)
 	}
 	var plan joinPlan
 	var oldLinks map[int]struct{}
+	wired := false
 	st, err := s.join.Txns.Begin(ctx, "wifi: join "+req.SSID, []string{"wireless", "network", "firewall"}, func(ctx context.Context) error {
 		radios, err := s.joinRadios(ctx)
 		if err != nil {
@@ -143,6 +148,7 @@ func (s *Service) Join(ctx context.Context, req JoinRequest) (txn.Status, error)
 		if plan, err = s.prepareJoin(ctx, req, radios, bands); err != nil {
 			return err
 		}
+		wired = req.KeepIfWired && s.callerWired(ctx, req.Caller)
 		links, err := s.join.Links.LinkIndices(ctx)
 		if err != nil || len(links) == 0 {
 			return ErrUnavailable
@@ -155,6 +161,10 @@ func (s *Service) Join(ctx context.Context, req JoinRequest) (txn.Status, error)
 	}, func(ctx context.Context) error { return s.probe(plan, oldLinks)(ctx) })
 	if errors.Is(err, txn.ErrActive) {
 		return st, ErrTransactionPending
+	}
+	// Pending means the probe passed. The Join may have changed the caller's path: prove it again.
+	if err == nil && wired && st.State == txn.Pending && s.callerWired(ctx, req.Caller) {
+		return s.keep(st), nil
 	}
 	return st, err
 }

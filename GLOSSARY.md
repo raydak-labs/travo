@@ -5,12 +5,13 @@
 - **Tether link**: a USB netdev whose driver is a phone tethering driver (`rndis_host`, `cdc_ncm`, `cdc_ether`, `ipheth`); `network.usbtether` binds one.
 - **STA**: WiFi client interface (`mode=sta`) bound to `wwan`; joins hotel/home WiFi.
 - **Scan**: the on-demand, read-only per-radio site survey.
-- **Join**: the guarded configuration and verification of an uplink STA, followed by explicit confirmation or rollback.
+- **Join**: the guarded configuration and verification of an uplink STA, followed by explicit confirmation or rollback; a proven Join from a wired caller is kept without asking (ADR 0050).
 - **AP move (reconcile)**: during a join, moving the APs off the only band-compatible radio to the other radio in the same transaction.
 - **Saved uplink**: one entry in the ordered list of stored uplink credentials (`wifi-profiles.json`). Saving or forgetting one never changes the STA; selecting one is a Join.
 - **AP**: WiFi access point serving the LAN; one `wifi-iface` section with `mode=ap`, edited per section ("per radio"). **Guest AP**: separate SSID, key, subnet (192.168.2.0/24) and zone.
 - **Caller**: the client making an API request. Classified as ethernet / wifi-ap / wifi-client / unknown.
 - **Client (LAN)**: a device on the router's LAN side, keyed by MAC; `wifi` (on an AP's station list), `lan` (in the LAN neighbour table only) or `offline` (known from a lease, reservation, alias or block). **Reservation**: a `dhcp` `host` section pinning a MAC to an address. **Block**: the `travo_block_<mac>` firewall rule rejecting the client's forwarded traffic. **Kick**: a one-time deauthentication through hostapd.
+- **Wired caller**: a caller proven to be on an Ethernet port of the LAN bridge by the bridge's forwarding table (ADR 0050). Stricter than the `ethernet` class, which only means "on no AP's station list".
 - **Lockout**: a change that would leave the caller without a way to reach the router.
 - **Device port**: the interface through which all `uci`/`ubus`/netifd access happens. Adapters: CLI (real), mock.
 - **Tunnel state**: the five WireGuard states `disabled`, `configured`, `enabled_not_up`, `no_handshake`, `connected`; only a recent handshake means connected.
@@ -18,7 +19,7 @@
 - **Services catalog**: the data table of optional OpenWrt services Travo installs, removes and turns on or off (`internal/catalog`); their settings stay in LuCI. **Autostart**: the init script's boot link (`/etc/init.d/<name> enable`).
 - **Transaction**: snapshot → commit/apply → watchdog → probe → user confirm. The only way to change live state.
 - **Watchdog**: out-of-process procd-run script that restores the snapshot unless the confirm file appears in time.
-- **Confirm**: the user's explicit acknowledgement that the router is still reachable. Never issued by the backend.
+- **Confirm**: the user's explicit acknowledgement that the router is still reachable. The backend issues it only for the exceptions listed in invariants §1.
 - **Guard**: a file in `/etc/travo-guards/` marking an in-progress live-state operation. Present guard = feature skips.
 - **Layer (DNS)**: one entry in the ordered DNS stack (`captive`, `vpn`, `adguard`, `tailscale`).
 - **Base DNS**: dnsmasq's DNS state captured before the first layer; restored when the last layer is popped.
