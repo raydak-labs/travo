@@ -38,11 +38,11 @@ function save(event: SubmitEvent) {
 {:else if aps.data && wifiNotSetUp(aps.data)}
   <Section title={m.wifi_setup_title()} description={m.wifi_setup_description()}>
     <form class="grid gap-4 sm:max-w-md" onsubmit={save}>
-      <Label class="grid gap-1">
+      <Label class="grid gap-2">
         {m.wifi_ap_ssid()}
         <Input bind:value={ssid} required maxlength={32} disabled={busy} />
       </Label>
-      <Label class="grid gap-1">
+      <Label class="grid gap-2">
         {m.wifi_ap_key()}
         <Input bind:value={key} type="password" autocomplete="new-password" required minlength={8} maxlength={63} disabled={busy} />
         <span class="text-sm text-muted-foreground">{m.wifi_setup_key_hint()}</span>

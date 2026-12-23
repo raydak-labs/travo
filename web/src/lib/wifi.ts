@@ -19,6 +19,12 @@ export function bandsBadge(bands: string[]): string {
   return `${bands.map((band) => bandLabel(band).replace(' GHz', '')).join(' + ')} GHz`;
 }
 
+/** Rough strength of a received signal, for icons beside the exact dBm. */
+export function signalLevel(dbm: number): 'strong' | 'fair' | 'weak' {
+  if (dbm >= -60) return 'strong';
+  return dbm >= -75 ? 'fair' : 'weak';
+}
+
 export function signalLabel(signal: number): string {
   return `${signal} dBm`;
 }

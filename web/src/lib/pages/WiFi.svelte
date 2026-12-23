@@ -26,9 +26,10 @@ import {
   reorderWifiProfiles,
   selectWifiProfile,
 } from '../api/wifi';
+import { dashboardEvents } from '../dashboard-events.svelte';
 import { m } from '../paraglide/messages.js';
 import { apiQuery, invalidate, loadView } from '../query';
-import CardGrid from '../ui/CardGrid.svelte';
+import Columns from '../ui/Columns.svelte';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
 import LoadState from '../ui/LoadState.svelte';
@@ -305,7 +306,7 @@ async function changeProfiles(
 </script>
 
 {#if part === 'access'}
-<div class="flex flex-col gap-6">
+<div class="flex flex-col gap-8">
   <PageHeader title={m.nav_wifi()} description={m.wifi_page_description()}>
     {#snippet actions()}
       {#if summary.isSuccess}
@@ -320,21 +321,26 @@ async function changeProfiles(
     <WiFiSetupCard {...{ busy, apply: submitChange }} />
   {/key}
 
-  <CardGrid cols={2}>
-  <Section title={m.wifi_aps_title()}>
+  <Columns>
+    {#snippet first()}
+  <Section title={m.wifi_aps_title()} description={m.wifi_aps_description()}>
+    {#if summary.isError}<LoadState {...loadView(summary)}><span></span></LoadState>{/if}
     {#key apVersion}
       <WiFiAccessPoints {...{ busy, apply: submitAP }} live={summary.data} />
     {/key}
   </Section>
-  <WiFiScheduleCard />
-  </CardGrid>
+    {/snippet}
+    {#snippet second()}
+      <WiFiScheduleCard />
+    {/snippet}
+  </Columns>
 </div>
 {:else}
-<div class="flex flex-col gap-6">
+<div class="flex flex-col gap-8">
   <Section title={m.wifi_uplink_title()}>
     <LoadState {...loadView(summary)}>
       {#if summary.data}
-        <WiFiUplinkStatus stas={summary.data.stas} {busy} disconnect={disconnectUplink} />
+        <WiFiUplinkStatus stas={summary.data.stas} live={dashboardEvents.uplinks.data?.uplinks.find((u) => u.name === 'wwan')} {busy} disconnect={disconnectUplink} />
       {/if}
     </LoadState>
   </Section>

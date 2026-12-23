@@ -33,8 +33,8 @@ let {
   data-slot="settings-row"
   class="flex-wrap justify-between gap-x-3 gap-y-2 py-3 sm:gap-x-6 {top ? 'items-start' : 'items-center has-[>[data-slot=field-content]]:items-center'} [:not(li)>&:first-child]:pt-0 [:not(li)>&:last-child]:pb-0 [li:first-child>&]:pt-0 [li:last-child>&]:pb-0 [[data-slot=settings-row]+&]:border-t [[data-slot=settings-row]+&]:border-border [li+li>&]:border-t [li+li>&]:border-border"
 >
-  <!-- Phones: a small control (switch, chip) stays on the right; a wide one wraps below. -->
-  <Field.Content class="min-w-0 basis-28 sm:basis-36">
+  <!-- Narrow: a small control (switch, chip) stays on the right; a wide one wraps below. -->
+  <Field.Content class="min-w-0 {description ? 'basis-44' : 'basis-28'}">
     <div class="flex min-w-0 items-center gap-1">
       {#if forId}
         <Field.Label for={forId} class="break-words">{label}</Field.Label>
@@ -46,6 +46,6 @@ let {
     {#if description}<Field.Description>{description}</Field.Description>{/if}
     {#if below}{@render below()}{/if}
   </Field.Content>
-  <!-- Text fields (w-64) take the full card width on phones. -->
-  <div class="flex flex-wrap items-center gap-2 max-sm:has-[>.w-64]:w-full max-sm:[&>.w-64]:w-full">{@render control()}</div>
+  <!-- Text fields (w-64) take the full width in a narrow section and on phones. -->
+  <div class="flex flex-wrap items-center gap-2 max-sm:has-[>.w-64]:w-full max-sm:[&>.w-64]:w-full @max-md/section:has-[>.w-64]:w-full @max-md/section:[&>.w-64]:w-full">{@render control()}</div>
 </Field.Field>

@@ -40,7 +40,8 @@ async function toggle(enabled: boolean) {
       <Switch aria-label={m.ipv6_title()} disabled={txn.busy} bind:checked={() => on, (next) => void toggle(next)} />
     {/if}
   {/snippet}
-  {#if !loader.data}
+  <!-- The switch above is the content; a first load or a failed reread still needs its message. -->
+  {#if !loader.data || loader.isError}
     <LoadState {...loadView(loader)}><span></span></LoadState>
   {/if}
 </Section>

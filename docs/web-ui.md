@@ -83,34 +83,41 @@ reimplementation when the ADRs allow it
 | Component | Use it for |
 |---|---|
 | `PageHeader` | The top of every page: `title` (the page's one `h1`), optional `description` and `actions` (vertically centred in one row, right of the title from `sm`, below it on phones). |
-| `Section` | Each block of the page: one card surface with an `h2` `title`, optional `info` (an `InfoTip` beside the title), `actions` (on the title's line), `description` (below both, full width) and `footer` (bottom right: the Save of an edit form). There is no other card wrapper. |
+| `Section` | Each block of the page: an `h2` `title` on the page, optional `info` (an `InfoTip` beside it), `actions` (on the title's line) and `description` (below), then one surface with the rows. `footer` (bottom right: the Save of an edit form) shows while `footerOpen`. A section that only has a switch in its title line has no surface; `bare` leaves the surface to the content. There is no other card wrapper. |
 | `SettingsRow` | (built from `Field`) One setting, fact or form field inside a `Section`: `label` (with an optional `info` tip) and `description` left, the `control` snippet right; one too wide for the row wraps below, and on phones a text field (`w-64`) then fills the card. Pass `for` when the control has an id. Consecutive rows get a divider by themselves. |
 | `LinkRow` | (built from `Item`) A `SettingsRow` that opens another page: the whole row is the link and ends in a chevron; an optional switch or value sits before the chevron and does not follow the link. |
 | `HeaderToggle` | (hint as a `Tooltip` on the switch) The on/off switch of a page's subject in the `PageHeader` actions: label, state chip (and stale chip) and `Switch` in one bordered control, as high as a small button. `hideLabel` keeps a label that repeats the page title for screen readers only. |
 | `RangeToggle` | One choice out of two or three short ones, as neutral segments: a chart's range, the uplink MAC mode. |
-| `GroupHeading` | The only subheading. `level={2}` names a page-level category group above its `Section`s or `CardGrid`, only on a page with several topics (Internet); the default `level={3}` names a group inside a section or a summary tile. Heading levels never skip. |
-| `SummaryBand` / `SummaryTile` | The flat status tiles between the header and the first section. Each tile has its own load fallback, so one failed value never blanks the others. |
+| `GroupHeading` | The only subheading: an `h3` that names a group inside a section. Heading levels never skip. |
+| `Columns` | Two columns of sections (`first`, `second`), one below the other where the page is narrow. |
+| `StatStrip` / `Stat` | A few key figures side by side on one surface (Resources, the System facts): quiet label, loud value, optional detail. |
+| `ServiceRow` | One service on the Services overview: name and purpose left, state and actions right (below on phones). |
+| `SignalIcon` | WiFi strength as arcs, beside the dBm value. |
 | `Notice` | A page-level message: a tone (`info`, `ok`, `warn`, `danger`) with its icon, an optional `title`, the text and optional `actions` (right of the text from `sm`, below it on phones). `info` and `ok` are `role="status"`; `warn` and `danger` are `role="alert"` unless the caller passes a calmer role. Page-level messages always use `Notice`, never the raw shadcn `Alert` or the `.status` chip classes. |
 | `InfoTip` | A small info button that opens a popover with the longer explanation, by click, tap or keyboard (never hover only). `Section` and `SettingsRow` place one through their `info` prop. Visible descriptions stay to one short line (about 80 characters); longer explanation goes in an `InfoTip`. |
 | `EmptyState` | (built from `Empty`) "Nothing here yet" content: icon, title, one line that says how to fill it, and optionally the add action. A failed load is never empty: `LoadState` shows that. |
 
 ### Width
 
-Every page uses the same content column, `max-w-6xl` (1152 px), so the page header and its
-actions sit in the same place on every page. Settings cards fill it like tables and grids do;
-what stays narrow is the control:
+Pages use the width of the screen, up to `max-w-[88rem]` (1408 px), centred
+([ADR 0051](adr/0051-page-columns.md)). Three layouts:
+
+- **Split** (default): sections of rows and short forms stand in two independent `Columns`. Each column
+  has one topic and keeps its own height; nothing is stretched. The most used section is top left.
+- **Full width**: tables, logs and charts (Clients, Port forwards, WireGuard, Access, Logs, the tables
+  of Diagnostics, History). SQM is one section with its fields in two columns.
+- **Dashboard**: the network map with Quick status and Resources beside it, History below.
+
+Below 896 px of content (phones, narrow windows) everything is one column, first column first. Layout
+inside the page asks the container (`@4xl/page:`), not the viewport.
 
 - **Fields** have a fixed width in the row's control slot (`w-28` for numbers and times, `w-64`
-  for names, addresses and keys); they never stretch with the card.
-- **Cards per row:** related short cards of one topic sit in a `CardGrid`: up to 3 per row from
-  `xl`, 2 from `lg`, 1 below. Cards in a row stretch to equal height, with the `Section` footer
-  anchored at the bottom. A new topic starts a new row. Long lists, tables and forms with
-  many rows stay outside it at full width (DNS names, data usage, interfaces).
+  for names, addresses and keys); they never stretch with the section.
 - A page whose subject can be switched on or off carries that switch, its state chip and its
   one main action in the **page header** (WireGuard: tunnel; Tailscale: on/off plus Log in or
   Log out; AdGuard Home: running). WireGuard and Tailscale render the switch and its chip as one
-  `HeaderToggle`, AdGuard Home too. No card repeats them; cards hold only what adds to it.
-- A card about one thing that is on or off (all LEDs, night mode, IPv6, failover) puts the switch in its header
+  `HeaderToggle`, AdGuard Home and SQM too. No card repeats them; cards hold only what adds to it.
+- A card about one thing that is on or off (all LEDs, night mode, IPv6) puts the switch in its header
   and the state in its description, instead of a row that repeats the card title.
 
 ### Patterns
@@ -125,9 +132,9 @@ what stays narrow is the control:
   field; the change applies at once and reports through `notify` or `transactionToast`. A
   switch already says on or off: no status chip next to it.
 - **Edit forms** (several fields saved together: WAN, DHCP server, device settings, LED
-  schedule) are `SettingsRow`s with the one Save in the section `footer`, enabled once a field
-  differs from the router. An order that applies on request (failover, uplink priority) shows its
-  Apply there only while there is something to apply. A credential form
+  schedule) are `SettingsRow`s with the one Save in the section `footer`, which slides
+  in once a field differs from the router and leaves when it is saved or undone. An order or a
+  selection that applies on request (uplink priority, failover) does the same with its Apply. A credential form
   (change password) keeps its fields stacked at `max-w-sm`, as password managers expect.
 - **Dialogs** are for adding, editing a list item, a form that is rarely opened (data budget) and
   confirming (`ConfirmDialog`); never for a
@@ -160,20 +167,29 @@ outline `Badge` (Reserved IP, NAT). A problem that needs an explanation or an ac
 
 Scale, applied by these components and the shell:
 
-- Shell padding `p-4`, `md:p-6`.
-- The page root is `flex flex-col gap-6`: header, summary band and sections are `gap-6` apart; content inside a section is `gap-4`; a `SettingsRow` is `py-3`.
-- `h1` `text-xl font-semibold`; `Section` `h2` `text-base font-semibold`; `GroupHeading` `text-base font-semibold` at page level (`h2`), `text-sm font-medium text-muted-foreground` inside a section (`h3`); descriptions `text-sm text-muted-foreground`.
+- Shell padding `p-4`, `md:px-8 md:py-10`.
+- The page root is `flex flex-col gap-8`; a section's title and surface are `gap-3` apart, content on the surface `gap-4`; a `SettingsRow` is `py-3`.
+- `h1` `text-xl font-semibold`; `Section` `h2` `text-[0.9375rem] font-semibold`; `GroupHeading` `text-sm font-medium text-muted-foreground`; descriptions `text-sm text-muted-foreground`.
+- Greys are neutral; colour is for status and the one primary action.
 - Below `sm` (640 px) everything stacks; from `sm` rows and headers sit side by side.
 
 A single-section page gives its section a title that does not repeat the page title.
 
+### Motion
+
+Motion shows what a change did: a moved row slides to its new place, details unfold, Save slides in,
+a new page fades in. 160 ms, options from `motion()` (`web/src/lib/ui/motion.ts`), off with
+`prefers-reduced-motion`. It never delays input, and live data does not animate.
+
 ## Navigation
 
-Sidebar only, every top-level entry with an icon. Everyday pages first:
+Sidebar only, every top-level entry with an icon, dimmer than the content; the open page has a
+neutral fill. The theme button and the menu sit beside the logo; phones get them in a top bar. Everyday pages first:
 
 - Dashboard
 - **Internet**: how the router gets online. WiFi networks it joins (saved, scan, join, disconnect,
-  uplink MAC), Ethernet WAN, USB tethering, failover, data usage (daily charts and the uplink log
+  uplink MAC), uplink priority with failover (one list: the order, and which uplinks failover uses), Ethernet WAN, USB
+  tethering, data usage (daily charts and the uplink log
   behind Show details, the budget in a dialog).
 - **WiFi**: the networks the router offers. Access points, guest network, schedule.
 - **VPN** ▸ WireGuard · Tailscale
@@ -211,11 +227,11 @@ on their new page and unknown paths on the dashboard without changing the addres
   package's post-install start undone by the install flow). A change that failed or was
   interrupted shows "Last change unfinished" here, on the VPN overview and on the dashboard, and
   leaves the controls usable for the retry; a running change locks them.
-- **Services overview:** installed services first (status and one action pinned to the card
-  bottom: Configure for AdGuard Home and SQM, or Open in LuCI for services without a page here), then Available with
+- **Services overview:** a row per service, installed ones first (status and one action:
+  Configure for AdGuard Home and SQM, or Open in LuCI for services without a page here), then Available with
   Install. A service page leaves the nav when its package is absent (a failed check is not
   absent).
-- **SQM:** essential queue settings form (enable, uplink interface, download/upload kbit/s, qdisc,
+- **SQM:** on/off in the page header; essential queue settings form (uplink interface, download/upload kbit/s, qdisc,
   script, link layer adaptation and per-packet overhead) saved together via the section footer,
   with a secondary Open in LuCI link in the page header for advanced options.
 - **System overview:** a fact strip (model, OpenWrt, uptime, Travo version), the device settings
@@ -253,10 +269,11 @@ never the only signal. Each badge links to its page. DOM and tab order: sources,
   only the rates, connectivity or VPN the router, clients the client counts. A failed clients
   read shows Unknown, never 0.
 
-Under the map: Quick status (clients, live traffic, Tailscale with its on/off switch when
-installed, the VPN tunnel with its guarded toggle) beside the System card (CPU load, memory and storage bars, uptime, the daemon's
-low-memory warning), then interface traffic and the history. Below `lg` one Uplinks card, a row per
-uplink with the facts of those that are up, follows Quick status. The page header holds Connect to WiFi as an outline action.
+Under the map: Quick status (Tailscale with its on/off switch when installed, the VPN tunnel with its
+guarded toggle), Resources (memory, storage, CPU load, uptime, the daemon's low-memory warning),
+interface traffic and the history. Below `lg` Quick status also carries internet, clients and live
+traffic, which the map shows on desktop, and one Uplinks section follows it: a row per uplink with
+the facts of those that are up. The page header holds Connect to WiFi as an outline action.
 
 ## Page rules
 

@@ -161,7 +161,7 @@ async function removeReservation(r: Reservation) {
   </div>
 {/snippet}
 
-<div class="flex flex-col gap-6">
+<div class="flex flex-col gap-8">
   <PageHeader title={m.nav_clients()} description={m.clients_intro()} />
   <Section title={m.clients_devices_title()}>
     <LoadState {...loadView(list)}>

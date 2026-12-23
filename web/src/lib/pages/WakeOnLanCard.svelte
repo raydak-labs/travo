@@ -53,7 +53,7 @@ async function send(event: SubmitEvent) {
         disabled={sending} placeholder="aa:bb:cc:dd:ee:ff" class="font-mono" />
     </Label>
     {#if networks.length > 1}
-      <Label class="grid gap-1">
+      <Label class="grid gap-2">
         {m.wol_interface()}
         <SelectField bind:value={iface} disabled={sending} class="w-40"
           options={[{ value: '', label: m.wol_all_networks() }, ...networks.map((name) => ({ value: name, label: name }))]} />

@@ -3,11 +3,11 @@ import ChevronRight from '@lucide/svelte/icons/chevron-right';
 import Lock from '@lucide/svelte/icons/lock';
 import LockOpen from '@lucide/svelte/icons/lock-open';
 import Radio from '@lucide/svelte/icons/radio';
-import Signal from '@lucide/svelte/icons/signal';
 import Button from '#lib/components/ui/button/button.svelte';
 import * as Collapsible from '#lib/components/ui/collapsible';
 import type { AccessPoint, Network, ScanResult, WiFiSummary } from '../api/gen';
 import { m } from '../paraglide/messages.js';
+import SignalIcon from '../ui/SignalIcon.svelte';
 import Status from '../ui/Status.svelte';
 import {
   accessPointKey,
@@ -37,7 +37,7 @@ let {
       <li class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md bg-muted/40 px-2.5 py-1.5">
         <span class="font-mono text-xs text-foreground break-all">{ap.bssid}</span>
         <span class="inline-flex items-center gap-1"><Radio aria-hidden="true" class="size-3.5 shrink-0" />{bandLabel(ap.band)} · {m.wifi_channel({ channel: ap.channel })}</span>
-        <span class="inline-flex items-center gap-1 tabular-nums"><Signal aria-hidden="true" class="size-3.5 shrink-0" />{signalLabel(ap.signal_dbm)}</span>
+        <span class="inline-flex items-center gap-1 tabular-nums"><SignalIcon dbm={ap.signal_dbm} class="size-3.5" />{signalLabel(ap.signal_dbm)}</span>
         <span class="inline-flex items-center gap-1">
           {#if ap.security === 'open'}<LockOpen aria-hidden="true" class="size-3.5 shrink-0" />{:else}<Lock aria-hidden="true" class="size-3.5 shrink-0" />{/if}{securityLabel(ap.security)}
         </span>
@@ -62,7 +62,7 @@ let {
             {#if connected}<Status kind="ok">{m.wifi_connected()}</Status>{/if}
           </span>
           <span data-slot="scan-row-meta" class="col-start-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground tabular-nums">
-            <span class="inline-flex items-center gap-1"><Signal aria-hidden="true" class="size-3 shrink-0" />{signalLabel(network.best_signal_dbm)}</span>
+            <span class="inline-flex items-center gap-1"><SignalIcon dbm={network.best_signal_dbm} class="size-3.5" />{signalLabel(network.best_signal_dbm)}</span>
             <span class="inline-flex items-center gap-1">
               {#if network.security === 'open'}<LockOpen aria-hidden="true" class="size-3 shrink-0" />{:else}<Lock aria-hidden="true" class="size-3 shrink-0" />{/if}{securityLabel(network.security)}
             </span>

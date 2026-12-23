@@ -43,12 +43,12 @@ async function run(event: SubmitEvent) {
 
 <Section title={m.diag_run_title()} description={m.diag_intro()}>
   <form class="flex flex-wrap items-end gap-3" onsubmit={run}>
-    <Label class="grid gap-1">
+    <Label class="grid gap-2">
       {m.diag_tool()}
       <SelectField bind:value={tool} disabled={running} class="w-40"
         options={DIAGNOSTIC_TOOLS.map((option) => ({ value: option, label: labels[option]() }))} />
     </Label>
-    <Label class="grid min-w-40 flex-1 gap-1">
+    <Label class="grid min-w-40 flex-1 gap-2">
       {m.diag_target()}
       <Input bind:value={target} maxlength={253} autocomplete="off" autocapitalize="off" spellcheck={false}
         disabled={running} placeholder="openwrt.org" />

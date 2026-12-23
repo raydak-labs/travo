@@ -69,13 +69,10 @@ describe('Dashboard cards', () => {
     expect(part).not.toContain('Last known value');
   });
 
-  it('sets Quick status and System side by side in one equal-height card row', () => {
-    const body = dashboard();
-    const grid = body.lastIndexOf('<div class="grid', body.indexOf('Quick status'));
-    const row = body.slice(grid, body.indexOf('>', grid));
-    expect(row).toContain('items-stretch');
-    expect(row).toContain('lg:grid-cols-2');
-    expect(body.slice(grid)).toMatch(/Quick status[\s\S]*Resources/);
+  it('leaves internet, clients and traffic to the map from lg', () => {
+    const part = quick(dashboard());
+    const hidden = part.slice(part.indexOf('lg:hidden'), part.indexOf('VPN'));
+    for (const label of ['Internet', 'Clients', 'Traffic']) expect(hidden).toContain(label);
   });
 
   it('carries the Tailscale switch in Quick status once installed', () => {

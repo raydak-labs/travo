@@ -25,5 +25,5 @@ let {
     {#if description}<Item.Description class="line-clamp-none">{description}</Item.Description>{/if}
   </Item.Content>
   {#if control}<Item.Actions class="relative z-10 shrink-0">{@render control()}</Item.Actions>{/if}
-  <ChevronRight aria-hidden="true" size={16} class="shrink-0 text-muted-foreground group-hover/link:text-foreground" />
+  <ChevronRight aria-hidden="true" size={16} class="shrink-0 text-muted-foreground transition-transform group-hover/link:translate-x-0.5 group-hover/link:text-foreground" />
 </Item.Root>

@@ -46,7 +46,8 @@ const tailscaleDescription = $derived(tailscale.data ? tailscaleHint(tailscale.d
 {/snippet}
 
 <Section title={m.dashboard_quick_status()}>
-  <div>
+  <!-- From lg the network map above shows these three. -->
+  <div class="lg:hidden">
     <SettingsRow label={m.topology_internet()}>
       {#snippet control()}
         {@const chip = internetChip[model.internet]}
@@ -80,6 +81,8 @@ const tailscaleDescription = $derived(tailscale.data ? tailscaleHint(tailscale.d
         {@render staleMark(old)}
       {/snippet}
     </SettingsRow>
+  </div>
+  <div class="max-lg:border-t max-lg:border-border max-lg:pt-3">
     {#if model.tailscale !== 'absent'}
       <LinkRow href={href('/vpn/tailscale')} label={m.tailscale_title()} description={tailscaleDescription}>
         {#snippet control()}

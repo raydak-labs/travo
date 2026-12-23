@@ -56,7 +56,12 @@ function send(section: string, body: { ssid: string; enabled: boolean; key?: str
   apply(body.ssid, request);
 }
 
-const isDown = (section: string) => live?.aps.find((ap) => ap.section === section)?.up === false;
+// Without a live entry the AP's radio tells: a radio that is down lists no interfaces.
+function isDown(section: string, radio?: string) {
+  const ap = live?.aps.find((it) => it.section === section);
+  if (ap) return ap.up === false;
+  return live?.radios.find((it) => it.name === radio)?.up === false;
+}
 const confirm = createConfirm();
 
 // Turning an AP off drops its clients; enabling, or editing an off AP, needs no question.
@@ -90,7 +95,7 @@ function save(event: SubmitEvent) {
       {#each aps.data.filter((ap) => ap.section !== 'guest') as ap (ap.section)}
         <SettingsRow label={ap.ssid} description={ap.guest ? `${bandLabel(ap.band)} · ${m.wifi_ap_guest()}` : bandLabel(ap.band)}>
           {#snippet control()}
-            {#if ap.enabled && isDown(ap.section)}<Status kind="danger">{m.wifi_down()}</Status>{/if}
+            {#if ap.enabled && isDown(ap.section, ap.radio)}<Status kind="danger">{m.wifi_down()}</Status>{/if}
             <Button variant="outline" size="sm" type="button" disabled={busy} onclick={() => edit(ap.section, ap.ssid, ap.enabled)}>{m.wifi_ap_edit()}</Button>
             <Switch id="ap-{ap.section}" aria-label={m.wifi_ap_switch({ ssid: ap.ssid })} disabled={busy}
               bind:checked={() => ap.enabled, () => toggle(ap.section, ap.ssid, ap.enabled)} />
@@ -109,6 +114,7 @@ function save(event: SubmitEvent) {
       <SettingsRow label={g.configured ? g.ssid : m.wifi_guest_none()} description={m.wifi_guest_hint({ subnet: g.subnet })}>
         {#snippet control()}
           {#if g.configured}
+            {#if g.enabled && isDown('guest')}<Status kind="danger">{m.wifi_down()}</Status>{/if}
             <Button variant="outline" size="sm" type="button" disabled={busy} onclick={() => edit('guest', g.ssid, g.enabled)}>{m.wifi_ap_edit()}</Button>
             <Switch id="ap-guest" aria-label={m.wifi_ap_switch({ ssid: g.ssid })} disabled={busy}
               bind:checked={() => g.enabled, () => toggle('guest', g.ssid, g.enabled)} />
@@ -126,11 +132,11 @@ function save(event: SubmitEvent) {
  aria-label={m.wifi_ap_edit_dialog()} class="w-[min(90vw,26rem)] rounded-lg border border-border bg-surface p-5 text-fg">
   <form class="space-y-4" onsubmit={save}>
     <Dialog.Title level={2} class="text-lg font-semibold">{editing?.section === 'guest' ? m.wifi_guest_title() : m.wifi_ap_edit_dialog()}</Dialog.Title>
-    <Label class="grid gap-1">
+    <Label class="grid gap-2">
       {m.wifi_ap_ssid()}
       <Input bind:value={ssid} required maxlength={32} disabled={busy} />
     </Label>
-    <Label class="grid gap-1">
+    <Label class="grid gap-2">
       {m.wifi_ap_key()}
       <Input bind:value={key} type="password" autocomplete="new-password" minlength={8} maxlength={63} disabled={busy}
         required={editing?.section === 'guest' && !guest.data?.configured} />

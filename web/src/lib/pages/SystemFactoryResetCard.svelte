@@ -42,7 +42,7 @@ const formId = $props.id();
     <Notice tone="danger" role="status" aria-live="polite">{m.reset_started()}</Notice>
   {:else}
     <form id={formId} onsubmit={reset}>
-      <Label class="grid w-full max-w-sm gap-1">
+      <Label class="grid w-full max-w-sm gap-2">
         {m.reset_type_phrase({ phrase: RESET_PHRASE })}
         <Input bind:value={typed} autocomplete="off" spellcheck={false} disabled={busy} />
       </Label>

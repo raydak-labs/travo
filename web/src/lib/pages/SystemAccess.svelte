@@ -108,48 +108,48 @@ async function revoke(token: Token) {
 }
 </script>
 
-<div class="flex flex-col gap-6">
+<div class="flex flex-col gap-8">
   <PageHeader title={m.nav_system_access()} description={m.system_access_description()}>
     {#snippet actions()}<PasswordDialog />{/snippet}
   </PageHeader>
 
-  <Section title={m.tokens_yours()} description={m.tokens_short()} info={m.tokens_intro()}>
-    {#snippet actions()}
-      <Button variant="outline" size="sm" type="button" disabled={busy} onclick={openCreate}><Plus aria-hidden="true" />{m.tokens_create()}</Button>
-    {/snippet}
-    <LoadState {...loadView(tokens)}>
-      {#if tokens.data?.length === 0}
-        <EmptyState icon={KeyRound} title={m.tokens_empty()} text={m.tokens_empty_text()} />
-      {:else if tokens.data}
-        <Table.Root aria-label={m.tokens_title()}>
-          <Table.Header>
-            <Table.Row>
-              <Table.Head>{m.tokens_name()}</Table.Head>
-              <Table.Head>{m.tokens_scope_label()}</Table.Head>
-              <Table.Head class="max-sm:hidden">{m.tokens_created()}</Table.Head>
-              <Table.Head class="w-12"><span class="sr-only">{m.table_actions()}</span></Table.Head>
-            </Table.Row>
-          </Table.Header>
-          <Table.Body>
-            {#each tokens.data as token (token.id)}
-              <Table.Row>
-                <Table.Cell class="font-medium break-all whitespace-normal">{token.name}</Table.Cell>
-                <Table.Cell>{scopeLabel(token.scope)}</Table.Cell>
-                <Table.Cell class="text-muted-foreground max-sm:hidden">{createdLabel(token.created_at)}</Table.Cell>
-                <Table.Cell class="text-right">
-                  <Button variant="ghost" size="icon" type="button" disabled={busy}
-                    aria-label={m.tokens_revoke_name({ name: token.name })}
-                    onclick={() => revoke(token)}><Trash2 aria-hidden="true" size={16} /></Button>
-                </Table.Cell>
-              </Table.Row>
-            {/each}
-          </Table.Body>
-        </Table.Root>
-      {/if}
-    </LoadState>
-  </Section>
+      <Section title={m.tokens_yours()} description={m.tokens_short()} info={m.tokens_intro()}>
+        {#snippet actions()}
+          <Button variant="outline" size="sm" type="button" disabled={busy} onclick={openCreate}><Plus aria-hidden="true" />{m.tokens_create()}</Button>
+        {/snippet}
+        <LoadState {...loadView(tokens)}>
+          {#if tokens.data?.length === 0}
+            <EmptyState icon={KeyRound} title={m.tokens_empty()} text={m.tokens_empty_text()} />
+          {:else if tokens.data}
+            <Table.Root aria-label={m.tokens_title()}>
+              <Table.Header>
+                <Table.Row>
+                  <Table.Head>{m.tokens_name()}</Table.Head>
+                  <Table.Head>{m.tokens_scope_label()}</Table.Head>
+                  <Table.Head class="max-sm:hidden">{m.tokens_created()}</Table.Head>
+                  <Table.Head class="w-12"><span class="sr-only">{m.table_actions()}</span></Table.Head>
+                </Table.Row>
+              </Table.Header>
+              <Table.Body>
+                {#each tokens.data as token (token.id)}
+                  <Table.Row>
+                    <Table.Cell class="font-medium break-all whitespace-normal">{token.name}</Table.Cell>
+                    <Table.Cell>{scopeLabel(token.scope)}</Table.Cell>
+                    <Table.Cell class="text-muted-foreground max-sm:hidden">{createdLabel(token.created_at)}</Table.Cell>
+                    <Table.Cell class="text-right">
+                      <Button variant="ghost" size="icon" type="button" disabled={busy}
+                        aria-label={m.tokens_revoke_name({ name: token.name })}
+                        onclick={() => revoke(token)}><Trash2 aria-hidden="true" size={16} /></Button>
+                    </Table.Cell>
+                  </Table.Row>
+                {/each}
+              </Table.Body>
+            </Table.Root>
+          {/if}
+        </LoadState>
+      </Section>
 
-  <SystemSSHKeysCard />
+      <SystemSSHKeysCard />
 </div>
 
 <Dialog.Root bind:open={creating}>

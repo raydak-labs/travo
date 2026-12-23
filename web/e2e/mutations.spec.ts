@@ -212,3 +212,33 @@ test('an interrupted Tailscale change is retried from the Tailscale page', async
   await expect(header).toContainText('Connected');
   expect(sent).toEqual({ exit_node: '', advertise_lan: false, ssh: true });
 });
+
+test('the SQM switch saves on its own and keeps unsaved edits', async ({ page }) => {
+  const saved = {
+    enabled: false,
+    interface: 'eth1',
+    download: 40000,
+    upload: 10000,
+    qdisc: 'cake',
+    script: 'piece_of_cake.qos',
+    linklayer: 'none',
+    overhead: 0,
+  };
+  const writes: unknown[] = [];
+  await page.route('**/api/v1/sqm', (route) => {
+    if (route.request().method() !== 'GET') {
+      const body = route.request().postDataJSON();
+      writes.push(body);
+      Object.assign(saved, body);
+    }
+    return route.fulfill({ status: 200, json: saved });
+  });
+  await openRoute(page, '/services/sqm', { width: 1280, height: 800, scheme: 'dark' });
+  const download = page.getByLabel('Download speed (kbit/s)');
+  await download.fill('50000');
+  await page.locator('[data-slot="header-toggle"]').getByRole('switch').click();
+  await expect(page.locator('[data-slot="header-toggle"]')).toContainText('On');
+  expect(writes).toEqual([expect.objectContaining({ enabled: true, download: 40000 })]);
+  await expect(download).toHaveValue('50000');
+  await expect(page.getByRole('button', { name: 'Save' })).toBeVisible();
+});

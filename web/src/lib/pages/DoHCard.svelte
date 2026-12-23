@@ -1,4 +1,5 @@
 <script lang="ts">
+import { slide } from 'svelte/transition';
 import Button from '#lib/components/ui/button/button.svelte';
 import Input from '#lib/components/ui/input/input.svelte';
 import Label from '#lib/components/ui/label/label.svelte';
@@ -7,7 +8,9 @@ import { getGetAdGuardDohQueryKey } from '../api/gen';
 import { m } from '../paraglide/messages.js';
 import { apiMutation, apiQuery, loadView } from '../query';
 import LoadState from '../ui/LoadState.svelte';
+import { motion } from '../ui/motion';
 import Section from '../ui/Section.svelte';
+import SettingsRow from '../ui/SettingsRow.svelte';
 import Status from '../ui/Status.svelte';
 
 const loader = apiQuery(() => getGetAdGuardDohQueryKey(), fetchDoH);
@@ -44,27 +47,27 @@ function save(event: SubmitEvent) {
   <LoadState {...loadView(loader)}>
     {#if loader.data}
       {@const ups = loader.data.upstreams ?? []}
-      <div class="flex flex-wrap items-center gap-2">
-        <Status kind={loader.data.encrypted ? 'ok' : 'warn'}>
-          {loader.data.encrypted ? m.doh_state_encrypted() : m.doh_state_plain()}
-        </Status>
-        <span class="break-all text-sm text-muted-foreground">{ups.join(', ')}</span>
-      </div>
-      <form class="flex flex-col gap-3" onsubmit={save}>
-        <div class="flex flex-wrap gap-2">
-          {#each dohPresets as [name, preset] (preset)}
-            <Button variant="outline" size="sm" type="button" disabled={busy} onclick={() => (url = preset)}>{name}</Button>
-          {/each}
-        </div>
+      {#if !loader.data.encrypted}<div><Status kind="warn">{m.doh_state_plain()}</Status></div>{/if}
+      <SettingsRow label={m.doh_current()} description={ups.join(', ')}>
+        {#snippet control()}{#if loader.data?.encrypted}<Status kind="ok">{m.doh_state_encrypted()}</Status>{/if}{/snippet}
+      </SettingsRow>
+      <form class="flex flex-col gap-3 border-t border-border pt-4" onsubmit={save}>
         <Label class="grid max-w-xl gap-1">
           {m.doh_url()}
-          <Input bind:value={url} required maxlength={512} placeholder="https://dns10.quad9.net/dns-query"
+          <Input bind:value={url} required maxlength={512} placeholder="https://dns.example/dns-query"
             autocomplete="off" spellcheck={false} disabled={busy} />
         </Label>
-        {#if failure}<p class="text-sm text-danger" role="alert">{failure}</p>{/if}
-        <div>
-          <Button variant="default" type="submit" disabled={busy}>{m.doh_save()}</Button>
+        <div class="flex flex-wrap items-center gap-2">
+          {#each dohPresets as [name, preset] (preset)}
+            <Button variant="outline" size="sm" type="button" class="aria-pressed:bg-muted" aria-pressed={(url.trim() || ups[0]) === preset} disabled={busy} onclick={() => (url = preset)}>{name}</Button>
+          {/each}
         </div>
+        {#if failure}<p class="text-sm text-danger" role="alert">{failure}</p>{/if}
+        {#if busy || (url.trim() !== '' && url.trim() !== ups[0])}
+          <div class="flex justify-end" transition:slide={motion()}>
+            <Button variant="default" type="submit" disabled={busy}>{m.doh_save()}</Button>
+          </div>
+        {/if}
       </form>
     {/if}
   </LoadState>

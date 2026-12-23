@@ -14,7 +14,7 @@ import { formatUptime } from '../format';
 import { m } from '../paraglide/messages.js';
 import { apiQuery, invalidate, loadView } from '../query';
 import { createTailscaleControl } from '../tailscale-control.svelte';
-import CardGrid from '../ui/CardGrid.svelte';
+import Columns from '../ui/Columns.svelte';
 import LinkRow from '../ui/LinkRow.svelte';
 import LoadState from '../ui/LoadState.svelte';
 import PageHeader from '../ui/PageHeader.svelte';
@@ -66,42 +66,45 @@ const tailscaleDescription = $derived.by(() => {
 });
 </script>
 
-<div class="flex flex-col gap-6">
+<div class="flex flex-col gap-8">
   <PageHeader title={m.nav_vpn()} description={m.vpn_page_description()} />
 
-  <CardGrid cols={2}>
-  <Section title={m.vpn_connections()}>
-    <div>
-      <LinkRow href={href('/vpn/wireguard')} label={m.nav_vpn_wireguard()} description={wireguardHint}>
-        {#snippet control()}
-          <LoadState {...loadView(status)}>
-            {#if status.data}
-              <VPNTunnelSwitch id="vpn-tunnel-switch" snapshot={status.data} control={tunnel} canEnable={Boolean(profiles.data?.selected_id)} />
-            {/if}
-          </LoadState>
-        {/snippet}
-      </LinkRow>
-      <LinkRow href={href('/vpn/tailscale')} label={m.nav_vpn_tailscale()} description={tailscaleDescription}>
-        {#snippet control()}
-          <LoadState {...loadView(tailscale)}>
-            {#if tailscale.data}
-              {@const st = tailscale.data}
-              {#if st.installed}
-                <TailscaleSwitch id="vpn-tailscale-switch" status={st} control={tailscaleControl} disabled={!tailscale.isSuccess} />
-              {/if}
-            {/if}
-          </LoadState>
-        {/snippet}
-      </LinkRow>
-    </div>
-  </Section>
-
-  <Section title={m.vpn_traffic_rules()}>
-    <div>
-      <VPNKillSwitchRow tunnel={status.data} />
-      <VPNSplitRow />
-      <VPNDNSRow connected={status.data?.state === 'connected'} />
-    </div>
-  </Section>
-  </CardGrid>
+  <Columns>
+    {#snippet first()}
+      <Section title={m.vpn_connections()}>
+        <div>
+          <LinkRow href={href('/vpn/wireguard')} label={m.nav_vpn_wireguard()} description={wireguardHint}>
+            {#snippet control()}
+              <LoadState {...loadView(status)}>
+                {#if status.data}
+                  <VPNTunnelSwitch id="vpn-tunnel-switch" snapshot={status.data} control={tunnel} canEnable={Boolean(profiles.data?.selected_id)} />
+                {/if}
+              </LoadState>
+            {/snippet}
+          </LinkRow>
+          <LinkRow href={href('/vpn/tailscale')} label={m.nav_vpn_tailscale()} description={tailscaleDescription}>
+            {#snippet control()}
+              <LoadState {...loadView(tailscale)}>
+                {#if tailscale.data}
+                  {@const st = tailscale.data}
+                  {#if st.installed}
+                    <TailscaleSwitch id="vpn-tailscale-switch" status={st} control={tailscaleControl} disabled={!tailscale.isSuccess} />
+                  {/if}
+                {/if}
+              </LoadState>
+            {/snippet}
+          </LinkRow>
+        </div>
+      </Section>
+    {/snippet}
+    {#snippet second()}
+      <Section title={m.vpn_traffic_rules()}>
+        <div>
+          <VPNKillSwitchRow tunnel={status.data} />
+          <VPNSplitRow />
+          <VPNDNSRow connected={status.data?.state === 'connected'} />
+        </div>
+      </Section>
+    {/snippet}
+  </Columns>
 </div>
