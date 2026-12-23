@@ -281,6 +281,13 @@ type NetLinkReader interface {
 	NetLinks(context.Context) ([]NetLink, error)
 }
 
+// BridgePortReader reads a bridge's forwarding table (`/sys/class/net/<bridge>/brforward`):
+// for each station MAC (lower case) the ports the kernel learned it on. The router's own
+// addresses are left out. An error means the table proves nothing. Read-only.
+type BridgePortReader interface {
+	BridgePorts(ctx context.Context, bridge string) (map[string][]string, error)
+}
+
 // UCIReorderer moves a section to a position in its config (`uci reorder`, staged like
 // any other change). mwan3 evaluates rules in config order, so failover needs it.
 type UCIReorderer interface {

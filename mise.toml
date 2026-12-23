@@ -156,6 +156,7 @@ for spec in "linux/aarch64_generic arm64 $OPENWRT_ARM64_IMAGE" "linux/amd64 amd6
   docker exec $name /t/txn-$2.test -test.run TestRealWatchdogSurvivesProcdStop -test.v; rc=$?
   # netifd turns failover's network rule sections into kernel rules (needs NET_ADMIN)
   [ $rc -eq 0 ] && { docker exec $name /t/cli-$2.test -test.run TestRealRouteRules -test.v; rc=$?; }
+  [ $rc -eq 0 ] && { docker exec $name /t/cli-$2.test -test.run TestRealBridgePorts -test.v; rc=$?; }
   # root account (empty shadow -> passwd -> rpcd login) needs the booted rpcd; runs last: it sets a password
   [ $rc -eq 0 ] && { docker exec $name /t/cli-$2.test -test.run TestRealRootAccount -test.v; rc=$?; }
   docker rm -f $name >/dev/null
