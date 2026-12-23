@@ -82,6 +82,32 @@ describe('WiFi join', () => {
     ).not.toContain('type="password"');
   });
 
+  it('says that the network is connected and what joining it again is for', () => {
+    const summary = {
+      radios: [],
+      aps: [],
+      stas: [
+        {
+          section: 'wwan',
+          radio: 'radio0',
+          ssid: network.ssid,
+          ifname: 'phy0-sta0',
+          uplink: true,
+          associated: true,
+        },
+      ],
+    };
+    const dialog = (changes: Partial<Network>) =>
+      render(WiFiJoinDialog, {
+        props: { network: { ...network, ...changes }, summary, close: () => {}, submit: () => {} },
+      }).body;
+    expect(dialog({})).toContain('Join it again only to enter a new password.');
+    const open = dialog({ security: 'open' });
+    expect(open).toContain('The router is already connected to this network.');
+    expect(open).not.toContain('new password');
+    expect(dialog({ ssid: 'Other' })).not.toContain('already connected');
+  });
+
   it('offers Save as a separate explicit action only when saving is wired', () => {
     const props = { network, close: () => {}, submit: () => {} };
     expect(render(WiFiJoinDialog, { props }).body).not.toContain('Save');

@@ -6,16 +6,29 @@ import Radio from '@lucide/svelte/icons/radio';
 import Signal from '@lucide/svelte/icons/signal';
 import Button from '#lib/components/ui/button/button.svelte';
 import * as Collapsible from '#lib/components/ui/collapsible';
-import type { AccessPoint, Network, ScanResult } from '../api/gen';
+import type { AccessPoint, Network, ScanResult, WiFiSummary } from '../api/gen';
 import { m } from '../paraglide/messages.js';
 import Status from '../ui/Status.svelte';
-import { accessPointKey, bandLabel, bandsBadge, securityLabel, signalLabel } from '../wifi';
+import {
+  accessPointKey,
+  bandLabel,
+  bandsBadge,
+  isConnectedNetwork,
+  securityLabel,
+  signalLabel,
+} from '../wifi';
 
 let {
   result,
+  summary,
   join,
   busy = false,
-}: { result: ScanResult; join?: (network: Network) => void; busy?: boolean } = $props();
+}: {
+  result: ScanResult;
+  summary?: WiFiSummary;
+  join?: (network: Network) => void;
+  busy?: boolean;
+} = $props();
 </script>
 
 {#snippet accessPoints(aps: AccessPoint[])}
@@ -47,11 +60,12 @@ let {
             <span class="min-w-0 font-medium break-all">{network.ssid}</span>
             <span class="shrink-0"><Status kind="info">{bandsBadge(network.bands)}</Status></span>
           </span>
-          <span data-slot="scan-row-meta" class="col-start-2 flex items-center gap-3 text-xs text-muted-foreground tabular-nums">
+          <span data-slot="scan-row-meta" class="col-start-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground tabular-nums">
             <span class="inline-flex items-center gap-1"><Signal aria-hidden="true" class="size-3 shrink-0" />{signalLabel(network.best_signal_dbm)}</span>
             <span class="inline-flex items-center gap-1">
               {#if network.security === 'open'}<LockOpen aria-hidden="true" class="size-3 shrink-0" />{:else}<Lock aria-hidden="true" class="size-3 shrink-0" />{/if}{securityLabel(network.security)}
             </span>
+            {#if isConnectedNetwork(summary, network.ssid)}<Status kind="ok">{m.wifi_connected()}</Status>{/if}
           </span>
         </Collapsible.Trigger>
         {#if join}

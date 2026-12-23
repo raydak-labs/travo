@@ -115,7 +115,7 @@ async function saveProfile(body: JoinWiFiInputBody): Promise<string | undefined>
     {:else}
       <LoadState status={scanStatus} retry={scan} stale={scanData !== undefined}>
         {#if scanData}
-          <WiFiScanList result={scanData} join={(network) => { open = false; joinTrigger = connectTrigger; selected = network; }} {busy} />
+          <WiFiScanList result={scanData} {summary} join={(network) => { open = false; joinTrigger = connectTrigger; selected = network; }} {busy} />
         {:else}
           <EmptyState icon={Radar} title={m.wifi_scanning()} />
         {/if}

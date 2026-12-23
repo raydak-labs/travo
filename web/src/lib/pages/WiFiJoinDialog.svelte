@@ -6,6 +6,7 @@ import Label from '#lib/components/ui/label/label.svelte';
 import type { JoinWiFiInputBody, Network, WiFiSummary } from '../api/gen';
 import { m } from '../paraglide/messages.js';
 import Status from '../ui/Status.svelte';
+import { isConnectedNetwork } from '../wifi';
 import { apsMovedByJoin } from '../wifi-move';
 
 let {
@@ -28,6 +29,7 @@ let {
 } = $props();
 let open = $state(true);
 const moved = $derived(apsMovedByJoin(summary, network.bands));
+const connected = $derived(isConnectedNetwork(summary, network.ssid));
 let key = $state('');
 let saving = $state(false);
 let saveError = $state('');
@@ -72,6 +74,11 @@ function onClose() {
  onCloseAutoFocus={(event) => { event.preventDefault(); if (returnFocus instanceof HTMLElement) returnFocus.focus(); onClose(); }} aria-label={m.wifi_join_dialog()} class="w-[min(90vw,26rem)] rounded-lg border border-border bg-surface p-5 text-fg">
   <form class="space-y-4" onsubmit={onSubmit} bind:this={form}>
     <Dialog.Title level={2} class="break-all text-lg font-semibold">{network.ssid}</Dialog.Title>
+    {#if connected}
+      <p class="text-sm text-muted-foreground" role="note">
+        {network.security === 'open' ? m.wifi_join_connected_open() : m.wifi_join_connected()}
+      </p>
+    {/if}
     {#if moved.length > 0}
       <p class="text-sm text-muted-foreground" role="note">{m.wifi_join_moves_ap({ ssid: moved.join(', ') })}</p>
     {/if}
