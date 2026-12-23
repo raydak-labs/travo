@@ -27,10 +27,10 @@ func (s *Service) Install(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	if held, err := s.guardHeld(ChangeGuard); err != nil || held {
-		return errors.Join(err, busyIf(held))
-	}
 	if _, err := s.Packages.Version(ctx, Package); err == nil {
+		if held, err := s.guardHeld(ChangeGuard); err != nil || held {
+			return errors.Join(err, busyIf(held))
+		}
 		if !unfinished {
 			return nil
 		}
@@ -43,9 +43,11 @@ func (s *Service) Install(ctx context.Context) error {
 		return err
 	}
 	// Nothing landed, so nothing is unfinished. A kept guard would block the WiFi join an
-	// offline retry needs.
-	if err := s.Guards.Clear(InstallGuard); err != nil {
-		return err
+	// offline retry needs. An interrupted change of a package removed since has no other retry.
+	for _, name := range []string{InstallGuard, ChangeGuard} {
+		if err := s.Guards.Clear(name); err != nil {
+			return err
+		}
 	}
 	if !s.Online(ctx) {
 		return ErrOffline

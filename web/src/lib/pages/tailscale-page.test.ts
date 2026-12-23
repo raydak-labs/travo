@@ -96,9 +96,9 @@ describe('Tailscale page', () => {
     expect(button(body, 'Log in')).not.toMatch(/\sdisabled[=\s>]/);
   });
 
-  it('interrupted change without the package: Install stays disabled, the daemon refuses it', () => {
+  it('interrupted change without the package: Install stays usable, it clears the guard', () => {
     const absent = { ...base, installed: false, running: false, busy: true, blocked: true };
-    expect(button(page(absent), 'Install Tailscale')).toMatch(/\sdisabled[=\s>]/);
+    expect(button(page(absent), 'Install Tailscale')).not.toMatch(/\sdisabled[=\s>]/);
   });
 
   it('running install: Install is disabled', () => {

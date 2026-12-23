@@ -26,7 +26,8 @@ export function alertRoute(alert: Alert): Route {
       if (/^(wifi-reconnect|uplink)/.test(name)) return '/internet';
       if (/^(wifi|wireless)/.test(name)) return '/wifi';
       if (/^(vpn|wireguard)/.test(name)) return '/vpn';
-      if (/^(adguard|tailscale)/.test(name)) return '/services';
+      if (/^tailscale/.test(name)) return '/vpn/tailscale';
+      if (/^adguard/.test(name)) return '/services';
       if (/^(failover|usbtether)/.test(name)) return '/internet';
       if (/^ddns/.test(name)) return '/network/ipv6';
       if (/^interface/.test(name)) return '/network/lan';

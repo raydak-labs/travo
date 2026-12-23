@@ -62,12 +62,6 @@ export function tailscaleCanChange(st: Parameters<typeof tailscaleActivity>[0]):
   return activity === 'idle' || activity === 'change-unfinished';
 }
 
-/** The daemon refuses an install while a login, settings or switch change is unfinished. */
-export function tailscaleCanInstall(st: Parameters<typeof tailscaleActivity>[0]): boolean {
-  const activity = tailscaleActivity(st);
-  return activity === 'idle' || activity === 'install-unfinished';
-}
-
 /** Maps the API's stable error codes to a message; never parses error text. */
 export function tailscaleError(code: string | undefined): string {
   switch (code) {

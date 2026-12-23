@@ -42,7 +42,8 @@ describe('alerts', () => {
     const guard = (subject: string) => alertRoute(alert({ code: 'stale_guard', subject }));
     expect(guard('wifi-apply-in-progress')).toBe('/wifi');
     expect(guard('vpn-tunnel-in-progress')).toBe('/vpn');
-    expect(guard('tailscale-change-in-progress')).toBe('/services');
+    expect(guard('tailscale-change-in-progress')).toBe('/vpn/tailscale');
+    expect(guard('adguard-install-in-progress')).toBe('/services');
     expect(guard('firmware-upgrade-in-progress')).toBe('/system/firmware');
     expect(guard('update-in-progress')).toBe('/system/firmware');
     expect(guard('factory-reset-in-progress')).toBe('/system/firmware');

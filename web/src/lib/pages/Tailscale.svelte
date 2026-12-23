@@ -8,8 +8,8 @@ import Button from '#lib/components/ui/button/button.svelte';
 import { getGetTailscaleQueryKey } from '../api/gen';
 import {
   fetchTailscale,
+  tailscaleActivity,
   tailscaleCanChange,
-  tailscaleCanInstall,
   tailscalePhase,
 } from '../api/tailscale';
 import { m } from '../paraglide/messages.js';
@@ -52,7 +52,7 @@ async function logout() {
         {@const st = ts.data}
         {@const phase = tailscalePhase(st)}
         {#if !st.installed || st.install_unfinished}
-          <Button variant="outline" size="sm" type="button" disabled={control.pending !== undefined || !tailscaleCanInstall(st)} onclick={() => change('install')}><Download aria-hidden="true" />{st.installed ? m.tailscale_finish_install() : m.tailscale_install()}</Button>
+          <Button variant="outline" size="sm" type="button" disabled={control.pending !== undefined || tailscaleActivity(st) === 'running'} onclick={() => change('install')}><Download aria-hidden="true" />{st.installed ? m.tailscale_finish_install() : m.tailscale_install()}</Button>
         {/if}
         {#if st.installed}
           {@const chip = tailscaleChip(st)}

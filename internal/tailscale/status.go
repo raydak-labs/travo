@@ -92,7 +92,7 @@ type Prefs struct {
 
 // Backend is the logged-in view of tailscaled, parsed from status and prefs.
 type Backend struct {
-	State     string     `json:"backend_state" doc:"tailscaled backend state: NeedsLogin, NeedsMachineAuth, Starting, Running, Stopped or NoState; empty when the daemon is not running"`
+	State     string     `json:"backend_state" doc:"tailscaled backend state: NeedsLogin, NeedsMachineAuth, Starting, Running, Stopped or NoState; empty when the daemon is not running, or does not answer while a change is running or unfinished"`
 	AuthURL   string     `json:"auth_url" doc:"Login URL while the backend waits for the user; empty otherwise"`
 	Self      Node       `json:"self"`
 	MagicDNS  MagicDNS   `json:"magic_dns"`
