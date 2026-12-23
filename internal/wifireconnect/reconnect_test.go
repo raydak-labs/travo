@@ -171,6 +171,11 @@ func TestCounterSurvivesRestartAndClearsOnlyOnAddress(t *testing.T) {
 	if st, _ := restarted.Status(t.Context()); st != (Status{State: StateIdle, MaxAttempts: MaxAttempts}) {
 		t.Fatalf("status after address %+v", st)
 	}
+	// With the address gone again only the persisted counter is left to report.
+	h.ubus.reply = capture(t, "wwan-down/interface-wwan-status-down.json")
+	if st, _ := restarted.Status(t.Context()); st != (Status{State: StateIdle, MaxAttempts: MaxAttempts}) {
+		t.Fatalf("tick kept the counter: %+v", st)
+	}
 }
 
 // A join brings the uplink back up to one Interval before the next tick clears the counter
