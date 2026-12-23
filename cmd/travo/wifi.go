@@ -7,6 +7,7 @@ import (
 	"github.com/raydak-labs/travo/internal/api"
 	"github.com/raydak-labs/travo/internal/app"
 	"github.com/raydak-labs/travo/internal/auth"
+	"github.com/raydak-labs/travo/internal/captive"
 	"github.com/raydak-labs/travo/internal/device"
 	"github.com/raydak-labs/travo/internal/ifrestart"
 	"github.com/raydak-labs/travo/internal/lifecycle"
@@ -40,7 +41,10 @@ func startWiFi(ctx context.Context, deps app.Deps, workers *lifecycle.Group, clo
 		links, hasLinks := deps.Device.(device.LinkIndexReader)
 		neighbours, hasNeighbours := deps.Device.(device.NeighbourReader)
 		if hasRoutes && hasKeys && hasLinks && hasNeighbours {
-			joined := service.WithJoin(wifi.JoinDeps{UCI: deps.Device, Ubus: deps.Device, Routes: routes, Links: links, Keys: keys, Neighbours: neighbours, Txns: deps.Txn})
+			ports, _ := deps.Device.(device.BridgePortReader)
+			netLinks, _ := deps.Device.(device.NetLinkReader)
+			wired := wifi.WiredJoin{Ports: ports, Links: netLinks, RouteSource: captive.KernelRouteSource, Txns: deps.Txn}
+			joined := service.WithJoin(wifi.JoinDeps{UCI: deps.Device, Ubus: deps.Device, Routes: routes, Links: links, Keys: keys, Neighbours: neighbours, Txns: deps.Txn, Wired: wired})
 			out.join, uplink, out.aps, out.guest, out.mac, out.staLockout = joined, joined, joined, joined, joined, joined
 			out.disconnect = joined
 		}

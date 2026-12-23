@@ -55,7 +55,7 @@ Then reconnect, open `http://192.168.50.1/` and choose the admin password. LuCI 
 
 ### Safe and current
 
-- **Safe changes**: anything that could cut you off (WiFi, VPN, firewall, LAN address, WAN) is applied, checked and then waits for you to confirm.
+- **Safe changes**: anything that could cut you off (WiFi, VPN, firewall, LAN address, WAN) is applied, checked and then waits for you to confirm. Joining a WiFi network from a computer on a cable needs no confirmation once the connection is proven.
 - **Updates**: under **System → Firmware**, Travo checks GitHub for signed releases (at most once a day or on demand), verifies the signature, and applies updates with automatic rollback. It also shows newer OpenWrt releases, validates uploaded firmware images, and enables Attended Sysupgrade's login check when installed.
 - **API**: create `read` or `admin` Bearer tokens (`tgt_...`) under **System → Access** for LAN scripts (`curl -H "Authorization: Bearer tgt_..." http://192.168.50.1/api/v1/system/info`). Tokens cannot manage tokens, change the password, or flash firmware; the OpenAPI spec is served at `/api/openapi.json`.
 - **Works on a phone**, light and dark.

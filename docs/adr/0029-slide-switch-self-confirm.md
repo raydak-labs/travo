@@ -1,6 +1,6 @@
 # 0029 Slide switch actions confirm themselves
 
-Status: accepted
+Status: accepted; third exception added by [0050](0050-wired-join-self-confirm.md)
 
 Amends the confirm rule of [invariants](../invariants.md) §1 (second automated self-confirm
 exception) and the "only self-confirming path" sentence of

@@ -154,6 +154,19 @@ for (const width of [390, 1280] as const) {
       }
     });
 
+    test('a join the daemon kept shows its result without a prompt', async ({ page }) => {
+      const state = await installSeams(page);
+      state.joinState = 'confirmed';
+      await openRoute(page, '/internet?connect', { width, height: 844, scheme });
+      await page.locator('[role="dialog"] [aria-label="Join Neighbor2"]').click();
+      await page.locator('[role="dialog"] input').fill('test-password');
+      await page.keyboard.press('Enter');
+      await expect(page.locator('[data-sonner-toast]')).toContainText('Connected to Neighbor2');
+      await expect(page.locator('body')).not.toContainText('Keep this change?');
+      expect(state.calls.filter((c) => c.path.startsWith('/api/v1/transactions/'))).toEqual([]);
+      await expectNoHorizontalOverflow(page);
+    });
+
     test('system restart, firmware update apply, VPN profile validation and tunnel toggle', async ({
       page,
     }) => {

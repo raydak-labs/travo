@@ -6,7 +6,8 @@ export type JoinState =
   | { state: 'idle' }
   | { state: 'joining'; ssid: string; ap?: boolean; disconnect?: boolean }
   | { state: 'failed'; code: string }
-  | { state: TxnBody['state']; transaction: TxnBody; deadline: number };
+  // `kept`: the network whose join the daemon confirmed itself, without a prompt (ADR 0050).
+  | { state: TxnBody['state']; transaction: TxnBody; deadline: number; kept?: string };
 
 export type JoinEvent =
   | { type: 'start'; ssid: string; ap?: boolean; disconnect?: boolean }
@@ -30,7 +31,12 @@ export function reduceJoin(state: JoinState, event: JoinEvent): JoinState {
         state.state === 'pending' && state.transaction.id === transaction.id
           ? state.deadline
           : event.now + transaction.window_seconds * 1000;
-      return { state: transaction.state, transaction, deadline };
+      const kept =
+        transaction.state === 'confirmed' &&
+        state.state === 'joining' &&
+        !state.ap &&
+        !state.disconnect;
+      return { state: transaction.state, transaction, deadline, ...(kept && { kept: state.ssid }) };
     }
   }
 }
@@ -91,7 +97,11 @@ export function joinPhase(state: JoinState, settling: boolean): TxnPhase {
     case 'restoring':
       return { phase: 'restoring', text: m.txn_restoring() };
     case 'confirmed':
-      return { phase: 'done', tone: 'success', text: m.wifi_join_confirmed() };
+      return {
+        phase: 'done',
+        tone: 'success',
+        text: state.kept ? m.wifi_join_kept({ ssid: state.kept }) : m.wifi_join_confirmed(),
+      };
     case 'rolled_back':
       return { phase: 'done', tone: 'info', text: m.wifi_join_rolled_back() };
     case 'rollback_failed':

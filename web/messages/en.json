@@ -550,6 +550,7 @@
   "wifi_join_cancel": "Cancel",
   "wifi_join_connecting": "Connecting to {ssid}, this can take up to 30 seconds",
   "wifi_join_confirmed": "Change confirmed",
+  "wifi_join_kept": "Connected to {ssid}. The change is kept without asking because you are on a cable.",
   "wifi_join_rolled_back": "Rolled back",
   "wifi_join_rollback_failed": "Rollback failed. Use Ethernet or the console.",
   "wifi_join_no_free_radio": "No free radio supports this network.",

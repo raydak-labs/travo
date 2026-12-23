@@ -11,6 +11,8 @@ const PENDING_TXN = {
   window_seconds: 60,
 };
 
+const KEPT_TXN = { ...PENDING_TXN, state: 'confirmed', summary: 'wifi: join Neighbor2' };
+
 const DIALOG = '[role="alertdialog"]';
 const TOAST = '[data-sonner-toast]';
 
@@ -44,6 +46,17 @@ async function apDisableFlow(driver, base, vp, shoot) {
   await driver.page.locator(DIALOG).getByRole('button', { name: 'Disable', exact: true }).click();
   await driver.page.locator(TOAST).first().waitFor({ state: 'visible' });
   await shoot('wifi-pending-toast');
+}
+
+// The daemon kept a wired client's join itself (ADR 0050).
+async function joinKept(driver, base, vp, shoot) {
+  await driver.open(`${base}/#/internet?connect`, vp);
+  await driver.page.locator('[role="dialog"] [aria-label="Join Neighbor2"]').click();
+  await driver.page.locator('[role="dialog"] input[type="password"]').fill('test-password');
+  await driver.page.locator('[role="dialog"] button[type="submit"]').click();
+  const settled = driver.page.locator(TOAST, { hasText: /Connected to|Change confirmed/ });
+  await settled.waitFor({ state: 'visible' });
+  await shoot('wifi-join-result-toast');
 }
 
 async function scheduleLockout(driver, base, vp, shoot) {
@@ -201,6 +214,9 @@ export async function shootOverlays(driver, base, viewports, schemes, out) {
     if (req.method() === 'POST' && /^\/api\/v1\/wifi\/aps\/[^/]+$/.test(path)) {
       return route.fulfill({ status: 202, json: PENDING_TXN });
     }
+    if (req.method() === 'POST' && path === '/api/v1/wifi/join') {
+      return route.fulfill({ status: 202, json: KEPT_TXN });
+    }
     if (req.method() === 'GET' && path === '/api/v1/transactions/screenshot-txn') {
       return route.fulfill({ status: 200, json: PENDING_TXN });
     }
@@ -217,6 +233,7 @@ export async function shootOverlays(driver, base, viewports, schemes, out) {
     for (const flow of [
       rebootDialog,
       apDisableFlow,
+      joinKept,
       scheduleLockout,
       resultToast,
       navSheet,

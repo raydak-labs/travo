@@ -7,7 +7,8 @@ import (
 	"github.com/raydak-labs/travo/internal/atomicfile"
 )
 
-// Confirm is called only from the user's explicit confirm request.
+// Confirm keeps an armed change: the user's explicit request, or an exception listed in
+// invariants §1.
 func (m *Manager) Confirm(id string) (Status, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
