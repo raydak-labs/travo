@@ -67,4 +67,26 @@ describe('licenseNotices', () => {
     addPackage('unlicensed', '1.0.0');
     await expect(buildLicenses(['unlicensed'])).rejects.toThrow(/no license file in .*unlicensed/);
   });
+
+  it('includes every license file of a package', async () => {
+    addPackage('dual', '1.0.0');
+    write('node_modules/dual/LICENSE-MIT', 'MIT text');
+    write('node_modules/dual/LICENSE-APACHE', 'Apache text');
+
+    expect(await buildLicenses(['dual'])).toContain(
+      '## dual - 1.0.0 (MIT)\n\nApache text\n\nMIT text\n',
+    );
+  });
+
+  it('fails the build when a license file is empty', async () => {
+    addPackage('blank', '1.0.0');
+    write('node_modules/blank/LICENSE', '\n');
+    await expect(buildLicenses(['blank'])).rejects.toThrow(/empty license file .*blank/);
+  });
+
+  it('fails the build when a listed package names no license', async () => {
+    addPackage('unnamed', '1.0.0', 'LICENSE');
+    write('node_modules/unnamed/package.json', JSON.stringify({ version: '1.0.0' }));
+    await expect(buildLicenses(['unnamed'])).rejects.toThrow(/no license identifier in .*unnamed/);
+  });
 });
