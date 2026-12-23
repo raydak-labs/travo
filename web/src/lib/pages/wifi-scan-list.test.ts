@@ -131,9 +131,15 @@ describe('WiFi scan list', () => {
     const networks = ['HomeUplink', 'Neighbor3'].map((ssid) =>
       network(ssid, ['5g'], [ap('5g', '60:22:32:2f:05:2b')]),
     );
-    const sta = { section: 'wwan', radio: 'radio0', ssid: 'HomeUplink', ifname: 'phy0-sta0' };
-    const list = (associated: boolean | null, uplink = true) =>
-      view({ networks }, () => {}, {
+    const sta = {
+      section: 'wwan',
+      radio: 'radio0',
+      ssid: 'HomeUplink',
+      security: 'wpa2' as const,
+      ifname: 'phy0-sta0',
+    };
+    const list = (associated: boolean | null, uplink = true, scanned = networks) =>
+      view({ networks: scanned }, () => {}, {
         radios: [],
         aps: [],
         stas: [{ ...sta, associated, uplink }],
@@ -146,7 +152,14 @@ describe('WiFi scan list', () => {
     expect(join).toBeDefined();
     expect(join).not.toMatch(/ disabled[ =>]/);
 
-    for (const other of [list(false), list(null), list(true, false), view({ networks })]) {
+    const openTwin = networks.map((n) => ({ ...n, security: 'open' as const }));
+    for (const other of [
+      list(false),
+      list(null),
+      list(true, false),
+      list(true, true, openTwin),
+      view({ networks }),
+    ]) {
       expect(other).not.toContain('Connected');
     }
   });

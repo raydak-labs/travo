@@ -8,6 +8,7 @@ const sta: Sta = {
   section: 'wwan',
   radio: 'radio0',
   ssid: 'HomeUplink',
+  security: 'wpa2',
   ifname: 'phy0-sta0',
   uplink: true,
   associated: true,

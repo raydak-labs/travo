@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import type { Network, Sta } from './api/gen';
 import {
   bandLabel,
   bandsBadge,
+  isConnectedNetwork,
   securityLabel,
   signalLabel,
   wifiNotSetUp,
@@ -55,5 +57,45 @@ describe('wifiNotSetUp', () => {
   it('ignores guest APs and needs at least one main AP', () => {
     expect(wifiNotSetUp([ap({ guest: true })])).toBe(false);
     expect(wifiNotSetUp([])).toBe(false);
+  });
+});
+
+describe('isConnectedNetwork', () => {
+  const connected = (
+    uplink: Sta['security'],
+    scanned: Network['security'],
+    ssid = 'HomeUplink',
+  ) => {
+    const sta: Sta = {
+      section: 'wwan',
+      radio: 'radio0',
+      ssid: 'HomeUplink',
+      security: uplink,
+      ifname: 'phy0-sta0',
+      uplink: true,
+      associated: true,
+    };
+    return isConnectedNetwork({ radios: [], aps: [], stas: [sta] }, { ssid, security: scanned });
+  };
+
+  it('needs the same name and a security the uplink can use', () => {
+    expect(connected('wpa2', 'wpa2')).toBe(true);
+    expect(connected('open', 'open')).toBe(true);
+    expect(connected('other', 'other')).toBe(true);
+    expect(connected('wpa2', 'wpa2', 'Neighbor3')).toBe(false);
+  });
+
+  it('is not an access point of the same name with another security', () => {
+    expect(connected('wpa2', 'open')).toBe(false);
+    expect(connected('open', 'wpa2')).toBe(false);
+    expect(connected('wpa2', 'wpa3')).toBe(false);
+    expect(connected('wpa3', 'wpa2')).toBe(false);
+  });
+
+  it('accepts WPA2/WPA3 mixed mode on either side', () => {
+    expect(connected('wpa2', 'wpa2_wpa3')).toBe(true);
+    expect(connected('wpa3', 'wpa2_wpa3')).toBe(true);
+    expect(connected('wpa2_wpa3', 'wpa2')).toBe(true);
+    expect(connected('wpa2_wpa3', 'wpa3')).toBe(true);
   });
 });

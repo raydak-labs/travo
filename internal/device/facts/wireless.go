@@ -14,6 +14,8 @@ type WirelessIface struct {
 	Ifname  string
 	Mode    string
 	SSID    string
+	// Encryption is the UCI value netifd runs with ("psk2"); empty when the option is unset.
+	Encryption string
 }
 
 // Radio is the configured state of one radio in network.wireless status.
@@ -25,7 +27,7 @@ type Radio struct {
 	Ifaces   []WirelessIface
 }
 
-// ParseWirelessRadios retains interface-less radios, mode and SSID for the WiFi summary.
+// ParseWirelessRadios retains interface-less radios, mode, SSID and encryption for the WiFi summary.
 func ParseWirelessRadios(b []byte) ([]Radio, error) {
 	var raw map[string]struct {
 		Up       *bool `json:"up"`
@@ -37,8 +39,9 @@ func ParseWirelessRadios(b []byte) ([]Radio, error) {
 			Section string `json:"section"`
 			Ifname  string `json:"ifname"`
 			Config  struct {
-				Mode string `json:"mode"`
-				SSID string `json:"ssid"`
+				Mode       string `json:"mode"`
+				SSID       string `json:"ssid"`
+				Encryption string `json:"encryption"`
 			} `json:"config"`
 		} `json:"interfaces"`
 	}
@@ -72,10 +75,11 @@ func ParseWirelessRadios(b []byte) ([]Radio, error) {
 		radio := Radio{Name: name, Band: band, Up: *r.Up, Disabled: *r.Disabled, Ifaces: make([]WirelessIface, 0, len(*r.Interfaces))}
 		for _, iface := range *r.Interfaces {
 			radio.Ifaces = append(radio.Ifaces, WirelessIface{
-				Section: iface.Section,
-				Ifname:  iface.Ifname,
-				Mode:    iface.Config.Mode,
-				SSID:    iface.Config.SSID,
+				Section:    iface.Section,
+				Ifname:     iface.Ifname,
+				Mode:       iface.Config.Mode,
+				SSID:       iface.Config.SSID,
+				Encryption: iface.Config.Encryption,
 			})
 		}
 		out = append(out, radio)
