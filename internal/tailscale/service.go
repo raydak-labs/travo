@@ -51,6 +51,7 @@ type Status struct {
 	Version   string `json:"version" doc:"Installed package version; empty when absent"`
 	Running   bool   `json:"running" doc:"procd reports a running tailscaled"`
 	Busy      bool   `json:"busy" doc:"An install or change is in progress or was interrupted"`
+	Blocked   bool   `json:"blocked" doc:"The last install or change kept its guard and nothing runs now; asking again retries it"`
 	// InstallUnfinished keeps the install request open on an installed package.
 	InstallUnfinished bool `json:"install_unfinished" doc:"An install is running or did not finish; the install request finishes it"`
 	Backend
@@ -87,17 +88,17 @@ type Service struct {
 	Exclusive       *sync.Mutex
 	FailoverEnabled func(context.Context) (bool, error)
 
-	mu sync.Mutex
+	// mu is held for writing by the one running install or change; Status only tries to read it.
+	mu sync.RWMutex
 }
 
 // Status never mutates. The backend part is empty while the package or daemon is absent.
 func (s *Service) Status(ctx context.Context) (Status, error) {
 	st := Status{Backend: emptyBackend()}
-	busy, err := s.busy()
-	if err != nil {
+	var err error
+	if st.Busy, st.Blocked, err = s.progress(); err != nil {
 		return st, err
 	}
-	st.Busy = busy
 	if st.InstallUnfinished, err = s.guardHeld(InstallGuard); err != nil {
 		return st, err
 	}
@@ -114,7 +115,7 @@ func (s *Service) Status(ctx context.Context) (Status, error) {
 	}
 	backend, err := s.backend(ctx)
 	if err != nil {
-		if st.InstallUnfinished { // a silent daemon must not hide the retry
+		if st.Busy { // a silent daemon must not hide the retry
 			return st, nil
 		}
 		return st, err
@@ -154,6 +155,17 @@ func (s *Service) busy() (bool, error) {
 		return false, err
 	}
 	return slices.ContainsFunc(g, func(x guard.Info) bool { return x.Name == InstallGuard || x.Name == ChangeGuard }), nil
+}
+
+// progress reads the guards and whether their operation still runs in this process. Holding
+// the read lock across the guard read keeps a change from starting or ending in between.
+func (s *Service) progress() (busy, blocked bool, err error) {
+	idle := s.mu.TryRLock()
+	if idle {
+		defer s.mu.RUnlock()
+	}
+	busy, err = s.busy()
+	return busy, busy && idle, err
 }
 
 func (s *Service) guardHeld(name string) (bool, error) {

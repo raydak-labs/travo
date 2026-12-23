@@ -45,6 +45,29 @@ export function tailscalePhase(
   }
 }
 
+/** What the kept guards allow: a running change locks everything, an unfinished one its retry only. */
+export type TailscaleActivity = 'idle' | 'running' | 'install-unfinished' | 'change-unfinished';
+
+export function tailscaleActivity(
+  st: Pick<TailscaleStatus, 'busy' | 'blocked' | 'install_unfinished'>,
+): TailscaleActivity {
+  if (!st.busy) return 'idle';
+  if (!st.blocked) return 'running';
+  return st.install_unfinished ? 'install-unfinished' : 'change-unfinished';
+}
+
+/** Login, logout, settings and the switch; the daemon refuses them until an install is finished. */
+export function tailscaleCanChange(st: Parameters<typeof tailscaleActivity>[0]): boolean {
+  const activity = tailscaleActivity(st);
+  return activity === 'idle' || activity === 'change-unfinished';
+}
+
+/** The daemon refuses an install while a login, settings or switch change is unfinished. */
+export function tailscaleCanInstall(st: Parameters<typeof tailscaleActivity>[0]): boolean {
+  const activity = tailscaleActivity(st);
+  return activity === 'idle' || activity === 'install-unfinished';
+}
+
 /** Maps the API's stable error codes to a message; never parses error text. */
 export function tailscaleError(code: string | undefined): string {
   switch (code) {

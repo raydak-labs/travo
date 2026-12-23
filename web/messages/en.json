@@ -882,6 +882,7 @@
   "tailscale_state_off": "Off",
   "tailscale_state_starting": "Starting",
   "tailscale_busy": "Change in progress",
+  "tailscale_unfinished": "Last change unfinished",
   "tailscale_version": "Version {version}",
   "tailscale_absent_body": "The Tailscale package is not installed. Installing needs an Internet connection and about 46 MB of free flash.",
   "tailscale_install": "Install Tailscale",

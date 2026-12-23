@@ -2046,6 +2046,8 @@ export type TailscaleStatus = {
   auth_url: string;
   /** tailscaled backend state: NeedsLogin, NeedsMachineAuth, Starting, Running, Stopped or NoState; empty when the daemon is not running */
   backend_state: string;
+  /** The last install or change kept its guard and nothing runs now; asking again retries it */
+  blocked: boolean;
   /** An install or change is in progress or was interrupted */
   busy: boolean;
   /** @nullable */

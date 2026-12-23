@@ -1,6 +1,5 @@
 <script lang="ts">
 import type { TailscaleStatus, TunnelStatus } from '../api/gen';
-import { tailscalePhase } from '../api/tailscale';
 import { formatBitRate } from '../format';
 import { m } from '../paraglide/messages.js';
 import { href } from '../router';
@@ -15,7 +14,7 @@ import SettingsRow from '../ui/SettingsRow.svelte';
 import Status from '../ui/Status.svelte';
 import { type TunnelControl, tunnelStates } from '../vpn-tunnel.svelte';
 import TailscaleSwitch from './TailscaleSwitch.svelte';
-import { tailscaleStates } from './tailscale-states';
+import { tailscaleHint } from './tailscale-states';
 import VPNTunnelSwitch from './VPNTunnelSwitch.svelte';
 
 // The things people check and toggle most: clients, live traffic, Tailscale, the VPN tunnel.
@@ -39,9 +38,7 @@ let {
 const active = $derived(model.sources.find((s) => s.state === 'active'));
 // Stale per row: a known value whose source is reloading or failed stays, dimmed and marked.
 const stale = (part: Part, known: boolean) => known && status[part].state !== 'ready';
-const tailscaleDescription = $derived(
-  tailscale.data ? tailscaleStates[tailscalePhase(tailscale.data)].label() : undefined,
-);
+const tailscaleDescription = $derived(tailscale.data ? tailscaleHint(tailscale.data) : undefined);
 </script>
 
 {#snippet staleMark(on: boolean)}

@@ -1,4 +1,5 @@
-import type { TailscalePhase } from '../api/tailscale';
+import type { TailscaleStatus } from '../api/gen';
+import { type TailscalePhase, tailscaleActivity, tailscalePhase } from '../api/tailscale';
 import { m } from '../paraglide/messages.js';
 import type { StatusKind } from '../ui/status';
 
@@ -11,3 +12,24 @@ export const tailscaleStates: Record<TailscalePhase, { kind: StatusKind; label: 
   off: { kind: 'neutral', label: m.tailscale_state_off },
   starting: { kind: 'info', label: m.tailscale_state_starting },
 };
+
+/** The state chip of the Tailscale page: a running or unfinished change comes before the phase. */
+export function tailscaleChip(st: TailscaleStatus): { kind: StatusKind; label: string } {
+  switch (tailscaleActivity(st)) {
+    case 'running':
+      return { kind: 'info', label: m.tailscale_busy() };
+    case 'install-unfinished':
+    case 'change-unfinished':
+      return { kind: 'warn', label: m.tailscale_unfinished() };
+    default: {
+      const { kind, label } = tailscaleStates[tailscalePhase(st)];
+      return { kind, label: label() };
+    }
+  }
+}
+
+/** The one-line state beside the switch on the dashboard and the VPN page. */
+export function tailscaleHint(st: TailscaleStatus): string {
+  const state = tailscaleStates[tailscalePhase(st)].label();
+  return st.blocked ? `${state} · ${m.tailscale_unfinished()}` : state;
+}

@@ -187,7 +187,7 @@ func (s *Service) ApplyFirewall(ctx context.Context) (txn.Status, error) {
 	if !st.Installed {
 		return txn.Status{}, errNotInstalled()
 	}
-	if !st.Running { // Settings are zero without the backend: advertise_lan would read false
+	if !st.Running || st.State == "" { // Settings are zero without the backend: advertise_lan would read false
 		return txn.Status{}, ErrNotRunning
 	}
 	want := FirewallSections(st.Settings.AdvertiseLAN)
