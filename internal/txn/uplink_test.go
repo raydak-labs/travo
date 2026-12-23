@@ -80,7 +80,7 @@ func TestWatchdogProvesUnderlyingDefault(t *testing.T) {
 				}
 			}
 			for name, contents := range map[string]string{
-				"txn/configs": "network\n", "txn/snap/network": "original\n",
+				"txn/configs": "network\n", "txn/restore-claim": "restore\n", "txn/snap/network": "original\n",
 				"txn/restore-wg0": "absent\n", "txn/restore-uplink": tc.marker,
 				"watchdog": isolatedWireGuardWatchdog(root),
 				"sleep":    "#!/bin/sh\nexit 0\n", "sync": "#!/bin/sh\nexit 0\n",

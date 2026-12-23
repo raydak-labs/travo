@@ -6,7 +6,8 @@
 #   user gets the full window. If "armed" never appears within arm-limit (daemon died
 #   mid-apply), restore. window 0 = restore now (explicit rollback, startup recovery).
 # Files in <txn-dir>: configs (one name per line), snap/<cfg> (pre-change copy; absent = config
-# did not exist), armed, claim (first writer decides: "confirm" or "restore"), result.
+# did not exist), armed, restore-claim (what a restorer links to claim), claim (whoever creates
+# it decides: "confirm" or "restore"), result.
 # Never calls `wifi` (ath11k crash, see docs/device-facts.md §3).
 set -f
 
@@ -258,9 +259,15 @@ settle_live() {
 	[ "$has_uplink" = 0 ] || restore_uplink "$settle_uplink" || true
 }
 
-# noclobber makes claiming atomic: the first claimant (confirm or another restorer) wins,
+# The link makes claiming atomic: the first claimant (confirm or another restorer) wins,
 # so exactly one restore ever runs. Losers exit; the daemon waits for "result".
-( set -C; echo restore > "$dir/claim" ) 2>/dev/null || exit 0
+# It writes no data, so a full flash leaves no empty claim. If even the link does not fit, retry.
+until ln "$dir/restore-claim" "$dir/claim" 2>/dev/null; do
+	if [ -e "$dir/claim" ] || [ ! -d "$dir" ]; then exit 0; fi
+	sleep 1
+done
+# The daemon claims a discard with a directory; ln then links into it and succeeds.
+[ -f "$dir/claim" ] || exit 0
 
 status=restored
 while IFS= read -r cfg; do

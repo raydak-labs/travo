@@ -334,6 +334,9 @@ func (m *Manager) snapshot(id string, cs []string, summary string, window time.D
 	if err := atomicfile.Write(m.path(id, "configs"), []byte(strings.Join(cs, "\n")+"\n"), 0o600); err != nil {
 		return Meta{}, err
 	}
+	if err := atomicfile.Write(m.path(id, "restore-claim"), []byte("restore\n"), 0o600); err != nil {
+		return Meta{}, err
+	}
 	if err := atomicfile.Write(m.path(id, "watchdog.sh"), WatchdogScript, 0o700); err != nil {
 		return Meta{}, err
 	}
