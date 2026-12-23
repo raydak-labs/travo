@@ -7,7 +7,14 @@ import {
   renewCaptiveDhcp,
   restoreCaptiveDns,
 } from '../api/gen';
-import { acceptError, acceptMessage, captiveError, formatCountdown, renewError } from '../captive';
+import {
+  acceptError,
+  acceptMessage,
+  captiveError,
+  formatCountdown,
+  noUplink,
+  renewError,
+} from '../captive';
 import { m } from '../paraglide/messages.js';
 import { apiMutation } from '../query';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
@@ -20,6 +27,7 @@ import Status from '../ui/Status.svelte';
 let { info, refresh }: { info: DashboardConnectivity; refresh: () => void } = $props();
 
 const confirm = createConfirm();
+const disconnected = $derived(noUplink(info));
 
 async function unwrap(
   action: () => Promise<{ data?: unknown; error?: { code?: string } }>,
@@ -100,7 +108,7 @@ async function bypass() {
       <p>{m.captive_login_needed()}</p>
     {:else if info.internet === 'offline'}
       <Status kind="danger">{m.dashboard_internet_offline()}</Status>
-      <p>{m.captive_offline_hint()}</p>
+      <p>{disconnected ? m.captive_error_no_uplink() : m.captive_offline_hint()}</p>
     {/if}
     {#if info.captive.pending}
       <Status kind="danger">{m.captive_dns_pending()}</Status>
@@ -137,7 +145,7 @@ async function bypass() {
           {m.captive_dns_bypass()}
         </Button>
       {/if}
-      {#if info.captive.dhcp_renew !== 'not_applicable'}
+      {#if info.captive.dhcp_renew !== 'not_applicable' && !disconnected}
         <Button size="sm" variant="outline" type="button" disabled={busy} onclick={() => run(() => renewCaptiveDhcp(), m.captive_renew_done(), renewError)}>
           {info.captive.dhcp_renew === 'blocked' ? m.captive_renew_retry() : m.captive_renew()}
         </Button>

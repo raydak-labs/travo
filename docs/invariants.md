@@ -195,7 +195,7 @@ dnsmasq is the single DNS authority for upstream choice; in expert mode AGH owns
 - Probe skipped when no default route (instant offline). Concurrent callers share one probe; cache ~2 s; a DNS change invalidates the cache. DNS-layer composition wires `dnslayer.Service.AfterApply` to the shared connectivity service's `Invalidate`, including when an apply fails after changing live DNS.
 - DHCP renew is user-triggered only: `netifd renew` on wwan (never ifdown/ifup, never `wifi`), only while wwan carries the kernel default route and the probe is not online, under guard `captive-dhcp-renew-in-progress`; released when nothing was sent or a default route via wwan is proven within 10 s. A kept guard shows as `blocked`; the user's next explicit renew is its retry path (no automatic renew exists to skip).
 - Auto-accept (ADR 0023) is user-triggered. Only step 0 may renew the wwan DHCP lease, only after its fetch failed, only when wwan is the active uplink and the renew guard is not kept, through the guarded `Renewer`; waits are bounded. It submits only fields the portal page supplied, never user data, verifies TLS, and changes no UCI or DNS. Every dialed address is checked: router-own addresses and the subnets of every non-uplink interface are refused, and the kernel must route the target out of the uplink.
-- Warning card only when an action exists (login, DNS bypass active, connected-but-no-internet).
+- Warning card only when an action exists (login, DNS bypass active, unfinished DNS change, unproven renew, connected-but-no-internet). Without a connected uplink it offers only the DNS restore: the bypass and the renew need an uplink, so an unproven renew alone shows no card until one is back.
 
 ## 13. Package ops
 

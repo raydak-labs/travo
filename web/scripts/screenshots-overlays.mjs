@@ -228,6 +228,43 @@ async function tailscaleUnfinished(driver, base, vp, shoot) {
   }
 }
 
+// The hotel DNS bypass is still on after the uplink went away (#443).
+const BYPASS_NO_UPLINK = {
+  active_interface: null,
+  carrier: null,
+  medium: null,
+  internet: 'offline',
+  portal_url: null,
+  captive: {
+    dns_bypass: true,
+    pending: false,
+    restore_in_seconds: 272,
+    dhcp_renew: 'not_applicable',
+  },
+};
+
+async function captiveNoUplink(driver, base, vp, shoot) {
+  const handler = (route) => {
+    const path = new URL(route.request().url()).pathname;
+    // No event stream: the dashboard falls back to polling, which reads the stub.
+    if (path === '/api/v1/dashboard/events') {
+      return route.fulfill({ status: 503, json: { code: 'unavailable' } });
+    }
+    if (path === '/api/v1/dashboard/connectivity') return route.fulfill({ json: BYPASS_NO_UPLINK });
+    return route.fallback();
+  };
+  await driver.page.route('**/api/v1/dashboard/**', handler);
+  try {
+    await driver.open(`${base}/#/`, vp);
+    await driver.page
+      .getByRole('button', { name: 'Restore DNS now', exact: true })
+      .waitFor({ state: 'visible' });
+    await shoot('dashboard-captive-no-uplink');
+  } finally {
+    await driver.page.unroute('**/api/v1/dashboard/**', handler);
+  }
+}
+
 /** Runs every overlay flow at each viewport and scheme; `out(name, vp, scheme)` names the file. */
 export async function shootOverlays(driver, base, viewports, schemes, out) {
   const handler = (route) => {
@@ -263,6 +300,7 @@ export async function shootOverlays(driver, base, viewports, schemes, out) {
       connectDialog,
       wifiFirstRun,
       tailscaleUnfinished,
+      captiveNoUplink,
     ]) {
       for (const viewport of viewports) {
         for (const scheme of schemes) {
