@@ -106,5 +106,13 @@ func (m *Manager) outcome(id string, meta Meta) Status {
 	case "confirm":
 		return Status{Meta: meta, State: Confirmed}
 	}
+	if _, err := os.Lstat(m.path(id, "interrupted")); !errors.Is(err, os.ErrNotExist) {
+		return Status{Meta: meta, State: Restoring} // waits for a restorer that can claim
+	}
 	return Status{Meta: meta, State: Pending}
+}
+
+func (m *Manager) claimed(id string) bool {
+	_, err := os.Lstat(m.path(id, "claim"))
+	return !errors.Is(err, os.ErrNotExist)
 }

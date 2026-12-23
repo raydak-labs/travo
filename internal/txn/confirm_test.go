@@ -53,7 +53,7 @@ func TestRecoverRestoresWhenWatchdogIsGone(t *testing.T) {
 	m, d := setup(t)
 	st, _ := m.Begin(ctx, "t", []string{"network"}, stageSet(d, "network"), nil)
 	// simulate reboot: watchdog died, daemon restarts
-	out, err := m.Recover(ctx, func(int, string) bool { return false })
+	out, err := m.Recover(ctx, noneRunning)
 	if err != nil || len(out) != 1 || out[0].State != RolledBack || out[0].ID != st.ID {
 		t.Fatal(out, err)
 	}
@@ -66,7 +66,7 @@ func TestRecoverKeepsLiveWatchdogAndCleansConfirmed(t *testing.T) {
 	t.Parallel()
 	m, d := setup(t)
 	st, _ := m.Begin(ctx, "t", []string{"network"}, stageSet(d, "network"), nil)
-	out, err := m.Recover(ctx, func(int, string) bool { return true })
+	out, err := m.Recover(ctx, func(string) ([]int, error) { return watchdog(m).pids, nil })
 	if err != nil || len(out) != 1 || out[0].State != Pending || !guarded(t, m) {
 		t.Fatal(out, err)
 	}
@@ -74,7 +74,7 @@ func TestRecoverKeepsLiveWatchdogAndCleansConfirmed(t *testing.T) {
 		t.Fatal("recover restored under a live watchdog")
 	}
 	_ = os.WriteFile(filepath.Join(m.Dir, st.ID, "claim"), []byte("confirm\n"), 0o600) // confirmed, crash before cleanup
-	if _, err := m.Recover(ctx, func(int, string) bool { return false }); err != nil || guarded(t, m) {
+	if _, err := m.Recover(ctx, noneRunning); err != nil || guarded(t, m) {
 		t.Fatal(err)
 	}
 	if content(t, m, "network") != "changed\n" {
@@ -90,7 +90,7 @@ func TestRecoverDiscardsCrashBeforeWatchdog(t *testing.T) {
 	_ = os.MkdirAll(filepath.Join(dir, "snap"), 0o700)
 	_ = os.WriteFile(filepath.Join(dir, "configs"), []byte("network\n"), 0o600) // no meta, no pid
 	_ = stageSet(d, "network")(ctx)
-	if _, err := m.Recover(ctx, func(int, string) bool { return false }); err != nil {
+	if _, err := m.Recover(ctx, noneRunning); err != nil {
 		t.Fatal(err)
 	}
 	if guarded(t, m) {
@@ -269,7 +269,7 @@ func TestConfirmRetiresTheTransactionInOneStep(t *testing.T) {
 	if content(t, m, "network") != "changed\n" || guarded(t, m) {
 		t.Fatal("confirm did not keep the change")
 	}
-	if _, err := m.Recover(ctx, func(int, string) bool { return false }); err != nil {
+	if _, err := m.Recover(ctx, noneRunning); err != nil {
 		t.Fatal(err)
 	}
 	if content(t, m, "network") != "changed\n" {
@@ -284,7 +284,7 @@ func TestRecoverRemovesInterruptedRemovals(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(left, "snap"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := m.Recover(ctx, func(int, string) bool { return false }); err != nil {
+	if _, err := m.Recover(ctx, noneRunning); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(left); !errors.Is(err, os.ErrNotExist) {
@@ -345,9 +345,8 @@ func TestRecoverLeavesAPidlessTransactionTheWatchdogClaimed(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	dead := func(int, string) bool { return false }
 
-	out, err := m.Recover(ctx, dead)
+	out, err := m.Recover(ctx, func(string) ([]int, error) { return []int{4711}, nil })
 	if err != nil || len(out) != 1 || out[0].State != Restoring || !guarded(t, m) {
 		t.Fatalf("must report the running restore: %+v %v", out, err)
 	}
@@ -360,7 +359,7 @@ func TestRecoverLeavesAPidlessTransactionTheWatchdogClaimed(t *testing.T) {
 	if got := content(t, m, "network"); got != "original network\n" {
 		t.Fatalf("restore lost its snapshot: network = %q", got)
 	}
-	if _, err := m.Recover(ctx, dead); err != nil || guarded(t, m) {
+	if _, err := m.Recover(ctx, noneRunning); err != nil || guarded(t, m) {
 		t.Fatalf("finished restore not cleared: %v", err)
 	}
 }
@@ -388,7 +387,7 @@ func TestRecoverRetriesItsOwnInterruptedDiscard(t *testing.T) {
 	if got := content(t, m, "network"); got != "changed\n" {
 		t.Fatalf("watchdog restored past the claim: network = %q", got)
 	}
-	if _, err := m.Recover(ctx, func(int, string) bool { return false }); err != nil {
+	if _, err := m.Recover(ctx, noneRunning); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(m.path(st.ID)); !errors.Is(err, os.ErrNotExist) || guarded(t, m) {

@@ -80,7 +80,7 @@ func TestWatchdogProvesUnderlyingDefault(t *testing.T) {
 				}
 			}
 			for name, contents := range map[string]string{
-				"txn/configs": "network\n", "txn/restore-claim": "restore\n", "txn/snap/network": "original\n",
+				"txn/configs": "network\n", "txn/restore-claim": "restore\n", "txn/restored-result": "restored\n", "txn/snap/network": "original\n",
 				"txn/restore-wg0": "absent\n", "txn/restore-uplink": tc.marker,
 				"watchdog": isolatedWireGuardWatchdog(root),
 				"sleep":    "#!/bin/sh\nexit 0\n", "sync": "#!/bin/sh\nexit 0\n",
@@ -293,7 +293,7 @@ func finishMarkedUplinkRollback(t *testing.T, m *Manager, scenario string, st St
 		}
 		recovered, _ := setup(t)
 		recovered.Dir, recovered.ConfigDir, recovered.Guards = m.Dir, m.ConfigDir, m.Guards
-		out, err := recovered.Recover(ctx, func(int, string) bool { return false })
+		out, err := recovered.Recover(ctx, noneRunning)
 		if err != nil || len(out) != 1 || out[0].ID != st.ID {
 			t.Fatalf("recovery: %+v %v", out, err)
 		}

@@ -225,7 +225,7 @@ func TestHWBadUplinkDaemonDiesWatchdogRestores(t *testing.T) {
 	emit("default_route_after_restore_s", time.Since(start).Seconds())
 	emit("default_route_after_restore", defaultRoute())
 	m := hwManager()
-	out, err := m.Recover(t.Context(), ProcAlive)
+	out, err := m.Recover(t.Context(), ProcRunning)
 	emit("recover", out)
 	if err != nil || !ok || !defaultRoute() {
 		t.Fatal("uplink not back", err)
@@ -248,7 +248,7 @@ func TestHWRebootPrepare(t *testing.T) {
 
 // Boot hook: what the daemon's startup does. Runs from a temporary init script.
 func TestHWRecoverAtBoot(t *testing.T) {
-	out, err := hwManager().Recover(t.Context(), ProcAlive)
+	out, err := hwManager().Recover(t.Context(), ProcRunning)
 	b, _ := json.Marshal(map[string]any{"recover": out, "err": fmt.Sprint(err), "uptime": uptime()})
 	_ = os.WriteFile("/etc/travo-hw-boot-result.json", b, 0o600)
 }
