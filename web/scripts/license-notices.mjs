@@ -6,10 +6,15 @@ const LICENSE_FILE = /^(licen[cs]e|copying)/i;
 function notice(root, name) {
   const dir = join(root, 'node_modules', name);
   const { version, license } = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
-  const file = readdirSync(dir).find((entry) => LICENSE_FILE.test(entry));
-  if (!file) throw new Error(`no license file in ${dir}`);
-  const text = readFileSync(join(dir, file), 'utf8').trim();
-  return `\n## ${name} - ${version} (${license})\n\n${text}\n`;
+  if (typeof license !== 'string') throw new Error(`no license identifier in ${dir}/package.json`);
+  const files = readdirSync(dir).filter((entry) => LICENSE_FILE.test(entry));
+  if (files.length === 0) throw new Error(`no license file in ${dir}`);
+  const texts = files.sort().map((file) => {
+    const text = readFileSync(join(dir, file), 'utf8').trim();
+    if (!text) throw new Error(`empty license file ${join(dir, file)}`);
+    return text;
+  });
+  return `\n## ${name} - ${version} (${license})\n\n${texts.join('\n\n')}\n`;
 }
 
 /**
