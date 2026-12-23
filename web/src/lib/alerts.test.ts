@@ -30,7 +30,7 @@ describe('alerts', () => {
   });
 
   it('links each alert to its owning page', () => {
-    expect(alertRoute(alert({ code: 'adguard_fail_open' }))).toBe('/services');
+    expect(alertRoute(alert({ code: 'adguard_fail_open' }))).toBe('/services/adguard');
     expect(alertRoute(alert({ code: 'uplink_reconnect_exhausted' }))).toBe('/internet');
     expect(alertRoute(alert({ code: 'stale_guard', subject: 'wifi-reconnect-in-progress' }))).toBe(
       '/internet',

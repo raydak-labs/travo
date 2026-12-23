@@ -11,7 +11,7 @@ export function bannerAlerts(list: AlertList | undefined): Alert[] {
 export function alertRoute(alert: Alert): Route {
   switch (alert.code) {
     case 'adguard_fail_open':
-      return '/services';
+      return '/services/adguard';
     case 'uplink_reconnect_exhausted':
       return '/internet';
     case 'wifi_not_set_up':
