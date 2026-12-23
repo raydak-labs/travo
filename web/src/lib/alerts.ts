@@ -27,13 +27,16 @@ export function alertRoute(alert: Alert): Route {
       if (/^(wifi|wireless)/.test(name)) return '/wifi';
       if (/^(vpn|wireguard)/.test(name)) return '/vpn';
       if (/^tailscale/.test(name)) return '/vpn/tailscale';
-      if (/^adguard/.test(name)) return '/services';
+      if (/^adguard/.test(name)) return '/services/adguard';
+      if (/^catalog/.test(name)) return '/services';
+      if (/^client-kick/.test(name)) return '/clients';
       if (/^(failover|usbtether)/.test(name)) return '/internet';
       if (/^ddns/.test(name)) return '/network/ipv6';
       if (/^(captive|dns-layer)/.test(name)) return '/';
-      if (/^interface/.test(name)) return '/network/lan';
+      if (/^interface/.test(name)) return '/network/diagnostics';
       if (/^(firmware|update)/.test(name)) return '/system/firmware';
       if (/^factory-reset/.test(name)) return '/system/firmware';
+      // Also txn-in-progress: that guard names no feature and no page has a retry for it.
       return '/system';
     }
     default:

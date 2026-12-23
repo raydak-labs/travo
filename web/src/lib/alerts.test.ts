@@ -43,17 +43,21 @@ describe('alerts', () => {
     expect(guard('wifi-apply-in-progress')).toBe('/wifi');
     expect(guard('vpn-tunnel-in-progress')).toBe('/vpn');
     expect(guard('tailscale-change-in-progress')).toBe('/vpn/tailscale');
-    expect(guard('adguard-install-in-progress')).toBe('/services');
+    expect(guard('adguard-install-in-progress')).toBe('/services/adguard');
+    expect(guard('adguard-topology-in-progress')).toBe('/services/adguard');
+    expect(guard('catalog-package-in-progress')).toBe('/services');
+    expect(guard('client-kick-in-progress')).toBe('/clients');
     expect(guard('firmware-upgrade-in-progress')).toBe('/system/firmware');
     expect(guard('update-in-progress')).toBe('/system/firmware');
     expect(guard('factory-reset-in-progress')).toBe('/system/firmware');
     expect(guard('failover-install-in-progress')).toBe('/internet');
     expect(guard('usbtether-install-in-progress')).toBe('/internet');
     expect(guard('ddns-install-in-progress')).toBe('/network/ipv6');
-    expect(guard('interface-restart-in-progress')).toBe('/network/lan');
+    expect(guard('interface-restart-in-progress')).toBe('/network/diagnostics');
     expect(guard('captive-dhcp-renew-in-progress')).toBe('/');
     expect(guard('dns-layer-in-progress')).toBe('/');
     expect(guard('reboot-in-progress')).toBe('/system');
+    expect(guard('txn-in-progress')).toBe('/system');
   });
 
   it('names the guard in its message', () => {
