@@ -22,7 +22,7 @@ const props = { wifi, disconnect: () => {}, connect: () => {}, applyWifi: async 
 
 function card(data: UplinkPriority) {
   seedQuery(getGetUplinkPriorityQueryKey(), data);
-  return render(UplinksCard, { props }).body.replace(/<!--.*?-->/g, '');
+  return render(UplinksCard, { props }).body;
 }
 
 describe('UplinksCard', () => {

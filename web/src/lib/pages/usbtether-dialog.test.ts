@@ -39,7 +39,7 @@ function card(data: Partial<USBTetherStatus>) {
     install: async () => {},
     change: async () => true,
   };
-  return render(USBTetherDialog, { props: { open: true, usb } }).body.replace(/<!--.*?-->/g, '');
+  return render(USBTetherDialog, { props: { open: true, usb } }).body;
 }
 
 describe('USB tethering dialog', () => {
