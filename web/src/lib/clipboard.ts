@@ -23,3 +23,15 @@ export async function copyText(text: string, deps: CopyDeps): Promise<boolean> {
     return false;
   }
 }
+
+/** Copies what a visible read-only field shows. */
+export async function copyField(field: HTMLInputElement | null): Promise<boolean> {
+  if (!field) return false;
+  return copyText(field.value, {
+    clipboard: navigator.clipboard,
+    selectAndCopy: () => {
+      field.select();
+      return document.execCommand('copy');
+    },
+  });
+}

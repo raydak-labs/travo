@@ -19,9 +19,16 @@ type fakeAPs struct {
 	status  txn.Status
 	err     error
 	listErr error
+	share   wifi.APShare
+	shared  string
 }
 
 func (f *fakeAPs) AccessPoints(context.Context) ([]wifi.APConfig, error) { return f.list, f.listErr }
+func (f *fakeAPs) ShareAP(_ context.Context, section string) (wifi.APShare, error) {
+	f.shared = section
+	return f.share, f.err
+}
+
 func (f *fakeAPs) UpdateAP(_ context.Context, r wifi.APRequest) (txn.Status, error) {
 	f.calls++
 	f.last = r

@@ -199,7 +199,8 @@ neutral fill. The theme button and the menu sit beside the logo; phones get them
   ([ADR 0052](adr/0052-one-uplinks-list.md)). `uplink-rows.ts` decides what a row says. Beside it the
   saved WiFi uplinks and one line of data usage. Connect to WiFi is a dialog.
   ▸ Data usage (budget, totals, uptime log, daily charts)
-- **WiFi**: the networks the router offers. Access points, guest network, schedule.
+- **WiFi**: the networks the router offers. Access points, guest network, schedule. Share on a
+  network that is on opens its QR code and password.
 - **VPN** ▸ WireGuard · Tailscale
 - Clients
 - **Services** ▸ one page per installed service that has settings here (AdGuard Home, SQM)

@@ -18,6 +18,7 @@ import LoadState from '../ui/LoadState.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
 import Status from '../ui/Status.svelte';
 import { bandLabel } from '../wifi';
+import WiFiShareDialog from './WiFiShareDialog.svelte';
 
 type Send = () => Promise<{ data?: TxnBody; error?: { code?: string } }>;
 
@@ -37,6 +38,7 @@ const aps = apiQuery(() => getGetWiFiAccessPointsQueryKey(), fetchAccessPoints);
 const guest = apiQuery(() => getGetWiFiGuestQueryKey(), fetchGuest);
 // Editing target: an AP section, or 'guest' for the guest network.
 let editing = $state<{ section: string; enabled: boolean }>();
+let sharing = $state<{ section: string; ssid: string }>();
 let open = $state(false);
 let ssid = $state('');
 let key = $state('');
@@ -88,6 +90,10 @@ function save(event: SubmitEvent) {
 }
 </script>
 
+{#snippet share(section: string, ssid: string)}
+  <Button variant="outline" size="sm" type="button" aria-label={m.wifi_share_name({ ssid })} onclick={() => (sharing = { section, ssid })}>{m.wifi_share()}</Button>
+{/snippet}
+
 {#snippet problem(up: boolean | null)}
   {#if up === false}<Status kind="danger">{m.wifi_down()}</Status>{:else if up === null}<Status kind="neutral">{m.wifi_unknown()}</Status>{/if}
 {/snippet}
@@ -101,6 +107,7 @@ function save(event: SubmitEvent) {
         <SettingsRow label={ap.ssid} description={ap.guest ? `${bandLabel(ap.band)} · ${m.wifi_ap_guest()}` : bandLabel(ap.band)}>
           {#snippet control()}
             {#if ap.enabled}{@render problem(isUp(ap.section, ap.radio))}{/if}
+            {#if ap.enabled}{@render share(ap.section, ap.ssid)}{/if}
             <Button variant="outline" size="sm" type="button" disabled={busy} onclick={() => edit(ap.section, ap.ssid, ap.enabled)}>{m.wifi_ap_edit()}</Button>
             <Switch id="ap-{ap.section}" aria-label={m.wifi_ap_switch({ ssid: ap.ssid })} disabled={busy}
               bind:checked={() => ap.enabled, () => toggle(ap.section, ap.ssid, ap.enabled)} />
@@ -120,6 +127,7 @@ function save(event: SubmitEvent) {
         {#snippet control()}
           {#if g.configured}
             {#if g.enabled}{@render problem(isUp('guest'))}{/if}
+            {#if g.enabled}{@render share('guest', g.ssid)}{/if}
             <Button variant="outline" size="sm" type="button" disabled={busy} onclick={() => edit('guest', g.ssid, g.enabled)}>{m.wifi_ap_edit()}</Button>
             <Switch id="ap-guest" aria-label={m.wifi_ap_switch({ ssid: g.ssid })} disabled={busy}
               bind:checked={() => g.enabled, () => toggle('guest', g.ssid, g.enabled)} />
@@ -155,4 +163,5 @@ function save(event: SubmitEvent) {
 </Dialog.Content>
 </Dialog.Root>
 
+<WiFiShareDialog ap={sharing} close={() => (sharing = undefined)} />
 <ConfirmDialog {confirm} />

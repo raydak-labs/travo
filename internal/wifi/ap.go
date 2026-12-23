@@ -24,7 +24,7 @@ var (
 )
 
 // APConfig is one configured access point (UCI), including disabled ones that
-// network.wireless status omits. Keys are never returned.
+// network.wireless status omits. It never carries the key (see APShare).
 type APConfig struct {
 	Section  string `json:"section"`
 	Radio    string `json:"radio"`

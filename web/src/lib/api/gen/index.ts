@@ -62,6 +62,14 @@ export type APConfig = {
   ssid: string;
 };
 
+export type APShare = {
+  /** The network does not broadcast its name */
+  hidden: boolean;
+  /** WPA key; empty for an open network */
+  key: string;
+  ssid: string;
+};
+
 export type AcceptResultOutcome = typeof AcceptResultOutcome[keyof typeof AcceptResultOutcome];
 
 
@@ -11895,6 +11903,81 @@ export const createUpdateWiFiAccessPoint = <TError = ApiError,
       > => {
       return createMutation(() => ({ ...getUpdateWiFiAccessPointMutationOptions(options?.()) }), queryClient);
     }
+
+export const getGetWiFiAccessPointShareUrl = (section: string,) => {
+
+
+
+
+  return `/api/v1/wifi/aps/${encodeURIComponent(String(section))}/share`
+}
+
+/**
+ * @summary Name and key of one access point, to join another device
+ */
+export const getWiFiAccessPointShare = (section: string, options?: Parameters<typeof apiRequest>[1]) => {
+
+  return apiRequest<APShare>(getGetWiFiAccessPointShareUrl(section),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetWiFiAccessPointShareQueryKey = (section: string,) => {
+    const queryKey = [
+    "getWiFiAccessPointShare", ...(section ? [section] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getWiFiAccessPointShare>>, ApiError>;
+    }
+
+
+export const getGetWiFiAccessPointShareQueryOptions = <TData = Awaited<ReturnType<typeof getWiFiAccessPointShare>>, TError = ApiError>(section: string, options?: { query?:Partial<CreateQueryOptions<Awaited<ReturnType<typeof getWiFiAccessPointShare>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetWiFiAccessPointShareQueryKey(section);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getWiFiAccessPointShare>>> = ({ signal }) => getWiFiAccessPointShare(section, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: section !== null && section !== undefined, ...queryOptions} as CreateQueryOptions<Awaited<ReturnType<typeof getWiFiAccessPointShare>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getWiFiAccessPointShare>>, TError> }
+}
+
+export type GetWiFiAccessPointShareQueryResult = NonNullable<Awaited<ReturnType<typeof getWiFiAccessPointShare>>>
+export type GetWiFiAccessPointShareQueryError = ApiError
+
+
+/** @summary Name and key of one access point, to join another device */
+export function createGetWiFiAccessPointShare<TData = Awaited<ReturnType<typeof getWiFiAccessPointShare>>, TError = ApiError>(
+ section: () =>  string, options?: () => { query?:Partial<CreateQueryOptions<Awaited<ReturnType<typeof getWiFiAccessPointShare>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: () => QueryClient
+ ): CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getWiFiAccessPointShare>>, TError> } {
+
+
+
+  const query = createQuery(() => getGetWiFiAccessPointShareQueryOptions(section(),options?.()), queryClient) as CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getWiFiAccessPointShare>>, TError> };
+
+  return query
+}
+
+
+
+
+
+
 
 export const getGetWiFiGuestUrl = () => {
 

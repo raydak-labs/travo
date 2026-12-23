@@ -4,7 +4,7 @@ import * as Dialog from '#lib/components/ui/dialog';
 import Input from '#lib/components/ui/input/input.svelte';
 import Label from '#lib/components/ui/label/label.svelte';
 import type { ApiTokenCreated } from '../api/gen';
-import { copyText } from '../clipboard';
+import { copyField } from '../clipboard';
 import { m } from '../paraglide/messages.js';
 import Notice from '../ui/Notice.svelte';
 
@@ -15,14 +15,7 @@ let field: HTMLInputElement | null = $state(null);
 let copied = $state<boolean>();
 
 async function copy() {
-  if (!created) return;
-  copied = await copyText(created.token, {
-    clipboard: typeof navigator === 'undefined' ? undefined : navigator.clipboard,
-    selectAndCopy: () => {
-      field?.select();
-      return document.execCommand('copy');
-    },
-  });
+  copied = await copyField(field);
 }
 
 function onOpenChange(open: boolean) {

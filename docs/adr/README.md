@@ -56,3 +56,4 @@ ADRs record decisions and stay as written. A later decision that changes one is 
 | [0050](0050-wired-join-self-confirm.md) | A proven WiFi Join from a wired client confirms itself |
 | [0051](0051-page-columns.md) | Pages use two independent columns, tables and charts the full width; motion explains a change |
 | [0052](0052-one-uplinks-list.md) | One Uplinks list with order, state and action on the row; data usage has its own page; no page for a single switch |
+| [0053](0053-share-wifi-key.md) | A logged-in session can read an access point's key to share it; API tokens cannot |
