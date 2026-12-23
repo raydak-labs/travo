@@ -7,6 +7,9 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
+
+	"github.com/raydak-labs/travo/internal/atomicfile"
 )
 
 // Alive reports whether a watchdog pid is still running it (production: ProcAlive).
@@ -68,6 +71,9 @@ func (m *Manager) Recover(ctx context.Context, alive Alive) ([]Status, error) {
 		default:
 			m.dropEmptyClaim(id)
 			st := m.restoreSync(id, meta)
+			if st.State == RollbackFailed && m.outcome(id, meta).State == Pending {
+				st = m.retryDetached(id, meta)
+			}
 			pending = pending || st.State != RolledBack
 			out = append(out, st)
 		}
@@ -76,6 +82,18 @@ func (m *Manager) Recover(ctx context.Context, alive Alive) ([]Status, error) {
 		return out, nil
 	}
 	return out, m.Guards.Release(GuardName)
+}
+
+// retryDetached hands a restore that could not claim (full flash) to a new watchdog, which
+// retries until it can: the original one is gone.
+func (m *Manager) retryDetached(id string, meta Meta) Status {
+	pid, err := m.Spawner.Start(m.path(id, "watchdog.sh"), m.watchdogArgs(id, time.Second, 0)...)
+	if err != nil {
+		return Status{Meta: meta, State: RollbackFailed}
+	}
+	// Best effort: without it the next Recover starts another restorer, and one claim wins.
+	_ = atomicfile.Write(m.path(id, "pid"), []byte(strconv.Itoa(pid)+"\n"), 0o600)
+	return m.outcome(id, meta)
 }
 
 // claimForDiscard takes the claim a watchdog needs before it restores, and fails when a

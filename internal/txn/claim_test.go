@@ -117,31 +117,77 @@ func TestRestoreClaimsOnFullFlash(t *testing.T) {
 	}
 }
 
-func TestRestoreWaitsUntilItCanClaim(t *testing.T) {
-	t.Parallel()
-	if os.Getuid() == 0 {
-		t.Skip("root ignores directory permissions")
+func TestRestoreOfAnExistingConfigOnFullFlash(t *testing.T) {
+	if inOwnProcess(t) {
+		return
 	}
 	m, d := setup(t)
 	st, err := m.Begin(ctx, "t", []string{"network"}, stageSet(d, "network"), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	args := m.watchdogArgs(st.ID, 0, 0)
-	if err := os.Chmod(m.path(st.ID), 0o500); err != nil { // no new entry fits
+	onFullFlash(t, func() {
+		_ = m.Spawner.Run(m.path(st.ID, "watchdog.sh"), m.watchdogArgs(st.ID, 0, 0)...) // cannot write its result
+	})
+	if got := content(t, m, "network"); got != "original network\n" {
+		t.Fatalf("not restored: network = %q", got)
+	}
+}
+
+// unclaimable makes the transaction directory take no new entry until the returned func runs.
+func unclaimable(t *testing.T, m *Manager, id string) func() {
+	t.Helper()
+	if os.Getuid() == 0 {
+		t.Skip("root ignores directory permissions")
+	}
+	set := func(mode os.FileMode) {
+		if err := os.Chmod(m.path(id), mode); err != nil {
+			t.Fatal(err)
+		}
+	}
+	set(0o500)
+	return func() { set(0o700) }
+}
+
+func TestWatchdogWaitsUntilItCanClaim(t *testing.T) {
+	t.Parallel()
+	m, d := setup(t)
+	st, err := m.Begin(ctx, "t", []string{"network"}, stageSet(d, "network"), nil)
+	if err != nil {
 		t.Fatal(err)
 	}
+	args := m.watchdogArgs(st.ID, time.Second, 0)
+	allow := unclaimable(t, m, st.ID)
 	restored := make(chan error, 1)
 	go func() { restored <- m.Spawner.Run(m.path(st.ID, "watchdog.sh"), args...) }()
-	time.Sleep(200 * time.Millisecond) // the first attempts fail
-	if err := os.Chmod(m.path(st.ID), 0o700); err != nil {
-		t.Fatal(err)
-	}
+	time.Sleep(400 * time.Millisecond) // more attempts fail than an immediate restore makes
+	allow()
 	if err := <-restored; err != nil {
 		t.Fatal(err)
 	}
 	if got := content(t, m, "network"); got != "original network\n" {
 		t.Fatalf("gave up on the restore: network = %q", got)
+	}
+}
+
+func TestRecoverKeepsTryingWhenItCannotClaim(t *testing.T) {
+	t.Parallel()
+	m, d := setup(t)
+	st, err := m.Begin(ctx, "t", []string{"network"}, stageSet(d, "network"), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	watchdog(m).stopAll(t) // as after a reboot
+	watchdog(m).window = immediately
+	allow := unclaimable(t, m, st.ID)
+	out, err := m.Recover(ctx, func(int, string) bool { return false })
+	allow()
+	if err != nil || len(out) != 1 || out[0].State != Pending || !guarded(t, m) {
+		t.Fatalf("must stay pending under its guard: %+v %v", out, err)
+	}
+	waitFor(t, func() bool { m.Reap(ctx); return !guarded(t, m) })
+	if got := content(t, m, "network"); got != "original network\n" {
+		t.Fatalf("not restored: network = %q", got)
 	}
 }
 
