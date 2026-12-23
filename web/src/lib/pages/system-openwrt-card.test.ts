@@ -28,7 +28,7 @@ describe('OpenWrt updates card', () => {
       /data-slot="collapsible-trigger"[\s\S]*?aria-expanded="false"[\s\S]*?1 packages can be upgraded/,
     );
     expect(body).toContain('dnsmasq');
-    expect(body).toContain('Open LuCI attended sysupgrade');
+    expect(body).toContain('Upgrade in LuCI');
     expect(body).toContain('Check now');
   });
 

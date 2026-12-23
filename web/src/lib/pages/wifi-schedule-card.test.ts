@@ -63,7 +63,7 @@ describe('wifi schedule card', () => {
     };
     seedQuery(getGetWiFiScheduleQueryKey(), view);
     const body = render(WiFiScheduleCard).body;
-    expect(body).toContain('No schedule.');
+    expect(body).toContain('No schedule');
     expect(body).toContain('cron service is not running');
     expect(body).toContain('local time, set under System settings');
     expect(body).toContain('Add schedule');

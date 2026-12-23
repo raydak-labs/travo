@@ -48,17 +48,26 @@ describe('data usage card', () => {
     expect(body).toContain('9.0 GB of 10.0 GB (90%)');
     expect(body).toContain('2026-11-05 to before 2026-12-05');
     expect(body).toContain('9.0 GB (down 8.0 GB, up 1.0 GB)');
-    expect(body).toContain('wwan up in 90% of samples');
-    expect(body).toContain('wwan down');
+    expect(body).toContain('WiFi uplink (wwan) up in 90% of samples');
+    expect(body).toContain('WiFi uplink (wwan) down');
     expect(body).toContain('Router started');
-    expect(body).toContain('Daily traffic wwan');
+    expect(body).toContain('Daily traffic · WiFi uplink (wwan)');
     expect(body).toContain('role="group" aria-roledescription="chart"');
-    expect(body).toContain('aria-label="Daily traffic wwan"');
+    expect(body).toContain('aria-label="Daily traffic · WiFi uplink (wwan)"');
     expect(body).toContain('aria-live="polite"');
     expect(body).toContain('>Down</span>');
     expect(body).toContain(
       'Down: min 2 B, max 7 B, last 2 B; Up: min 1 B, max 3 B, last 1 B Use left and right arrow keys to inspect values.',
     );
+  });
+
+  it('fills the budget chip only once the threshold is passed', () => {
+    seedQuery(getGetDataUsageQueryKey(), { ...base, budget_state: 'ok' });
+    expect(render(DataUsageCard).body).not.toContain('data-slot="badge"');
+    seedQuery(getGetDataUsageQueryKey(), { ...base, budget_state: 'exceeded' });
+    expect(render(DataUsageCard).body).toContain('status-danger');
+    seedQuery(getGetDataUsageQueryKey(), { ...base, budget_state: 'off' });
+    expect(render(DataUsageCard).body).not.toContain('data-slot="progress"');
   });
 
   it('offers the reset only for an unreadable budget file', () => {

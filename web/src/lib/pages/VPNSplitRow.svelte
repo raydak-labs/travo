@@ -36,7 +36,7 @@ attachGuardedTxn('vpn-split', txn, m.vpn_tunnel_applying);
 </script>
 
 <!-- One row in the VPN page's traffic rules; the routes are edited in a dialog. -->
-<SettingsRow label={m.vpn_split()} description={m.vpn_split_help()}>
+<SettingsRow label={m.vpn_split()} description={m.vpn_split_short()} info={m.vpn_split_help()}>
   {#snippet below()}
     {#if !split.isSuccess}
       <LoadState {...loadView(split)}><span></span></LoadState>

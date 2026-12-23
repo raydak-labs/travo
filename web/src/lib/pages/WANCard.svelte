@@ -79,7 +79,7 @@ const formId = $props.id();
   </SettingsRow>
 {/snippet}
 
-<Section title={m.wan_title()} description={m.wan_intro()}>
+<Section title={m.wan_title()} description={m.wan_intro()} info={m.guarded_change_info()}>
   <LoadState {...loadView(wan)}>
     {#if wan.data}
       <form id={formId} onsubmit={save}>

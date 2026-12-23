@@ -69,7 +69,7 @@ async function remove(key: PublicKey) {
 const formId = $props.id();
 </script>
 
-<Section title={m.ssh_title()} description={m.ssh_intro()}>
+<Section title={m.ssh_title()} description={m.ssh_intro()} info={m.ssh_info()}>
   {#snippet actions()}
     <Button variant="outline" size="sm" type="button" disabled={busy} onclick={() => { text = ''; invalid = false; adding = true; }}><Plus aria-hidden="true" />{m.ssh_add()}</Button>
   {/snippet}

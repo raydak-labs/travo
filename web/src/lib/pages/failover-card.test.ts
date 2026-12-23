@@ -39,7 +39,6 @@ describe('Failover card', () => {
 
   it('shows the saved order with liveness and offers to enable', () => {
     const body = card({});
-    expect(body).toContain('Off');
     expect(body.indexOf('Ethernet (wan)')).toBeLessThan(body.indexOf('WiFi uplink (wwan)'));
     expect(body).toContain('Add USB tethering');
     expect(body).toContain('Enabling installs the mwan3 package');

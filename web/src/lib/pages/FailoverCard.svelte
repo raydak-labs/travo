@@ -86,7 +86,7 @@ async function stop() {
 }
 </script>
 
-<Section title={m.failover_title()} description={m.failover_help()}>
+<Section title={m.failover_title()} description={m.failover_help()} info={m.failover_info()}>
   {#snippet actions()}
     {#if fo.data}
       {@const st = fo.data}
@@ -95,8 +95,6 @@ async function stop() {
         <Status kind="ok">{m.failover_state_on()}</Status>
       {:else if st.enabled}
         <Status kind="warn">{m.failover_state_not_running()}</Status>
-      {:else}
-        <Status kind="neutral">{m.failover_state_off()}</Status>
       {/if}
     {/if}
     {#if fo.data && !txn.busy}

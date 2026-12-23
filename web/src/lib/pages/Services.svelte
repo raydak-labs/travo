@@ -158,7 +158,7 @@ async function run(it: CatalogItem, action: CatalogAction) {
               <DropdownMenu.Root>
                 <DropdownMenu.Trigger>
                   {#snippet child({ props })}
-                    <Button {...props} variant="ghost" size="icon" class="ml-auto" aria-label={m.table_row_menu({ name: name(it) })} disabled={busy}>
+                    <Button {...props} variant="ghost" size="icon-sm" class="ml-auto" aria-label={m.table_row_menu({ name: name(it) })} disabled={busy}>
                       <EllipsisVertical aria-hidden="true" size={16} />
                     </Button>
                   {/snippet}

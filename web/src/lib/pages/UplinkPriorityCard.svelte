@@ -70,7 +70,7 @@ async function apply() {
 }
 </script>
 
-<Section title={m.uplink_priority_title()} description={m.uplink_priority_help()}>
+<Section title={m.uplink_priority_title()} description={m.uplink_priority_help()} info={m.uplink_priority_info()}>
   {#snippet actions()}
     {#if prio.data && !txn.busy}
       <Button variant="outline" size="sm" type="button" disabled={!dirty} onclick={apply}>{m.uplink_priority_apply()}</Button>

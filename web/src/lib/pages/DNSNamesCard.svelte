@@ -70,7 +70,7 @@ async function remove(entry: DNSName) {
 const formId = $props.id();
 </script>
 
-<Section title={m.dns_names_title()} description={m.dns_names_intro()}>
+<Section title={m.dns_names_title()} description={m.dns_names_intro()} info={m.dns_names_info()}>
   {#snippet actions()}
     <Button variant="outline" size="sm" type="button" disabled={busy} onclick={() => { invalid = false; adding = true; }}><Plus aria-hidden="true" />{m.dns_names_add()}</Button>
   {/snippet}

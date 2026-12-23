@@ -139,9 +139,11 @@ async function change(enable: boolean, device = '', kind = '') {
           {@const ds = driverState(st, phone)}
           <SettingsRow label={label()}>
             {#snippet control()}
-            <Status kind={ds === 'installed' ? 'ok' : ds === 'unknown' ? 'neutral' : 'warn'}>
-              {ds === 'installed' ? m.usbtether_driver_installed() : ds === 'unknown' ? m.dashboard_connectivity_unknown() : m.usbtether_driver_absent()}
-            </Status>
+            {#if ds === 'installed'}
+              <Status kind="ok">{m.usbtether_driver_installed()}</Status>
+            {:else if ds === 'unknown'}
+              <Status kind="neutral">{m.dashboard_connectivity_unknown()}</Status>
+            {/if}
             {#if ds !== 'installed'}
               <Button variant="outline" size="sm" type="button" disabled={installing !== undefined} onclick={() => install(phone)}>
                 {installing === phone ? m.usbtether_installing() : m.usbtether_install()}

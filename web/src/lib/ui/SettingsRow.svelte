@@ -4,7 +4,8 @@ import * as Field from '#lib/components/ui/field';
 import InfoTip from './InfoTip.svelte';
 
 // Label and description left, control right; a control too wide for the row wraps below it. Consecutive rows get
-// a divider, so a section never wraps them by hand.
+// a divider, so a section never wraps them by hand; the outer rows add no padding to the card's own.
+// Rows of an ordered list sit in one <li> each, so the divider also looks at the list item.
 let {
   label,
   description,
@@ -30,7 +31,7 @@ let {
 <Field.Field
   orientation="horizontal"
   data-slot="settings-row"
-  class="flex-wrap justify-between gap-x-6 gap-y-2 py-3 {top ? 'items-start' : 'items-center has-[>[data-slot=field-content]]:items-center'} [[data-slot=settings-row]+&]:border-t [[data-slot=settings-row]+&]:border-border"
+  class="flex-wrap justify-between gap-x-6 gap-y-2 py-3 {top ? 'items-start' : 'items-center has-[>[data-slot=field-content]]:items-center'} [:not(li)>&:first-child]:pt-0 [:not(li)>&:last-child]:pb-0 [[data-slot=settings-row]+&]:border-t [[data-slot=settings-row]+&]:border-border [li+li>&]:border-t [li+li>&]:border-border"
 >
   <!-- Phones: a small control (switch, chip) stays on the right; a wide one wraps below. -->
   <Field.Content class="min-w-0 basis-48">

@@ -45,12 +45,12 @@ describe('stats history card', () => {
     expect(html).toMatch(
       /role="radio"[^>]*data-state="off"[^>]*aria-checked="false"[^>]*>(<!---->)?7 days</,
     );
-    expect(html).toContain('Traffic wwan');
+    expect(html).toContain('Traffic · WiFi uplink (wwan)');
     expect(html).toContain('4.0 KB in range');
     expect(html.match(/aria-roledescription="chart"/g)).toHaveLength(3);
     expect(html).toContain('role="group" aria-roledescription="chart"');
     expect(html).toContain('tabindex="0"');
-    expect(html).toContain('aria-label="Traffic wwan"');
+    expect(html).toContain('aria-label="Traffic · WiFi uplink (wwan)"');
     expect(html).toContain('aria-label="Clients"');
     expect(html).toContain('aria-label="Uptime"');
     expect(html).toContain('aria-live="polite"');

@@ -3,8 +3,8 @@ import ChartColumn from '@lucide/svelte/icons/chart-column';
 import Button from '#lib/components/ui/button/button.svelte';
 import Checkbox from '#lib/components/ui/checkbox/checkbox.svelte';
 import Input from '#lib/components/ui/input/input.svelte';
+import Progress from '#lib/components/ui/progress/progress.svelte';
 import Switch from '#lib/components/ui/switch/switch.svelte';
-import * as ToggleGroup from '#lib/components/ui/toggle-group';
 import {
   clearDataBudget,
   type DataUsageBudget,
@@ -28,23 +28,24 @@ import { formatBytes } from '../format';
 import { m } from '../paraglide/messages.js';
 import { apiMutation, apiQuery, loadView } from '../query';
 import { summarize } from '../stats-history';
+import { uplinkLabel } from '../topology-labels';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
 import EmptyState from '../ui/EmptyState.svelte';
 import GroupHeading from '../ui/GroupHeading.svelte';
+import InfoTip from '../ui/InfoTip.svelte';
 import LoadState from '../ui/LoadState.svelte';
+import Notice from '../ui/Notice.svelte';
+import RangeToggle from '../ui/RangeToggle.svelte';
 import Section from '../ui/Section.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
 import Status from '../ui/Status.svelte';
-import type { StatusKind } from '../ui/status';
 import TimeSeriesChart from '../ui/TimeSeriesChart.svelte';
 
 const ALL_UPLINKS = ['wan', 'wwan', 'usbtether'] as const;
 const loader = apiQuery(() => getGetDataUsageQueryKey(), fetchDataUsage);
 const confirm = createConfirm();
 let range = $state<'today' | 'billing'>('billing');
-const rangeItemClass =
-  'data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:hover:bg-primary/90 data-[state=on]:hover:text-primary-foreground';
 
 let form = $state({
   enabled: false,
@@ -78,27 +79,16 @@ const clearBudget = apiMutation<void, { view: DataUsageView }>({
 });
 const busy = $derived(saveBudget.isPending || clearBudget.isPending);
 
-const stateKind: Record<DataUsageView['budget_state'], StatusKind> = {
-  off: 'neutral',
-  ok: 'ok',
-  warning: 'warn',
-  exceeded: 'danger',
-  unreadable: 'warn',
-};
+function budgetText(v: DataUsageView): string {
+  return m.usage_budget_used({
+    used: formatBytes(v.budget_used_bytes),
+    limit: formatBytes(v.budget.limit_bytes),
+    percent: usedPercent(v.budget_used_bytes, v.budget.limit_bytes),
+  });
+}
 
-function stateText(v: DataUsageView): string {
-  switch (v.budget_state) {
-    case 'off':
-      return m.usage_budget_off();
-    case 'unreadable':
-      return m.usage_budget_unreadable();
-    default:
-      return m.usage_budget_used({
-        used: formatBytes(v.budget_used_bytes),
-        limit: formatBytes(v.budget.limit_bytes),
-        percent: usedPercent(v.budget_used_bytes, v.budget.limit_bytes),
-      });
-  }
+function uptimeTitle(v: DataUsageView): string {
+  return m.usage_uptime_title({ days: Math.round(v.retention_hours / 24) });
 }
 
 function describe(title: string, values: readonly (number | null)[]): string {
@@ -141,39 +131,40 @@ async function reset() {
 const formId = $props.id();
 </script>
 
-<Section title={m.usage_title()} description={m.usage_intro()}>
+<Section title={m.usage_title()} description={m.usage_intro()} info={m.usage_info()}>
+  {#snippet actions()}
+    <RangeToggle label={m.usage_range_label()} bind:value={range}
+      options={[{ value: 'today', label: m.usage_today() }, { value: 'billing', label: m.usage_billing() }]} />
+  {/snippet}
   <LoadState {...loadView(loader)}>
     {#if loader.data}
       {@const v = loader.data}
       {@const period = range === 'today' ? v.today : v.billing_period}
       {@const frame = dayFrame(v.days)}
       <div class="flex flex-col gap-4">
-        <div class="flex flex-wrap items-center gap-2">
-          <Status kind={stateKind[v.budget_state]}>{stateText(v)}</Status>
-          {#if v.budget_state === 'unreadable'}
-            <Button variant="outline" size="sm" type="button" disabled={busy} onclick={reset}>{m.usage_reset()}</Button>
-          {/if}
-          {#if v.persistence === 'degraded'}
-            <Status kind="warn">{m.history_not_saved()}</Status>
-          {/if}
-        </div>
-        <ToggleGroup.Root
-          type="single"
-          variant="outline"
-          size="sm"
-          spacing={2}
-          aria-label={m.usage_range_label()}
-          bind:value={
-            () => range,
-            (next) => {
-              if (next) range = next as typeof range;
-            }
-          }
-        >
-          {#each [['today', m.usage_today()], ['billing', m.usage_billing()]] as const as [key, text] (key)}
-            <ToggleGroup.Item value={key} class={rangeItemClass}>{text}</ToggleGroup.Item>
-          {/each}
-        </ToggleGroup.Root>
+        {#if v.persistence === 'degraded'}
+          <Notice tone="warn" role="status" title={m.history_not_saved()}>{m.usage_not_saved()}</Notice>
+        {/if}
+        {#if v.budget_state === 'unreadable'}
+          <Notice tone="warn" role="status">
+            {m.usage_budget_unreadable()}
+            {#snippet actions()}
+              <Button variant="outline" size="sm" type="button" disabled={busy} onclick={reset}>{m.usage_reset()}</Button>
+            {/snippet}
+          </Notice>
+        {:else if v.budget_state !== 'off'}
+          <div class="flex flex-col gap-2">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
+              <span class="font-medium">{m.usage_budget()}</span>
+              {#if v.budget_state === 'ok'}
+                <span class="text-muted-foreground tabular-nums">{budgetText(v)}</span>
+              {:else}
+                <Status kind={v.budget_state === 'exceeded' ? 'danger' : 'warn'}>{budgetText(v)}</Status>
+              {/if}
+            </div>
+            <Progress value={Math.min(100, usedPercent(v.budget_used_bytes, v.budget.limit_bytes))} aria-label={m.usage_budget()} />
+          </div>
+        {/if}
         <p class="text-sm text-muted-foreground">{m.usage_period({ start: period.start, end: period.end })}</p>
         {#if period.uplinks.length === 0}
           <EmptyState icon={ChartColumn} title={m.usage_none()} />
@@ -181,7 +172,7 @@ const formId = $props.id();
           <dl class="grid gap-1 text-sm">
             {#each uplinkTotals(period.uplinks) as row (row.name)}
               <div class="flex justify-between gap-2">
-                <dt>{row.name}</dt>
+                <dt>{uplinkLabel(row.name)}</dt>
                 <dd class="tabular-nums">
                   {m.usage_row({ total: formatBytes(row.total), rx: formatBytes(row.rx), tx: formatBytes(row.tx) })}
                 </dd>
@@ -194,7 +185,7 @@ const formId = $props.id();
             {#each dayUplinks(v.days) as name (name)}
               {@const daily = dailyTraffic(v.days, name)}
               <div>
-                <dt class="text-sm">{m.usage_daily({ uplink: name })}</dt>
+                <dt class="text-sm">{m.usage_daily({ uplink: uplinkLabel(name) })}</dt>
                 <dd>
                   <TimeSeriesChart
                     timestamps={daily.timestamps}
@@ -206,7 +197,7 @@ const formId = $props.id();
                     unit="bytes"
                     timeAxis="days"
                     utc={true}
-                    label={m.usage_daily({ uplink: name })}
+                    label={m.usage_daily({ uplink: uplinkLabel(name) })}
                     summary={`${describe(m.chart_down(), daily.rx)}; ${describe(m.chart_up(), daily.tx)}`}
                   />
                 </dd>
@@ -216,9 +207,12 @@ const formId = $props.id();
         {/if}
 
         <div class="flex flex-col gap-2 border-t border-border pt-4">
-          <GroupHeading label={m.usage_uptime_title({ days: Math.round(v.retention_hours / 24) })} />
+          <div class="flex items-center gap-1">
+            <GroupHeading label={uptimeTitle(v)} />
+            <InfoTip topic={uptimeTitle(v)} text={m.usage_uptime_note()} />
+          </div>
           {#each v.uptime.availability as a (a.name)}
-            <p class="text-sm">{m.usage_availability({ uplink: a.name, percent: usedPercent(a.up_samples, a.samples) })}</p>
+            <p class="text-sm">{m.usage_availability({ uplink: uplinkLabel(a.name), percent: usedPercent(a.up_samples, a.samples) })}</p>
           {/each}
           {#if v.uptime.events.length === 0}
             <p class="text-sm text-muted-foreground">{m.usage_no_events()}</p>
@@ -227,21 +221,20 @@ const formId = $props.id();
               {#each recentEvents(v.uptime.events) as e, i (i)}
                 <li class="flex justify-between gap-2">
                   <span>
-                    {e.kind === 'boot' ? m.usage_event_boot() : e.kind === 'up' ? m.usage_event_up({ uplink: e.uplink ?? '' }) : m.usage_event_down({ uplink: e.uplink ?? '' })}
+                    {e.kind === 'boot' ? m.usage_event_boot() : e.kind === 'up' ? m.usage_event_up({ uplink: uplinkLabel(e.uplink ?? '') }) : m.usage_event_down({ uplink: uplinkLabel(e.uplink ?? '') })}
                   </span>
                   <span class="text-muted-foreground tabular-nums">{when(e.at)}</span>
                 </li>
               {/each}
             </ul>
           {/if}
-          <p class="text-sm text-muted-foreground">{m.usage_uptime_note()}</p>
         </div>
       </div>
     {/if}
   </LoadState>
 </Section>
 
-<Section title={m.usage_budget()} description={m.usage_budget_note()}>
+<Section title={m.usage_budget()} description={m.usage_budget_note()} info={m.usage_budget_info()}>
   {#if loader.data}
     <form id={formId} onsubmit={save}>
       <SettingsRow label={m.usage_budget_enabled()} for="{formId}-on">
@@ -260,7 +253,7 @@ const formId = $props.id();
         {#snippet control()}
           {#each ALL_UPLINKS as u (u)}
             <label class="flex items-center gap-2 text-sm">
-              <Checkbox bind:checked={() => form.uplinks.includes(u), (on) => { form.uplinks = on ? [...form.uplinks, u] : form.uplinks.filter((x) => x !== u); }} disabled={busy} />{u}
+              <Checkbox bind:checked={() => form.uplinks.includes(u), (on) => { form.uplinks = on ? [...form.uplinks, u] : form.uplinks.filter((x) => x !== u); }} disabled={busy} />{uplinkLabel(u)}
             </label>
           {/each}
         {/snippet}

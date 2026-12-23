@@ -31,7 +31,8 @@ describe('System log page', () => {
     expect(body).toContain('11-17 21:58:37');
     expect(body).toContain('procd');
     expect(body).toContain('Got unexpected signal 1');
-    expect(body).toContain('status-danger');
+    expect(body).toMatch(/text-danger[^>]*>err</);
+    expect(body).not.toContain('data-slot="badge"');
     expect(body).toContain('Showing the newest 2 matching lines.');
     expect(body).toMatch(/<h1[^>]*>Logs<\/h1>/);
     expect(

@@ -58,14 +58,14 @@ let {
           {@render chevron()}
           <span class="flex min-w-0 items-center gap-2">
             <span class="min-w-0 font-medium break-all">{network.ssid}</span>
-            <span class="shrink-0"><Status kind="info">{bandsBadge(network.bands)}</Status></span>
+            {#if isConnectedNetwork(summary, network)}<Status kind="ok">{m.wifi_connected()}</Status>{/if}
           </span>
           <span data-slot="scan-row-meta" class="col-start-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground tabular-nums">
             <span class="inline-flex items-center gap-1"><Signal aria-hidden="true" class="size-3 shrink-0" />{signalLabel(network.best_signal_dbm)}</span>
             <span class="inline-flex items-center gap-1">
               {#if network.security === 'open'}<LockOpen aria-hidden="true" class="size-3 shrink-0" />{:else}<Lock aria-hidden="true" class="size-3 shrink-0" />{/if}{securityLabel(network.security)}
             </span>
-            {#if isConnectedNetwork(summary, network)}<Status kind="ok">{m.wifi_connected()}</Status>{/if}
+            <span class="inline-flex items-center gap-1"><Radio aria-hidden="true" class="size-3 shrink-0" />{bandsBadge(network.bands)}</span>
           </span>
         </Collapsible.Trigger>
         {#if join}

@@ -105,7 +105,7 @@ const formId = $props.id();
 let adding = $state(false);
 </script>
 
-<Section title={m.port_forwards_rules()} description={m.port_forwards_intro()}>
+<Section title={m.port_forwards_rules()} description={m.port_forwards_intro()} info={m.guarded_change_info()}>
   {#snippet actions()}
     <Button variant="outline" size="sm" type="button" disabled={txn.busy} onclick={() => { adding = true; }}><Plus aria-hidden="true" />{m.port_forwards_add()}</Button>
   {/snippet}
@@ -150,14 +150,13 @@ let adding = $state(false);
       {/if}
     {/if}
   </LoadState>
-  <p class="text-sm text-muted-foreground">{m.port_forwards_note()}</p>
 </Section>
 
 <Dialog.Root bind:open={adding}>
   <Dialog.Content portalProps={{ disabled: typeof window === 'undefined' }}>
     <Dialog.Header>
       <Dialog.Title level={2}>{m.port_forwards_add()}</Dialog.Title>
-      <Dialog.Description>{m.port_forwards_intro()}</Dialog.Description>
+      <Dialog.Description>{m.port_forwards_note()}</Dialog.Description>
     </Dialog.Header>
     <form id={formId} class="grid gap-4 sm:grid-cols-2" onsubmit={add}>
       <div class="grid gap-2 sm:col-span-2">

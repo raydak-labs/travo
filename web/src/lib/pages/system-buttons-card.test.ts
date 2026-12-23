@@ -18,7 +18,6 @@ describe('Buttons card', () => {
   it('keeps reset stock and offers the switch actions', () => {
     seedQuery(getGetButtonsQueryKey(), { buttons: [reset, { ...slide, action: 'none' }] });
     const body = render(SystemButtonsCard).body;
-    expect(body).toContain('Stock behaviour');
     expect(body).toContain('factory reset');
     // The action list opens in a popover; the closed trigger shows the current action.
     expect(body).toContain('data-slot="select-trigger"');

@@ -16,7 +16,6 @@ import EmptyState from '../ui/EmptyState.svelte';
 import GroupHeading from '../ui/GroupHeading.svelte';
 import LoadState from '../ui/LoadState.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
-import Status from '../ui/Status.svelte';
 import { bandLabel } from '../wifi';
 
 type Send = () => Promise<{ data?: TxnBody; error?: { code?: string } }>;

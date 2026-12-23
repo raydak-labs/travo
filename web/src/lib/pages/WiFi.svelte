@@ -333,9 +333,7 @@ async function changeProfiles(
       <WiFiAccessPoints {...{ busy, apply: submitAP }} />
     {/key}
   </Section>
-  <Section title={m.wifi_schedule_title()}>
-    <WiFiScheduleCard />
-  </Section>
+  <WiFiScheduleCard />
   </CardGrid>
 </div>
 {:else}

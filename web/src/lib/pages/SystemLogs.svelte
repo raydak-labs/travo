@@ -7,7 +7,7 @@ import { onDestroy } from 'svelte';
 import Button from '#lib/components/ui/button/button.svelte';
 import * as Collapsible from '#lib/components/ui/collapsible';
 import Input from '#lib/components/ui/input/input.svelte';
-import { getGetSystemLogQueryKey } from '../api/gen';
+import { getGetSystemLogQueryKey, type LogEntry } from '../api/gen';
 import {
   fetchSystemLog,
   LOG_LEVELS,
@@ -23,7 +23,6 @@ import LoadState from '../ui/LoadState.svelte';
 import PageHeader from '../ui/PageHeader.svelte';
 import Section from '../ui/Section.svelte';
 import SelectField from '../ui/SelectField.svelte';
-import Status from '../ui/Status.svelte';
 
 let level = $state<LogLevel | ''>('');
 let filter = $state('');
@@ -58,6 +57,13 @@ function download() {
   link.download = 'router-log.txt';
   link.click();
   URL.revokeObjectURL(url);
+}
+
+/** Only lines worth reading stand out; a chip per line would mark every one of them. */
+function levelClass(level: LogEntry['level']): string {
+  const kind = levelKind(level);
+  if (kind === 'danger') return 'font-semibold text-danger';
+  return kind === 'warn' ? 'font-semibold text-warn' : 'text-muted-foreground';
 }
 </script>
 
@@ -94,7 +100,7 @@ function download() {
                     class="flex w-full cursor-pointer flex-wrap items-center gap-x-2 gap-y-0.5 px-3 py-1 text-left hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:flex-nowrap"
                   >
                     <span class="shrink-0 text-muted-foreground tabular-nums">{shortTime(entry.time)}</span>
-                    <span class="w-[4.5rem] shrink-0">{#if entry.level}<Status kind={levelKind(entry.level)}>{entry.level}</Status>{/if}</span>
+                    <span class="w-12 shrink-0 {levelClass(entry.level)}">{entry.level}</span>
                     {#if entry.program}<span class="w-28 shrink-0 truncate font-semibold">{entry.program}</span>{/if}
                     <span class="min-w-0 truncate group-data-[state=open]/entry:hidden max-sm:basis-full sm:flex-1">{entry.message}</span>
                   </Collapsible.Trigger>

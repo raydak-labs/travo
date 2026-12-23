@@ -31,19 +31,21 @@ const headingId = $props.id();
 
 <!-- Phones get the compact card spacing so content keeps most of the 390 px width. -->
 <Root role="region" aria-labelledby={headingId} class="h-full gap-4 max-sm:[--card-spacing:--spacing(4)]">
-  <Header>
+  <!-- Title and actions share one line, as high as a button with or without one, so titles in a
+       row of cards line up; the description runs below at full width. -->
+  <Header class="flex flex-wrap items-center justify-between gap-x-4 gap-y-0">
     {#if info}
-      <div class="flex items-center gap-1">
+      <div class="flex min-h-8 min-w-0 items-center gap-1">
         <h2 id={headingId} class="text-base leading-normal font-semibold">{title}</h2>
         <InfoTip topic={title} text={info} />
       </div>
     {:else}
-      <h2 id={headingId} class="text-base leading-normal font-semibold">{title}</h2>
+      <h2 id={headingId} class="flex min-h-8 min-w-0 items-center text-base leading-normal font-semibold">{title}</h2>
     {/if}
-    {#if description}<Description>{description}</Description>{/if}
-    {#if actions}<Action class="flex flex-wrap gap-2">{@render actions()}</Action>{/if}
+    {#if actions}<Action class="flex flex-wrap items-center gap-2 self-center">{@render actions()}</Action>{/if}
+    {#if description}<Description class="w-full">{description}</Description>{/if}
   </Header>
-  <!-- Empty blocks (closed aria-live regions) take no gap; content that renders nothing hides. -->
-  {#if children}<Content class="flex-1 gap-4 [&:not(:has(>:not(:empty)))]:hidden [&>:empty]:hidden">{@render children()}</Content>{/if}
+  <!-- Empty blocks (closed aria-live regions) take no gap; content that renders nothing (or a closed collapsible) hides. -->
+  {#if children}<Content class="flex-1 gap-4 [&:not(:has(>:not(:empty)))]:hidden [&>:empty]:hidden has-[>[data-state=closed]:only-child]:hidden">{@render children()}</Content>{/if}
   {#if footer}<Footer class="mt-auto justify-end gap-2 [&:not(:has(>*))]:hidden">{@render footer()}</Footer>{/if}
 </Root>
