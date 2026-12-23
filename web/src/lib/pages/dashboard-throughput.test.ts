@@ -158,6 +158,16 @@ describe('Dashboard Quick status Tailscale row', () => {
     });
   });
 
+  it('names an interrupted change and leaves the switch usable for the retry', () => {
+    dashboardEvents.tailscale.data = { ...connected, busy: true, blocked: true };
+    const part = quick(dashboard({ state: 'ready' }, []));
+    expect(part).toContain('Connected · Last change unfinished');
+    expect(switchState(part, 'dashboard-tailscale-switch')).toEqual({
+      checked: true,
+      disabled: false,
+    });
+  });
+
   it('hides the row when the package is absent', () => {
     dashboardEvents.tailscale.data = tailscale;
     const part = quick(dashboard({ state: 'ready' }, []));

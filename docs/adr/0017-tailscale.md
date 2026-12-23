@@ -16,6 +16,7 @@ Tailscale is the OpenWrt `tailscale` package (1.104.1-r1 on 25.12.6, pulls `kmod
 - tailscaled stores its prefs in its state file, not UCI, so the transaction module cannot snapshot them. Travo treats them as its own: every write passes the full set (`--accept-dns=false`, exit node, LAN access, advertised routes, SSH; `tailscale.Flags`).
 - Login is `tailscale up --reset <full set> --timeout=10s`. `--reset` because `up` otherwise refuses any call that does not repeat every non-default pref (`up-revert.txt`). Before login the CLI times out in `NeedsLogin` by design; the backend keeps the auth URL, which the status then returns (`status-authurl.json`). The UI shows that URL; the operator opens it on any device.
 - Login, logout and pref changes run under `tailscale-change-in-progress`. A failure keeps the guard; the user's next action clears it by name (its retry path), and the DNS reconciler skips while it is held.
+- The status tells a running operation from an interrupted one: `busy` is a held guard, `blocked` a held guard while no install or change runs in the daemon (its change lock is free). After an interrupted change the UI shows "Last change unfinished" and leaves the switch, login, logout and settings usable; after an interrupted install only the install request, because the daemon refuses everything else until it is finished.
 
 ## MagicDNS as a DNS layer
 

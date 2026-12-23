@@ -185,7 +185,9 @@ on their new page and unknown paths on the dashboard without changing the addres
   and an Edit dialog), VPN DNS (state and a check).
 - **WireGuard:** the profile table with Add profile (dialog: paste or file) and row menus.
 - **Tailscale:** status, login and options. Target: off until the user switches it on here (the
-  package's post-install start undone by the install flow).
+  package's post-install start undone by the install flow). A change that failed or was
+  interrupted shows "Last change unfinished" here, on the VPN overview and on the dashboard, and
+  leaves the controls usable for the retry; a running change locks them.
 - **Services overview:** installed services first (status and one action pinned to the card
   bottom: Configure for AdGuard Home and SQM, or Open in LuCI for services without a page here), then Available with
   Install. A service page leaves the nav when its package is absent (a failed check is not

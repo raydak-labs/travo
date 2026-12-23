@@ -6,7 +6,12 @@ import LogOut from '@lucide/svelte/icons/log-out';
 import { onDestroy } from 'svelte';
 import Button from '#lib/components/ui/button/button.svelte';
 import { getGetTailscaleQueryKey } from '../api/gen';
-import { fetchTailscale, tailscalePhase } from '../api/tailscale';
+import {
+  fetchTailscale,
+  tailscaleCanChange,
+  tailscaleCanInstall,
+  tailscalePhase,
+} from '../api/tailscale';
 import { m } from '../paraglide/messages.js';
 import { apiQuery, invalidate, loadView } from '../query';
 import { createTailscaleControl } from '../tailscale-control.svelte';
@@ -19,7 +24,7 @@ import PageHeader from '../ui/PageHeader.svelte';
 import Section from '../ui/Section.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
 import TailscaleOptions from './TailscaleOptions.svelte';
-import { tailscaleStates } from './tailscale-states';
+import { tailscaleChip } from './tailscale-states';
 
 const ts = apiQuery(() => getGetTailscaleQueryKey(), fetchTailscale, 10000);
 const confirm = createConfirm();
@@ -38,8 +43,6 @@ async function logout() {
   });
   if (ok) void change('logout');
 }
-
-const phaseStatus = tailscaleStates;
 </script>
 
 <div class="flex flex-col gap-6">
@@ -49,17 +52,18 @@ const phaseStatus = tailscaleStates;
         {@const st = ts.data}
         {@const phase = tailscalePhase(st)}
         {#if !st.installed || st.install_unfinished}
-          <Button variant="outline" size="sm" type="button" disabled={control.pending !== undefined || (st.busy && !st.install_unfinished)} onclick={() => change('install')}><Download aria-hidden="true" />{st.installed ? m.tailscale_finish_install() : m.tailscale_install()}</Button>
+          <Button variant="outline" size="sm" type="button" disabled={control.pending !== undefined || !tailscaleCanInstall(st)} onclick={() => change('install')}><Download aria-hidden="true" />{st.installed ? m.tailscale_finish_install() : m.tailscale_install()}</Button>
         {/if}
         {#if st.installed}
+          {@const chip = tailscaleChip(st)}
           <HeaderToggle id="tailscale-running" label={m.tailscale_title()}
-            status={st.busy ? m.tailscale_busy() : phaseStatus[phase].label()} kind={st.busy ? 'info' : phaseStatus[phase].kind}
-            checked={st.running} disabled={control.pending !== undefined || st.busy} onchange={(on) => void change(on ? 'on' : 'off')} />
+            status={chip.label} kind={chip.kind}
+            checked={st.running} disabled={control.pending !== undefined || !tailscaleCanChange(st)} onchange={(on) => void change(on ? 'on' : 'off')} />
           {#if st.running}
             {#if phase === 'connected'}
-              <Button variant="outline" size="sm" type="button" disabled={control.pending !== undefined || st.busy} onclick={logout}><LogOut aria-hidden="true" />{m.tailscale_logout()}</Button>
+              <Button variant="outline" size="sm" type="button" disabled={control.pending !== undefined || !tailscaleCanChange(st)} onclick={logout}><LogOut aria-hidden="true" />{m.tailscale_logout()}</Button>
             {:else if phase === 'login' || phase === 'off'}
-              <Button variant="outline" size="sm" type="button" disabled={control.pending !== undefined || st.busy} onclick={() => change('login')}><LogIn aria-hidden="true" />{phase === 'login' ? m.tailscale_login() : m.tailscale_connect()}</Button>
+              <Button variant="outline" size="sm" type="button" disabled={control.pending !== undefined || !tailscaleCanChange(st)} onclick={() => change('login')}><LogIn aria-hidden="true" />{phase === 'login' ? m.tailscale_login() : m.tailscale_connect()}</Button>
             {/if}
           {/if}
         {/if}
@@ -105,7 +109,7 @@ const phaseStatus = tailscaleStates;
   </LoadState>
 
   {#if ts.data && tailscalePhase(ts.data) === 'connected'}
-    <TailscaleOptions status={ts.data} disabled={control.pending !== undefined || ts.data.busy} {confirm} onchange={(settings) => change('settings', settings)} refresh={() => invalidate(getGetTailscaleQueryKey())} />
+    <TailscaleOptions status={ts.data} disabled={control.pending !== undefined || !tailscaleCanChange(ts.data)} {confirm} onchange={(settings) => change('settings', settings)} refresh={() => invalidate(getGetTailscaleQueryKey())} />
   {/if}
 </div>
 

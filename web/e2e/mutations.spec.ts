@@ -158,3 +158,57 @@ test('installing SQM on Services reveals SQM in sidebar nav without page reload'
 
   await expect(page.locator('aside nav a[href="#/services/sqm"]')).toBeVisible();
 });
+
+test('an interrupted Tailscale change is retried from the Tailscale page', async ({ page }) => {
+  let state = {
+    installed: true,
+    version: '1.104.1',
+    running: true,
+    busy: true,
+    blocked: true,
+    install_unfinished: false,
+    backend_state: 'Running',
+    auth_url: '',
+    self: {
+      id: 'n',
+      host_name: 'travo',
+      dns_name: 'travo.tail0000.ts.net.',
+      ips: ['100.64.0.1'],
+      online: true,
+    },
+    magic_dns: { enabled: true, suffix: 'tail0000.ts.net' },
+    exit_nodes: [],
+    prefs: {
+      exit_node: '',
+      advertise_routes: [],
+      ssh: false,
+      accept_dns: false,
+      want_running: true,
+    },
+    health: [],
+    settings: { exit_node: '', advertise_lan: false, ssh: false },
+    firewall_in_sync: true,
+  };
+  let sent: unknown;
+  await page.route('**/api/v1/tailscale', (route) => route.fulfill({ json: state }));
+  await page.route('**/api/v1/tailscale/settings', (route) => {
+    sent = route.request().postDataJSON();
+    state = {
+      ...state,
+      busy: false,
+      blocked: false,
+      settings: { ...state.settings, ssh: true },
+    };
+    return route.fulfill({ json: state });
+  });
+
+  await openRoute(page, '/vpn/tailscale', { width: 1280, height: 800, scheme: 'light' });
+  const header = page.locator('[data-slot="header-toggle"]');
+  await expect(header).toContainText('Last change unfinished');
+  await expect(page.locator('#tailscale-running')).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Log out', exact: true })).toBeEnabled();
+
+  await page.getByRole('button', { name: 'Turn on', exact: true }).last().click();
+  await expect(header).toContainText('Connected');
+  expect(sent).toEqual({ exit_node: '', advertise_lan: false, ssh: true });
+});

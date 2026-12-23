@@ -8,7 +8,7 @@ import {
   getGetVpnStatusQueryKey,
   getVpnProfiles,
 } from '../api/gen';
-import { fetchTailscale, tailscalePhase } from '../api/tailscale';
+import { fetchTailscale } from '../api/tailscale';
 import { fetchVpnStatus } from '../api/vpn-status';
 import { formatUptime } from '../format';
 import { m } from '../paraglide/messages.js';
@@ -22,7 +22,7 @@ import Section from '../ui/Section.svelte';
 import Status from '../ui/Status.svelte';
 import { createTunnelControl, tunnelStates } from '../vpn-tunnel.svelte';
 import TailscaleSwitch from './TailscaleSwitch.svelte';
-import { tailscaleStates } from './tailscale-states';
+import { tailscaleHint } from './tailscale-states';
 import VPNDNSRow from './VPNDNSRow.svelte';
 import VPNKillSwitchRow from './VPNKillSwitchRow.svelte';
 import VPNSplitRow from './VPNSplitRow.svelte';
@@ -59,11 +59,11 @@ const wireguardHint = $derived.by(() => {
   return `${state} · ${profile.name}${age}`;
 });
 
-const tailscaleHint = $derived.by(() => {
+const tailscaleDescription = $derived.by(() => {
   const st = tailscale.data;
   if (!st) return undefined;
   if (!st.installed) return `${m.tailscale_state_absent()} · ${m.tailscale_install_hint()}`;
-  return tailscaleStates[tailscalePhase(st)].label();
+  return tailscaleHint(st);
 });
 </script>
 
@@ -82,7 +82,7 @@ const tailscaleHint = $derived.by(() => {
           </LoadState>
         {/snippet}
       </LinkRow>
-      <LinkRow href={href('/vpn/tailscale')} label={m.nav_vpn_tailscale()} description={tailscaleHint}>
+      <LinkRow href={href('/vpn/tailscale')} label={m.nav_vpn_tailscale()} description={tailscaleDescription}>
         {#snippet control()}
           <LoadState {...loadView(tailscale)}>
             {#if tailscale.data}

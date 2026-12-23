@@ -12,6 +12,7 @@ const base = {
   version: '1.104.1',
   running: true,
   busy: false,
+  blocked: false,
   install_unfinished: false,
   backend_state: 'Running',
   auth_url: '',
@@ -33,6 +34,12 @@ const base = {
 function page(data: unknown) {
   seedQuery(getGetTailscaleQueryKey(), data);
   return render(Tailscale).body;
+}
+
+function button(body: string, label: string): string {
+  const found = body.match(new RegExp(`<button[^>]*>(?:(?!</button>)[\\s\\S])*${label}`))?.[0];
+  if (!found) throw new Error(`no button ${label}`);
+  return found;
 }
 
 describe('Tailscale page', () => {
@@ -72,11 +79,38 @@ describe('Tailscale page', () => {
     expect(switchState(body, 'tailscale-running')).toEqual({ checked: true, disabled: true });
   });
 
-  it('unfinished install: offers to finish it although the change is still marked busy', () => {
-    const body = page({ ...base, busy: true, install_unfinished: true });
-    const button = body.match(/<button[^>]*>(?:(?!<\/button>)[\s\S])*Finish install/)?.[0];
-    expect(button).toBeDefined();
-    expect(button).not.toMatch(/\sdisabled[=\s>]/);
+  it('running change: Log out is disabled too', () => {
+    expect(button(page({ ...base, busy: true }), 'Log out')).toMatch(/\sdisabled[=\s>]/);
+  });
+
+  it('interrupted change: says so and leaves the switch and Log out usable', () => {
+    const body = page({ ...base, busy: true, blocked: true });
+    expect(body).toMatch(/status-warn">(?:<!--[^>]*-->)*Last change unfinished</);
+    expect(body).not.toContain('Change in progress');
+    expect(switchState(body, 'tailscale-running')).toEqual({ checked: true, disabled: false });
+    expect(button(body, 'Log out')).not.toMatch(/\sdisabled[=\s>]/);
+  });
+
+  it('interrupted login: Log in stays usable as the retry', () => {
+    const body = page({ ...base, backend_state: 'NeedsLogin', busy: true, blocked: true });
+    expect(button(body, 'Log in')).not.toMatch(/\sdisabled[=\s>]/);
+  });
+
+  it('interrupted change without the package: Install stays disabled, the daemon refuses it', () => {
+    const absent = { ...base, installed: false, running: false, busy: true, blocked: true };
+    expect(button(page(absent), 'Install Tailscale')).toMatch(/\sdisabled[=\s>]/);
+  });
+
+  it('running install: Install is disabled', () => {
+    const running = { ...base, installed: false, running: false, busy: true };
+    expect(button(page({ ...running, install_unfinished: true }), 'Install Tailscale')).toMatch(
+      /\sdisabled[=\s>]/,
+    );
+  });
+
+  it('unfinished install: offers to finish it and keeps the switch disabled', () => {
+    const body = page({ ...base, busy: true, blocked: true, install_unfinished: true });
+    expect(button(body, 'Finish install')).not.toMatch(/\sdisabled[=\s>]/);
     expect(switchState(body, 'tailscale-running')).toEqual({ checked: true, disabled: true });
   });
 
@@ -86,10 +120,9 @@ describe('Tailscale page', () => {
       installed: false,
       running: false,
       busy: true,
+      blocked: true,
       install_unfinished: true,
     });
-    const button = body.match(/<button[^>]*>(?:(?!<\/button>)[\s\S])*Install Tailscale/)?.[0];
-    expect(button).toBeDefined();
-    expect(button).not.toMatch(/\sdisabled[=\s>]/);
+    expect(button(body, 'Install Tailscale')).not.toMatch(/\sdisabled[=\s>]/);
   });
 });

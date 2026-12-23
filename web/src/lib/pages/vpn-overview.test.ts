@@ -77,4 +77,22 @@ describe('VPN overview', () => {
     expect(off).toMatch(/data-slot="item-description"[\s\S]*?>Off<\/p>/);
     expect(switchState(off, 'vpn-tailscale-switch')).toEqual({ checked: false, disabled: false });
   });
+
+  it('names an interrupted Tailscale change; only an unfinished install keeps the switch off', () => {
+    const interrupted = { ...tailscale, installed: true, busy: true, blocked: true };
+    const profiles = { profiles: [], selected_id: null };
+    const change = tailscaleRow(page(profiles, 'disabled', interrupted));
+    expect(change).toContain('Off · Last change unfinished');
+    expect(switchState(change, 'vpn-tailscale-switch')).toEqual({
+      checked: false,
+      disabled: false,
+    });
+    const install = tailscaleRow(
+      page(profiles, 'disabled', { ...interrupted, install_unfinished: true }),
+    );
+    expect(switchState(install, 'vpn-tailscale-switch')).toEqual({
+      checked: false,
+      disabled: true,
+    });
+  });
 });

@@ -155,6 +155,7 @@ const UNFINISHED_TAILSCALE = {
   version: '1.106.4-r2',
   running: false,
   busy: true,
+  blocked: true,
   install_unfinished: true,
   backend_state: '',
   auth_url: '',
@@ -173,23 +174,44 @@ const UNFINISHED_TAILSCALE = {
   firewall_in_sync: false,
 };
 
+// A settings change that failed on a connected router: guard kept, nothing running.
+const INTERRUPTED_TAILSCALE = {
+  ...UNFINISHED_TAILSCALE,
+  running: true,
+  install_unfinished: false,
+  backend_state: 'Running',
+  self: {
+    id: 'nSelfCNTRL',
+    host_name: 'travo',
+    dns_name: 'travo.tail0000.ts.net.',
+    ips: ['100.64.0.1'],
+    online: true,
+  },
+  magic_dns: { enabled: true, suffix: 'tail0000.ts.net' },
+  firewall_in_sync: true,
+};
+
 async function tailscaleUnfinished(driver, base, vp, shoot) {
-  const handler = (route) => {
-    const req = route.request();
-    if (req.method() !== 'GET' || new URL(req.url()).pathname !== '/api/v1/tailscale') {
-      return route.fallback();
+  for (const [name, path, json, ready] of [
+    ['tailscale-install-unfinished', '/vpn/tailscale', UNFINISHED_TAILSCALE, 'Finish install'],
+    ['tailscale-change-unfinished', '/vpn/tailscale', INTERRUPTED_TAILSCALE, 'Log out'],
+    ['vpn-tailscale-unfinished', '/vpn', INTERRUPTED_TAILSCALE, 'Connected'],
+  ]) {
+    const handler = (route) => {
+      const req = route.request();
+      if (req.method() !== 'GET' || new URL(req.url()).pathname !== '/api/v1/tailscale') {
+        return route.fallback();
+      }
+      return route.fulfill({ json });
+    };
+    await driver.page.route('**/api/v1/tailscale', handler);
+    try {
+      await driver.open(`${base}/#${path}`, vp);
+      await driver.page.locator('main', { hasText: ready }).waitFor({ state: 'visible' });
+      await shoot(name);
+    } finally {
+      await driver.page.unroute('**/api/v1/tailscale', handler);
     }
-    return route.fulfill({ json: UNFINISHED_TAILSCALE });
-  };
-  await driver.page.route('**/api/v1/tailscale', handler);
-  try {
-    await driver.open(`${base}/#/vpn/tailscale`, vp);
-    await driver.page
-      .locator('main', { hasText: 'Change in progress' })
-      .waitFor({ state: 'visible' });
-    await shoot('tailscale-install-unfinished');
-  } finally {
-    await driver.page.unroute('**/api/v1/tailscale', handler);
   }
 }
 

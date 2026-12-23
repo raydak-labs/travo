@@ -242,9 +242,100 @@ func TestSetRunningFailureKeepsTheChangeGuard(t *testing.T) {
 	if !r.held(t, ChangeGuard) {
 		t.Fatal("a failed switch must keep the change guard")
 	}
+	if st, err := r.svc.Status(t.Context()); err != nil || !st.Busy || !st.Blocked {
+		t.Fatalf("a failed switch must read as unfinished: %+v %v", st, err)
+	}
 	r.dev.ServiceErr = nil
-	if _, err := r.svc.SetRunning(t.Context(), false); err != nil || r.held(t, ChangeGuard) {
-		t.Fatalf("retry: %v held=%v", err, r.held(t, ChangeGuard))
+	st, err := r.svc.SetRunning(t.Context(), false)
+	if err != nil || r.held(t, ChangeGuard) || st.Busy || st.Blocked {
+		t.Fatalf("retry: %v held=%v %+v", err, r.held(t, ChangeGuard), st)
+	}
+}
+
+func TestLoginRetriesAfterAnInterruptedChange(t *testing.T) {
+	r := newRig(t)
+	r.installed(t)
+	if err := r.svc.Guards.Acquire(ChangeGuard); err != nil { // the daemon died mid-change
+		t.Fatal(err)
+	}
+	if st, err := r.svc.Status(t.Context()); err != nil || !st.Blocked {
+		t.Fatalf("interrupted: %+v %v", st, err)
+	}
+	if st, err := r.svc.Login(t.Context()); err != nil || st.Busy || st.Blocked {
+		t.Fatalf("retry: %+v %v", st, err)
+	}
+}
+
+// silentCLI is the CLI while tailscaled does not answer.
+type silentCLI struct{ *Mock }
+
+func (silentCLI) Status(context.Context) ([]byte, error) {
+	return nil, errors.New("failed to connect to local tailscaled")
+}
+
+func TestSilentDaemonDoesNotHideAnInterruptedChange(t *testing.T) {
+	r := newRig(t)
+	r.installed(t)
+	r.svc.CLI, r.svc.Txns = silentCLI{r.cli}, &stageNow{}
+	if _, err := r.svc.Status(t.Context()); err == nil {
+		t.Fatal("without a kept guard a silent daemon is an error")
+	}
+	if err := r.svc.Guards.Acquire(ChangeGuard); err != nil {
+		t.Fatal(err)
+	}
+	st, err := r.svc.Status(t.Context())
+	if err != nil || !st.Installed || !st.Running || !st.Blocked || st.State != "" {
+		t.Fatalf("%+v %v", st, err)
+	}
+	if _, err := r.svc.ApplyFirewall(t.Context()); !errors.Is(err, ErrNotRunning) {
+		t.Fatalf("the firewall must not be staged from unread settings: %v", err)
+	}
+}
+
+// pausedStop is a procd whose `stop` waits, so a test can look at a running change.
+type pausedStop struct {
+	*mock.Device
+	entered, resume chan struct{}
+}
+
+func (d *pausedStop) ServiceAction(ctx context.Context, name, action string) error {
+	if action == "stop" {
+		d.entered <- struct{}{}
+		<-d.resume
+	}
+	return d.Device.ServiceAction(ctx, name, action)
+}
+
+func TestStatusTellsARunningChangeFromAnInterruptedOne(t *testing.T) {
+	for name, run := range map[string]func(*rig, context.Context) error{
+		"install": func(r *rig, ctx context.Context) error { return r.svc.Install(ctx) },
+		"switch": func(r *rig, ctx context.Context) error {
+			_, err := r.svc.SetRunning(ctx, false)
+			return err
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			r := newRig(t)
+			if name == "switch" {
+				r.installed(t)
+			}
+			d := &pausedStop{Device: r.dev, entered: make(chan struct{}), resume: make(chan struct{})}
+			r.svc.Services = d
+			done := make(chan error, 1)
+			go func() { done <- run(r, t.Context()) }()
+			<-d.entered
+			st, err := r.svc.Status(t.Context())
+			close(d.resume)
+			if runErr := <-done; runErr != nil {
+				t.Fatal(runErr)
+			}
+			if err != nil || !st.Busy || st.Blocked {
+				t.Fatalf("while running: %+v %v", st, err)
+			}
+			if st, err := r.svc.Status(t.Context()); err != nil || st.Busy || st.Blocked {
+				t.Fatalf("after success: %+v %v", st, err)
+			}
+		})
 	}
 }
 
@@ -279,8 +370,8 @@ func TestInstallFailureKeepsGuardAndRetryClearsIt(t *testing.T) {
 		t.Fatalf("err %v, guard held %v", err, r.held(t, InstallGuard))
 	}
 	st, _ := r.svc.Status(t.Context())
-	if !st.Busy || !st.InstallUnfinished {
-		t.Fatal("kept guard not reported busy")
+	if !st.Busy || !st.Blocked || !st.InstallUnfinished {
+		t.Fatal("kept guard not reported as unfinished")
 	}
 	r.dev.ServiceErr = nil
 	if err := r.svc.Install(t.Context()); err != nil {
