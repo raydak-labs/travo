@@ -3,14 +3,24 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { dataUsageError } from '../api/data-usage';
 import type { DataUsageView } from '../api/gen';
 import { getGetDataUsageQueryKey } from '../api/gen';
-import { bytesToGib, dailyTraffic, gibToBytes, recentEvents, usedPercent } from '../data-usage';
+import {
+  bytesToGib,
+  dailyTraffic,
+  gibToBytes,
+  recentEvents,
+  usageSummary,
+  usedPercent,
+} from '../data-usage';
 import { resetQueries, seedQuery } from '../query.test-helper';
-import DataUsageCard from './DataUsageCard.svelte';
-import DataUsageDetails from './DataUsageDetails.svelte';
+import type { StatusKind } from '../ui/status';
+import DataUsage from './DataUsage.svelte';
+import DataUsageCharts from './DataUsageCharts.svelte';
+import DataUsageLink from './DataUsageLink.svelte';
+import DataUsageLog from './DataUsageLog.svelte';
 
 const GIB = 1024 ** 3;
 
-describe('data usage card', () => {
+describe('data usage page', () => {
   beforeEach(resetQueries);
   const base: DataUsageView = {
     persistence: 'ok',
@@ -43,20 +53,21 @@ describe('data usage card', () => {
     },
   };
 
-  it('shows the budget state and the billing period, the rest behind Show details', () => {
+  it('shows the budget state, the billing period, the daily traffic and the uptime log', () => {
     seedQuery(getGetDataUsageQueryKey(), base);
-    const body = render(DataUsageCard).body;
+    const body = render(DataUsage).body;
     expect(body).toContain('9.0 GB of 10.0 GB (90%)');
     expect(body).toContain('5 Nov – 4 Dec');
     expect(body).toContain('8.0 GB down · 1.0 GB up');
     expect(body).toContain('Edit budget');
-    expect(body).toContain('Show details');
-    expect(body).not.toContain('aria-roledescription="chart"');
-    expect(body).not.toContain('Router started');
+    expect(body).toContain('aria-roledescription="chart"');
+    expect(body).toContain('Router started');
   });
 
-  it('details: shows the daily traffic and the uptime log', () => {
-    const body = render(DataUsageDetails, { props: { view: base } }).body;
+  it('describes each chart in words and names the uplinks in the log', () => {
+    const body =
+      render(DataUsageCharts, { props: { view: base } }).body +
+      render(DataUsageLog, { props: { view: base } }).body;
     expect(body).toContain('WiFi uplink (wwan) up in 90% of samples');
     expect(body).toContain('WiFi uplink (wwan) down');
     expect(body).toContain('Router started');
@@ -72,18 +83,40 @@ describe('data usage card', () => {
 
   it('fills the budget chip only once the threshold is passed', () => {
     seedQuery(getGetDataUsageQueryKey(), { ...base, budget_state: 'ok' });
-    expect(render(DataUsageCard).body).not.toContain('data-slot="badge"');
+    expect(render(DataUsage).body).not.toContain('data-slot="badge"');
     seedQuery(getGetDataUsageQueryKey(), { ...base, budget_state: 'exceeded' });
-    expect(render(DataUsageCard).body).toContain('status-danger');
+    expect(render(DataUsage).body).toContain('status-danger');
     seedQuery(getGetDataUsageQueryKey(), { ...base, budget_state: 'off' });
-    expect(render(DataUsageCard).body).not.toContain('data-slot="progress"');
+    expect(render(DataUsage).body).not.toContain('data-slot="progress"');
   });
 
   it('offers the reset only for an unreadable budget file', () => {
     seedQuery(getGetDataUsageQueryKey(), { ...base, budget_state: 'unreadable' });
-    expect(render(DataUsageCard).body).toContain('Reset budget');
+    expect(render(DataUsage).body).toContain('Reset budget');
     seedQuery(getGetDataUsageQueryKey(), base);
-    expect(render(DataUsageCard).body).not.toContain('Reset budget');
+    expect(render(DataUsage).body).not.toContain('Reset budget');
+  });
+
+  it.each<[string, Partial<DataUsageView>, string, StatusKind | undefined]>([
+    ['the budget', { budget_state: 'ok' }, '9.0 GB of 10.0 GB (90%)', undefined],
+    ['a passed threshold', {}, '9.0 GB of 10.0 GB (90%)', 'warn'],
+    ['a used up budget', { budget_state: 'exceeded' }, '9.0 GB of 10.0 GB (90%)', 'danger'],
+    ['an unreadable budget', { budget_state: 'unreadable' }, 'Budget file unreadable', 'warn'],
+    ['the total without a budget', { budget_state: 'off' }, '9.0 GB used', undefined],
+    [
+      'memory only',
+      { budget_state: 'off', persistence: 'degraded' },
+      'History is not being saved',
+      'warn',
+    ],
+  ])('sums up %s in one line on the Internet page', (_name, over, text, kind) => {
+    const summary = usageSummary({ ...base, ...over });
+    expect(summary.text).toContain(text);
+    expect(summary.kind).toBe(kind);
+    seedQuery(getGetDataUsageQueryKey(), { ...base, ...over });
+    const body = render(DataUsageLink).body;
+    expect(body).toContain(summary.text);
+    expect(body).toContain('#/internet/usage');
   });
 
   it('derives the series and conversions', () => {

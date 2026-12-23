@@ -11,7 +11,7 @@ import {
 } from '../failover';
 import { resetQueries, seedQuery } from '../query.test-helper';
 import { switchState } from '../ui/switch-html.test-helper';
-import UplinkPriorityCard from './UplinkPriorityCard.svelte';
+import UplinksCard from './UplinksCard.svelte';
 
 const base: FailoverStatus = {
   enabled: false,
@@ -28,13 +28,23 @@ const base: FailoverStatus = {
   warnings: [],
 };
 
+const wifi = {
+  data: undefined,
+  error: null,
+  isPending: false,
+  isError: false,
+  isFetching: false,
+  refetch: () => {},
+};
+const props = { wifi, disconnect: () => {}, connect: () => {}, applyWifi: () => {} };
+
 function card(data: Partial<FailoverStatus>) {
   seedQuery(getGetFailoverQueryKey(), { ...base, ...data });
   seedQuery(getGetUplinkPriorityQueryKey(), { order: ['wwan', 'wan', 'usbtether'] });
-  return render(UplinkPriorityCard).body;
+  return render(UplinksCard, { props }).body;
 }
 
-describe('Failover card', () => {
+describe('Failover under the uplinks list', () => {
   beforeEach(() => {
     resetQueries();
   });

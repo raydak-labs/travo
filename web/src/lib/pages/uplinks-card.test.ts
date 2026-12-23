@@ -8,25 +8,35 @@ import {
   uplinkPriorityRefusal,
   uplinkPriorityRolledBack,
 } from '../uplink-priority';
-import UplinkPriorityCard from './UplinkPriorityCard.svelte';
+import UplinksCard from './UplinksCard.svelte';
+
+const wifi = {
+  data: { radios: [], stas: [], aps: [] },
+  error: null,
+  isPending: false,
+  isError: false,
+  isFetching: false,
+  refetch: () => {},
+};
+const props = { wifi, disconnect: () => {}, connect: () => {}, applyWifi: () => {} };
 
 function card(data: UplinkPriority) {
   seedQuery(getGetUplinkPriorityQueryKey(), data);
-  return render(UplinkPriorityCard).body.replace(/<!--.*?-->/g, '');
+  return render(UplinksCard, { props }).body.replace(/<!--.*?-->/g, '');
 }
 
-describe('UplinkPriorityCard', () => {
+describe('UplinksCard', () => {
   beforeEach(() => {
     resetQueries();
   });
 
   it('renders the three uplinks in configured order without raw metric numbers', () => {
     const body = card({ order: ['wwan', 'wan', 'usbtether'] });
-    expect(body).toContain('Uplink priority');
+    expect(body).toContain('Uplinks');
     expect(body.indexOf('1. WiFi')).toBeLessThan(body.indexOf('2. Ethernet'));
     expect(body.indexOf('2. Ethernet')).toBeLessThan(body.indexOf('3. USB tethering'));
     expect(body, 'nothing to apply without a change').not.toContain('Apply order');
-    const text = body.replace(/<[^>]*>/g, ' ');
+    const text = body.replace(/<(?:"[^"]*"|[^">])*>/g, ' ');
     expect(text).not.toMatch(/\bmetric\b/i);
     expect(text).not.toMatch(/\b(10|20|30)\b/);
   });

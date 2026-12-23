@@ -37,7 +37,7 @@ describe('alerts', () => {
     );
     expect(alertRoute(alert({ code: 'wifi_not_set_up' }))).toBe('/wifi');
     expect(alertRoute(alert({ code: 'persistence_degraded' }))).toBe('/system');
-    expect(alertRoute(alert({ code: 'data_budget_exceeded' }))).toBe('/internet');
+    expect(alertRoute(alert({ code: 'data_budget_exceeded' }))).toBe('/internet/usage');
     expect(alertMessage(alert({ code: 'data_budget_warning' }))).toContain('almost used up');
     const guard = (subject: string) => alertRoute(alert({ code: 'stale_guard', subject }));
     expect(guard('wifi-apply-in-progress')).toBe('/wifi');

@@ -39,7 +39,7 @@ Then reconnect, open `http://192.168.50.1/` and choose the admin password. LuCI 
 ### Get online
 
 - **WiFi uplinks**: scan and join, saved networks by priority (a join you keep is saved), automatic reconnect, and disconnect that brings back the access points the join turned off, where their radio is free.
-- **Other uplinks**: Ethernet or a phone over USB, with failover between them.
+- **One uplinks list**: Ethernet, WiFi and a phone over USB in the order you prefer, with failover between them.
 - **Captive portals**: Travo spots a hotel or airport login page, offers it in one click and can accept simple ones by itself.
 
 ### Privacy

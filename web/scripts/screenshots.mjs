@@ -13,6 +13,7 @@ const BASE_URL = process.env.SCREENSHOT_URL ?? `http://localhost:${process.env.W
 const SIGNED_IN_ROUTES = [
   '/',
   '/internet',
+  '/internet/usage',
   '/wifi',
   '/vpn',
   '/vpn/wireguard',
@@ -220,7 +221,7 @@ async function main() {
     await shootAll(driver, SIGNED_IN_ROUTES);
     await shootVpnStates(driver);
     await shootCharts(driver, '/', 'dashboard-history', '[aria-label="Time range"]');
-    await shootCharts(driver, '/internet', 'internet-usage', '[aria-label="Period"]');
+    await shootCharts(driver, '/internet/usage', 'internet-usage', '[aria-label="Period"]');
     await shootOverlays(
       driver,
       BASE_URL,

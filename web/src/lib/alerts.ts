@@ -18,7 +18,7 @@ export function alertRoute(alert: Alert): Route {
       return '/wifi';
     case 'data_budget_warning':
     case 'data_budget_exceeded':
-      return '/internet';
+      return '/internet/usage';
     case 'firmware_upgrade_completed':
       return '/system/firmware';
     case 'stale_guard': {

@@ -1,0 +1,32 @@
+# 0052 One Uplinks list; data usage has its own page
+
+Status: accepted. Extends [0051](0051-page-columns.md).
+
+## Context
+
+Internet had seven sections. The same three uplinks appeared in several of them: the current WiFi
+uplink, its MAC address, the priority list, Ethernet and USB tethering. The state of an uplink, its
+position and the button to stop it were in different places, and USB tethering stood near the bottom.
+Splitting the sections over tabs or more menu entries would have kept that and hidden it.
+
+## Decision
+
+- **One row per uplink**, in the preferred order, with its state and the one everyday action:
+  Disconnect or Connect (WiFi), Use as uplink or Stop using (USB). Ethernet has no off switch.
+- **The row's menu** holds Move up, Move down and what is set once: WAN settings, MAC address, phones
+  and drivers. A MAC address that is not the factory one shows on the row.
+- **Order by menu, not by dragging.** It is the pattern of the saved WiFi uplinks, works with a
+  keyboard and on a phone, and needs no library for three rows. The order stays a draft until Apply.
+- **Failover stays visible** below the list, with a labelled checkbox per uplink: which ones it skips
+  must not be hidden.
+- **Each setting keeps its own transaction.** MAC, WAN, USB, order and failover are never one Save.
+- **State comes from the network map's model** (`topology.ts`), so page and dashboard agree. Unknown
+  stays Unknown; a failed failover test beats "has an address".
+- **WiFi links made outside Travo** are listed without an action.
+- **Data usage is a page under Internet.** Internet keeps one line: the problem if there is one, else
+  the budget or the total.
+
+## Consequences
+
+- Internet is a navigation group with an overview, like VPN and Services.
+- Components that own a transaction must stay mounted while their dialog is closed.

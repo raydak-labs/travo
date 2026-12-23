@@ -2,6 +2,7 @@ import { render } from 'svelte/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ScanResult, WiFiProfileList, WiFiReconnectStatus, WiFiSummary } from '../api/gen';
 import {
+  getGetUplinkPriorityQueryKey,
   getGetWiFiProfilesQueryKey,
   getGetWiFiQueryKey,
   getGetWiFiReconnectQueryKey,
@@ -23,10 +24,10 @@ vi.mock('../api/wifi', () => ({
   fetchWifiProfiles,
   fetchWifiReconnect,
   fetchWifiScan,
+  fetchUplinkMAC: () => new Promise(() => {}),
 }));
-// The access point, uplink MAC and schedule cards have their own tests.
+// The access point and schedule cards have their own tests.
 vi.mock('./WiFiAccessPoints.svelte', () => ({ default: () => {} }));
-vi.mock('./WiFiUplinkMAC.svelte', () => ({ default: () => {} }));
 vi.mock('./WiFiScheduleCard.svelte', () => ({ default: () => {} }));
 vi.mock('./WiFiSetupCard.svelte', () => ({ default: () => {} }));
 
@@ -95,13 +96,14 @@ describe('WiFi page', () => {
     else seedQuery(getGetWiFiQueryKey(), summary);
     seedQuery(getGetWiFiProfilesQueryKey(), saved);
     seedQuery(getGetWiFiReconnectQueryKey(), reconnect);
+    seedQuery(getGetUplinkPriorityQueryKey(), { order: ['wan', 'wwan', 'usbtether'] });
     return render(WiFi, options);
   }
 
-  it('offers Disconnect beside each active uplink STA, above the saved uplinks', () => {
+  it('offers Disconnect on the WiFi row of the uplinks list, above the saved uplinks', () => {
     summary = uplink;
     const body = renderWiFi({ props: { part: 'uplink' } }).body.replace(/<!--[^>]*-->/g, '');
-    const section = body.slice(body.indexOf('Current uplink'), body.indexOf('Saved uplinks'));
+    const section = body.slice(body.indexOf('Uplinks'), body.indexOf('Saved WiFi uplinks'));
     expect(section).toContain('HomeUplink');
     expect(section).toContain('Connected');
     expect(section).toContain('status-ok');
@@ -115,7 +117,7 @@ describe('WiFi page', () => {
 
   it('shows no Disconnect when no uplink STA is active', () => {
     const body = renderWiFi({ props: { part: 'uplink' } }).body;
-    expect(body).toContain('Current uplink');
+    expect(body).toContain('2. WiFi');
     expect(body).toContain('No uplink configured');
     expect(body).not.toContain('>Disconnect<');
   });
@@ -124,7 +126,7 @@ describe('WiFi page', () => {
     summary = undefined;
     summaryError = 'WiFi status is unavailable.';
     const body = renderWiFi({ props: { part: 'uplink' } }).body;
-    const section = body.slice(body.indexOf('Current uplink'), body.indexOf('Saved uplinks'));
+    const section = body.slice(body.indexOf('Uplinks'), body.indexOf('Saved WiFi uplinks'));
     expect(section).toContain('WiFi status is unavailable.');
     expect(section).toContain('Retry');
     expect(body).not.toContain('No uplink configured');
@@ -135,7 +137,7 @@ describe('WiFi page', () => {
     summary = uplink;
     const body = renderWiFi().body;
     expect(body).toContain('Access point settings');
-    expect(body).not.toContain('Current uplink');
+    expect(body).not.toContain('2. WiFi');
     expect(body).not.toContain('>Disconnect<');
   });
 
@@ -148,7 +150,7 @@ describe('WiFi page', () => {
       connected_id: 'b'.repeat(32),
     };
     const body = renderWiFi({ props: { part: 'uplink' } }).body;
-    expect(body).toContain('Saved uplinks');
+    expect(body).toContain('Saved WiFi uplinks');
     expect(body.indexOf('Neighbor2')).toBeLessThan(body.indexOf('HomeUplink'));
     expect(body).toContain('BSSID 94:83:c4:1f:28:3a');
     expect(body).toContain('In use');

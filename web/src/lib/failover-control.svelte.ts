@@ -14,6 +14,8 @@ import type { createConfirm } from './ui/confirm.svelte';
 import { notify } from './ui/notify';
 import { sameUplinkOrder } from './uplink-priority';
 
+export type FailoverControl = ReturnType<typeof createFailoverControl>;
+
 /**
  * Failover beside the uplink priority: which uplinks take part, turning it on and off, and applying
  * a changed selection. The order always follows `rank`, the saved priority. Call it in a component.

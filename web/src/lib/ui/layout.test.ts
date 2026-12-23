@@ -41,7 +41,7 @@ describe('Section', () => {
   it('renders one card surface with an h2 that labels the region', () => {
     const { body } = render(Section, {
       props: {
-        title: 'Saved uplinks',
+        title: 'Saved WiFi uplinks',
         description: 'Rejoined first',
         children: snippet('<p>ROWS</p>'),
       },

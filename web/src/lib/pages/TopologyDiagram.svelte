@@ -15,6 +15,7 @@ import {
   clientsSummary,
   internetChip,
   routerSummary,
+  sourceKind,
   sourceLabel,
   sourceSummary,
   stateLabel,
@@ -86,13 +87,6 @@ const firstLoad = $derived(
     status.clients.state === 'loading',
 );
 
-const sourceKind: Record<SourceState, StatusKind> = {
-  active: 'ok',
-  standby: 'info',
-  down: 'warn',
-  not_configured: 'neutral',
-  unknown: 'neutral',
-};
 const clientRows = $derived([
   {
     key: 'wifi',

@@ -9,6 +9,7 @@ export const ROUTE_LIST = [
   '/login',
   '/setup',
   '/internet',
+  '/internet/usage',
   '/wifi',
   '/vpn',
   '/vpn/wireguard',
@@ -45,10 +46,11 @@ const LEGACY: Record<string, Route> = {
   '/system/reset': '/system/firmware',
 };
 
-export type NavGroup = 'vpn' | 'services' | 'network' | 'system';
+export type NavGroup = 'internet' | 'vpn' | 'services' | 'network' | 'system';
 
 /** Children of each collapsible nav group, in nav order. */
 export const NAV_GROUPS: Record<NavGroup, readonly Route[]> = {
+  internet: ['/internet/usage'],
   vpn: ['/vpn/wireguard', '/vpn/tailscale'],
   services: ['/services/adguard', '/services/sqm'],
   network: ['/network/lan', '/network/port-forwards', '/network/ipv6', '/network/diagnostics'],
@@ -57,6 +59,7 @@ export const NAV_GROUPS: Record<NavGroup, readonly Route[]> = {
 
 /** The page a group label opens; a group without one (Network) only expands. */
 export const GROUP_OVERVIEW: Record<NavGroup, Route | null> = {
+  internet: '/internet',
   vpn: '/vpn',
   services: '/services',
   network: null,

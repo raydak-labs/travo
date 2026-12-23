@@ -84,7 +84,7 @@ export function apiQuery<T>(
   );
 }
 
-type QueryView<T> = {
+export type QueryView<T> = {
   data: T | undefined;
   error: unknown;
   isPending: boolean;

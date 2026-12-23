@@ -22,6 +22,14 @@ export const stateLabel: Record<SourceState, () => string> = {
   unknown: m.topology_state_unknown,
 };
 
+export const sourceKind: Record<SourceState, StatusKind> = {
+  active: 'ok',
+  standby: 'info',
+  down: 'warn',
+  not_configured: 'neutral',
+  unknown: 'neutral',
+};
+
 type Chip = { kind: StatusKind; label: () => string };
 
 export const internetChip: Record<TopologyModel['internet'], Chip> = {
