@@ -61,7 +61,7 @@ async function askForget(profile: WiFiProfileSummary, connected: boolean) {
           description={[securityLabel(profile.security), profile.bssid ? m.wifi_saved_pinned({ bssid: profile.bssid }) : ''].filter(Boolean).join(' · ')}
         >
           {#snippet control()}
-            {#if connected}<Status kind="ok">{m.wifi_connected()}</Status>{/if}
+            {#if connected}<Status kind="ok">{m.wifi_saved_in_use()}</Status>{/if}
             {#if !connected}
               <Button variant="outline" size="sm" type="button" disabled={busy || joinBusy}
                 aria-label={m.wifi_join_network({ ssid: profile.ssid })}

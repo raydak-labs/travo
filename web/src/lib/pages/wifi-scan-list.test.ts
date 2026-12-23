@@ -217,4 +217,20 @@ describe('WiFi scan list', () => {
     expect(meta?.[1]).toMatch(/<svg[^>]*lucide-wifi/);
     expect(meta?.[1]).toMatch(/<svg[^>]*lucide-lock\s[^>]*aria-hidden="true"/);
   });
+
+  it('grades the signal in words and marks a network the router already knows', () => {
+    const list = render(WiFiScanList, {
+      props: {
+        result: {
+          hidden: [],
+          radios: [],
+          networks: [network('Cafe', ['5g'], [ap('5g', 'aa:bb:cc:dd:ee:ff', -80)])],
+        },
+        saved: ['Cafe'],
+        join: () => {},
+      },
+    }).body;
+    expect(list).toContain('Weak');
+    expect(list).toContain('Saved');
+  });
 });

@@ -151,7 +151,7 @@ describe('WiFi page', () => {
     expect(body).toContain('Saved uplinks');
     expect(body.indexOf('Neighbor2')).toBeLessThan(body.indexOf('HomeUplink'));
     expect(body).toContain('BSSID 94:83:c4:1f:28:3a');
-    expect(body).toContain('Connected');
+    expect(body).toContain('In use');
     expect(body).toContain('aria-label="Join Neighbor2"');
     expect(body).not.toContain('aria-label="Join HomeUplink"');
     expect(body).not.toContain('sentinel');

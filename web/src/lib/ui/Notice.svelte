@@ -63,7 +63,7 @@ const Icon = $derived(style.icon);
   data-tone={tone}
   role={role ?? style.role}
   class={cn(
-    'flex flex-col gap-3 p-4 has-data-[slot=alert-action]:pr-4 sm:flex-row sm:items-center',
+    'flex flex-col gap-3 px-4 py-3 has-data-[slot=alert-action]:pr-4 sm:flex-row sm:items-center',
     style.class,
     className,
   )}

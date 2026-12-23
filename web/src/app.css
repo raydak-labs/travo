@@ -255,3 +255,8 @@ body {
 [data-slot="checkbox"][data-state="unchecked"] {
   border-color: color-mix(in srgb, var(--text) 36%, var(--surface));
 }
+
+/* The last row of a table ends a section: its cell padding would double the card's own. */
+[data-slot="card-content"] > [data-slot="table-container"]:last-child {
+  margin-bottom: -0.5rem;
+}

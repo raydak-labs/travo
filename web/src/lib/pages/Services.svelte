@@ -137,7 +137,7 @@ async function run(it: CatalogItem, action: CatalogAction) {
 
   <Columns>
     {#snippet first()}
-      <Section title={m.services_installed()}>
+      <Section title={m.services_installed()} description={m.services_installed_description()}>
         <ul class="divide-y divide-border">
           <ServiceRow title={m.adguard_title()} description={m.adguard_about()}>
             {#snippet status()}

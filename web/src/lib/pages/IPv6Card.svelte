@@ -9,6 +9,7 @@ import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
 import LoadState from '../ui/LoadState.svelte';
 import Section from '../ui/Section.svelte';
+import SettingsRow from '../ui/SettingsRow.svelte';
 
 const loader = apiQuery(() => getGetIpv6SettingsQueryKey(), fetchIPv6);
 const txn = createGuardedTxn<boolean>(() => invalidate(getGetIpv6SettingsQueryKey()), {
@@ -33,17 +34,17 @@ async function toggle(enabled: boolean) {
 }
 </script>
 
-<Section title={m.ipv6_title()} description={m.ipv6_intro()} info={m.guarded_change_info()}>
-  {#snippet actions()}
+<Section title={m.ipv6_title()} description={m.ipv6_description()} info={m.guarded_change_info()}>
+  <LoadState {...loadView(loader)}>
     {#if loader.data}
       {@const on = loader.data.enabled}
-      <Switch aria-label={m.ipv6_title()} disabled={txn.busy} bind:checked={() => on, (next) => void toggle(next)} />
+      <SettingsRow label={m.ipv6_row()} description={m.ipv6_intro()} for="ipv6-enabled">
+        {#snippet control()}
+          <Switch id="ipv6-enabled" disabled={txn.busy} bind:checked={() => on, (next) => void toggle(next)} />
+        {/snippet}
+      </SettingsRow>
     {/if}
-  {/snippet}
-  <!-- The switch above is the content; a first load or a failed reread still needs its message. -->
-  {#if !loader.data || loader.isError}
-    <LoadState {...loadView(loader)}><span></span></LoadState>
-  {/if}
+  </LoadState>
 </Section>
 
 <ConfirmDialog {confirm} />

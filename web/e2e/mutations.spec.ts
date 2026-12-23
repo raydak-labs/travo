@@ -242,3 +242,22 @@ test('the SQM switch saves on its own and keeps unsaved edits', async ({ page })
   await expect(download).toHaveValue('50000');
   await expect(page.getByRole('button', { name: 'Save' })).toBeVisible();
 });
+
+test('the factory reset asks for the phrase in its dialog and sends it once', async ({ page }) => {
+  const sent: unknown[] = [];
+  await page.route('**/api/v1/system/factory-reset', (route) => {
+    sent.push(route.request().postDataJSON());
+    return route.fulfill({ status: 202, json: {} });
+  });
+  await openRoute(page, '/system/firmware', { width: 390, height: 844, scheme: 'dark' });
+  await page.getByRole('button', { name: 'Erase…' }).click();
+  const dialog = page.getByRole('dialog');
+  const erase = dialog.getByRole('button', { name: 'Erase everything and restart' });
+  await expect(erase).toBeDisabled();
+  await dialog.getByRole('textbox').fill('factory');
+  await expect(erase).toBeDisabled();
+  await dialog.getByRole('textbox').fill('factory reset');
+  await erase.click();
+  await expect(page.getByText('Factory reset started.')).toBeVisible();
+  expect(sent).toHaveLength(1);
+});

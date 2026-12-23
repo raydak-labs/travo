@@ -15,6 +15,7 @@ import { createTailscaleControl } from '../tailscale-control.svelte';
 import { topologyModel } from '../topology';
 import PageHeader from '../ui/PageHeader.svelte';
 import Section from '../ui/Section.svelte';
+import SettingsRow from '../ui/SettingsRow.svelte';
 import { createTunnelControl } from '../vpn-tunnel.svelte';
 import CaptivePortalCard from './CaptivePortalCard.svelte';
 import InterfaceTraffic from './InterfaceTraffic.svelte';
@@ -122,8 +123,10 @@ let trafficOpen = $state(false);
   <StatsHistoryCard />
 
   <Collapsible.Root bind:open={trafficOpen}>
-    <Section title={m.dashboard_throughput()} description={m.dashboard_traffic_description()}>
-      {#snippet actions()}
+    <Section title={m.dashboard_throughput()}>
+      <div>
+      <SettingsRow label={m.dashboard_traffic_row()} description={m.dashboard_traffic_description()}>
+      {#snippet control()}
         <Collapsible.Trigger>
           {#snippet child({ props })}
             <Button {...props} variant="outline" size="sm" type="button">
@@ -132,7 +135,9 @@ let trafficOpen = $state(false);
           {/snippet}
         </Collapsible.Trigger>
       {/snippet}
-      <Collapsible.Content><InterfaceTraffic {throughput} /></Collapsible.Content>
+      </SettingsRow>
+      </div>
+      <Collapsible.Content class="data-[state=closed]:hidden"><InterfaceTraffic {throughput} /></Collapsible.Content>
     </Section>
   </Collapsible.Root>
 </div>

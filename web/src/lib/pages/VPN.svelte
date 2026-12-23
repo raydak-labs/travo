@@ -21,7 +21,7 @@ import PageHeader from '../ui/PageHeader.svelte';
 import Section from '../ui/Section.svelte';
 import { createTunnelControl, tunnelStates } from '../vpn-tunnel.svelte';
 import TailscaleSwitch from './TailscaleSwitch.svelte';
-import { tailscaleHint } from './tailscale-states';
+import { tailscaleChip, tailscaleHint } from './tailscale-states';
 import VPNDNSRow from './VPNDNSRow.svelte';
 import VPNKillSwitchRow from './VPNKillSwitchRow.svelte';
 import VPNSplitRow from './VPNSplitRow.svelte';
@@ -73,7 +73,7 @@ const tailscaleDescription = $derived.by(() => {
     {#snippet first()}
       <Section title={m.vpn_connections()}>
         <div>
-          <LinkRow href={href('/vpn/wireguard')} label={m.nav_vpn_wireguard()} description={wireguardHint}>
+          <LinkRow href={href('/vpn/wireguard')} label={m.nav_vpn_wireguard()} description={wireguardHint} kind={status.data && tunnelStates[status.data.state].kind}>
             {#snippet control()}
               <LoadState {...loadView(status)}>
                 {#if status.data}
@@ -82,7 +82,7 @@ const tailscaleDescription = $derived.by(() => {
               </LoadState>
             {/snippet}
           </LinkRow>
-          <LinkRow href={href('/vpn/tailscale')} label={m.nav_vpn_tailscale()} description={tailscaleDescription}>
+          <LinkRow href={href('/vpn/tailscale')} label={m.nav_vpn_tailscale()} description={tailscaleDescription} kind={tailscale.data && tailscaleChip(tailscale.data).kind}>
             {#snippet control()}
               <LoadState {...loadView(tailscale)}>
                 {#if tailscale.data}

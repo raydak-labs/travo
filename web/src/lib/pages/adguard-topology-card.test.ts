@@ -6,9 +6,9 @@ import AdGuardTopologyCard from './AdGuardTopologyCard.svelte';
 describe('AdGuard topology card', () => {
   it('shows the default setup and offers the expert setup', () => {
     const body = render(AdGuardTopologyCard, { props: { expert: false, refresh: () => {} } }).body;
-    expect(body).toContain('Router DNS first');
+    expect(body).toContain('The router answers DNS first');
     expect(body).toContain('Move AdGuard Home to port 53');
-    expect(body).toContain('Choose whether AdGuard Home answers DNS directly on port 53.');
+    expect(body).toContain('With Default DNS on, it asks AdGuard Home.');
     expect(body).toContain('aria-label="More about DNS setup"');
     expect(body).not.toContain('sees each client');
   });

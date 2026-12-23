@@ -83,7 +83,7 @@ reimplementation when the ADRs allow it
 | Component | Use it for |
 |---|---|
 | `PageHeader` | The top of every page: `title` (the page's one `h1`), optional `description` and `actions` (vertically centred in one row, right of the title from `sm`, below it on phones). |
-| `Section` | Each block of the page: an `h2` `title` on the page, optional `info` (an `InfoTip` beside it), `actions` (on the title's line) and `description` (below), then one surface with the rows. `footer` (bottom right: the Save of an edit form) shows while `footerOpen`. A section that only has a switch in its title line has no surface; `bare` leaves the surface to the content. There is no other card wrapper. |
+| `Section` | Each block of the page: an `h2` `title` on the page, optional `info` (an `InfoTip` beside it), `actions` (on the title's line) and `description` (below), then one surface with the rows. `footer` (bottom right: the Save of an edit form) shows while `footerOpen`. Every section has a surface, also for a single switch: the switch sits in a row; `bare` leaves the surface to the content. There is no other card wrapper. |
 | `SettingsRow` | (built from `Field`) One setting, fact or form field inside a `Section`: `label` (with an optional `info` tip) and `description` left, the `control` snippet right; one too wide for the row wraps below, and on phones a text field (`w-64`) then fills the card. Pass `for` when the control has an id. Consecutive rows get a divider by themselves. |
 | `LinkRow` | (built from `Item`) A `SettingsRow` that opens another page: the whole row is the link and ends in a chevron; an optional switch or value sits before the chevron and does not follow the link. |
 | `HeaderToggle` | (hint as a `Tooltip` on the switch) The on/off switch of a page's subject in the `PageHeader` actions: label, state chip (and stale chip) and `Switch` in one bordered control, as high as a small button. `hideLabel` keeps a label that repeats the page title for screen readers only. |
@@ -108,8 +108,9 @@ Pages use the width of the screen, up to `max-w-[88rem]` (1408 px), centred
   of Diagnostics, History). SQM is one section with its fields in two columns.
 - **Dashboard**: the network map with Quick status and Resources beside it, History below.
 
-Below 896 px of content (phones, narrow windows) everything is one column, first column first. Layout
-inside the page asks the container (`@4xl/page:`), not the viewport.
+Below 896 px of content (phones, narrow windows) everything is one column, first column first. Give
+sections that start a row beside each other a one-line description each, so their surfaces line up. A page
+has at most one filled button. Layout inside the page asks the container (`@4xl/page:`), not the viewport.
 
 - **Fields** have a fixed width in the row's control slot (`w-28` for numbers and times, `w-64`
   for names, addresses and keys); they never stretch with the section.
@@ -117,8 +118,8 @@ inside the page asks the container (`@4xl/page:`), not the viewport.
   one main action in the **page header** (WireGuard: tunnel; Tailscale: on/off plus Log in or
   Log out; AdGuard Home: running). WireGuard and Tailscale render the switch and its chip as one
   `HeaderToggle`, AdGuard Home and SQM too. No card repeats them; cards hold only what adds to it.
-- A card about one thing that is on or off (all LEDs, night mode, IPv6) puts the switch in its header
-  and the state in its description, instead of a row that repeats the card title.
+- A section about one thing that is on or off (IPv6, night mode) is one row with the switch. A switch for
+  everything a section lists (all LEDs) sits in the section's title line.
 
 ### Patterns
 
