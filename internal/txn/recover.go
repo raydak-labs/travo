@@ -23,7 +23,7 @@ type Running func(script string) ([]int, error)
 //   - watchdog or restore alive: kept (the user can still confirm an unclaimed one)
 //   - watchdog gone (reboot, kill) and something may be committed: restored now
 //   - restore claimed, but proven to run no more: restored again from the same snapshot
-//   - no watchdog pid and no watchdog claim: nothing was committed; staging reverted, removed
+//   - no watchdog pid and no restore ever claimed: nothing was committed; staging reverted, removed
 //
 // The guard is released only when nothing is left pending.
 func (m *Manager) Recover(ctx context.Context, running Running) ([]Status, error) {
@@ -47,7 +47,7 @@ func (m *Manager) Recover(ctx context.Context, running Running) ([]Status, error
 		if !e.IsDir() || !idRe.MatchString(id) {
 			continue
 		}
-		if _, err := os.Stat(m.path(id, "pid")); errors.Is(err, os.ErrNotExist) && m.claimForDiscard(id) {
+		if _, err := os.Stat(m.path(id, "pid")); errors.Is(err, os.ErrNotExist) && !m.interrupted(id) && m.claimForDiscard(id) {
 			// Commit happens only after the pid is recorded: nothing reached /etc/config.
 			if err := m.discardUnstarted(ctx, id); err != nil {
 				pending = true

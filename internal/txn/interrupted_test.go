@@ -105,6 +105,23 @@ func TestInterruptedRestoreCannotBeConfirmed(t *testing.T) {
 	assertRestored(t, m)
 }
 
+func TestRecoverKeepsAnInterruptedRestoreWithoutPid(t *testing.T) {
+	t.Parallel()
+	m, st := interruptRestore(t)
+	if err := os.Remove(m.path(st.ID, "pid")); err != nil { // a full flash could not record it
+		t.Fatal(err)
+	}
+	// Power lost after the claim was withdrawn, before the next restorer claimed.
+	if err := os.Rename(m.path(st.ID, "claim"), m.path(st.ID, "interrupted")); err != nil {
+		t.Fatal(err)
+	}
+	out, err := m.Recover(ctx, noneRunning)
+	if err != nil || len(out) != 1 || out[0].State != RolledBack {
+		t.Fatalf("half-restored change discarded: %+v %v", out, err)
+	}
+	assertRestored(t, m)
+}
+
 func TestRestoreTwiceOnFullFlash(t *testing.T) {
 	if inOwnProcess(t) {
 		return
