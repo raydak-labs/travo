@@ -102,8 +102,7 @@ func (s *Service) answeredFrom(ctx context.Context, n facts.Neighbour) bool {
 }
 
 // keep confirms a Join whose probe passed. An error without a state proves neither outcome,
-// so the last known one is returned. It does not promise a rollback: Confirm may have created
-// the claim file before it failed, and the watchdog restores nothing once that file exists.
+// so the last known one is returned.
 func (s *Service) keep(st txn.Status) txn.Status {
 	done, err := s.join.Wired.Txns.Confirm(st.ID)
 	if err != nil {

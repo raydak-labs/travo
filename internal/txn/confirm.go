@@ -19,15 +19,13 @@ func (m *Manager) Confirm(id string) (Status, error) {
 	if _, err := os.Stat(m.path(id, "armed")); err != nil {
 		return m.outcome(id, meta), ErrClosed // not yet armed, or apply failed
 	}
-	f, err := os.OpenFile(m.path(id, "claim"), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	// Content and claim appear in one step: the watchdog restores nothing once "claim" exists,
+	// and may have exited on it already, so a failure must never leave one or remove one.
+	err = atomicfile.Create(m.path(id, "claim"), []byte("confirm\n"), 0o600)
 	if errors.Is(err, os.ErrExist) {
 		return m.finish(id, m.outcome(id, meta)), ErrClosed // watchdog won the race
 	}
-	if err != nil {
-		return Status{}, err
-	}
-	_, werr := f.WriteString("confirm\n")
-	if err := errors.Join(werr, f.Sync(), f.Close()); err != nil {
+	if err != nil && m.outcome(id, meta).State != Confirmed {
 		return Status{}, err
 	}
 	_ = m.discard(id)
