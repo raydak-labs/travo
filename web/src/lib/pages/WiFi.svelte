@@ -236,7 +236,11 @@ async function poll() {
 // A settled change may have moved the uplink or the APs: reread every card that shows them.
 // The remount (apVersion) also drops the cards' unsaved drafts so they refill from the reread.
 function refreshAfterChange() {
-  void invalidate(getGetWiFiQueryKey(), getGetWiFiProfilesQueryKey());
+  void invalidate(
+    getGetWiFiQueryKey(),
+    getGetWiFiProfilesQueryKey(),
+    getGetWiFiReconnectQueryKey(),
+  );
   apVersion++;
 }
 
