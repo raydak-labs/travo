@@ -4,6 +4,11 @@ import tailwindcss from '@tailwindcss/vite';
 import { visualizer } from 'rollup-plugin-visualizer';
 import { loadEnv, type Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
+import { licenseNotices } from './scripts/license-notices.mjs';
+
+const LICENSES_FILE = 'THIRD-PARTY-LICENSES.md';
+// Third-party code in dist that Vite does not list. Add new code generators and CSS packages here.
+const UNLISTED_PACKAGES = ['@inlang/paraglide-js', 'tailwindcss', 'tw-animate-css', 'vite'];
 
 function bundleReport(): Plugin[] {
   const reports = [
@@ -30,9 +35,10 @@ export default defineConfig(async ({ mode }) => {
         // left open across a self-update sees the new name in app/version.json and reloads.
         version: { name: env.VERSION || 'dev' },
       })),
+      licenseNotices({ fileName: LICENSES_FILE, packages: UNLISTED_PACKAGES }),
       ...(env.ANALYZE === '1' ? bundleReport() : []),
     ],
-    build: { license: { fileName: 'THIRD-PARTY-LICENSES.md' } },
+    build: { license: { fileName: LICENSES_FILE } },
     server: { proxy },
     preview: { proxy },
     test: {
