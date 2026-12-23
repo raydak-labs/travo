@@ -212,6 +212,7 @@ func TestConfiguredSecurityUsesTheScanLabels(t *testing.T) {
 		"": "open", "none": "open",
 		"psk2": "wpa2", "psk2+ccmp": "wpa2", "psk-mixed+tkip+ccmp": "wpa2",
 		"sae-mixed": "wpa2_wpa3", "sae": "wpa3",
+		"psk3-mixed": "wpa2_wpa3", "sae-compat": "wpa2_wpa3", "psk3+ccmp": "wpa3",
 		"psk": "other", "wpa2": "other", "owe": "other",
 	} {
 		if got := configuredSecurity(encryption); got != want {
