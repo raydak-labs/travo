@@ -1,6 +1,5 @@
 <script lang="ts">
 import Button from '#lib/components/ui/button/button.svelte';
-import * as ToggleGroup from '#lib/components/ui/toggle-group';
 import { getGetStatsHistoryQueryKey } from '../api/gen';
 import { clearStatsHistory, fetchStatsHistory, type HistoryRange } from '../api/stats-history';
 import type { ChartSeries, ChartTimeAxis } from '../chart';
@@ -8,12 +7,14 @@ import { formatBitRate, formatBytes, formatUptime } from '../format';
 import { m } from '../paraglide/messages.js';
 import { apiQuery, invalidate, loadView } from '../query';
 import { historyView, summarize } from '../stats-history';
+import { uplinkLabel } from '../topology-labels';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
 import LoadState from '../ui/LoadState.svelte';
+import Notice from '../ui/Notice.svelte';
 import { notify } from '../ui/notify';
+import RangeToggle from '../ui/RangeToggle.svelte';
 import Section from '../ui/Section.svelte';
-import Status from '../ui/Status.svelte';
 import TimeSeriesChart from '../ui/TimeSeriesChart.svelte';
 
 const ranges: { hours: HistoryRange; label: () => string }[] = [
@@ -22,8 +23,6 @@ const ranges: { hours: HistoryRange; label: () => string }[] = [
 ];
 
 let hours = $state<HistoryRange>(24);
-const rangeItemClass =
-  'data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:hover:bg-primary/90 data-[state=on]:hover:text-primary-foreground';
 
 // One-off load per range: points are 10 min buckets, a poll would add nothing.
 const history = apiQuery(
@@ -94,42 +93,30 @@ async function reset() {
 </script>
 
 <Section title={m.history_title()}>
+  {#snippet actions()}
+    <RangeToggle label={m.history_range_label()} options={ranges.map((r) => ({ value: String(r.hours), label: r.label() }))}
+      bind:value={() => String(hours), (next) => pick(Number(next) as HistoryRange)} />
+  {/snippet}
   <div class="flex flex-col gap-4">
-    <ToggleGroup.Root
-      type="single"
-      variant="outline"
-      size="sm"
-      spacing={2}
-      aria-label={m.history_range_label()}
-      bind:value={
-        () => String(hours),
-        (next) => {
-          if (next) pick(Number(next) as HistoryRange);
-        }
-      }
-    >
-      {#each ranges as range (range.hours)}
-        <ToggleGroup.Item value={String(range.hours)} class={rangeItemClass}>{range.label()}</ToggleGroup.Item>
-      {/each}
-    </ToggleGroup.Root>
     <LoadState {...loadView(history)}>
       {#if history.data && view}
         {#if history.data.persistence === 'degraded'}
-          <div class="flex flex-wrap items-center gap-2">
-            <Status kind="warn">{m.history_not_saved()}</Status>
-            <span class="text-sm text-muted-foreground">{m.history_degraded()}</span>
-            <Button variant="outline" size="sm" type="button" disabled={resetting} onclick={reset}>
-              {m.history_reset()}
-            </Button>
-          </div>
+          <Notice tone="warn" role="status" title={m.history_not_saved()}>
+            {m.history_degraded()}
+            {#snippet actions()}
+              <Button variant="outline" size="sm" type="button" disabled={resetting} onclick={reset}>
+                {m.history_reset()}
+              </Button>
+            {/snippet}
+          </Notice>
         {/if}
         {#if history.data.points.length === 0}
           <p class="text-muted-foreground">{m.history_empty({ minutes })}</p>
         {:else}
-          <dl class="grid gap-4">
+          <dl class="grid gap-x-6 gap-y-4 lg:grid-cols-2">
             {#each view.traffic as uplink (uplink.name)}
-              {@const title = m.history_traffic({ uplink: uplink.name })}
-              <div>
+              {@const title = m.history_traffic({ uplink: uplinkLabel(uplink.name) })}
+              <div class="lg:col-span-2">
                 <dt class="flex justify-between gap-2 text-sm">
                   <span>{title}</span>
                   <span class="text-muted-foreground tabular-nums">

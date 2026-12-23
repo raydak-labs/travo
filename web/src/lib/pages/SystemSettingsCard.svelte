@@ -19,6 +19,17 @@ let ntpEnabled = $state(true);
 let servers = $state('');
 let failure = $state<string>();
 
+const dirty = $derived.by(() => {
+  const s = loader.data?.settings;
+  return (
+    s !== undefined &&
+    (hostname !== s.hostname ||
+      zonename !== s.zonename ||
+      ntpEnabled !== s.ntp.enabled ||
+      servers !== s.ntp.servers.join('\n'))
+  );
+});
+
 const formSync = formFrom(loader, (data) => {
   hostname = data.settings.hostname;
   zonename = data.settings.zonename;
@@ -88,6 +99,6 @@ const formId = $props.id();
     {/if}
   </LoadState>
   {#snippet footer()}
-    <Button variant="default" type="submit" form={formId} disabled={busy || !loader.data}>{m.settings_save()}</Button>
+    <Button variant="default" type="submit" form={formId} disabled={busy || !dirty}>{m.settings_save()}</Button>
   {/snippet}
 </Section>

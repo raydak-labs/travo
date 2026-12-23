@@ -1,5 +1,5 @@
 <script lang="ts">
-import Button from '#lib/components/ui/button/button.svelte';
+import Switch from '#lib/components/ui/switch/switch.svelte';
 import { getGetIpv6SettingsQueryKey, setIpv6Settings } from '../api/gen';
 import { fetchIPv6, ipv6Refusal } from '../api/ipv6';
 import { attachGuardedTxn, createGuardedTxn } from '../guarded-txn.svelte';
@@ -9,8 +9,6 @@ import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
 import LoadState from '../ui/LoadState.svelte';
 import Section from '../ui/Section.svelte';
-import SettingsRow from '../ui/SettingsRow.svelte';
-import Status from '../ui/Status.svelte';
 
 const loader = apiQuery(() => getGetIpv6SettingsQueryKey(), fetchIPv6);
 const txn = createGuardedTxn<boolean>(() => invalidate(getGetIpv6SettingsQueryKey()), {
@@ -35,20 +33,16 @@ async function toggle(enabled: boolean) {
 }
 </script>
 
-<Section title={m.ipv6_title()} description={m.ipv6_intro()}>
-  <LoadState {...loadView(loader)}>
+<Section title={m.ipv6_title()} description={m.ipv6_intro()} info={m.guarded_change_info()}>
+  {#snippet actions()}
     {#if loader.data}
       {@const on = loader.data.enabled}
-      <SettingsRow label={m.vpn_status_label()}>
-        {#snippet control()}
-          <Status kind={on ? 'ok' : 'neutral'}>{on ? m.ipv6_state_on() : m.ipv6_state_off()}</Status>
-          <Button variant="outline" size="sm" type="button" disabled={txn.busy} onclick={() => toggle(!on)}>
-            {txn.applying ? m.ipv6_applying() : on ? m.ipv6_turn_off() : m.ipv6_turn_on()}
-          </Button>
-        {/snippet}
-      </SettingsRow>
+      <Switch aria-label={m.ipv6_title()} disabled={txn.busy} bind:checked={() => on, (next) => void toggle(next)} />
     {/if}
-  </LoadState>
+  {/snippet}
+  {#if !loader.data}
+    <LoadState {...loadView(loader)}><span></span></LoadState>
+  {/if}
 </Section>
 
 <ConfirmDialog {confirm} />

@@ -19,7 +19,6 @@ import LinkRow from '../ui/LinkRow.svelte';
 import LoadState from '../ui/LoadState.svelte';
 import PageHeader from '../ui/PageHeader.svelte';
 import Section from '../ui/Section.svelte';
-import Status from '../ui/Status.svelte';
 import { createTunnelControl, tunnelStates } from '../vpn-tunnel.svelte';
 import TailscaleSwitch from './TailscaleSwitch.svelte';
 import { tailscaleHint } from './tailscale-states';
@@ -89,8 +88,6 @@ const tailscaleDescription = $derived.by(() => {
               {@const st = tailscale.data}
               {#if st.installed}
                 <TailscaleSwitch id="vpn-tailscale-switch" status={st} control={tailscaleControl} disabled={!tailscale.isSuccess} />
-              {:else}
-                <Status kind="neutral">{m.tailscale_state_absent()}</Status>
               {/if}
             {/if}
           </LoadState>
@@ -103,7 +100,7 @@ const tailscaleDescription = $derived.by(() => {
     <div>
       <VPNKillSwitchRow tunnel={status.data} />
       <VPNSplitRow />
-      <VPNDNSRow />
+      <VPNDNSRow connected={status.data?.state === 'connected'} />
     </div>
   </Section>
   </CardGrid>

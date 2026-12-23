@@ -5,7 +5,7 @@ import * as Dialog from '#lib/components/ui/dialog';
 import Input from '#lib/components/ui/input/input.svelte';
 import Label from '#lib/components/ui/label/label.svelte';
 import Switch from '#lib/components/ui/switch/switch.svelte';
-import type { TxnBody } from '../api/gen';
+import type { TxnBody, WiFiSummary } from '../api/gen';
 import { getGetWiFiAccessPointsQueryKey, getGetWiFiGuestQueryKey } from '../api/gen';
 import { fetchAccessPoints, fetchGuest, updateAccessPoint, updateGuest } from '../api/wifi';
 import { m } from '../paraglide/messages.js';
@@ -23,9 +23,12 @@ type Send = () => Promise<{ data?: TxnBody; error?: { code?: string } }>;
 
 let {
   busy = false,
+  live,
   apply,
 }: {
   busy?: boolean;
+  /** The live WiFi status; an enabled AP that is not up is marked. */
+  live?: WiFiSummary;
   // send(acknowledge) builds the request; the page owns the transaction flow.
   apply: (ssid: string, send: (acknowledge: boolean) => Send) => void;
 } = $props();
@@ -53,6 +56,7 @@ function send(section: string, body: { ssid: string; enabled: boolean; key?: str
   apply(body.ssid, request);
 }
 
+const isDown = (section: string) => live?.aps.find((ap) => ap.section === section)?.up === false;
 const confirm = createConfirm();
 
 // Turning an AP off drops its clients; enabling, or editing an off AP, needs no question.
@@ -86,6 +90,7 @@ function save(event: SubmitEvent) {
       {#each aps.data.filter((ap) => ap.section !== 'guest') as ap (ap.section)}
         <SettingsRow label={ap.ssid} description={ap.guest ? `${bandLabel(ap.band)} · ${m.wifi_ap_guest()}` : bandLabel(ap.band)}>
           {#snippet control()}
+            {#if ap.enabled && isDown(ap.section)}<Status kind="danger">{m.wifi_down()}</Status>{/if}
             <Button variant="outline" size="sm" type="button" disabled={busy} onclick={() => edit(ap.section, ap.ssid, ap.enabled)}>{m.wifi_ap_edit()}</Button>
             <Switch id="ap-{ap.section}" aria-label={m.wifi_ap_switch({ ssid: ap.ssid })} disabled={busy}
               bind:checked={() => ap.enabled, () => toggle(ap.section, ap.ssid, ap.enabled)} />
@@ -108,7 +113,7 @@ function save(event: SubmitEvent) {
             <Switch id="ap-guest" aria-label={m.wifi_ap_switch({ ssid: g.ssid })} disabled={busy}
               bind:checked={() => g.enabled, () => toggle('guest', g.ssid, g.enabled)} />
           {:else}
-            <Button variant="outline" size="sm" type="button" disabled={busy} onclick={() => edit('guest', '', true)}>{m.wifi_guest_setup()}</Button>
+            <Button variant="outline" size="sm" type="button" disabled={busy} aria-label={m.wifi_guest_setup()} onclick={() => edit('guest', '', true)}>{m.uplink_card_setup()}</Button>
           {/if}
         {/snippet}
       </SettingsRow>

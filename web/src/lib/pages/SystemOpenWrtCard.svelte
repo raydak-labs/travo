@@ -37,13 +37,13 @@ const busy = $derived(checkMutation.isPending);
   <SettingsRow {label}>{#snippet control()}<span class="text-sm">{value}</span>{/snippet}</SettingsRow>
 {/snippet}
 
-<Section title={m.osupdate_title()} description={m.osupdate_intro()}>
+<Section title={m.osupdate_title()} description={m.osupdate_intro()} info={m.osupdate_info()}>
   {#snippet actions()}
-    <Button variant="ghost" size="sm" href={luci} target="_blank" rel="noopener noreferrer">{m.osupdate_open_luci()}<ExternalLink aria-hidden="true" /></Button>
+    <Button variant="ghost" size="sm" class="-mr-2.5" href={luci} target="_blank" rel="noopener noreferrer">{m.osupdate_open_luci()}<ExternalLink aria-hidden="true" /></Button>
   {/snippet}
   <LoadState {...loadView(last)}>
     {#if result?.checked_at}
-      <div class="border-t border-border">
+      <div>
         {@render fact(m.osupdate_running(), `${result.current} ${result.target}`)}
         {@render fact(m.osupdate_in_series(), result.in_series || m.osupdate_none())}
         {@render fact(m.osupdate_next_series(), result.next_series || m.osupdate_none())}
@@ -72,11 +72,11 @@ const busy = $derived(checkMutation.isPending);
         {@render fact(m.osupdate_checked(), new Date(result.checked_at).toLocaleString())}
       </div>
     {:else}
-      <div class="border-t border-border">{@render fact(m.osupdate_checked(), m.osupdate_never_short())}</div>
+      <div>{@render fact(m.osupdate_checked(), m.osupdate_never_short())}</div>
     {/if}
   </LoadState>
   {#snippet footer()}
     <Button variant="outline" type="button" disabled={busy} onclick={() => checkMutation.mutate(true)}>{m.osupdate_check_refresh()}</Button>
-    <Button variant="default" type="button" disabled={busy} onclick={() => checkMutation.mutate(false)}>{m.osupdate_check()}</Button>
+    <Button variant="outline" type="button" disabled={busy} onclick={() => checkMutation.mutate(false)}>{m.osupdate_check()}</Button>
   {/snippet}
 </Section>

@@ -28,19 +28,41 @@ describe('VPN DNS card', () => {
     const body = card(active);
     expect(body).toContain('Through the tunnel');
     expect(body).toContain('10.64.0.1');
-    expect(body).toContain('Verify DNS');
+    expect(body).toContain('Verify');
     expect(body).not.toContain('Overridden');
   });
 
   it('names a higher layer that overrides the tunnel resolvers', () => {
-    expect(card({ ...active, top: 'adguard' })).toContain('Overridden by adguard');
+    expect(card({ ...active, top: 'adguard' })).toContain('Overridden by AdGuard Home');
   });
 
   it('shows inactive and failed layers', () => {
     const inactive = card({ layer: 'inactive', resolvers: [], effective: [], top: null });
-    expect(inactive).toContain('Uplink DNS');
-    expect(inactive).toContain('None in profile');
+    expect(inactive).toContain('Through the uplink');
+    expect(inactive).toContain('The profile has no DNS servers.');
     expect(card({ ...active, layer: 'failed' })).toContain('DNS change did not finish');
+  });
+
+  it('warns about DNS outside the tunnel only while the tunnel is up', () => {
+    seedQuery(getGetVpndnsQueryKey(), {
+      layer: 'inactive',
+      resolvers: [],
+      effective: [],
+      top: null,
+    });
+    expect(render(VPNDNSCard).body).not.toContain('status-warn');
+    const leak = render(VPNDNSCard, { props: { connected: true } }).body;
+    expect(leak).toContain('status-warn');
+    expect(leak).toContain('Bypasses the VPN');
+    seedQuery(getGetVpndnsQueryKey(), {
+      layer: 'inactive',
+      resolvers: [],
+      effective: [],
+      top: 'adguard',
+    });
+    const adguard = render(VPNDNSCard, { props: { connected: true } }).body;
+    expect(adguard, 'AdGuard Home answers with its own upstreams').not.toContain('status-warn');
+    expect(adguard).toContain('Answered by AdGuard Home');
   });
 
   it('shows unavailable status', () => {

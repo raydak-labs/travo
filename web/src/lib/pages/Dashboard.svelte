@@ -14,7 +14,6 @@ import { CONNECT_QUERY, href } from '../router';
 import { createTailscaleControl } from '../tailscale-control.svelte';
 import { topologyModel } from '../topology';
 import CardGrid from '../ui/CardGrid.svelte';
-import GroupHeading from '../ui/GroupHeading.svelte';
 import PageHeader from '../ui/PageHeader.svelte';
 import Section from '../ui/Section.svelte';
 import { createTunnelControl } from '../vpn-tunnel.svelte';
@@ -95,53 +94,44 @@ let trafficOpen = $state(false);
     </Section>
   </div>
 
-  <!-- From lg the map carries the uplinks (details on hover), so the cards are phone-only. -->
-  <div class="lg:hidden">
-    <UplinkCards
-      sources={topology.sources}
-      uplinks={events.uplinks}
-      status={{ connectivity: connectivity.status, throughput: throughput.status }}
+  <CardGrid cols={2}>
+    <QuickStatus
+      model={topology}
+      status={{
+        connectivity: connectivity.status,
+        clients: events.clients.status,
+        throughput: throughput.status,
+      }}
+      vpn={vpnView}
+      {tunnel}
+      {tailscale}
+      {tailscaleControl}
     />
-  </div>
-
-  <div class="flex flex-col gap-3">
-    <GroupHeading level={2} label={m.dashboard_group_status()} />
-    <CardGrid cols={2}>
-      <QuickStatus
-        model={topology}
-        status={{
-          connectivity: connectivity.status,
-          clients: events.clients.status,
-          throughput: throughput.status,
-        }}
-        vpn={vpnView}
-        {tunnel}
-        {tailscale}
-        {tailscaleControl}
+    <!-- From lg the map carries the uplinks (details on hover), so this card is phone-only. -->
+    <div class="lg:hidden">
+      <UplinkCards
+        sources={topology.sources}
+        uplinks={events.uplinks}
+        status={{ connectivity: connectivity.status, throughput: throughput.status }}
       />
-      <SystemCard {resources} alerts={events.alerts.data?.alerts ?? []} />
-    </CardGrid>
-  </div>
-
-  <div class="flex flex-col gap-3">
-    <GroupHeading level={2} label={m.dashboard_group_traffic()} />
-    <div class="flex flex-col gap-6">
-      <Section title={m.dashboard_throughput()} description={m.dashboard_traffic_description()}>
-        <Collapsible.Root bind:open={trafficOpen}>
-          <Collapsible.Trigger>
-            {#snippet child({ props })}
-              <Button {...props} variant="outline" size="sm" type="button">
-                {trafficOpen ? m.dashboard_traffic_hide() : m.dashboard_traffic_show()}
-              </Button>
-            {/snippet}
-          </Collapsible.Trigger>
-          <Collapsible.Content class="mt-4">
-            <InterfaceTraffic {throughput} />
-          </Collapsible.Content>
-        </Collapsible.Root>
-      </Section>
-
-      <StatsHistoryCard />
     </div>
-  </div>
+    <SystemCard {resources} alerts={events.alerts.data?.alerts ?? []} />
+  </CardGrid>
+
+  <Collapsible.Root bind:open={trafficOpen}>
+    <Section title={m.dashboard_throughput()} description={m.dashboard_traffic_description()}>
+      {#snippet actions()}
+        <Collapsible.Trigger>
+          {#snippet child({ props })}
+            <Button {...props} variant="outline" size="sm" type="button">
+              {trafficOpen ? m.dashboard_traffic_hide() : m.dashboard_traffic_show()}
+            </Button>
+          {/snippet}
+        </Collapsible.Trigger>
+      {/snippet}
+      <Collapsible.Content><InterfaceTraffic {throughput} /></Collapsible.Content>
+    </Section>
+  </Collapsible.Root>
+
+  <StatsHistoryCard />
 </div>

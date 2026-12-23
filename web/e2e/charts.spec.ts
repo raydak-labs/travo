@@ -252,6 +252,7 @@ for (const vp of VIEWPORTS) {
 
       // Internet daily usage charts
       await openRoute(page, '/internet', { ...vp, scheme });
+      await page.getByRole('button', { name: 'Show details' }).click();
       const days = usageBody().days;
       const firstDay = days[0];
       const lastDay = days.at(-1);

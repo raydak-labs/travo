@@ -36,7 +36,7 @@ attachGuardedTxn('vpn-split', txn, m.vpn_tunnel_applying);
 </script>
 
 <!-- One row in the VPN page's traffic rules; the routes are edited in a dialog. -->
-<SettingsRow label={m.vpn_split()} description={m.vpn_split_help()}>
+<SettingsRow label={m.vpn_split()} description={split.data ? (split.data.routes.length ? m.vpn_split_on({ count: split.data.routes.length }) : m.vpn_split_full()) : m.vpn_split_short()} info={m.vpn_split_help()}>
   {#snippet below()}
     {#if !split.isSuccess}
       <LoadState {...loadView(split)}><span></span></LoadState>
@@ -44,7 +44,6 @@ attachGuardedTxn('vpn-split', txn, m.vpn_tunnel_applying);
   {/snippet}
   {#snippet control()}
     {#if split.data}
-      <span class="text-sm text-muted-foreground {!split.isSuccess ? 'opacity-60' : ''}">{split.data.routes.length ? m.vpn_split_on({ count: split.data.routes.length }) : m.vpn_split_full()}</span>
       <Button variant="outline" size="sm" type="button" disabled={txn.busy} onclick={() => { draft = undefined; open = true; }}>{m.vpn_split_edit()}</Button>
     {/if}
   {/snippet}

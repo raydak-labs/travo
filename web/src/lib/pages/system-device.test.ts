@@ -2,6 +2,12 @@ import { render } from 'svelte/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getGetSystemInfoQueryKey } from '../api/gen';
 import { resetQueries, seedQuery } from '../query.test-helper';
+import System from './System.svelte';
+
+vi.mock('../theme.svelte', () => ({ theme: { value: 'light', toggle: () => {} } }));
+// The settings and SSH key cards have their own tests.
+vi.mock('./SystemSettingsCard.svelte', () => ({ default: () => {} }));
+vi.mock('./SystemSSHKeysCard.svelte', () => ({ default: () => {} }));
 
 const info = {
   hostname: 'OpenWrt',
@@ -21,18 +27,10 @@ const info = {
 describe('System overview', () => {
   beforeEach(resetQueries);
 
-  it('renders the fixture values once the query is loaded', async () => {
-    vi.doMock('../theme.svelte', () => ({ theme: { value: 'light', toggle: () => {} } }));
-    // The settings and SSH key cards have their own tests.
-    vi.doMock('./SystemSettingsCard.svelte', () => ({ default: () => {} }));
-    vi.doMock('./SystemSSHKeysCard.svelte', () => ({ default: () => {} }));
-    const { default: System } = await import('./System.svelte');
+  it('renders the fixture values once the query is loaded', () => {
     // A server render never runs effects, so seed the query the page reads.
     seedQuery(getGetSystemInfoQueryKey(), info);
     const { body } = render(System);
-    vi.unstubAllGlobals();
-    vi.doUnmock('./SystemSettingsCard.svelte');
-    vi.doUnmock('./SystemSSHKeysCard.svelte');
     for (const text of [
       'System',
       'Download backup',

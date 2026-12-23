@@ -45,12 +45,12 @@ describe('stats history card', () => {
     expect(html).toMatch(
       /role="radio"[^>]*data-state="off"[^>]*aria-checked="false"[^>]*>(<!---->)?7 days</,
     );
-    expect(html).toContain('Traffic wwan');
+    expect(html).toContain('Traffic · WiFi uplink (wwan)');
     expect(html).toContain('4.0 KB in range');
     expect(html.match(/aria-roledescription="chart"/g)).toHaveLength(3);
     expect(html).toContain('role="group" aria-roledescription="chart"');
     expect(html).toContain('tabindex="0"');
-    expect(html).toContain('aria-label="Traffic wwan"');
+    expect(html).toContain('aria-label="Traffic · WiFi uplink (wwan)"');
     expect(html).toContain('aria-label="Clients"');
     expect(html).toContain('aria-label="Uptime"');
     expect(html).toContain('aria-live="polite"');
@@ -70,7 +70,7 @@ describe('stats history card', () => {
     seedQuery(getGetStatsHistoryQueryKey({ hours: 24 }), body({ persistence: 'degraded' }));
     const html = render(StatsHistoryCard).body;
     expect(html).toContain('No history yet. The first point appears within 10 minutes.');
-    expect(html).toContain('Not saved');
+    expect(html).toContain('History is not being saved');
     expect(html).toContain('Reset history');
     expect(html).not.toContain('aria-roledescription="chart"');
   });

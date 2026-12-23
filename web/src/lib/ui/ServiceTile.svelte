@@ -14,7 +14,7 @@ const headingId = $props.id();
 
 <li
   aria-labelledby={headingId}
-  class="flex flex-col gap-2 rounded-xl border border-border bg-card p-4 text-card-foreground shadow-xs"
+  class="flex flex-col gap-2 rounded-xl bg-card p-4 text-card-foreground shadow-xs ring-1 ring-foreground/10"
 >
   <div class="flex items-start justify-between gap-2">
     <h3 id={headingId} class="text-sm font-semibold">{title}</h3>

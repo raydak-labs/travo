@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { blockRefusal, clientError, clientName } from './api/clients';
-import { connectionStatus, planClientEdit } from './clients';
+import { connectionLabel, planClientEdit } from './clients';
 
 const client = { mac: '22:4e:76:6c:2d:62', alias: 'Phone' };
 
@@ -58,12 +58,9 @@ describe('client labels', () => {
   });
 
   it('labels connections without claiming Ethernet for lan', () => {
-    expect(connectionStatus({ connection: 'wifi', signal: -38 })).toEqual({
-      kind: 'info',
-      label: 'WiFi · -38 dBm',
-    });
-    expect(connectionStatus({ connection: 'lan' }).label).toBe('LAN');
-    expect(connectionStatus({ connection: 'offline' }).kind).toBe('neutral');
+    expect(connectionLabel({ connection: 'wifi', signal: -38 })).toBe('WiFi · -38 dBm');
+    expect(connectionLabel({ connection: 'lan' })).toBe('LAN');
+    expect(connectionLabel({ connection: 'offline' })).toBe('Offline');
   });
 
   it('maps stable codes, and treats no change as information', () => {

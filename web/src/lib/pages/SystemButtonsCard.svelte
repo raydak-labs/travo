@@ -21,7 +21,6 @@ import LoadState from '../ui/LoadState.svelte';
 import Section from '../ui/Section.svelte';
 import SelectField from '../ui/SelectField.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
-import Status from '../ui/Status.svelte';
 
 const loader = apiQuery(() => getGetButtonsQueryKey(), fetchButtons);
 const confirm = createConfirm();
@@ -74,8 +73,6 @@ const sectionId = $props.id();
                   <SelectField id={controlId} value={button.action} disabled={busy} class="w-48"
                     onchange={(v) => void save(button.name, v as ButtonAction)}
                     options={buttonActions.map((a) => ({ value: a, label: actionLabel(a) }))} />
-                {:else}
-                  <Status kind="neutral">{m.buttons_stock()}</Status>
                 {/if}
               {/snippet}
             </SettingsRow>

@@ -205,7 +205,7 @@ afterNavigate(() => {
   <Button variant="ghost"
     href={href(route)}
     aria-current={shown === route ? 'page' : undefined}
-    class="w-full justify-start gap-3 text-base font-normal aria-[current=page]:bg-bg aria-[current=page]:font-semibold"
+    class="w-full justify-start gap-3 font-normal aria-[current=page]:bg-primary/10 aria-[current=page]:font-semibold aria-[current=page]:text-primary"
     >{#if Icon}<Icon aria-hidden="true" size={18} />{/if}{label}</Button
   >
 {/snippet}
@@ -228,14 +228,14 @@ afterNavigate(() => {
                     <Button variant="ghost"
                       href={href(overview)}
                       aria-current={shown === overview ? 'page' : undefined}
-                      class="min-w-0 flex-1 justify-start gap-3 text-base font-normal aria-[current=page]:bg-bg {inside ? 'font-semibold' : ''}"
+                      class="min-w-0 flex-1 justify-start gap-3 font-normal aria-[current=page]:bg-primary/10 aria-[current=page]:text-primary {inside ? 'font-semibold' : ''}"
                       ><Icon aria-hidden="true" size={18} />{item.label()}</Button
                     >
                   {:else}
                     <Button variant="ghost" type="button"
                       aria-expanded={navState[item.group]}
                       onclick={() => setGroup(item.group, !navState[item.group])}
-                      class="min-w-0 flex-1 justify-start gap-3 text-base font-normal aria-expanded:bg-transparent {inside ? 'font-semibold' : ''}"
+                      class="min-w-0 flex-1 justify-start gap-3 font-normal aria-expanded:bg-transparent {inside ? 'font-semibold' : ''}"
                       ><Icon aria-hidden="true" size={18} />{item.label()}</Button
                     >
                   {/if}
@@ -314,6 +314,9 @@ afterNavigate(() => {
       >
         <Menu aria-hidden="true" size={20} />
       </Button>
+      {#if authenticated && mobile.current}
+        <span class="mr-auto flex items-center gap-2 pl-1 font-semibold"><img src={logo} alt="" class="size-6" />{m.app_name()}</span>
+      {/if}
       <div class="flex items-center gap-1">
         <Button variant="ghost" size="icon"
           type="button"

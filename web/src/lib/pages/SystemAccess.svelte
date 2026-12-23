@@ -25,7 +25,6 @@ import EmptyState from '../ui/EmptyState.svelte';
 import LoadState from '../ui/LoadState.svelte';
 import PageHeader from '../ui/PageHeader.svelte';
 import Section from '../ui/Section.svelte';
-import Status from '../ui/Status.svelte';
 import PasswordDialog from './PasswordDialog.svelte';
 import SystemSSHKeysCard from './SystemSSHKeysCard.svelte';
 import TokenSecretDialog from './TokenSecretDialog.svelte';
@@ -114,13 +113,13 @@ async function revoke(token: Token) {
     {#snippet actions()}<PasswordDialog />{/snippet}
   </PageHeader>
 
-  <Section title={m.tokens_yours()} description={m.tokens_intro()}>
+  <Section title={m.tokens_yours()} description={m.tokens_short()} info={m.tokens_intro()}>
     {#snippet actions()}
       <Button variant="outline" size="sm" type="button" disabled={busy} onclick={openCreate}><Plus aria-hidden="true" />{m.tokens_create()}</Button>
     {/snippet}
     <LoadState {...loadView(tokens)}>
       {#if tokens.data?.length === 0}
-        <EmptyState icon={KeyRound} title={m.tokens_empty()} />
+        <EmptyState icon={KeyRound} title={m.tokens_empty()} text={m.tokens_empty_text()} />
       {:else if tokens.data}
         <Table.Root aria-label={m.tokens_title()}>
           <Table.Header>
@@ -135,7 +134,7 @@ async function revoke(token: Token) {
             {#each tokens.data as token (token.id)}
               <Table.Row>
                 <Table.Cell class="font-medium break-all whitespace-normal">{token.name}</Table.Cell>
-                <Table.Cell><Status kind={token.scope === 'admin' ? 'warn' : 'neutral'}>{scopeLabel(token.scope)}</Status></Table.Cell>
+                <Table.Cell>{scopeLabel(token.scope)}</Table.Cell>
                 <Table.Cell class="text-muted-foreground max-sm:hidden">{createdLabel(token.created_at)}</Table.Cell>
                 <Table.Cell class="text-right">
                   <Button variant="ghost" size="icon" type="button" disabled={busy}

@@ -2,7 +2,6 @@
 import ArrowRightLeft from '@lucide/svelte/icons/arrow-right-left';
 import Plus from '@lucide/svelte/icons/plus';
 import Trash2 from '@lucide/svelte/icons/trash-2';
-import Badge from '#lib/components/ui/badge/badge.svelte';
 import Button from '#lib/components/ui/button/button.svelte';
 import * as Dialog from '#lib/components/ui/dialog';
 import Input from '#lib/components/ui/input/input.svelte';
@@ -34,6 +33,7 @@ import EmptyState from '../ui/EmptyState.svelte';
 import LoadState from '../ui/LoadState.svelte';
 import Section from '../ui/Section.svelte';
 import SelectField from '../ui/SelectField.svelte';
+import Status from '../ui/Status.svelte';
 
 const forwards = apiQuery(() => getListPortForwardsQueryKey(), fetchPortForwards);
 // LAN clients only feed the target suggestions; the card works without them.
@@ -105,22 +105,22 @@ const formId = $props.id();
 let adding = $state(false);
 </script>
 
-<Section title={m.port_forwards_rules()} description={m.port_forwards_intro()}>
+<Section title={m.port_forwards_rules()} description={m.port_forwards_intro()} info={m.guarded_change_info()}>
   {#snippet actions()}
     <Button variant="outline" size="sm" type="button" disabled={txn.busy} onclick={() => { adding = true; }}><Plus aria-hidden="true" />{m.port_forwards_add()}</Button>
   {/snippet}
   <LoadState {...loadView(forwards)}>
     {#if forwards.data}
       {#if forwards.data.length === 0}
-        <EmptyState icon={ArrowRightLeft} title={m.port_forwards_empty()} />
+        <EmptyState icon={ArrowRightLeft} title={m.port_forwards_empty()} text={m.port_forwards_empty_text()} />
       {:else}
         <Table.Root aria-label={m.port_forwards_title()}>
           <Table.Header>
             <Table.Row>
-              <Table.Head>{m.port_forwards_name()}</Table.Head>
-              <Table.Head>{m.port_forwards_proto()}</Table.Head>
-              <Table.Head>{m.port_forwards_external()}</Table.Head>
-              <Table.Head>{m.port_forwards_target_ip()}</Table.Head>
+              <Table.Head>{m.port_forwards_col_name()}</Table.Head>
+              <Table.Head class="max-sm:hidden">{m.port_forwards_proto()}</Table.Head>
+              <Table.Head class="max-sm:hidden">{m.port_forwards_external()}</Table.Head>
+              <Table.Head class="max-sm:hidden">{m.port_forwards_target_ip()}</Table.Head>
               <Table.Head class="w-12"><span class="sr-only">{m.table_actions()}</span></Table.Head>
             </Table.Row>
           </Table.Header>
@@ -129,18 +129,20 @@ let adding = $state(false);
               <Table.Row>
                 <Table.Cell class="font-medium break-all whitespace-normal">
                   {label(f)}
-                  {#if !f.enabled}<Badge variant="outline" class="ml-2">{m.port_forwards_disabled()}</Badge>{/if}
+                  {#if !f.enabled}<span class="ml-2"><Status kind="neutral">{m.port_forwards_disabled()}</Status></span>{/if}
+                  <span class="block font-mono text-xs font-normal text-muted-foreground sm:hidden">{f.proto} {f.external_port || '*'} → {targetLabel(f)}</span>
+                  {#if !f.owned}<span class="block text-xs font-normal text-muted-foreground sm:hidden">{m.port_forwards_luci()}</span>{/if}
                 </Table.Cell>
-                <Table.Cell class="font-mono text-xs">{f.proto}</Table.Cell>
-                <Table.Cell class="font-mono text-xs">{f.external_port || '*'}</Table.Cell>
-                <Table.Cell class="font-mono text-xs">{targetLabel(f)}</Table.Cell>
+                <Table.Cell class="font-mono text-xs max-sm:hidden">{f.proto}</Table.Cell>
+                <Table.Cell class="font-mono text-xs max-sm:hidden">{f.external_port || '*'}</Table.Cell>
+                <Table.Cell class="font-mono text-xs max-sm:hidden">{targetLabel(f)}</Table.Cell>
                 <Table.Cell class="text-right">
                   {#if f.owned}
                     <Button variant="ghost" size="icon" type="button" disabled={txn.busy}
                       aria-label={m.port_forwards_remove_name({ name: label(f) })}
                       onclick={() => remove(f)}><Trash2 aria-hidden="true" size={16} /></Button>
                   {:else}
-                    <Badge variant="outline">{m.port_forwards_luci()}</Badge>
+                    <span class="text-xs text-muted-foreground max-sm:hidden">{m.port_forwards_luci()}</span>
                   {/if}
                 </Table.Cell>
               </Table.Row>
@@ -150,14 +152,13 @@ let adding = $state(false);
       {/if}
     {/if}
   </LoadState>
-  <p class="text-sm text-muted-foreground">{m.port_forwards_note()}</p>
 </Section>
 
 <Dialog.Root bind:open={adding}>
   <Dialog.Content portalProps={{ disabled: typeof window === 'undefined' }}>
     <Dialog.Header>
       <Dialog.Title level={2}>{m.port_forwards_add()}</Dialog.Title>
-      <Dialog.Description>{m.port_forwards_intro()}</Dialog.Description>
+      <Dialog.Description>{m.port_forwards_note()}</Dialog.Description>
     </Dialog.Header>
     <form id={formId} class="grid gap-4 sm:grid-cols-2" onsubmit={add}>
       <div class="grid gap-2 sm:col-span-2">

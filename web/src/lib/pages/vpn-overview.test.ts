@@ -57,7 +57,7 @@ describe('VPN overview', () => {
   it('offers the Tailscale page to install it, without a switch, when absent', () => {
     const row = tailscaleRow(page({ profiles: [], selected_id: null }, 'disabled', tailscale));
     expect(row).toContain('Not installed · Open to install');
-    expect(row).toMatch(/status-neutral">Not installed</);
+    expect(row).not.toContain('data-slot="badge"');
     expect(row).not.toContain('role="switch"');
   });
 

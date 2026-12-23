@@ -78,8 +78,7 @@ const formId = $props.id();
       {#if view.leds.length === 0}
         <EmptyState icon={Lightbulb} title={m.leds_none()} />
       {:else}
-        <div aria-label={m.leds_title()} role="group" class="border-t border-border">
-
+        <div aria-label={m.leds_title()} role="group">
           {#each view.leds as led (led.name)}
             <SettingsRow label={ledLabel(led.name)} description={led.name} for="led-{led.name}">
               {#snippet control()}
@@ -102,7 +101,7 @@ const formId = $props.id();
     {/if}
   {/snippet}
   {#if loader.data && form.enabled}
-    <form id={formId} class="border-t border-border" onsubmit={save}>
+    <form id={formId} onsubmit={save}>
       <SettingsRow label={m.leds_schedule_window()} for="leds-off-at">
         {#snippet control()}
           <Input id="leds-off-at" type="time" class="w-28" aria-label={m.leds_schedule_off()} bind:value={form.off_at} required disabled={busy} />

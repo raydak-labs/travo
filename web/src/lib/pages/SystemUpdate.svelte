@@ -15,7 +15,6 @@ import { m } from '../paraglide/messages.js';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
 import Section from '../ui/Section.svelte';
-import Status from '../ui/Status.svelte';
 import { disabledMessage, showOperation } from '../update-check';
 
 type Update = NonNullable<Awaited<ReturnType<typeof postSystemUpdateCheck>>['data']>;
@@ -178,9 +177,7 @@ onMount(() => {
         : labels[result?.status ?? 'unavailable']()}
 >
   {#snippet actions()}
-    {#if result?.status === 'disabled'}
-      <Status kind="neutral">{m.update_off()}</Status>
-    {:else}
+    {#if result?.status !== 'disabled'}
       {#if result?.status === 'available' && result.latest_version}
         <Button variant="outline" size="sm" type="button"
           disabled={pending || verifying || stage?.status === 'verifying'}

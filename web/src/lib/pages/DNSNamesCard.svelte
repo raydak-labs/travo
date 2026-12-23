@@ -70,14 +70,14 @@ async function remove(entry: DNSName) {
 const formId = $props.id();
 </script>
 
-<Section title={m.dns_names_title()} description={m.dns_names_intro()}>
+<Section title={m.dns_names_title()} description={m.dns_names_intro()} info={m.dns_names_info()}>
   {#snippet actions()}
     <Button variant="outline" size="sm" type="button" disabled={busy} onclick={() => { invalid = false; adding = true; }}><Plus aria-hidden="true" />{m.dns_names_add()}</Button>
   {/snippet}
   <LoadState {...loadView(names)}>
     {#if names.data}
       {#if names.data.names.length === 0}
-        <EmptyState icon={Tag} title={m.dns_names_empty()} />
+        <EmptyState icon={Tag} title={m.dns_names_empty()} text={m.dns_names_empty_text()} />
       {:else}
         <Table.Root aria-label={m.dns_names_title()}>
           <Table.Header>

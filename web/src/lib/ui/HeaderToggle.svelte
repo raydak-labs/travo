@@ -9,6 +9,7 @@ import type { StatusKind } from './status';
 let {
   id,
   label,
+  hideLabel = false,
   status,
   kind,
   checked,
@@ -19,6 +20,8 @@ let {
 }: {
   id: string;
   label: string;
+  /** The label repeats the page title: keep it for screen readers only. */
+  hideLabel?: boolean;
   status: string;
   kind: StatusKind;
   checked: boolean;
@@ -30,7 +33,7 @@ let {
 </script>
 
 <div data-slot="header-toggle" class="inline-flex min-h-8 max-w-full flex-wrap items-center gap-2 rounded-md border border-border bg-card px-2.5 py-1 text-sm shadow-xs">
-  <Label for={id} class={disabled ? 'cursor-not-allowed opacity-70' : 'cursor-pointer'}>{label}</Label>
+  <Label for={id} class={hideLabel ? 'sr-only' : disabled ? 'cursor-not-allowed opacity-70' : 'cursor-pointer'}>{label}</Label>
   <Status {kind}>{status}</Status>
   {#if stale}<Status kind="stale">{m.load_stale()}</Status>{/if}
   {#if title}
