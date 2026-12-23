@@ -5,6 +5,7 @@ import Plus from '@lucide/svelte/icons/plus';
 import X from '@lucide/svelte/icons/x';
 import { onDestroy } from 'svelte';
 import Button from '#lib/components/ui/button/button.svelte';
+import Switch from '#lib/components/ui/switch/switch.svelte';
 import { enableFailover, getGetFailoverQueryKey } from '../api/gen';
 import {
   failoverRefusal,
@@ -32,6 +33,8 @@ const fo = apiQuery(() => getGetFailoverQueryKey(), fetchFailover, 5000);
 // The draft priority list; undefined follows the saved settings.
 let draft = $state<Uplink[]>();
 const order = $derived(draft ?? ((fo.data?.uplinks ?? []) as Uplink[]));
+// An unfinished change counts as on, so turning it off again retries the cleanup.
+const on = $derived(Boolean(fo.data?.enabled || fo.data?.running || fo.data?.blocked));
 const txn = createGuardedTxn(
   () => {
     draft = undefined;
@@ -54,9 +57,9 @@ onDestroy(() => {
 });
 
 const labels: Record<Uplink, () => string> = {
-  wan: m.failover_uplink_wan,
-  wwan: m.failover_uplink_wwan,
-  usbtether: m.failover_uplink_usb,
+  wan: m.uplink_priority_wan,
+  wwan: m.uplink_priority_wwan,
+  usbtether: m.uplink_priority_usb,
 };
 
 async function apply() {
@@ -90,18 +93,13 @@ async function stop() {
   {#snippet actions()}
     {#if fo.data}
       {@const st = fo.data}
-      {#if st.blocked}<Status kind="warn">{m.failover_blocked()}</Status>{/if}
-      {#if st.enabled && st.active && st.running}
-        <Status kind="ok">{m.failover_state_on()}</Status>
-      {:else if st.enabled}
+      {#if st.blocked}
+        <Status kind="warn">{m.failover_blocked()}</Status>
+      {:else if st.enabled && !(st.active && st.running)}
         <Status kind="warn">{m.failover_state_not_running()}</Status>
       {/if}
-    {/if}
-    {#if fo.data && !txn.busy}
-      {#if fo.data.enabled || fo.data.running || fo.data.blocked}
-        <Button variant="destructive" size="sm" type="button" disabled={stopping} onclick={stop}>{m.failover_disable()}</Button>
-      {/if}
-      <Button variant="outline" size="sm" type="button" disabled={order.length < 2} onclick={apply}>{fo.data.enabled ? m.failover_apply() : m.failover_enable()}</Button>
+      <Switch id="failover-enabled" aria-label={m.failover_title()} disabled={txn.busy || stopping || (!on && order.length < 2)}
+        bind:checked={() => on, (next) => void (next ? apply() : stop())} />
     {/if}
   {/snippet}
   <LoadState {...loadView(fo)}>
@@ -113,7 +111,7 @@ async function stop() {
           <li>
           <SettingsRow label={`${i + 1}. ${labels[uplink]()}`}>
             {#snippet control()}
-            <Status kind={live?.up ? 'ok' : 'neutral'}>{live?.up ? m.failover_up() : m.failover_down()}</Status>
+            {#if on}<Status kind={live?.up ? 'ok' : 'neutral'}>{live?.up ? m.failover_up() : m.failover_down()}</Status>{/if}
             <Button variant="ghost" size="icon" type="button" disabled={i === 0 || txn.busy} aria-label={m.failover_move_up({ uplink: labels[uplink]() })} onclick={() => (draft = moveUplink(order, i, -1))}><ArrowUp aria-hidden="true" size={16} /></Button>
             <Button variant="ghost" size="icon" type="button" disabled={i === order.length - 1 || txn.busy} aria-label={m.failover_move_down({ uplink: labels[uplink]() })} onclick={() => (draft = moveUplink(order, i, 1))}><ArrowDown aria-hidden="true" size={16} /></Button>
             <Button variant="ghost" size="icon" type="button" disabled={txn.busy} aria-label={`${m.failover_remove()} ${labels[uplink]()}`} onclick={() => (draft = toggleUplink(order, uplink))}><X aria-hidden="true" size={16} /></Button>
@@ -135,6 +133,11 @@ async function stop() {
       {#if !st.installed}<p class="text-muted-foreground">{m.failover_install_note()}</p>{/if}
     {/if}
   </LoadState>
+  {#snippet footer()}
+    {#if on && !txn.busy && fo.data && !fo.data.blocked && (draft || !(fo.data.active && fo.data.running))}
+      <Button type="button" disabled={order.length < 2 || stopping} onclick={apply}>{m.failover_apply()}</Button>
+    {/if}
+  {/snippet}
 </Section>
 
 <ConfirmDialog {confirm} />

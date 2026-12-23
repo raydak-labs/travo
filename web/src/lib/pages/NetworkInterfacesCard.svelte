@@ -88,13 +88,10 @@ async function restart(name: Restartable) {
             <Table.Row>
               <Table.Cell class="whitespace-normal">
                 <span class="font-medium">{it.name}</span>
-                {#if it.zone}<span class="block text-xs text-muted-foreground">{m.netview_zone({ zone: it.zone })}</span>{/if}
+                {#if it.zone || it.uplink}<span class="block text-xs text-muted-foreground">{[it.zone && m.netview_zone({ zone: it.zone }), it.uplink && m.netview_uplink()].filter(Boolean).join(' · ')}</span>{/if}
               </Table.Cell>
               <Table.Cell class="whitespace-normal">
-                <div class="flex flex-wrap items-center gap-2">
-                  <Status kind={state.kind}>{state.label}</Status>
-                  {#if it.uplink}<Badge variant="outline">{m.netview_uplink()}</Badge>{/if}
-                </div>
+                <Status kind={state.kind}>{state.label}</Status>
               </Table.Cell>
               <Table.Cell class="font-mono text-xs max-md:hidden">{it.proto}{#if it.device}<span class="block text-muted-foreground">{it.device}</span>{/if}</Table.Cell>
               <Table.Cell class="font-mono text-xs break-all whitespace-normal max-sm:hidden">

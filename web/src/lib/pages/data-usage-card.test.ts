@@ -6,6 +6,7 @@ import { getGetDataUsageQueryKey } from '../api/gen';
 import { bytesToGib, dailyTraffic, gibToBytes, recentEvents, usedPercent } from '../data-usage';
 import { resetQueries, seedQuery } from '../query.test-helper';
 import DataUsageCard from './DataUsageCard.svelte';
+import DataUsageDetails from './DataUsageDetails.svelte';
 
 const GIB = 1024 ** 3;
 
@@ -42,12 +43,20 @@ describe('data usage card', () => {
     },
   };
 
-  it('shows the budget state, the billing period and the uptime log', () => {
+  it('shows the budget state and the billing period, the rest behind Show details', () => {
     seedQuery(getGetDataUsageQueryKey(), base);
     const body = render(DataUsageCard).body;
     expect(body).toContain('9.0 GB of 10.0 GB (90%)');
     expect(body).toContain('2026-11-05 to before 2026-12-05');
-    expect(body).toContain('9.0 GB (down 8.0 GB, up 1.0 GB)');
+    expect(body).toContain('8.0 GB down · 1.0 GB up');
+    expect(body).toContain('Edit budget');
+    expect(body).toContain('Show details');
+    expect(body).not.toContain('aria-roledescription="chart"');
+    expect(body).not.toContain('Router started');
+  });
+
+  it('details: shows the daily traffic and the uptime log', () => {
+    const body = render(DataUsageDetails, { props: { view: base } }).body;
     expect(body).toContain('WiFi uplink (wwan) up in 90% of samples');
     expect(body).toContain('WiFi uplink (wwan) down');
     expect(body).toContain('Router started');

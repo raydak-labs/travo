@@ -112,15 +112,15 @@ let adding = $state(false);
   <LoadState {...loadView(forwards)}>
     {#if forwards.data}
       {#if forwards.data.length === 0}
-        <EmptyState icon={ArrowRightLeft} title={m.port_forwards_empty()} />
+        <EmptyState icon={ArrowRightLeft} title={m.port_forwards_empty()} text={m.port_forwards_empty_text()} />
       {:else}
         <Table.Root aria-label={m.port_forwards_title()}>
           <Table.Header>
             <Table.Row>
-              <Table.Head>{m.port_forwards_name()}</Table.Head>
-              <Table.Head>{m.port_forwards_proto()}</Table.Head>
-              <Table.Head>{m.port_forwards_external()}</Table.Head>
-              <Table.Head>{m.port_forwards_target_ip()}</Table.Head>
+              <Table.Head>{m.port_forwards_col_name()}</Table.Head>
+              <Table.Head class="max-sm:hidden">{m.port_forwards_proto()}</Table.Head>
+              <Table.Head class="max-sm:hidden">{m.port_forwards_external()}</Table.Head>
+              <Table.Head class="max-sm:hidden">{m.port_forwards_target_ip()}</Table.Head>
               <Table.Head class="w-12"><span class="sr-only">{m.table_actions()}</span></Table.Head>
             </Table.Row>
           </Table.Header>
@@ -130,17 +130,19 @@ let adding = $state(false);
                 <Table.Cell class="font-medium break-all whitespace-normal">
                   {label(f)}
                   {#if !f.enabled}<Badge variant="outline" class="ml-2">{m.port_forwards_disabled()}</Badge>{/if}
+                  <span class="block font-mono text-xs font-normal text-muted-foreground sm:hidden">{f.proto} {f.external_port || '*'} → {targetLabel(f)}</span>
+                  {#if !f.owned}<span class="block text-xs font-normal text-muted-foreground sm:hidden">{m.port_forwards_luci()}</span>{/if}
                 </Table.Cell>
-                <Table.Cell class="font-mono text-xs">{f.proto}</Table.Cell>
-                <Table.Cell class="font-mono text-xs">{f.external_port || '*'}</Table.Cell>
-                <Table.Cell class="font-mono text-xs">{targetLabel(f)}</Table.Cell>
+                <Table.Cell class="font-mono text-xs max-sm:hidden">{f.proto}</Table.Cell>
+                <Table.Cell class="font-mono text-xs max-sm:hidden">{f.external_port || '*'}</Table.Cell>
+                <Table.Cell class="font-mono text-xs max-sm:hidden">{targetLabel(f)}</Table.Cell>
                 <Table.Cell class="text-right">
                   {#if f.owned}
                     <Button variant="ghost" size="icon" type="button" disabled={txn.busy}
                       aria-label={m.port_forwards_remove_name({ name: label(f) })}
                       onclick={() => remove(f)}><Trash2 aria-hidden="true" size={16} /></Button>
                   {:else}
-                    <Badge variant="outline">{m.port_forwards_luci()}</Badge>
+                    <span class="text-xs text-muted-foreground max-sm:hidden">{m.port_forwards_luci()}</span>
                   {/if}
                 </Table.Cell>
               </Table.Row>

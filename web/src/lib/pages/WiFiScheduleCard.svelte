@@ -146,7 +146,7 @@ async function remove(rule: WiFiScheduleRule) {
   {#if schedule.data}
     {@const view = schedule.data}
     {#if view.cronRunning === false}
-      <Notice tone="warn" role="status">{m.wifi_schedule_cron_stopped()}</Notice>
+      <Notice tone={view.rules.length > 0 ? 'warn' : 'info'} role="status">{m.wifi_schedule_cron_stopped()}</Notice>
     {/if}
     {#if view.rules.length === 0}
       <EmptyState icon={CalendarClock} title={m.wifi_schedule_empty()} text={m.wifi_schedule_empty_text()} />

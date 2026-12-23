@@ -208,7 +208,7 @@ test('an interrupted Tailscale change is retried from the Tailscale page', async
   await expect(page.locator('#tailscale-running')).toBeEnabled();
   await expect(page.getByRole('button', { name: 'Log out', exact: true })).toBeEnabled();
 
-  await page.getByRole('button', { name: 'Turn on', exact: true }).last().click();
+  await page.locator('#tailscale-ssh').click();
   await expect(header).toContainText('Connected');
   expect(sent).toEqual({ exit_node: '', advertise_lan: false, ssh: true });
 });

@@ -39,7 +39,7 @@ const busy = $derived(checkMutation.isPending);
 
 <Section title={m.osupdate_title()} description={m.osupdate_intro()} info={m.osupdate_info()}>
   {#snippet actions()}
-    <Button variant="ghost" size="sm" href={luci} target="_blank" rel="noopener noreferrer">{m.osupdate_open_luci()}<ExternalLink aria-hidden="true" /></Button>
+    <Button variant="ghost" size="sm" class="-mr-2.5" href={luci} target="_blank" rel="noopener noreferrer">{m.osupdate_open_luci()}<ExternalLink aria-hidden="true" /></Button>
   {/snippet}
   <LoadState {...loadView(last)}>
     {#if result?.checked_at}

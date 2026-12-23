@@ -45,7 +45,6 @@ import WiFiReconnect from './WiFiReconnect.svelte';
 import WiFiSavedUplinks from './WiFiSavedUplinks.svelte';
 import WiFiScheduleCard from './WiFiScheduleCard.svelte';
 import WiFiSetupCard from './WiFiSetupCard.svelte';
-import WiFiSummary from './WiFiSummary.svelte';
 import WiFiUplinkMAC from './WiFiUplinkMAC.svelte';
 import WiFiUplinkStatus from './WiFiUplinkStatus.svelte';
 
@@ -321,16 +320,10 @@ async function changeProfiles(
     <WiFiSetupCard {...{ busy, apply: submitChange }} />
   {/key}
 
-  <LoadState {...loadView(summary)}>
-    {#if summary.data}
-      <WiFiSummary data={summary.data} />
-    {/if}
-  </LoadState>
-
   <CardGrid cols={2}>
   <Section title={m.wifi_aps_title()}>
     {#key apVersion}
-      <WiFiAccessPoints {...{ busy, apply: submitAP }} />
+      <WiFiAccessPoints {...{ busy, apply: submitAP }} live={summary.data} />
     {/key}
   </Section>
   <WiFiScheduleCard />

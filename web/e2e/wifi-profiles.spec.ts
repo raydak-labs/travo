@@ -5,8 +5,10 @@ const VIEWPORT = { width: 390, height: 844 };
 
 async function savedOrder(page: Page): Promise<string> {
   return page.evaluate(() =>
-    Array.from(document.querySelectorAll('ol[aria-label="Saved uplinks"] > li span.break-all'))
-      .map((el) => el.textContent?.trim() ?? '')
+    Array.from(
+      document.querySelectorAll('ol[aria-label="Saved uplinks"] > li [data-slot="field-title"]'),
+    )
+      .map((el) => el.textContent?.trim().replace(/^\d+\. /, '') ?? '')
       .join(','),
   );
 }
@@ -31,7 +33,7 @@ async function checkBothThemes(page: Page) {
 }
 
 async function saveUplink(page: Page, ssid: string, key: string) {
-  const joinButton = page.locator(`[aria-label="Join ${ssid}"]`);
+  const joinButton = page.locator(`[role="dialog"] [aria-label="Join ${ssid}"]`);
   if ((await joinButton.count()) === 0) {
     await page.getByRole('button', { name: 'Connect to WiFi' }).click();
   }
@@ -41,6 +43,12 @@ async function saveUplink(page: Page, ssid: string, key: string) {
   await dialog.locator('input').fill(key);
   await dialog.getByRole('button', { name: 'Save', exact: true }).click();
 }
+
+const openMenu = (page: Page, ssid: string) =>
+  page
+    .locator('ol[aria-label="Saved uplinks"] li', { hasText: ssid })
+    .locator('[aria-haspopup="menu"]')
+    .click();
 
 test('saved uplinks: save, reject duplicate, reorder, select rollback, forget connected warning', async ({
   page,
@@ -108,14 +116,17 @@ test('saved uplinks: save, reject duplicate, reorder, select rollback, forget co
   await checkBothThemes(page);
 
   await openInternet(page, 'light');
-  await expect(page.locator('[aria-label="Move HomeUplink up"]')).toBeDisabled();
-  await expect(page.locator('[aria-label="Move Neighbor2 down"]')).toBeDisabled();
-  await page.locator('[aria-label="Move Neighbor2 up"]').click();
+  await openMenu(page, 'HomeUplink');
+  await expect(page.getByRole('menuitem', { name: 'Move up' })).toBeDisabled();
+  await page.keyboard.press('Escape');
+  await openMenu(page, 'Neighbor2');
+  await expect(page.getByRole('menuitem', { name: 'Move down' })).toBeDisabled();
+  await page.getByRole('menuitem', { name: 'Move up' }).click();
   await expect.poll(() => savedOrder(page)).toBe('Neighbor2,HomeUplink');
   await checkBothThemes(page);
 
   await openInternet(page, 'light');
-  await page.locator('[aria-label="Select HomeUplink"]').click();
+  await page.locator('ol [aria-label="Join HomeUplink"]').click();
   await expect(page.locator('body')).toContainText('Keep this change?');
   await page.getByRole('button', { name: 'Roll back', exact: true }).click();
   await expect(page.locator('body')).toContainText('Rolled back');
@@ -124,7 +135,8 @@ test('saved uplinks: save, reject duplicate, reorder, select rollback, forget co
   connectedSsid = 'Neighbor2';
   await openInternet(page, 'light');
   await expect(page.locator('ol[aria-label="Saved uplinks"] .status-ok')).toBeVisible();
-  await page.locator('[aria-label="Forget Neighbor2"]').click();
+  await openMenu(page, 'Neighbor2');
+  await page.getByRole('menuitem', { name: 'Forget' }).click();
   await expect(page.locator('body')).toContainText('keeps the current connection up');
   await page.getByRole('alertdialog').getByRole('button', { name: 'Forget', exact: true }).click();
   await expect.poll(() => savedOrder(page)).toBe('HomeUplink');
@@ -132,7 +144,8 @@ test('saved uplinks: save, reject duplicate, reorder, select rollback, forget co
 
   // Clean up the remaining profile so the mock daemon stays in its initial state.
   await openInternet(page, 'light');
-  await page.locator('[aria-label="Forget HomeUplink"]').click();
+  await openMenu(page, 'HomeUplink');
+  await page.getByRole('menuitem', { name: 'Forget' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Forget', exact: true }).click();
   await expect(page.locator('main')).toContainText('No saved uplinks');
 });
@@ -172,7 +185,7 @@ test('a kept join rereads the auto-reconnect status', async ({ page }) => {
   await openInternet(page, 'light');
   const notice = page.getByText('Automatic reconnect stopped after 5 attempts.');
   await expect(notice).toBeVisible();
-  await page.locator('[aria-label="Select HomeUplink"]').click();
+  await page.locator('ol [aria-label="Join HomeUplink"]').click();
   // Well inside the 30 s poll, so only the reread after the join can clear it.
   await expect(notice).toHaveCount(0, { timeout: 10_000 });
 });

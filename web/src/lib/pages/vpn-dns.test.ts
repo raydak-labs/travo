@@ -28,7 +28,7 @@ describe('VPN DNS card', () => {
     const body = card(active);
     expect(body).toContain('Through the tunnel');
     expect(body).toContain('10.64.0.1');
-    expect(body).toContain('Verify DNS');
+    expect(body).toContain('Verify');
     expect(body).not.toContain('Overridden');
   });
 
@@ -38,9 +38,20 @@ describe('VPN DNS card', () => {
 
   it('shows inactive and failed layers', () => {
     const inactive = card({ layer: 'inactive', resolvers: [], effective: [], top: null });
-    expect(inactive).toContain('Uplink DNS');
+    expect(inactive).toContain('Through the uplink');
     expect(inactive).toContain('None in profile');
     expect(card({ ...active, layer: 'failed' })).toContain('DNS change did not finish');
+  });
+
+  it('warns about DNS outside the tunnel only while the tunnel is up', () => {
+    seedQuery(getGetVpndnsQueryKey(), {
+      layer: 'inactive',
+      resolvers: [],
+      effective: [],
+      top: null,
+    });
+    expect(render(VPNDNSCard).body).not.toContain('status-warn');
+    expect(render(VPNDNSCard, { props: { connected: true } }).body).toContain('status-warn');
   });
 
   it('shows unavailable status', () => {

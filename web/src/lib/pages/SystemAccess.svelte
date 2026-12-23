@@ -119,7 +119,7 @@ async function revoke(token: Token) {
     {/snippet}
     <LoadState {...loadView(tokens)}>
       {#if tokens.data?.length === 0}
-        <EmptyState icon={KeyRound} title={m.tokens_empty()} />
+        <EmptyState icon={KeyRound} title={m.tokens_empty()} text={m.tokens_empty_text()} />
       {:else if tokens.data}
         <Table.Root aria-label={m.tokens_title()}>
           <Table.Header>

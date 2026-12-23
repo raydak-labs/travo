@@ -10,6 +10,8 @@ import LoadState from '../ui/LoadState.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
 import Status from '../ui/Status.svelte';
 
+// `connected`: the tunnel is up, so DNS outside it is a leak and not just the normal state.
+let { connected = false }: { connected?: boolean } = $props();
 const request = new AbortController();
 const dns = apiQuery(() => getGetVpndnsQueryKey(), fetchVpnDns, 10000);
 let verifying = $state(false);
@@ -63,7 +65,7 @@ async function verify() {
       {#if dns.data}
         {@const info = dns.data}
         {@const layer = layers[info.layer]}
-        <Status kind={layer.kind}>{layer.label()}</Status>
+        <Status kind={info.layer === 'inactive' && connected ? 'warn' : layer.kind}>{layer.label()}</Status>
         {#if info.layer === 'active' && info.top && info.top !== 'vpn'}
           <Status kind="warn">{m.vpn_dns_overridden({ layer: info.top })}</Status>
         {/if}

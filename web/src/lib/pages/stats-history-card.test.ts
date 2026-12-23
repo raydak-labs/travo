@@ -70,7 +70,7 @@ describe('stats history card', () => {
     seedQuery(getGetStatsHistoryQueryKey({ hours: 24 }), body({ persistence: 'degraded' }));
     const html = render(StatsHistoryCard).body;
     expect(html).toContain('No history yet. The first point appears within 10 minutes.');
-    expect(html).toContain('Not saved');
+    expect(html).toContain('History is not being saved');
     expect(html).toContain('Reset history');
     expect(html).not.toContain('aria-roledescription="chart"');
   });

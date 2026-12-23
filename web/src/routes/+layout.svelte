@@ -228,7 +228,7 @@ afterNavigate(() => {
                     <Button variant="ghost"
                       href={href(overview)}
                       aria-current={shown === overview ? 'page' : undefined}
-                      class="min-w-0 flex-1 justify-start gap-3 font-normal aria-[current=page]:bg-bg {inside ? 'font-semibold' : ''}"
+                      class="min-w-0 flex-1 justify-start gap-3 font-normal aria-[current=page]:bg-primary/10 aria-[current=page]:text-primary {inside ? 'font-semibold' : ''}"
                       ><Icon aria-hidden="true" size={18} />{item.label()}</Button
                     >
                   {:else}

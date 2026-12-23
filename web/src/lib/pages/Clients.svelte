@@ -242,7 +242,7 @@ async function removeReservation(r: Reservation) {
   <Section title={m.clients_reservations()} description={m.clients_reservations_intro()}>
     <LoadState {...loadView(reservations)}>
       {#if reservations.data?.length === 0}
-        <EmptyState icon={Bookmark} title={m.clients_reservations_empty()} />
+        <EmptyState icon={Bookmark} title={m.clients_reservations_empty()} text={m.clients_reservations_empty_text()} />
       {:else if reservations.data}
         <Table.Root aria-label={m.clients_reservations()}>
           <Table.Header>

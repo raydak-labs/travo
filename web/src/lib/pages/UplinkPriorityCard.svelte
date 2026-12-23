@@ -71,11 +71,6 @@ async function apply() {
 </script>
 
 <Section title={m.uplink_priority_title()} description={m.uplink_priority_help()} info={m.uplink_priority_info()}>
-  {#snippet actions()}
-    {#if prio.data && !txn.busy}
-      <Button variant="outline" size="sm" type="button" disabled={!dirty} onclick={apply}>{m.uplink_priority_apply()}</Button>
-    {/if}
-  {/snippet}
   <LoadState {...loadView(prio)}>
     {#if prio.data}
       <ol>
@@ -92,6 +87,9 @@ async function apply() {
       </ol>
     {/if}
   </LoadState>
+  {#snippet footer()}
+    {#if dirty && !txn.busy}<Button type="button" onclick={apply}>{m.uplink_priority_apply()}</Button>{/if}
+  {/snippet}
 </Section>
 
 <ConfirmDialog {confirm} />

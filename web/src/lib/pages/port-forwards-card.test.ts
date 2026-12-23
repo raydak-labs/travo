@@ -48,7 +48,7 @@ describe('port forwards card', () => {
   it('empty: says so and offers the form', () => {
     seedQuery(getListPortForwardsQueryKey(), []);
     const body = render(PortForwardsCard).body;
-    expect(body).toContain('No port forwards.');
+    expect(body).toContain('No port forwards');
     expect(body).toContain('Add forward');
   });
 });

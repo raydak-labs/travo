@@ -134,12 +134,12 @@ describe('WiFi page', () => {
   it('keeps Disconnect off the WiFi page', () => {
     summary = uplink;
     const body = renderWiFi().body;
-    expect(body).toContain('HomeUplink');
+    expect(body).toContain('Access point settings');
     expect(body).not.toContain('Current uplink');
     expect(body).not.toContain('>Disconnect<');
   });
 
-  it('lists saved uplinks in priority order with ends disabled', () => {
+  it('lists saved uplinks in priority order, Join only on those not connected', () => {
     saved = {
       profiles: [
         { id: 'a'.repeat(32), ssid: 'Neighbor2', security: 'wpa2' },
@@ -152,19 +152,13 @@ describe('WiFi page', () => {
     expect(body.indexOf('Neighbor2')).toBeLessThan(body.indexOf('HomeUplink'));
     expect(body).toContain('BSSID 94:83:c4:1f:28:3a');
     expect(body).toContain('Connected');
-    expect(body).toMatch(
-      /disabled[^>]*aria-label="Move Neighbor2 up"|aria-label="Move Neighbor2 up"[^>]*disabled/,
-    );
-    expect(body).toMatch(
-      /disabled[^>]*aria-label="Move HomeUplink down"|aria-label="Move HomeUplink down"[^>]*disabled/,
-    );
+    expect(body).toContain('aria-label="Join Neighbor2"');
+    expect(body).not.toContain('aria-label="Join HomeUplink"');
     expect(body).not.toContain('sentinel');
   });
 
   it('shows an empty saved list as empty, not absent', () => {
-    expect(renderWiFi({ props: { part: 'uplink' } }).body).toContain(
-      'No saved uplinks. Save one from a nearby network.',
-    );
+    expect(renderWiFi({ props: { part: 'uplink' } }).body).toContain('No saved uplinks');
   });
 
   it('keeps the Connect to WiFi dialog closed and does not scan until it opens', () => {

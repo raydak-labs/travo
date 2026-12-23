@@ -240,7 +240,7 @@ function retry() {
           <span>{entry.label}: <span class="text-foreground tabular-nums">{entry.formatted}</span></span>
         </span>
       {/each}
-    {:else}
+    {:else if series.length > 1}
       {#each series as s (s.id)}
         <span class="inline-flex items-center gap-1.5 text-muted-foreground">
           <span aria-hidden="true" class="size-2.5 shrink-0 rounded-sm {SWATCH[s.tone]}"></span>

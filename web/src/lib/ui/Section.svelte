@@ -33,7 +33,7 @@ const headingId = $props.id();
 <Root role="region" aria-labelledby={headingId} class="h-full gap-4 max-sm:[--card-spacing:--spacing(4)]">
   <!-- Title and actions share one line, as high as a button with or without one, so titles in a
        row of cards line up; the description runs below at full width. -->
-  <Header class="flex flex-wrap items-center justify-between gap-x-4 gap-y-0">
+  <Header class="-mt-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
     {#if info}
       <div class="flex min-h-8 min-w-0 items-center gap-1">
         <h2 id={headingId} class="text-base leading-normal font-semibold">{title}</h2>

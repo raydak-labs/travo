@@ -23,7 +23,7 @@ describe('Access page: API tokens', () => {
 
   it('empty: says so and offers Create token (the form opens in a dialog)', () => {
     const body = page([]);
-    expect(body).toContain('No API tokens yet.');
+    expect(body).toContain('No API tokens yet');
     expect(body).toContain('Create token');
   });
 

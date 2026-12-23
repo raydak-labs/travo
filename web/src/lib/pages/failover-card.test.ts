@@ -10,6 +10,7 @@ import {
   warningText,
 } from '../failover';
 import { resetQueries, seedQuery } from '../query.test-helper';
+import { switchState } from '../ui/switch-html.test-helper';
 import FailoverCard from './FailoverCard.svelte';
 
 const base: FailoverStatus = {
@@ -39,14 +40,14 @@ describe('Failover card', () => {
 
   it('shows the saved order with liveness and offers to enable', () => {
     const body = card({});
-    expect(body.indexOf('Ethernet (wan)')).toBeLessThan(body.indexOf('WiFi uplink (wwan)'));
+    expect(body.indexOf('1. Ethernet')).toBeLessThan(body.indexOf('2. WiFi'));
     expect(body).toContain('Add USB tethering');
     expect(body).toContain('Enabling installs the mwan3 package');
-    expect(body).toContain('Enable failover');
-    expect(body).not.toContain('Disable failover');
+    expect(switchState(body, 'failover-enabled')).toEqual({ checked: false, disabled: false });
+    expect(body, 'liveness only matters once failover runs').not.toContain('status-ok');
   });
 
-  it('shows a running failover with warnings and both actions', () => {
+  it('shows a running failover with its warnings and no Apply without a change', () => {
     const body = card({
       enabled: true,
       installed: true,
@@ -54,20 +55,22 @@ describe('Failover card', () => {
       active: true,
       warnings: [{ section: 'wan', reason: 'adopted' }],
     });
-    expect(body).toContain('On');
+    expect(switchState(body, 'failover-enabled')).toEqual({ checked: true, disabled: false });
+    expect(body).toContain('status-ok');
     expect(body).toContain('mwan3 section wan was taken over');
-    expect(body).toContain('Apply order');
-    expect(body).toContain('Disable failover');
+    expect(body).not.toContain('Apply order');
   });
 
   it('flags an enabled failover that is not running', () => {
-    expect(card({ enabled: true, installed: true })).toContain('Enabled, not running');
+    const body = card({ enabled: true, installed: true });
+    expect(body).toContain('Enabled, not running');
+    expect(body, 'applying again retries it').toContain('Apply order');
   });
 
   it('lets an unfinished disable be retried', () => {
     const body = card({ installed: true, blocked: true });
     expect(body).toContain('Last change unfinished');
-    expect(body).toContain('Disable failover');
+    expect(switchState(body, 'failover-enabled')).toEqual({ checked: true, disabled: false });
   });
 });
 

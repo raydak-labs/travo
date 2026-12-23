@@ -51,7 +51,7 @@ describe('wifi schedule card', () => {
     expect(body).toMatch(
       /aria-label="Resume"[^>]*aria-checked="false"|aria-checked="false"[^>]*aria-label="Resume"/,
     );
-    expect(body).not.toContain('cron service is not running');
+    expect(body).not.toContain('cron service is stopped');
   });
 
   it('empty: says so, warns when cron is down, offers Add', () => {
@@ -64,7 +64,7 @@ describe('wifi schedule card', () => {
     seedQuery(getGetWiFiScheduleQueryKey(), view);
     const body = render(WiFiScheduleCard).body;
     expect(body).toContain('No schedule');
-    expect(body).toContain('cron service is not running');
+    expect(body).toContain('cron service is stopped');
     expect(body).toContain('local time, set under System settings');
     expect(body).toContain('Add schedule');
   });

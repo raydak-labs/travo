@@ -45,7 +45,7 @@ const quick = (body: string) => {
   return body.slice(start, body.indexOf('aria-labelledby', start + 1));
 };
 const wwanCard = (body: string) => {
-  const start = body.indexOf('WiFi uplink (wwan)</h2>');
+  const start = body.indexOf('WiFi uplink (wwan)</h3>');
   return body.slice(start, body.indexOf('</dl>', start));
 };
 

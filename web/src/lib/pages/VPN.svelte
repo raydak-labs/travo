@@ -100,7 +100,7 @@ const tailscaleDescription = $derived.by(() => {
     <div>
       <VPNKillSwitchRow tunnel={status.data} />
       <VPNSplitRow />
-      <VPNDNSRow />
+      <VPNDNSRow connected={status.data?.state === 'connected'} />
     </div>
   </Section>
   </CardGrid>

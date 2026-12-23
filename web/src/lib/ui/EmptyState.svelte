@@ -16,7 +16,7 @@ let {
 } = $props();
 </script>
 
-<Empty.Root class="gap-3 px-4 py-6">
+<Empty.Root class="gap-3 px-4 py-4">
   <Empty.Header>
     <Empty.Media variant="icon"><Icon aria-hidden="true" /></Empty.Media>
     <Empty.Title class="text-sm">{title}</Empty.Title>

@@ -77,7 +77,7 @@ const formId = $props.id();
   <LoadState {...loadView(names)}>
     {#if names.data}
       {#if names.data.names.length === 0}
-        <EmptyState icon={Tag} title={m.dns_names_empty()} />
+        <EmptyState icon={Tag} title={m.dns_names_empty()} text={m.dns_names_empty_text()} />
       {:else}
         <Table.Root aria-label={m.dns_names_title()}>
           <Table.Header>

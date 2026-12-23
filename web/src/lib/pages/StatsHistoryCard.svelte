@@ -113,10 +113,10 @@ async function reset() {
         {#if history.data.points.length === 0}
           <p class="text-muted-foreground">{m.history_empty({ minutes })}</p>
         {:else}
-          <dl class="grid gap-4">
+          <dl class="grid gap-x-6 gap-y-4 lg:grid-cols-2">
             {#each view.traffic as uplink (uplink.name)}
               {@const title = m.history_traffic({ uplink: uplinkLabel(uplink.name) })}
-              <div>
+              <div class="lg:col-span-2">
                 <dt class="flex justify-between gap-2 text-sm">
                   <span>{title}</span>
                   <span class="text-muted-foreground tabular-nums">

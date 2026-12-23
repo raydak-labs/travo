@@ -34,12 +34,12 @@ const refused = (code: string) =>
   }) as never;
 
 describe('network view', () => {
-  it('shows uptime when up; a down uplink warns, another down interface is neutral', () => {
+  it('shows uptime when up; a down interface is neutral, uplink or not', () => {
     expect(interfaceStatus({ up: true, uptime_seconds: 90242, uplink: false })).toEqual({
       kind: 'ok',
       label: 'Up 1d 1h',
     });
-    expect(interfaceStatus({ up: false, uptime_seconds: 0, uplink: true }).kind).toBe('warn');
+    expect(interfaceStatus({ up: false, uptime_seconds: 0, uplink: true }).kind).toBe('neutral');
     expect(interfaceStatus({ up: false, uptime_seconds: 0, uplink: false }).kind).toBe('neutral');
   });
 

@@ -76,7 +76,7 @@ const formId = $props.id();
   <LoadState {...loadView(keys)}>
     {#if keys.data}
       {#if keys.data.keys.length === 0}
-        <EmptyState icon={KeySquare} title={m.ssh_empty()} />
+        <EmptyState icon={KeySquare} title={m.ssh_empty()} text={m.ssh_empty_text()} />
       {:else}
         <Table.Root aria-label={m.ssh_title()}>
           <Table.Header>

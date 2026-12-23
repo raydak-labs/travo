@@ -94,15 +94,6 @@ let trafficOpen = $state(false);
     </Section>
   </div>
 
-  <!-- From lg the map carries the uplinks (details on hover), so the cards are phone-only. -->
-  <div class="lg:hidden">
-    <UplinkCards
-      sources={topology.sources}
-      uplinks={events.uplinks}
-      status={{ connectivity: connectivity.status, throughput: throughput.status }}
-    />
-  </div>
-
   <CardGrid cols={2}>
     <QuickStatus
       model={topology}
@@ -116,6 +107,14 @@ let trafficOpen = $state(false);
       {tailscale}
       {tailscaleControl}
     />
+    <!-- From lg the map carries the uplinks (details on hover), so this card is phone-only. -->
+    <div class="lg:hidden">
+      <UplinkCards
+        sources={topology.sources}
+        uplinks={events.uplinks}
+        status={{ connectivity: connectivity.status, throughput: throughput.status }}
+      />
+    </div>
     <SystemCard {resources} alerts={events.alerts.data?.alerts ?? []} />
   </CardGrid>
 

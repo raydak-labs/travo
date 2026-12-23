@@ -25,7 +25,7 @@ describe('UplinkPriorityCard', () => {
     expect(body).toContain('Uplink priority');
     expect(body.indexOf('1. WiFi')).toBeLessThan(body.indexOf('2. Ethernet'));
     expect(body.indexOf('2. Ethernet')).toBeLessThan(body.indexOf('3. USB tethering'));
-    expect(body).toContain('Apply order');
+    expect(body, 'nothing to apply without a change').not.toContain('Apply order');
     const text = body.replace(/<[^>]*>/g, ' ');
     expect(text).not.toMatch(/\bmetric\b/i);
     expect(text).not.toMatch(/\b(10|20|30)\b/);
