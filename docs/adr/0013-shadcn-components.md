@@ -34,8 +34,14 @@ The component source is not an npm package, so `package.json` does not carry
 its MIT notice. That notice ships once, as
 `web/static/shadcn-svelte-LICENSE.txt`, which the build copies into `dist`.
 The notices of packages bundled from `node_modules` are generated on every build
-into `dist/THIRD-PARTY-LICENSES.md` (`build.license` in `web/vite.config.ts`);
-generated code (Paraglide, hey-api, Vite's preload helper) and Tailwind CSS are not listed.
+into `dist/THIRD-PARTY-LICENSES.md` (`build.license` in `web/vite.config.ts`).
+Vite does not see generated code, CSS packages or its own preload helper, so
+`UNLISTED_PACKAGES` in the same file names those packages by hand (Paraglide, Tailwind CSS,
+tw-animate-css, Vite). `web/scripts/license-notices.mjs` appends their licence files from
+`node_modules` and fails the build when a package or its licence file is missing. A new code
+generator or CSS package must be added to that list. Orval (MIT) is not on it: its output is
+our API's types and calls plus one small header-merging helper (`getHeaders`), and its npm
+package has no licence file.
 
 Dialogs load on demand with their routes; the toaster is part of the shell
 (79.7 KB shell gzip after #170). Accessibility remains implemented by
