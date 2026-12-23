@@ -9,6 +9,7 @@ export const ROUTE_LIST = [
   '/login',
   '/setup',
   '/internet',
+  '/internet/usage',
   '/wifi',
   '/vpn',
   '/vpn/wireguard',
@@ -19,7 +20,6 @@ export const ROUTE_LIST = [
   '/services/sqm',
   '/network/lan',
   '/network/port-forwards',
-  '/network/ipv6',
   '/network/diagnostics',
   '/system',
   '/system/hardware',
@@ -39,24 +39,27 @@ const LEGACY: Record<string, Route> = {
   '/network': '/network/lan',
   '/network/wan': '/internet',
   '/network/dhcp': '/network/lan',
+  '/network/ipv6': '/network/lan',
   '/system/leds': '/system/hardware',
   '/system/tokens': '/system/access',
   '/system/updates': '/system/firmware',
   '/system/reset': '/system/firmware',
 };
 
-export type NavGroup = 'vpn' | 'services' | 'network' | 'system';
+export type NavGroup = 'internet' | 'vpn' | 'services' | 'network' | 'system';
 
 /** Children of each collapsible nav group, in nav order. */
 export const NAV_GROUPS: Record<NavGroup, readonly Route[]> = {
+  internet: ['/internet/usage'],
   vpn: ['/vpn/wireguard', '/vpn/tailscale'],
   services: ['/services/adguard', '/services/sqm'],
-  network: ['/network/lan', '/network/port-forwards', '/network/ipv6', '/network/diagnostics'],
+  network: ['/network/lan', '/network/port-forwards', '/network/diagnostics'],
   system: ['/system/hardware', '/system/logs', '/system/firmware', '/system/access'],
 };
 
 /** The page a group label opens; a group without one (Network) only expands. */
 export const GROUP_OVERVIEW: Record<NavGroup, Route | null> = {
+  internet: '/internet',
   vpn: '/vpn',
   services: '/services',
   network: null,

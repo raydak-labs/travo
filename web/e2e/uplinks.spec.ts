@@ -1,0 +1,129 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, type Page, test } from '@playwright/test';
+import { expectNoHorizontalOverflow, openRoute } from './helpers';
+
+const VIEW = { width: 390, height: 844, scheme: 'light' } as const;
+
+const openSettings = (page: Page, item: string) =>
+  page.locator('main').getByRole('button', { name: item, exact: true }).click();
+
+test('a phone is used and released from its row, each after a confirmation', async ({ page }) => {
+  let used = false;
+  const writes: unknown[] = [];
+  await page.route('**/api/v1/usbtether', async (route) => {
+    if (route.request().method() === 'GET') {
+      return route.fulfill({
+        json: {
+          links: [{ name: 'usb0', kind: 'rndis', carrier: true }],
+          drivers: [{ package: 'kmod-usb-net-rndis', phone: 'android', state: 'installed' }],
+          configured: used,
+          device: used ? 'usb0' : '',
+          in_wan_zone: used,
+          up: used,
+          ipv4: used ? '192.168.42.129/24' : '',
+          install_blocked: false,
+        },
+      });
+    }
+    const body = route.request().postDataJSON() as { enabled: boolean };
+    writes.push(body);
+    used = body.enabled;
+    return route.fulfill({
+      status: 202,
+      json: {
+        id: '1234567890abcdef',
+        configs: ['network', 'firewall'],
+        started: '2026-12-23T10:00:00Z',
+        summary: 'UI test',
+        state: 'confirmed',
+        window_seconds: 60,
+      },
+    });
+  });
+  await openRoute(page, '/internet', VIEW);
+  const row = page.locator('[data-uplink="usbtether"]');
+  await row.getByRole('button', { name: 'Add as uplink' }).click();
+  expect(writes, 'asking does not write').toEqual([]);
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Add as uplink' }).click();
+  await expect(row).toContainText('192.168.42.129/24');
+  await row.getByRole('button', { name: 'Stop using' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Stop using USB' }).click();
+  await expect(row.getByRole('button', { name: 'Add as uplink' })).toBeVisible();
+  expect(writes).toEqual([{ enabled: true, device: 'usb0' }, { enabled: false }]);
+});
+
+test('refused WAN settings come back with the edits; Cancel drops them', async ({ page }) => {
+  await page.route('**/api/v1/network/wan', (route) =>
+    route.request().method() === 'GET'
+      ? route.continue()
+      : route.fulfill({ status: 409, json: { code: 'wan_overlaps_lan' } }),
+  );
+  await openRoute(page, '/internet', VIEW);
+  await openSettings(page, 'WAN settings');
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('combobox').click();
+  await page.getByRole('option', { name: 'Static address' }).click();
+  await dialog.getByLabel('Address / prefix').fill('192.168.1.5/24');
+  await dialog.getByLabel('Gateway').fill('192.168.1.1');
+  expect((await new AxeBuilder({ page }).include('[role="dialog"]').analyze()).violations).toEqual(
+    [],
+  );
+  await dialog.getByRole('button', { name: 'Apply WAN settings' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Apply WAN settings' }).click();
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  await expect(dialog.getByLabel('Address / prefix')).toHaveValue('192.168.1.5/24');
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await openSettings(page, 'WAN settings');
+  await expect(dialog.getByRole('combobox')).toContainText('DHCP');
+});
+
+test('a MAC address is saved once; a refusal comes back with it; the focus returns to the row', async ({
+  page,
+}) => {
+  const writes: unknown[] = [];
+  await page.route('**/api/v1/wifi/uplink/mac', (route) => {
+    if (route.request().method() === 'GET') return route.continue();
+    writes.push(route.request().postDataJSON());
+    return route.fulfill({ status: 400, json: { code: 'wifi_mac_invalid' } });
+  });
+  await openRoute(page, '/internet', VIEW);
+  await openSettings(page, 'MAC address');
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('button', { name: 'Save address' })).toBeDisabled();
+  await dialog.getByRole('radio', { name: 'Random' }).click();
+  expect(writes, 'choosing does not write').toEqual([]);
+  await dialog.getByRole('button', { name: 'Save address' }).click();
+  await expect.poll(() => writes).toEqual([{ mode: 'random' }]);
+  await expect(dialog.getByRole('radio', { name: 'Random' })).toBeChecked();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'MAC address', exact: true })).toBeFocused();
+});
+
+test('a refused order stays as moved, so it can be applied again', async ({ page }) => {
+  await page.route('**/api/v1/uplinks/priority', (route) =>
+    route.request().method() === 'GET'
+      ? route.continue()
+      : route.fulfill({ status: 409, json: { code: 'transaction_pending' } }),
+  );
+  await openRoute(page, '/internet', VIEW);
+  const rows = page.locator('[data-uplink]');
+  await expect(rows.first()).toHaveAttribute('data-uplink', 'wan');
+  await page.getByRole('button', { name: 'Move Ethernet down' }).click();
+  await page.getByRole('button', { name: 'Apply order' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Apply order' }).click();
+  await expect(page.locator('[data-sonner-toast]')).toBeVisible();
+  await expect(rows.first()).toHaveAttribute('data-uplink', 'wwan');
+  await expect(page.getByRole('button', { name: 'Apply order' })).toBeEnabled();
+});
+
+test('Data usage opens from the Internet page', async ({ page }) => {
+  await openRoute(page, '/internet', VIEW);
+  await page
+    .locator('main')
+    .getByRole('link', { name: /Billing period/ })
+    .click();
+  await expect(page).toHaveURL(/#\/internet\/usage$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Data usage' })).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+});

@@ -57,7 +57,7 @@ Wrappers kept, with the registry parts they are built from, so call sites did no
 - `LinkRow`: `item` (Item, Content, Title, Description, Actions) with the stretched link inside the title.
 - `PasswordField`: `field` (Label, `Field.Error` with `id` for `aria-describedby`; the error is a `role="alert"` div).
 - `HeaderToggle` and `MapBadge`: `tooltip` replaces `title=`. The tooltip opens on hover and focus; its trigger is the switch (`HeaderToggle`, only when a hint is given) or the badge link (`MapBadge`; a badge without `href` gets `tabindex="0"`). `Tooltip.Provider` is mounted inside each wrapper because bits-ui throws without one. Tooltips do not open on touch tap; text a touch user must read stays in `InfoTip`.
-- Range buttons in `StatsHistoryCard` and `DataUsageCard`: `toggle-group` `type="single"` (roving arrow keys, `role="radio"`, `aria-checked`, `data-state=on|off`); a click on the active item is ignored so one range is always selected.
+- Range buttons in `StatsHistoryCard` and `DataUsage`: `toggle-group` `type="single"` (roving arrow keys, `role="radio"`, `aria-checked`, `data-state=on|off`); a click on the active item is ignored so one range is always selected.
 - `SystemLogs` entries and the `SystemOpenWrtCard` package list: `collapsible` instead of `<details>`. `accordion` was not kept: its trigger wraps every row in a heading, which would add hundreds of headings to the logs page and break the heading-level rule.
 - `TransactionToast`: `spinner` (decorative, `aria-hidden`). The WiFi scan button keeps its spinning `RefreshCw` icon, which is not a loading spinner.
 

@@ -13,6 +13,7 @@ const BASE_URL = process.env.SCREENSHOT_URL ?? `http://localhost:${process.env.W
 const SIGNED_IN_ROUTES = [
   '/',
   '/internet',
+  '/internet/usage',
   '/wifi',
   '/vpn',
   '/vpn/wireguard',
@@ -23,7 +24,6 @@ const SIGNED_IN_ROUTES = [
   '/services/sqm',
   '/network/lan',
   '/network/port-forwards',
-  '/network/ipv6',
   '/network/diagnostics',
   '/system',
   '/system/hardware',
@@ -166,15 +166,10 @@ async function shootCharts(driver, route, name, anchor) {
     for (const vp of VIEWPORTS) {
       for (const scheme of SCHEMES) {
         await driver.open(`${BASE_URL}/#${route}`, { ...vp, scheme });
-        // The Internet page draws its daily charts on demand.
-        const details = driver.page.getByRole('button', { name: 'Show details', exact: true });
-        if ((await details.count()) > 0) {
-          await details.click();
-          // The chart library loads on demand: shoot once every plot is drawn.
-          await driver.page.waitForFunction(
-            () => document.querySelector('canvas') && !document.querySelector('[aria-busy="true"]'),
-          );
-        }
+        // The chart library loads on demand: shoot once every plot is drawn.
+        await driver.page.waitForFunction(
+          () => document.querySelector('canvas') && !document.querySelector('[aria-busy="true"]'),
+        );
         await driver.page.evaluate((sel) => {
           document.querySelector(sel)?.scrollIntoView();
           window.scrollBy(0, -72);
@@ -220,7 +215,7 @@ async function main() {
     await shootAll(driver, SIGNED_IN_ROUTES);
     await shootVpnStates(driver);
     await shootCharts(driver, '/', 'dashboard-history', '[aria-label="Time range"]');
-    await shootCharts(driver, '/internet', 'internet-usage', '[aria-label="Period"]');
+    await shootCharts(driver, '/internet/usage', 'internet-usage', '[aria-label="Period"]');
     await shootOverlays(
       driver,
       BASE_URL,

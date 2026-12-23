@@ -186,16 +186,22 @@ for (const width of [390, 1280] as const) {
     }) => {
       await installSeams(page);
       await openRoute(page, '/internet', { width, height: 844, scheme });
-      const card = page.getByRole('region', { name: 'Uplink priority' });
+      const card = page.getByRole('region', { name: 'Uplinks', exact: true });
+      const rows = card.getByRole('list', { name: 'Uplinks' }).getByRole('listitem');
       const down = card.getByRole('button', { name: 'Move Ethernet down' });
+      await expect(rows.first()).toContainText('1. Ethernet');
       await expect(card.getByRole('button', { name: 'Apply order' })).toHaveCount(0);
+      await expect(card.getByRole('button', { name: 'Move Ethernet up' })).toBeDisabled();
       await down.focus();
       await page.keyboard.press('Enter');
-      await expect(card.getByRole('row').nth(1)).toContainText('1. WiFi');
-      await expect(down).toBeFocused();
+      await expect(rows.first()).toContainText('1. WiFi');
+      await expect(down, 'the focus moves with the row').toBeFocused();
       await page.keyboard.press('Enter');
       await expect(card.getByRole('button', { name: 'Move Ethernet up' })).toBeFocused();
       await expect(card.getByRole('button', { name: 'Apply order' })).toBeVisible();
+      await card.getByRole('button', { name: 'Cancel' }).click();
+      await expect(rows.first()).toContainText('1. Ethernet');
+      await expectNoHorizontalOverflow(page);
     });
 
     test('system restart, firmware update apply, VPN profile validation and tunnel toggle', async ({

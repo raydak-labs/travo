@@ -9,9 +9,9 @@ import {
   toggleUplink,
   warningText,
 } from '../failover';
-import { resetQueries, seedQuery } from '../query.test-helper';
+import { resetQueries, seedQuery, seedQueryError } from '../query.test-helper';
 import { switchState } from '../ui/switch-html.test-helper';
-import UplinkPriorityCard from './UplinkPriorityCard.svelte';
+import UplinksCard from './UplinksCard.svelte';
 
 const base: FailoverStatus = {
   enabled: false,
@@ -28,13 +28,25 @@ const base: FailoverStatus = {
   warnings: [],
 };
 
+const wifi = {
+  data: undefined,
+  error: null,
+  isPending: false,
+  isError: false,
+  isFetching: false,
+  refetch: () => {},
+};
+const props = { wifi, disconnect: () => {}, connect: () => {}, applyWifi: async () => true };
+
+const on = { enabled: true, installed: true, running: true, active: true };
+
 function card(data: Partial<FailoverStatus>) {
   seedQuery(getGetFailoverQueryKey(), { ...base, ...data });
   seedQuery(getGetUplinkPriorityQueryKey(), { order: ['wwan', 'wan', 'usbtether'] });
-  return render(UplinkPriorityCard).body;
+  return render(UplinksCard, { props }).body;
 }
 
-describe('Failover card', () => {
+describe('Failover under the uplinks list', () => {
   beforeEach(() => {
     resetQueries();
   });
@@ -53,8 +65,33 @@ describe('Failover card', () => {
   });
 
   it('offers to apply when the running order differs from the uplink priority', () => {
-    const on = { enabled: true, installed: true, running: true, active: true };
     expect(card({ ...on, uplinks: ['wan', 'wwan'] })).toContain('Apply change');
+  });
+
+  it.each(['pending', 'error'])('applies nothing while the uplink priority is %s', (state) => {
+    if (state === 'error') seedQueryError(getGetUplinkPriorityQueryKey(), 'Unavailable.');
+    const withFailover = (data: Partial<FailoverStatus>) => {
+      seedQuery(getGetFailoverQueryKey(), { ...base, ...data });
+      return render(UplinksCard, { props }).body;
+    };
+    const running = withFailover({ ...on, uplinks: ['wwan', 'wan'] });
+    expect(running).not.toContain('Apply change');
+    expect(picked(running, 'usbtether')).toContain(' disabled=""');
+    expect(switchState(running, 'failover-enabled'), 'off stays possible').toEqual({
+      checked: true,
+      disabled: false,
+    });
+    expect(switchState(withFailover({}), 'failover-enabled')).toEqual({
+      checked: false,
+      disabled: true,
+    });
+  });
+
+  it('says why failover cannot be turned on with one uplink', () => {
+    const body = card({ uplinks: ['wan'] });
+    expect(body).toContain('Tick at least two uplinks.');
+    expect(switchState(body, 'failover-enabled')).toEqual({ checked: false, disabled: true });
+    expect(card({})).not.toContain('Tick at least two uplinks.');
   });
 
   it('shows a running failover with its warnings and no Apply without a change', () => {

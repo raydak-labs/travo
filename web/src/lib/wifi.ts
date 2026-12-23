@@ -1,6 +1,12 @@
 import type { AccessPoint, Network, WiFiSummary } from './api/gen';
 import { m } from './paraglide/messages.js';
 
+export const macModeLabel = {
+  default: m.wifi_mac_mode_default,
+  random: m.wifi_mac_mode_random,
+  custom: m.wifi_mac_mode_custom,
+};
+
 export function bandLabel(band: string): string {
   switch (band) {
     case '2g':

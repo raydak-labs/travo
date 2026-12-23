@@ -250,9 +250,8 @@ for (const vp of VIEWPORTS) {
       });
       await expectNoHorizontalOverflow(page);
 
-      // Internet daily usage charts
-      await openRoute(page, '/internet', { ...vp, scheme });
-      await page.getByRole('button', { name: 'Show details' }).click();
+      // Daily traffic on the Data usage page
+      await openRoute(page, '/internet/usage', { ...vp, scheme });
       const days = usageBody().days;
       const firstDay = days[0];
       const lastDay = days.at(-1);

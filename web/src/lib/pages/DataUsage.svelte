@@ -1,6 +1,5 @@
 <script lang="ts">
 import ChartColumn from '@lucide/svelte/icons/chart-column';
-import { slide } from 'svelte/transition';
 import Button from '#lib/components/ui/button/button.svelte';
 import Progress from '#lib/components/ui/progress/progress.svelte';
 import {
@@ -11,29 +10,30 @@ import {
   saveDataBudget,
 } from '../api/data-usage';
 import { getGetDataUsageQueryKey } from '../api/gen';
-import { uplinkTotals, usagePeriod, usedPercent } from '../data-usage';
+import { budgetText, uplinkTotals, usagePeriod, usedPercent } from '../data-usage';
 import { formatBytes } from '../format';
 import { m } from '../paraglide/messages.js';
 import { apiMutation, apiQuery, loadView, queryClient } from '../query';
 import { uplinkLabel } from '../topology-labels';
+import Columns from '../ui/Columns.svelte';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
 import EmptyState from '../ui/EmptyState.svelte';
 import LoadState from '../ui/LoadState.svelte';
-import { motion } from '../ui/motion';
 import Notice from '../ui/Notice.svelte';
+import PageHeader from '../ui/PageHeader.svelte';
 import RangeToggle from '../ui/RangeToggle.svelte';
 import Section from '../ui/Section.svelte';
 import Status from '../ui/Status.svelte';
 import DataBudgetDialog from './DataBudgetDialog.svelte';
-import DataUsageDetails from './DataUsageDetails.svelte';
+import DataUsageCharts from './DataUsageCharts.svelte';
+import DataUsageLog from './DataUsageLog.svelte';
 
 const loader = apiQuery(() => getGetDataUsageQueryKey(), fetchDataUsage);
 const confirm = createConfirm();
 let range = $state<'today' | 'billing'>('billing');
 
 let editing = $state(false);
-let detailsOpen = $state(false);
 
 const saved = { invalidate: [getGetDataUsageQueryKey()] };
 const saveBudget = apiMutation<DataUsageBudget, { view: DataUsageView }>({
@@ -53,14 +53,6 @@ const clearBudget = apiMutation<void, { view: DataUsageView }>({
 });
 const busy = $derived(saveBudget.isPending || clearBudget.isPending);
 
-function budgetText(v: DataUsageView): string {
-  return m.usage_budget_used({
-    used: formatBytes(v.budget_used_bytes),
-    limit: formatBytes(v.budget.limit_bytes),
-    percent: usedPercent(v.budget_used_bytes, v.budget.limit_bytes),
-  });
-}
-
 async function reset() {
   const ok = await confirm.ask({
     title: m.usage_reset_title(),
@@ -72,15 +64,25 @@ async function reset() {
 }
 </script>
 
-<Section title={m.usage_title()} description={m.usage_intro()} info={m.usage_info()}>
-  {#snippet actions()}
-    <RangeToggle label={m.usage_range_label()} bind:value={range}
-      options={[{ value: 'today', label: m.usage_today() }, { value: 'billing', label: m.usage_billing() }]} />
-  {/snippet}
-  <LoadState {...loadView(loader)}>
-    {#if loader.data}
-      {@const v = loader.data}
-      {@const period = range === 'today' ? v.today : v.billing_period}
+<div class="flex flex-col gap-8">
+  <PageHeader title={m.usage_title()} description={m.usage_intro()}>
+    {#snippet actions()}
+      {#if loader.data && loader.data.budget_state !== 'unreadable'}
+        <Button variant="outline" size="sm" type="button" disabled={busy} onclick={() => { editing = true; }}>{loader.data.budget.enabled ? m.usage_budget_edit() : m.usage_budget_set()}</Button>
+      {/if}
+    {/snippet}
+  </PageHeader>
+  <Columns>
+    {#snippet first()}
+      <Section title={m.usage_totals()} info={m.usage_info()}>
+        {#snippet actions()}
+          <RangeToggle label={m.usage_range_label()} bind:value={range}
+            options={[{ value: 'today', label: m.usage_today() }, { value: 'billing', label: m.usage_billing() }]} />
+        {/snippet}
+        <LoadState {...loadView(loader)}>
+          {#if loader.data}
+            {@const v = loader.data}
+            {@const period = range === 'today' ? v.today : v.billing_period}
       <div class="flex flex-col gap-4">
         {#if v.persistence === 'degraded'}
           <Notice tone="warn" role="status" title={m.history_not_saved()}>{m.usage_not_saved()}</Notice>
@@ -103,6 +105,9 @@ async function reset() {
               {/if}
             </div>
             <Progress value={Math.min(100, usedPercent(v.budget_used_bytes, v.budget.limit_bytes))} aria-label={m.usage_budget()} />
+            {#if v.budget.uplinks.length < 3}
+              <p class="text-sm text-muted-foreground">{m.usage_budget_counts({ uplinks: v.budget.uplinks.map(uplinkLabel).join(', ') })}</p>
+            {/if}
           </div>
         {/if}
         <p class="text-sm text-muted-foreground">{usagePeriod(period.start, period.end)}</p>
@@ -121,19 +126,23 @@ async function reset() {
             {/each}
           </dl>
         {/if}
-        {#if detailsOpen}<div transition:slide={motion()}><DataUsageDetails view={v} /></div>{/if}
-        <div class="flex flex-wrap gap-2">
-          <Button variant="outline" size="sm" type="button" aria-expanded={detailsOpen} onclick={() => { detailsOpen = !detailsOpen; }}>
-            {detailsOpen ? m.usage_details_hide() : m.usage_details_show()}
-          </Button>
-          {#if v.budget_state !== 'unreadable'}
-            <Button variant="outline" size="sm" type="button" disabled={busy} onclick={() => { editing = true; }}>{v.budget.enabled ? m.usage_budget_edit() : m.usage_budget_set()}</Button>
-          {/if}
-        </div>
       </div>
-    {/if}
-  </LoadState>
-</Section>
+          {/if}
+        </LoadState>
+      </Section>
+    {/snippet}
+    {#snippet second()}
+      {#if loader.data}
+        <Section title={m.usage_uptime_title({ days: Math.round(loader.data.retention_hours / 24) })} info={m.usage_uptime_note()}>
+          <DataUsageLog view={loader.data} />
+        </Section>
+      {/if}
+    {/snippet}
+  </Columns>
+  {#if loader.data && loader.data.days.length > 0}
+    <Section title={m.usage_per_day()}><DataUsageCharts view={loader.data} /></Section>
+  {/if}
+</div>
 
 {#if editing && loader.data}
   <DataBudgetDialog budget={loader.data.budget} {busy} save={(budget) => saveBudget.mutate(budget)} close={() => { editing = false; }} />

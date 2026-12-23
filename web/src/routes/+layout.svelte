@@ -81,12 +81,12 @@ function onDrawerKey(event: KeyboardEvent) {
   closeDrawer();
 }
 
-// Everyday pages first; VPN and Services open an overview, Network and System hold the expert pages.
+// Everyday pages first; Internet, VPN and Services open an overview, Network and System hold the expert pages.
 type NavItem = { route: Route; label: () => string; icon: typeof Wifi };
 type NavGroupItem = { group: NavGroup; label: () => string; icon: typeof Wifi };
 const entries: (NavItem | NavGroupItem)[] = [
   { route: '/', label: () => m.nav_dashboard(), icon: LayoutDashboard },
-  { route: '/internet', label: () => m.nav_internet(), icon: Globe },
+  { group: 'internet', label: () => m.nav_internet(), icon: Globe },
   { route: '/wifi', label: () => m.nav_wifi(), icon: Wifi },
   { group: 'vpn', label: () => m.nav_vpn(), icon: Shield },
   { route: '/clients', label: () => m.nav_clients(), icon: Users },
@@ -95,13 +95,13 @@ const entries: (NavItem | NavGroupItem)[] = [
   { group: 'system', label: () => m.nav_group_system(), icon: Settings },
 ];
 const childLabels: Partial<Record<Route, () => string>> = {
+  '/internet/usage': () => m.usage_title(),
   '/vpn/wireguard': () => m.nav_vpn_wireguard(),
   '/vpn/tailscale': () => m.nav_vpn_tailscale(),
   '/services/adguard': () => m.nav_services_adguard(),
   '/services/sqm': () => m.nav_services_sqm(),
   '/network/lan': () => m.nav_network_lan(),
   '/network/port-forwards': () => m.nav_network_port_forwards(),
-  '/network/ipv6': () => m.nav_network_ipv6(),
   '/network/diagnostics': () => m.nav_network_diagnostics(),
   '/system/hardware': () => m.nav_system_hardware(),
   '/system/logs': () => m.nav_system_logs(),

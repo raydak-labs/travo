@@ -49,6 +49,7 @@ describe('router', () => {
     expect(route('#/system/reset')).toBe('/system/firmware');
     expect(route('#/network/wan')).toBe('/internet');
     expect(route('#/network/dhcp')).toBe('/network/lan');
+    expect(route('#/network/ipv6')).toBe('/network/lan');
   });
 
   it.each(
@@ -60,6 +61,7 @@ describe('router', () => {
   });
 
   it('puts each overview in its group and has none for Network', () => {
+    expect(navGroup('/internet')).toBe('internet');
     expect(navGroup('/vpn')).toBe('vpn');
     expect(navGroup('/services')).toBe('services');
     expect(navGroup('/system')).toBe('system');
@@ -67,7 +69,7 @@ describe('router', () => {
   });
 
   it('keeps everyday pages out of the groups', () => {
-    for (const r of ['/', '/internet', '/wifi', '/clients'] as const) {
+    for (const r of ['/', '/wifi', '/clients'] as const) {
       expect(navGroup(r)).toBeNull();
     }
   });
