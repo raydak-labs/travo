@@ -1,8 +1,10 @@
 package tailscale
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"log/slog"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -283,9 +285,16 @@ func TestSilentDaemonDoesNotHideAnInterruptedChange(t *testing.T) {
 	if err := r.svc.Guards.Acquire(ChangeGuard); err != nil {
 		t.Fatal(err)
 	}
+	var logged bytes.Buffer
+	previous := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&logged, nil)))
+	defer slog.SetDefault(previous)
 	st, err := r.svc.Status(t.Context())
 	if err != nil || !st.Installed || !st.Running || !st.Blocked || st.State != "" {
 		t.Fatalf("%+v %v", st, err)
+	}
+	if !strings.Contains(logged.String(), "failed to connect to local tailscaled") {
+		t.Fatalf("the cause is not logged: %q", logged.String())
 	}
 	if _, err := r.svc.ApplyFirewall(t.Context()); !errors.Is(err, ErrNotRunning) {
 		t.Fatalf("the firewall must not be staged from unread settings: %v", err)
@@ -510,13 +519,27 @@ func TestFailedLoginKeepsGuardUntilRetry(t *testing.T) {
 	}
 }
 
-func TestInstallRefusedDuringChange(t *testing.T) {
+func TestInstallRefusedAfterAnInterruptedChangeOfAPresentPackage(t *testing.T) {
+	r := newRig(t)
+	r.installed(t)
+	if err := r.svc.Guards.Acquire(ChangeGuard); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.svc.Install(t.Context()); !errors.Is(err, ErrBusy) || !r.held(t, ChangeGuard) {
+		t.Fatalf("got %v, guard %v", err, r.held(t, ChangeGuard))
+	}
+}
+
+func TestInstallClearsAnInterruptedChangeOfARemovedPackage(t *testing.T) {
 	r := newRig(t)
 	if err := r.svc.Guards.Acquire(ChangeGuard); err != nil {
 		t.Fatal(err)
 	}
-	if err := r.svc.Install(t.Context()); !errors.Is(err, ErrBusy) {
-		t.Fatalf("got %v", err)
+	if err := r.svc.Install(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if st, err := r.svc.Status(t.Context()); err != nil || !st.Installed || st.Busy {
+		t.Fatalf("%+v %v", st, err)
 	}
 }
 

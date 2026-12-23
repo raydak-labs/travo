@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"slices"
 	"sync"
 	"time"
@@ -116,6 +117,7 @@ func (s *Service) Status(ctx context.Context) (Status, error) {
 	backend, err := s.backend(ctx)
 	if err != nil {
 		if st.Busy { // a silent daemon must not hide the retry
+			slog.Warn("tailscale: status unread while a change is running or unfinished", "err", err)
 			return st, nil
 		}
 		return st, err
