@@ -43,7 +43,7 @@ let {
       {/if}
       {#if info}<InfoTip topic={label} text={info} />{/if}
     </div>
-    {#if description}<Field.Description>{description}</Field.Description>{/if}
+    {#if description}<Field.Description class="wrap-anywhere">{description}</Field.Description>{/if}
     {#if below}{@render below()}{/if}
   </Field.Content>
   <!-- Text fields (w-64) take the full width in a narrow section and on phones. -->

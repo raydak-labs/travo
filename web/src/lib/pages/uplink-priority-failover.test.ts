@@ -31,7 +31,7 @@ const base: FailoverStatus = {
 function card(data: Partial<FailoverStatus>) {
   seedQuery(getGetFailoverQueryKey(), { ...base, ...data });
   seedQuery(getGetUplinkPriorityQueryKey(), { order: ['wwan', 'wan', 'usbtether'] });
-  return render(UplinkPriorityCard).body.replace(/<!--.*?-->/g, '');
+  return render(UplinkPriorityCard).body;
 }
 
 describe('Failover card', () => {

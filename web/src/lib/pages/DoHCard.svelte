@@ -63,7 +63,7 @@ function save(event: SubmitEvent) {
           {/each}
         </div>
         {#if failure}<p class="text-sm text-danger" role="alert">{failure}</p>{/if}
-        {#if busy || (url.trim() !== '' && url.trim() !== ups[0])}
+        {#if busy || (url.trim() !== '' && !(ups.length === 1 && url.trim() === ups[0]))}
           <div class="flex justify-end" transition:slide={motion()}>
             <Button variant="default" type="submit" disabled={busy}>{m.doh_save()}</Button>
           </div>

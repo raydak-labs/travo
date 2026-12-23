@@ -14,7 +14,7 @@ const ap: APConfig = {
   security: 'protected',
   ssid: 'TravelAP',
 };
-const liveAP = (section: string, up: boolean) => ({
+const liveAP = (section: string, up: boolean | null) => ({
   ifname: 'phy0-ap0',
   radio: 'radio0',
   section,
@@ -40,6 +40,12 @@ describe('WiFi access points', () => {
     expect(page({ radios: radio(false) }, false), 'a switched-off AP').not.toContain(
       'status-danger',
     );
+  });
+
+  it('says Unknown, not Down, when the state could not be read', () => {
+    const body = page({ aps: [liveAP('default_radio0', null)] });
+    expect(body).toContain('Unknown');
+    expect(body).not.toContain('status-danger');
   });
 
   it('marks an enabled guest network that is down', () => {

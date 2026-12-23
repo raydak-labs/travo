@@ -225,7 +225,11 @@ test('the SQM switch saves on its own and keeps unsaved edits', async ({ page })
     overhead: 0,
   };
   const writes: unknown[] = [];
+  let unreadable = false;
   await page.route('**/api/v1/sqm', (route) => {
+    if (unreadable && route.request().method() === 'GET') {
+      return route.fulfill({ status: 503, json: { error: 'busy', code: 'sqm_unavailable' } });
+    }
     if (route.request().method() !== 'GET') {
       const body = route.request().postDataJSON();
       writes.push(body);
@@ -240,7 +244,29 @@ test('the SQM switch saves on its own and keeps unsaved edits', async ({ page })
   await expect(page.locator('[data-slot="header-toggle"]')).toContainText('On');
   expect(writes).toEqual([expect.objectContaining({ enabled: true, download: 40000 })]);
   await expect(download).toHaveValue('50000');
-  await expect(page.getByRole('button', { name: 'Save' })).toBeVisible();
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect.poll(() => writes.length).toBe(2);
+  // Off again while the reread fails: the switch must not bring the old speed back.
+  unreadable = true;
+  await expect(page.locator('[data-slot="header-toggle"]').getByRole('switch')).toBeEnabled();
+  await page.locator('[data-slot="header-toggle"]').getByRole('switch').click();
+  await expect.poll(() => writes.length).toBe(3);
+  expect(writes[2]).toEqual(expect.objectContaining({ enabled: false, download: 50000 }));
+});
+
+test('replacing two DNS upstreams with the first of them can be saved', async ({ page }) => {
+  await page.route('**/api/v1/adguard/doh', (route) =>
+    route.fulfill({
+      status: 200,
+      json: { upstreams: ['https://dns10.quad9.net/dns-query', '1.1.1.1'], encrypted: false },
+    }),
+  );
+  await openRoute(page, '/services/adguard', { width: 1280, height: 800, scheme: 'dark' });
+  const save = page.getByRole('button', { name: 'Test and use' });
+  await expect(page.getByRole('button', { name: 'Quad9' })).toBeVisible();
+  await expect(save).toHaveCount(0);
+  await page.getByRole('button', { name: 'Quad9' }).click();
+  await expect(save).toBeVisible();
 });
 
 test('the factory reset asks for the phrase in its dialog and sends it once', async ({ page }) => {

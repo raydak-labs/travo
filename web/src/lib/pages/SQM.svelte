@@ -16,7 +16,7 @@ import {
 } from '../api/sqm';
 import { formFrom } from '../form.svelte';
 import { m } from '../paraglide/messages.js';
-import { apiMutation, apiQuery, loadView } from '../query';
+import { apiMutation, apiQuery, loadView, queryClient } from '../query';
 import HeaderToggle from '../ui/HeaderToggle.svelte';
 import LoadState from '../ui/LoadState.svelte';
 import PageHeader from '../ui/PageHeader.svelte';
@@ -38,26 +38,28 @@ let form = $state<SQMSettings>({
   overhead: 0,
 });
 
-const dirty = $derived(sqm.data !== undefined && JSON.stringify(form) !== JSON.stringify(sqm.data));
+// The header switch saves on its own, so on or off always comes from the router, never from the draft.
+const draft = $derived({ ...form, enabled: sqm.data?.enabled ?? form.enabled });
+const dirty = $derived(
+  sqm.data !== undefined && JSON.stringify(draft) !== JSON.stringify(sqm.data),
+);
 
 const formSync = formFrom(sqm, (data) => {
   form = { ...data };
 });
 
 const saveMutation = apiMutation({
-  fn: (next: SQMSettings) => saveSQM(next),
+  fn: ({ next }: { next: SQMSettings; toggle: boolean }) => saveSQM(next),
   toastId: 'sqm',
   progress: () => m.sqm_applying(),
   success: () => m.sqm_saved(),
   invalidate: [getGetSqmQueryKey()],
   // A failed restart can leave the new settings saved: reread what the form is compared with.
   invalidateOnError: true,
-  onSuccess: ({ settings }, next) => {
-    // The switch saves on its own; edits not saved yet stay in the form.
-    if (next.enabled !== form.enabled) {
-      form = { ...form, enabled: settings.enabled };
-      return;
-    }
+  onSuccess: ({ settings }, { toggle }) => {
+    // The next switch sends this back with only on or off changed, also when the reread fails.
+    queryClient.setQueryData<SQMSettings>([...getGetSqmQueryKey()], settings);
+    if (toggle) return; // edits not saved yet stay in the form
     form = { ...settings };
     formSync.refill();
   },
@@ -73,12 +75,12 @@ const linklayerLabels: Record<SQMSettings['linklayer'], () => string> = {
 };
 
 function toggle(enabled: boolean) {
-  if (sqm.data) saveMutation.mutate({ ...sqm.data, enabled });
+  if (sqm.data) saveMutation.mutate({ next: { ...sqm.data, enabled }, toggle: true });
 }
 
 function save(event: SubmitEvent) {
   event.preventDefault();
-  saveMutation.mutate({ ...form });
+  saveMutation.mutate({ next: draft, toggle: false });
 }
 
 const formId = $props.id();

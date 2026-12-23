@@ -71,7 +71,7 @@ describe('Dashboard cards', () => {
 
   it('leaves internet, clients and traffic to the map from lg', () => {
     const part = quick(dashboard());
-    const hidden = part.slice(part.indexOf('lg:hidden'), part.indexOf('VPN'));
+    const hidden = part.slice(part.indexOf('lg:hidden'), part.indexOf('max-lg:border-t'));
     for (const label of ['Internet', 'Clients', 'Traffic']) expect(hidden).toContain(label);
   });
 

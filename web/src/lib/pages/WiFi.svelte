@@ -346,7 +346,7 @@ async function changeProfiles(
   <Section title={m.wifi_uplink_title()} description={m.wifi_uplink_description()}>
     <LoadState {...loadView(summary)}>
       {#if summary.data}
-        <WiFiUplinkStatus stas={summary.data.stas} live={dashboardEvents.uplinks.data?.uplinks.find((u) => u.name === 'wwan')} {busy} disconnect={disconnectUplink} />
+        <WiFiUplinkStatus stas={summary.data.stas} live={dashboardEvents.uplinks.data?.uplinks.find((u) => u.name === 'wwan')} liveStale={dashboardEvents.uplinks.status.state === 'error'} {busy} disconnect={disconnectUplink} />
       {/if}
     </LoadState>
   </Section>

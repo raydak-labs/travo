@@ -13,23 +13,29 @@ import WiFiStaStatus from './WiFiStaStatus.svelte';
 let {
   stas,
   live,
+  liveStale = false,
   busy,
   disconnect,
 }: {
   stas: Sta[];
   live?: DashboardUplink;
+  /** The dashboard stream's last read failed: the facts are the last known ones. */
+  liveStale?: boolean;
   busy: boolean;
   disconnect: (sta: Sta) => void;
 } = $props();
 
 function facts(sta: Sta): string | undefined {
-  if (!sta.uplink || !sta.associated || !live) return undefined;
+  // The stream can still hold the network the router just left.
+  if (!sta.uplink || !sta.associated || live?.ssid !== sta.ssid) return undefined;
   const parts = [
     live.ipv4,
     live.band ? bandLabel(live.band) : undefined,
     live.signal_dbm == null ? undefined : signalLabel(live.signal_dbm),
   ];
-  return parts.filter(Boolean).join(' · ') || undefined;
+  const known = parts.filter(Boolean);
+  if (known.length === 0) return undefined;
+  return [...known, ...(liveStale ? [m.load_stale()] : [])].join(' · ');
 }
 </script>
 

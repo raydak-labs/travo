@@ -57,10 +57,11 @@ function send(section: string, body: { ssid: string; enabled: boolean; key?: str
 }
 
 // Without a live entry the AP's radio tells: a radio that is down lists no interfaces.
-function isDown(section: string, radio?: string) {
+// null: the router could not read the AP's state.
+function isUp(section: string, radio?: string): boolean | null {
   const ap = live?.aps.find((it) => it.section === section);
-  if (ap) return ap.up === false;
-  return live?.radios.find((it) => it.name === radio)?.up === false;
+  if (ap) return ap.up;
+  return live?.radios.find((it) => it.name === radio)?.up !== false;
 }
 const confirm = createConfirm();
 
@@ -87,6 +88,10 @@ function save(event: SubmitEvent) {
 }
 </script>
 
+{#snippet problem(up: boolean | null)}
+  {#if up === false}<Status kind="danger">{m.wifi_down()}</Status>{:else if up === null}<Status kind="neutral">{m.wifi_unknown()}</Status>{/if}
+{/snippet}
+
 <LoadState {...loadView(aps)}>
   {#if aps.data?.length === 0}
     <EmptyState icon={RadioTower} title={m.wifi_none()} />
@@ -95,7 +100,7 @@ function save(event: SubmitEvent) {
       {#each aps.data.filter((ap) => ap.section !== 'guest') as ap (ap.section)}
         <SettingsRow label={ap.ssid} description={ap.guest ? `${bandLabel(ap.band)} · ${m.wifi_ap_guest()}` : bandLabel(ap.band)}>
           {#snippet control()}
-            {#if ap.enabled && isDown(ap.section, ap.radio)}<Status kind="danger">{m.wifi_down()}</Status>{/if}
+            {#if ap.enabled}{@render problem(isUp(ap.section, ap.radio))}{/if}
             <Button variant="outline" size="sm" type="button" disabled={busy} onclick={() => edit(ap.section, ap.ssid, ap.enabled)}>{m.wifi_ap_edit()}</Button>
             <Switch id="ap-{ap.section}" aria-label={m.wifi_ap_switch({ ssid: ap.ssid })} disabled={busy}
               bind:checked={() => ap.enabled, () => toggle(ap.section, ap.ssid, ap.enabled)} />
@@ -114,7 +119,7 @@ function save(event: SubmitEvent) {
       <SettingsRow label={g.configured ? g.ssid : m.wifi_guest_none()} description={m.wifi_guest_hint({ subnet: g.subnet })}>
         {#snippet control()}
           {#if g.configured}
-            {#if g.enabled && isDown('guest')}<Status kind="danger">{m.wifi_down()}</Status>{/if}
+            {#if g.enabled}{@render problem(isUp('guest'))}{/if}
             <Button variant="outline" size="sm" type="button" disabled={busy} onclick={() => edit('guest', g.ssid, g.enabled)}>{m.wifi_ap_edit()}</Button>
             <Switch id="ap-guest" aria-label={m.wifi_ap_switch({ ssid: g.ssid })} disabled={busy}
               bind:checked={() => g.enabled, () => toggle('guest', g.ssid, g.enabled)} />
