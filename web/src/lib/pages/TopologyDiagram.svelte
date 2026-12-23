@@ -57,7 +57,7 @@ const configure: Record<UplinkName, string> = {
 
 // Geometry: x in percent of the width, y in px; the svg viewBox is 1000 × HEIGHT, stretched.
 const HEIGHT = 240;
-const X = { source: 27, router: 48, client: 69 };
+const X = { source: 33, router: 53, client: 74 };
 const rowY = (i: number, count: number) => ((i + 0.5) / count) * HEIGHT;
 const MID = HEIGHT / 2;
 const curve = (x1: number, y1: number, x2: number, y2: number) => {
@@ -164,7 +164,7 @@ const routerDot = $derived(
           {@const muted = source.state === 'not_configured'}
           <li
             class="absolute flex items-center"
-            style="top: {rowY(i, model.sources.length)}px; right: {100 - X.source}%; transform: translate(1.25rem, -50%); max-width: {X.source}%"
+            style="top: {rowY(i, model.sources.length)}px; right: {100 - X.source}%; transform: translate(1.25rem, -50%); max-width: calc({X.source}% + 1.25rem)"
             data-state={source.state}
           >
             <HoverCard.Root openDelay={150} closeDelay={100}>

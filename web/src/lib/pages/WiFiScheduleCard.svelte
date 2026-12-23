@@ -149,7 +149,7 @@ async function remove(rule: WiFiScheduleRule) {
       <Notice tone="warn" role="status">{m.wifi_schedule_cron_stopped()}</Notice>
     {/if}
     {#if view.rules.length === 0}
-      <EmptyState icon={CalendarClock} title={m.wifi_schedule_empty()} text={view.cronRunning === false ? m.wifi_schedule_cron_stopped() : m.wifi_schedule_empty_text()} />
+      <EmptyState icon={CalendarClock} title={m.wifi_schedule_empty()} text={m.wifi_schedule_empty_text()} />
     {:else}
       <div role="group" aria-label={m.wifi_schedule_title()}>
         {#each view.rules as rule (rule.id)}
@@ -181,7 +181,7 @@ async function remove(rule: WiFiScheduleRule) {
  aria-label={m.wifi_schedule_dialog()} class="w-[min(90vw,26rem)] rounded-lg border border-border bg-surface p-5 text-fg">
   <form class="space-y-4" onsubmit={submit}>
     <Dialog.Title level={2} class="text-lg font-semibold">{m.wifi_schedule_dialog()}</Dialog.Title>
-    <Label class="grid gap-1">
+    <Label class="grid gap-2">
       {m.wifi_schedule_ap()}
       <SelectField bind:value={form.section} disabled={saving} class="w-full"
         options={(schedule.data?.aps ?? []).map((ap) => ({ value: ap.section, label: `${ap.ssid || ap.section}${ap.guest ? ` (${m.wifi_ap_guest()})` : ''}` }))} />
@@ -196,7 +196,7 @@ async function remove(rule: WiFiScheduleRule) {
         <Input type="time" bind:value={form.on} required disabled={saving} />
       </Label>
     </div>
-    <fieldset class="grid gap-1">
+    <fieldset class="grid gap-2">
       <legend class="text-sm font-medium">{m.wifi_schedule_days()}</legend>
       <div class="flex flex-wrap gap-3">
         {#each weekOrder as day (day)}

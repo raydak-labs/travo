@@ -1,4 +1,5 @@
 <script lang="ts">
+import { slide } from 'svelte/transition';
 import Button from '#lib/components/ui/button/button.svelte';
 import Input from '#lib/components/ui/input/input.svelte';
 import type { SetMACInputBody, TxnBody } from '../api/gen';
@@ -7,6 +8,7 @@ import { fetchUplinkMAC, updateUplinkMAC } from '../api/wifi';
 import { m } from '../paraglide/messages.js';
 import { apiQuery, loadView } from '../query';
 import LoadState from '../ui/LoadState.svelte';
+import { motion } from '../ui/motion';
 import RangeToggle from '../ui/RangeToggle.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
 import Status from '../ui/Status.svelte';
@@ -62,6 +64,7 @@ function submitCustom(event: SubmitEvent) {
         {/snippet}
       </SettingsRow>
       {#if picking || p.mode === 'custom'}
+        <div class="mt-3 border-t border-border pt-3" transition:slide={motion()}>
         <SettingsRow label={m.wifi_mac_custom_label()} for="wifi-mac-custom">
           {#snippet control()}
             <form class="flex flex-wrap items-center gap-2" onsubmit={submitCustom}>
@@ -71,6 +74,7 @@ function submitCustom(event: SubmitEvent) {
             </form>
           {/snippet}
         </SettingsRow>
+        </div>
       {/if}
     </div>
   {/if}

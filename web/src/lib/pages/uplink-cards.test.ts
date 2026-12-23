@@ -62,7 +62,7 @@ describe('UplinkCards details', () => {
 });
 
 describe('UplinkCards states', () => {
-  it('keeps a down uplink to one calm line and offers to set up a missing one', () => {
+  it('keeps a down uplink calm, with its protocol only, and offers to set up a missing one', () => {
     const body = cards(filled);
     const wan = body.slice(
       body.indexOf('Ethernet (wan)</h3>'),
@@ -70,7 +70,8 @@ describe('UplinkCards states', () => {
     );
     expect(wan).toContain('Down');
     expect(wan).not.toContain('status-warn');
-    expect(wan).not.toContain('<dl');
+    expect(wan).toContain('Protocol');
+    expect(wan).not.toContain('Address');
     expect(body).toContain('aria-label="Set up USB tethering"');
   });
 });

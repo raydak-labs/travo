@@ -72,11 +72,11 @@ let loadError = $state<string | null>(null);
 let attempt = $state(0);
 let theme = $state(0);
 
-// A lone series needs no legend: its last recorded value says more.
+// A lone series needs no legend: its newest sample says more, also when it is missing.
 const latest = $derived.by(() => {
   if (series.length !== 1) return undefined;
-  const value = series[0]?.values.findLast((v) => v !== null);
-  return value == null ? undefined : formatChartValue(value, unit, m.chart_missing());
+  const value = series[0]?.values.at(-1);
+  return value === undefined ? undefined : formatChartValue(value, unit, m.chart_missing());
 });
 const aligned = $derived(alignTimeSeries(timestamps, series, frame.intervalSeconds));
 const readout = $derived(
@@ -148,6 +148,7 @@ function options(palette: ReturnType<typeof resolveChartColors>): Omit<uPlot.Opt
       {
         ...axis,
         side: 2,
+        grid: { show: false },
         incrs: X_INCRS[timeAxis],
         values: (_u, splits) => splits.map((s) => formatTimeTick(s, timeAxis, utc)),
       },

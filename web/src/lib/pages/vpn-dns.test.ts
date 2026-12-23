@@ -39,7 +39,7 @@ describe('VPN DNS card', () => {
   it('shows inactive and failed layers', () => {
     const inactive = card({ layer: 'inactive', resolvers: [], effective: [], top: null });
     expect(inactive).toContain('Through the uplink');
-    expect(inactive).toContain('The profile has no DNS servers.');
+    expect(inactive).toContain('The profile sets no DNS servers.');
     expect(card({ ...active, layer: 'failed' })).toContain('DNS change did not finish');
   });
 

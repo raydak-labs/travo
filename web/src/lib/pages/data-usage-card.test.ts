@@ -47,7 +47,7 @@ describe('data usage card', () => {
     seedQuery(getGetDataUsageQueryKey(), base);
     const body = render(DataUsageCard).body;
     expect(body).toContain('9.0 GB of 10.0 GB (90%)');
-    expect(body).toContain('2026-11-05 to before 2026-12-05');
+    expect(body).toContain('5 Nov – 4 Dec');
     expect(body).toContain('8.0 GB down · 1.0 GB up');
     expect(body).toContain('Edit budget');
     expect(body).toContain('Show details');

@@ -1,6 +1,10 @@
 import { render } from 'svelte/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getGetAdGuardQueryKey, getGetServicesCatalogQueryKey } from '../api/gen';
+import {
+  getGetAdGuardQueryKey,
+  getGetServicesCatalogQueryKey,
+  getGetSqmQueryKey,
+} from '../api/gen';
 import { resetQueries, seedQuery } from '../query.test-helper';
 import Services from './Services.svelte';
 
@@ -46,6 +50,13 @@ describe('Services overview', () => {
     expect(installed).toBeLessThan(body.indexOf('SQM'));
     expect(body.indexOf('SQM')).toBeLessThan(available);
     expect(available).toBeLessThan(body.indexOf('Install (1 MB)'));
+  });
+
+  it('shows whether SQM shapes traffic, not whether it starts at boot', () => {
+    seedQuery(getGetSqmQueryKey(), { enabled: false });
+    const row = page().split('SQM')[1] ?? '';
+    expect(row).toContain('Off');
+    expect(row).not.toContain('Starts at boot');
   });
 
   it('opens AdGuard Home and SQM here and other installed services in LuCI', () => {

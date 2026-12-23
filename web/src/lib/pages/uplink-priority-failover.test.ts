@@ -1,7 +1,7 @@
 import { render } from 'svelte/server';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { FailoverStatus } from '../api/gen';
-import { getGetFailoverQueryKey } from '../api/gen';
+import { getGetFailoverQueryKey, getGetUplinkPriorityQueryKey } from '../api/gen';
 import {
   failoverRefusal,
   failoverRolledBack,
@@ -11,7 +11,7 @@ import {
 } from '../failover';
 import { resetQueries, seedQuery } from '../query.test-helper';
 import { switchState } from '../ui/switch-html.test-helper';
-import FailoverCard from './FailoverCard.svelte';
+import UplinkPriorityCard from './UplinkPriorityCard.svelte';
 
 const base: FailoverStatus = {
   enabled: false,
@@ -30,7 +30,8 @@ const base: FailoverStatus = {
 
 function card(data: Partial<FailoverStatus>) {
   seedQuery(getGetFailoverQueryKey(), { ...base, ...data });
-  return render(FailoverCard).body.replace(/<!--.*?-->/g, '');
+  seedQuery(getGetUplinkPriorityQueryKey(), { order: ['wwan', 'wan', 'usbtether'] });
+  return render(UplinkPriorityCard).body;
 }
 
 describe('Failover card', () => {
@@ -38,13 +39,22 @@ describe('Failover card', () => {
     resetQueries();
   });
 
-  it('shows the saved order with liveness and offers to enable', () => {
+  const picked = (body: string, uplink: string) =>
+    body.match(new RegExp(`<button[^>]*id="failover-${uplink}"[^>]*>`))?.[0] ?? '';
+
+  it('lists the uplinks in priority order with the ones that take part checked', () => {
     const body = card({});
-    expect(body.indexOf('1. Ethernet')).toBeLessThan(body.indexOf('2. WiFi'));
-    expect(body).toContain('Add USB tethering');
+    expect(body.indexOf('1. WiFi')).toBeLessThan(body.indexOf('2. Ethernet'));
+    expect(picked(body, 'wan')).toContain('aria-checked="true"');
+    expect(picked(body, 'usbtether')).toContain('aria-checked="false"');
     expect(body).toContain('Enabling installs the mwan3 package');
     expect(switchState(body, 'failover-enabled')).toEqual({ checked: false, disabled: false });
     expect(body, 'liveness only matters once failover runs').not.toContain('status-ok');
+  });
+
+  it('offers to apply when the running order differs from the uplink priority', () => {
+    const on = { enabled: true, installed: true, running: true, active: true };
+    expect(card({ ...on, uplinks: ['wan', 'wwan'] })).toContain('Apply change');
   });
 
   it('shows a running failover with its warnings and no Apply without a change', () => {
@@ -53,22 +63,25 @@ describe('Failover card', () => {
       installed: true,
       running: true,
       active: true,
+      uplinks: ['wwan', 'wan'],
       warnings: [{ section: 'wan', reason: 'adopted' }],
     });
     expect(switchState(body, 'failover-enabled')).toEqual({ checked: true, disabled: false });
     expect(body).toContain('status-ok');
     expect(body).toContain('mwan3 section wan was taken over');
-    expect(body).not.toContain('Apply order');
+    expect(body).not.toContain('Apply change');
+    expect(body).not.toContain('Try again');
   });
 
   it('flags an enabled failover that is not running', () => {
-    const body = card({ enabled: true, installed: true });
+    const body = card({ enabled: true, installed: true, uplinks: ['wwan', 'wan'] });
     expect(body).toContain('Enabled, not running');
-    expect(body, 'applying again retries it').toContain('Apply order');
+    expect(body, 'applying again retries it').toContain('Try again');
   });
 
-  it('lets an unfinished disable be retried', () => {
-    const body = card({ installed: true, blocked: true });
+  it('lets an unfinished change be turned off or tried again', () => {
+    const body = card({ installed: true, blocked: true, uplinks: ['wwan', 'wan'] });
+    expect(body).toContain('Try again');
     expect(body).toContain('Last change unfinished');
     expect(switchState(body, 'failover-enabled')).toEqual({ checked: true, disabled: false });
   });

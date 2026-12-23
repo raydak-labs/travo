@@ -65,6 +65,7 @@ const protoLabel = (proto: string) => protoLabels[proto]?.() ?? proto;
       {#each sources as source (source.name)}
         {@const Icon = icons[source.name]}
         {@const u = raw(source.name)}
+        {@const connected = Boolean(u?.ipv4) || source.state === 'active' || source.state === 'standby'}
         <li class="flex flex-col gap-3 py-3 first:pt-0 last:pb-0">
           <div class="flex min-h-8 items-center gap-3">
             <Icon aria-hidden="true" size={18} class="shrink-0 text-muted-foreground" />
@@ -78,7 +79,7 @@ const protoLabel = (proto: string) => protoLabels[proto]?.() ?? proto;
               {#if stateStale && source.state !== 'unknown'}<Status kind="stale">{m.load_stale()}</Status>{/if}
             {/if}
           </div>
-          {#if u?.ipv4 || source.state === 'active' || source.state === 'standby'}
+          {#if connected || (source.name === 'wan' && u?.proto)}
           <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2">
             {#if source.name !== 'wan' && source.detail}
               <dt class="text-muted-foreground">{detailLabel[source.name]()}</dt>
@@ -96,8 +97,10 @@ const protoLabel = (proto: string) => protoLabels[proto]?.() ?? proto;
               <dt class="text-muted-foreground">{m.uplink_card_signal()}</dt>
               <dd class="text-right tabular-nums">{m.clients_signal({ signal: u.signal_dbm })}</dd>
             {/if}
-            <dt class="text-muted-foreground">{m.uplink_card_address()}</dt>
-            <dd class="text-right font-mono whitespace-nowrap">{u?.ipv4 ?? '–'}</dd>
+            {#if connected}
+              <dt class="text-muted-foreground">{m.uplink_card_address()}</dt>
+              <dd class="text-right font-mono whitespace-nowrap">{u?.ipv4 ?? '–'}</dd>
+            {/if}
             {#if u?.gateway}
               <dt class="text-muted-foreground">{m.uplink_card_gateway()}</dt>
               <dd class="text-right font-mono whitespace-nowrap">{u.gateway}</dd>

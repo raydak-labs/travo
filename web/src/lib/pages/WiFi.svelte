@@ -1,6 +1,6 @@
 <script lang="ts">
 import RefreshCw from '@lucide/svelte/icons/refresh-cw';
-import { onDestroy, onMount } from 'svelte';
+import { onDestroy, onMount, type Snippet } from 'svelte';
 import Button from '#lib/components/ui/button/button.svelte';
 import {
   confirmTransaction,
@@ -26,9 +26,10 @@ import {
   reorderWifiProfiles,
   selectWifiProfile,
 } from '../api/wifi';
+import { dashboardEvents } from '../dashboard-events.svelte';
 import { m } from '../paraglide/messages.js';
 import { apiQuery, invalidate, loadView } from '../query';
-import CardGrid from '../ui/CardGrid.svelte';
+import Columns from '../ui/Columns.svelte';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
 import LoadState from '../ui/LoadState.svelte';
@@ -55,8 +56,13 @@ let {
   connectOpen = $bindable(false),
   initialScanStatus,
   initialScanData,
+  order,
+  others,
 }: {
   part?: 'access' | 'uplink';
+  /** Sections of the Internet page that stand among the WiFi ones: under the saved uplinks, and beside them. */
+  order?: Snippet;
+  others?: Snippet;
   // The Connect to WiFi dialog (uplink part): scan, then pick a network to join.
   connectOpen?: boolean;
   initialScanStatus?: LoadStatus;
@@ -305,7 +311,7 @@ async function changeProfiles(
 </script>
 
 {#if part === 'access'}
-<div class="flex flex-col gap-6">
+<div class="flex flex-col gap-8">
   <PageHeader title={m.nav_wifi()} description={m.wifi_page_description()}>
     {#snippet actions()}
       {#if summary.isSuccess}
@@ -320,21 +326,27 @@ async function changeProfiles(
     <WiFiSetupCard {...{ busy, apply: submitChange }} />
   {/key}
 
-  <CardGrid cols={2}>
-  <Section title={m.wifi_aps_title()}>
+  <Columns>
+    {#snippet first()}
+  <Section title={m.wifi_aps_title()} description={m.wifi_aps_description()}>
+    {#if summary.isError}<LoadState {...loadView(summary)}><span></span></LoadState>{/if}
     {#key apVersion}
       <WiFiAccessPoints {...{ busy, apply: submitAP }} live={summary.data} />
     {/key}
   </Section>
-  <WiFiScheduleCard />
-  </CardGrid>
+    {/snippet}
+    {#snippet second()}
+      <WiFiScheduleCard />
+    {/snippet}
+  </Columns>
 </div>
 {:else}
-<div class="flex flex-col gap-6">
-  <Section title={m.wifi_uplink_title()}>
+<Columns>
+  {#snippet first()}
+  <Section title={m.wifi_uplink_title()} description={m.wifi_uplink_description()}>
     <LoadState {...loadView(summary)}>
       {#if summary.data}
-        <WiFiUplinkStatus stas={summary.data.stas} {busy} disconnect={disconnectUplink} />
+        <WiFiUplinkStatus stas={summary.data.stas} live={dashboardEvents.uplinks.data?.uplinks.find((u) => u.name === 'wwan')} liveStale={dashboardEvents.uplinks.status.state === 'error'} {busy} disconnect={disconnectUplink} />
       {/if}
     </LoadState>
   </Section>
@@ -358,15 +370,21 @@ async function changeProfiles(
       {/if}
     </LoadState>
   </Section>
+  {@render order?.()}
+  {/snippet}
+  {#snippet second()}
+  {@render others?.()}
   <Section title={m.wifi_mac_title()} description={m.wifi_mac_description()}>
     {#key apVersion}
       <WiFiUplinkMAC {...{ busy, apply: submitChange }} />
     {/key}
   </Section>
-</div>
+  {/snippet}
+</Columns>
 {/if}
 
 <WiFiConnectDialog
+  saved={profiles.data?.profiles.map((p) => p.ssid)}
   bind:open={connectOpen}
   bind:scanData
   {initialScanStatus}

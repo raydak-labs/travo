@@ -67,7 +67,7 @@ function levelClass(level: LogEntry['level']): string {
 }
 </script>
 
-<div class="flex flex-col gap-6">
+<div class="flex flex-col gap-8">
   <PageHeader title={m.nav_system_logs()} description={m.system_logs_description()}>
     {#snippet actions()}
       <Button variant="outline" size="sm" type="button" disabled={!log.data?.entries.length} onclick={download}><Download aria-hidden="true" />{m.logs_download()}</Button>

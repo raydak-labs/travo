@@ -13,9 +13,9 @@ import { apiQuery, invalidate, loadView } from '../query';
 import { CONNECT_QUERY, href } from '../router';
 import { createTailscaleControl } from '../tailscale-control.svelte';
 import { topologyModel } from '../topology';
-import CardGrid from '../ui/CardGrid.svelte';
 import PageHeader from '../ui/PageHeader.svelte';
 import Section from '../ui/Section.svelte';
+import SettingsRow from '../ui/SettingsRow.svelte';
 import { createTunnelControl } from '../vpn-tunnel.svelte';
 import CaptivePortalCard from './CaptivePortalCard.svelte';
 import InterfaceTraffic from './InterfaceTraffic.svelte';
@@ -64,7 +64,7 @@ onDestroy(() => {
 let trafficOpen = $state(false);
 </script>
 
-<div class="flex flex-col gap-6">
+<div class="flex flex-col gap-8">
   <PageHeader title={m.nav_dashboard()} description={m.dashboard_description()}>
     {#snippet actions()}
       <Button variant="outline" size="sm" href={`${href('/internet')}?${CONNECT_QUERY}`}><Wifi aria-hidden="true" />{m.wifi_connect()}</Button>
@@ -75,8 +75,10 @@ let trafficOpen = $state(false);
     <CaptivePortalCard info={connectivity.data} refresh={connectivity.retry} />
   {/if}
 
+  <div class="grid gap-8 @4xl/page:grid-cols-[minmax(0,1fr)_22rem] @7xl/page:grid-cols-[minmax(0,1fr)_26rem]">
   <!-- The map needs width; phones and narrow windows get the same facts from the cards below. -->
-  <div class="hidden lg:block">
+  <!-- The map fills the height of the column beside it. -->
+  <div class="hidden lg:block [&>section]:h-full [&_[data-slot=card]]:flex-1 [&_[data-slot=card]]:justify-center">
     <Section title={m.topology_title()}>
       <TopologyDiagram
         model={topology}
@@ -93,8 +95,7 @@ let trafficOpen = $state(false);
       />
     </Section>
   </div>
-
-  <CardGrid cols={2}>
+  <div class="flex min-w-0 flex-col gap-8">
     <QuickStatus
       model={topology}
       status={{
@@ -107,7 +108,7 @@ let trafficOpen = $state(false);
       {tailscale}
       {tailscaleControl}
     />
-    <!-- From lg the map carries the uplinks (details on hover), so this card is phone-only. -->
+  <!-- From lg the map carries the uplinks (details on hover), so this card is phone-only. -->
     <div class="lg:hidden">
       <UplinkCards
         sources={topology.sources}
@@ -116,11 +117,16 @@ let trafficOpen = $state(false);
       />
     </div>
     <SystemCard {resources} alerts={events.alerts.data?.alerts ?? []} />
-  </CardGrid>
+  </div>
+  </div>
+
+  <StatsHistoryCard />
 
   <Collapsible.Root bind:open={trafficOpen}>
-    <Section title={m.dashboard_throughput()} description={m.dashboard_traffic_description()}>
-      {#snippet actions()}
+    <Section title={m.dashboard_throughput()}>
+      <div>
+      <SettingsRow label={m.dashboard_traffic_row()} description={m.dashboard_traffic_description()}>
+      {#snippet control()}
         <Collapsible.Trigger>
           {#snippet child({ props })}
             <Button {...props} variant="outline" size="sm" type="button">
@@ -129,9 +135,9 @@ let trafficOpen = $state(false);
           {/snippet}
         </Collapsible.Trigger>
       {/snippet}
-      <Collapsible.Content><InterfaceTraffic {throughput} /></Collapsible.Content>
+      </SettingsRow>
+      </div>
+      <Collapsible.Content class="data-[state=closed]:hidden"><InterfaceTraffic {throughput} /></Collapsible.Content>
     </Section>
   </Collapsible.Root>
-
-  <StatsHistoryCard />
 </div>

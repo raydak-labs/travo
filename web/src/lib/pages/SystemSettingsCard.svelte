@@ -41,6 +41,7 @@ const saveMutation = apiMutation({
   fn: (vars: Parameters<typeof saveDeviceSettings>) => saveDeviceSettings(...vars),
   success: () => m.settings_saved(),
   invalidate: [getGetSystemSettingsQueryKey()],
+  invalidateOnError: true,
   onSuccess: () => formSync.refill(),
 });
 const busy = $derived(saveMutation.isPending);
@@ -63,7 +64,7 @@ function save(event: SubmitEvent) {
 const formId = $props.id();
 </script>
 
-<Section title={m.settings_title()}>
+<Section title={m.settings_title()} footerOpen={dirty || busy}>
   <LoadState {...loadView(loader)}>
     {#if loader.data}
       <form id={formId} onsubmit={save}>
@@ -99,6 +100,6 @@ const formId = $props.id();
     {/if}
   </LoadState>
   {#snippet footer()}
-    <Button variant="default" type="submit" form={formId} disabled={busy || !dirty}>{m.settings_save()}</Button>
+    <Button variant="default" type="submit" form={formId} disabled={busy}>{m.settings_save()}</Button>
   {/snippet}
 </Section>

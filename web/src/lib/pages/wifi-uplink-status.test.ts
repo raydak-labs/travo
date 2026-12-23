@@ -1,6 +1,6 @@
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
-import type { Sta } from '../api/gen';
+import type { DashboardUplink, Sta } from '../api/gen';
 import WiFiUplinkStatus from './WiFiUplinkStatus.svelte';
 
 // The mock device's connected uplink STA (wifi-summary.test.ts uses the same shape).
@@ -75,5 +75,29 @@ describe('WiFi uplink status', () => {
 
   it('gives no reason while Disconnect is available', () => {
     expect(row(false)).not.toContain('Wait for the current WiFi change to finish.');
+  });
+
+  it('shows address and signal only of the network it names, and marks them when old', () => {
+    const live = {
+      name: 'wwan',
+      ssid: 'HomeUplink',
+      ipv4: '192.168.90.241/24',
+      band: '5g',
+      signal_dbm: -63,
+    } as DashboardUplink;
+    const facts = (over: Partial<DashboardUplink>, liveStale = false) =>
+      render(WiFiUplinkStatus, {
+        props: {
+          stas: [sta],
+          busy: false,
+          disconnect: () => {},
+          live: { ...live, ...over },
+          liveStale,
+        },
+      }).body;
+    expect(facts({})).toContain('192.168.90.241/24 · 5 GHz · -63 dBm');
+    expect(facts({})).not.toContain('Last known value');
+    expect(facts({}, true)).toContain('Last known value');
+    expect(facts({ ssid: 'PreviousNetwork' })).not.toContain('192.168.90.241');
   });
 });

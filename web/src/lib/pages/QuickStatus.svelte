@@ -14,7 +14,7 @@ import SettingsRow from '../ui/SettingsRow.svelte';
 import Status from '../ui/Status.svelte';
 import { type TunnelControl, tunnelStates } from '../vpn-tunnel.svelte';
 import TailscaleSwitch from './TailscaleSwitch.svelte';
-import { tailscaleHint } from './tailscale-states';
+import { tailscaleChip, tailscaleHint } from './tailscale-states';
 import VPNTunnelSwitch from './VPNTunnelSwitch.svelte';
 
 // The things people check and toggle most: clients, live traffic, Tailscale, the VPN tunnel.
@@ -46,7 +46,8 @@ const tailscaleDescription = $derived(tailscale.data ? tailscaleHint(tailscale.d
 {/snippet}
 
 <Section title={m.dashboard_quick_status()}>
-  <div>
+  <!-- From lg the network map above shows these three. -->
+  <div class="lg:hidden">
     <SettingsRow label={m.topology_internet()}>
       {#snippet control()}
         {@const chip = internetChip[model.internet]}
@@ -80,8 +81,10 @@ const tailscaleDescription = $derived(tailscale.data ? tailscaleHint(tailscale.d
         {@render staleMark(old)}
       {/snippet}
     </SettingsRow>
+  </div>
+  <div class="max-lg:border-t max-lg:border-border max-lg:pt-3">
     {#if model.tailscale !== 'absent'}
-      <LinkRow href={href('/vpn/tailscale')} label={m.tailscale_title()} description={tailscaleDescription}>
+      <LinkRow href={href('/vpn/tailscale')} label={m.tailscale_title()} description={tailscaleDescription} kind={tailscale.data && tailscaleChip(tailscale.data).kind}>
         {#snippet control()}
           <LoadState status={tailscale.status} retry={tailscale.retry} stale={tailscale.data !== undefined}>
             {#if tailscale.data?.installed}
@@ -95,6 +98,7 @@ const tailscaleDescription = $derived(tailscale.data ? tailscaleHint(tailscale.d
     <LinkRow
       href={href('/vpn')}
       label={m.dashboard_vpn()}
+      kind={vpn.data && tunnelStates[vpn.data.state].kind}
       description={vpn.data ? (vpn.data.state === 'disabled' ? `${tunnelStates.disabled.label()} · ${m.vpn_no_profile()}` : tunnelStates[vpn.data.state].label()) : undefined}
     >
       {#snippet control()}

@@ -30,6 +30,7 @@ let {
   scanData = $bindable<ScanResult | undefined>(),
   initialScanStatus = idle,
   summary,
+  saved,
   summaryStale = false,
   busy,
   joining,
@@ -39,6 +40,8 @@ let {
   scanData?: ScanResult;
   initialScanStatus?: LoadStatus;
   summary: WiFiSummaryData | undefined;
+  /** SSIDs the router already knows. */
+  saved?: string[];
   /** The last summary read failed: `summary` is older than the scan and proves no connection. */
   summaryStale?: boolean;
   busy: boolean;
@@ -120,7 +123,7 @@ async function saveProfile(body: JoinWiFiInputBody): Promise<string | undefined>
     {:else}
       <LoadState status={scanStatus} retry={scan} stale={scanData !== undefined}>
         {#if scanData}
-          <WiFiScanList result={scanData} summary={summaryStale ? undefined : summary} join={(network) => { open = false; joinTrigger = connectTrigger; selected = network; }} {busy} />
+          <WiFiScanList {saved} result={scanData} summary={summaryStale ? undefined : summary} join={(network) => { open = false; joinTrigger = connectTrigger; selected = network; }} {busy} />
         {:else}
           <EmptyState icon={Radar} title={m.wifi_scanning()} />
         {/if}

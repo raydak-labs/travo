@@ -6,11 +6,11 @@ import LANAddressCard from './LANAddressCard.svelte';
 
 describe('LAN address card', () => {
   beforeEach(resetQueries);
-  it('shows the subnet and the change button', () => {
+  it('shows the subnet, and no change button before an edit', () => {
     seedQuery(getGetLanAddressQueryKey(), { address: '192.168.1.1/24', subnet: '192.168.1.0/24' });
     const body = render(LANAddressCard).body;
     expect(body).toContain('Current LAN subnet: 192.168.1.0/24.');
-    expect(body).toContain('Change LAN address');
+    expect(body).not.toContain('Change LAN address');
   });
 
   it('tells the new-address page a change waits for its confirm', () => {

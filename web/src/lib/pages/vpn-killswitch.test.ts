@@ -27,6 +27,12 @@ describe('VPN kill switch row', () => {
     vi.stubGlobal('fetch', () => new Promise(() => {}));
   });
 
+  it('warns of the leak risk only while a tunnel is up without it', () => {
+    expect(card({ enabled: false, zone: false }, tunnel('connected'))).toContain('Leak risk');
+    expect(card({ enabled: true, zone: true }, tunnel('connected'))).not.toContain('Leak risk');
+    expect(card({ enabled: false, zone: false }, tunnel('disabled'))).not.toContain('Leak risk');
+  });
+
   it('can be switched on only with a connected, fresh tunnel', () => {
     expect(kill_(card({ enabled: false, zone: false }, tunnel('connected')))).toEqual({
       checked: false,

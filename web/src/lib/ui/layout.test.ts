@@ -51,10 +51,19 @@ describe('Section', () => {
     const id = body.match(/<h2 id="([^"]+)"/)?.[1];
     expect(id).toBeTruthy();
     expect(body).toContain(`aria-labelledby="${id}"`);
-    expect(body).toContain('role="region"');
+    expect(body).toContain('<section');
     expect(body).toContain('data-slot="card"');
     expect(body).toContain('Rejoined first');
     expect(body).toContain('<p>ROWS</p>');
+  });
+
+  it('hides the footer while there is nothing to save', () => {
+    const save = (footerOpen: boolean) =>
+      render(Section, {
+        props: { title: 'LAN', footer: snippet('<button>Save</button>'), footerOpen },
+      }).body;
+    expect(save(true)).toContain('Save');
+    expect(save(false)).not.toContain('Save');
   });
 
   it('puts actions in the card action slot', () => {

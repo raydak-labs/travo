@@ -7,11 +7,11 @@
 :root {
   color-scheme: light;
   --radius-md: 0.5rem;
-  --bg: #f6f7f9;
+  --bg: #fafafa;
   --surface: #ffffff;
-  --border: #d9dde3;
-  --text: #1b1f24;
-  --text-muted: #5b6470;
+  --border: #e7e7ea;
+  --text: #1a1a1e;
+  --text-muted: #62626c;
   --accent: #1f5fd1;
   --accent-contrast: #ffffff;
   --ok: #17753a;
@@ -23,17 +23,17 @@
   --danger-bg: #fce8e6;
   --info: #1f5fd1;
   --info-bg: #e5eefc;
-  --neutral: #4b5563;
-  --neutral-bg: #eceef1;
+  --neutral: #55555f;
+  --neutral-bg: #f0f0f2;
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #0f1216;
-  --surface: #181c22;
-  --border: #2c333d;
-  --text: #e6e9ee;
-  --text-muted: #9aa4b2;
+  --bg: #0d0d0f;
+  --surface: #151518;
+  --border: #28282d;
+  --text: #ededf0;
+  --text-muted: #a0a0ab;
   --accent: #6ea0ff;
   --accent-contrast: #0b1020;
   --ok: #6fd18b;
@@ -45,8 +45,8 @@
   --danger-bg: #3b1714;
   --info: #7fb0ff;
   --info-bg: #14253f;
-  --neutral: #b4bcc8;
-  --neutral-bg: #232932;
+  --neutral: #b9b9c2;
+  --neutral-bg: #212126;
 }
 
 @theme inline {
@@ -99,6 +99,7 @@ body {
   height: 0.5rem;
   border-radius: 9999px;
   background: currentColor;
+  transition: background-color 200ms;
 }
 
 /* Calm states are a coloured dot and plain text; only a state that needs attention is filled. */
@@ -245,4 +246,17 @@ body {
 .time-series-chart .u-hz .u-cursor-x,
 .time-series-chart .u-hz .u-cursor-y {
   border-color: color-mix(in oklab, var(--text-muted) 65%, transparent);
+}
+
+/* An off switch and an empty checkbox are controls, not hairlines: they need more contrast than --border. */
+[data-slot="switch"][data-state="unchecked"] {
+  background-color: color-mix(in srgb, var(--text) 26%, var(--surface));
+}
+[data-slot="checkbox"][data-state="unchecked"] {
+  border-color: color-mix(in srgb, var(--text) 36%, var(--surface));
+}
+
+/* The last row of a table ends a section: its cell padding would double the card's own. */
+[data-slot="card-content"] > [data-slot="table-container"]:last-child {
+  margin-bottom: -0.5rem;
 }

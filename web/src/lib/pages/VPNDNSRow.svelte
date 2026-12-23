@@ -68,7 +68,11 @@ async function verify() {
       {#if dns.data}
         {@const info = dns.data}
         {@const layer = layers[info.layer]}
-        <Status kind={leaking ? 'warn' : layer.kind}>{leaking ? m.vpn_dns_leaking() : info.layer === 'inactive' && info.top ? m.vpn_dns_answered({ layer: layerName(info.top) }) : layer.label()}</Status>
+        {#if !leaking && info.layer === 'inactive' && info.top}
+          <span class="text-sm text-muted-foreground">{m.vpn_dns_answered({ layer: layerName(info.top) })}</span>
+        {:else}
+          <Status kind={leaking ? 'warn' : layer.kind}>{leaking ? m.vpn_dns_leaking() : layer.label()}</Status>
+        {/if}
         {#if info.layer === 'active' && info.top && info.top !== 'vpn'}
           <Status kind="warn">{m.vpn_dns_overridden({ layer: layerName(info.top) })}</Status>
         {/if}

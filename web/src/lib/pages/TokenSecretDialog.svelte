@@ -38,7 +38,7 @@ function onOpenChange(open: boolean) {
     <Dialog.Title level={2} class="text-lg font-semibold">{m.tokens_secret_title()}</Dialog.Title>
     <Dialog.Description>{m.tokens_secret_once()}</Dialog.Description>
     {#if created}
-      <Label class="grid gap-1">
+      <Label class="grid gap-2">
         {m.tokens_secret_label({ name: created.name })}
         <Input bind:ref={field} value={created.token} readonly class="font-mono text-sm"
           autocomplete="off" spellcheck={false} onfocus={() => field?.select()} />

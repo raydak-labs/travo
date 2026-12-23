@@ -15,6 +15,7 @@ import { m } from '../paraglide/messages.js';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
 import Section from '../ui/Section.svelte';
+import SettingsRow from '../ui/SettingsRow.svelte';
 import { disabledMessage, showOperation } from '../update-check';
 
 type Update = NonNullable<Awaited<ReturnType<typeof postSystemUpdateCheck>>['data']>;
@@ -166,29 +167,28 @@ onMount(() => {
 });
 </script>
 
-<Section
-  title={m.update_title()}
-  description={pending
+<Section title={m.update_title()} description={m.update_description()}>
+  <SettingsRow label={m.app_name()} description={pending
     ? m.update_checking()
     : result?.status === 'available'
       ? m.update_available({ version: result.latest_version ?? '' })
       : result?.status === 'disabled'
         ? disabledMessage(result)
-        : labels[result?.status ?? 'unavailable']()}
->
-  {#snippet actions()}
-    {#if result?.status !== 'disabled'}
-      {#if result?.status === 'available' && result.latest_version}
-        <Button variant="outline" size="sm" type="button"
-          disabled={pending || verifying || stage?.status === 'verifying'}
-          onclick={() => {
-            if (controller && result?.latest_version) void verify(result.latest_version, controller);
-          }}>{m.update_verify()}</Button>
+        : labels[result?.status ?? 'unavailable']()}>
+    {#snippet control()}
+      {#if result?.status !== 'disabled'}
+        {#if result?.status === 'available' && result.latest_version}
+          <Button variant="outline" size="sm" type="button"
+            disabled={pending || verifying || stage?.status === 'verifying'}
+            onclick={() => {
+              if (controller && result?.latest_version) void verify(result.latest_version, controller);
+            }}>{m.update_verify()}</Button>
+        {/if}
+        <Button variant="outline" size="sm" type="button" disabled={pending || verifying}
+          onclick={() => { if (controller) void check('manual', controller); }}><RefreshCw aria-hidden="true" />{m.update_check()}</Button>
       {/if}
-      <Button variant="outline" size="sm" type="button" disabled={pending || verifying}
-        onclick={() => { if (controller) void check('manual', controller); }}><RefreshCw aria-hidden="true" />{m.update_check()}</Button>
-    {/if}
-  {/snippet}
+    {/snippet}
+  </SettingsRow>
   {#if verifying || stage?.status === 'verifying' || stage?.status === 'verified' || verifyFailed}
   <div aria-live="polite">
     {#if verifying || stage?.status === 'verifying'}

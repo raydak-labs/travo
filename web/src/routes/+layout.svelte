@@ -43,6 +43,7 @@ import LazyHost from '#lib/ui/LazyHost.svelte';
 import LoadState from '#lib/ui/LoadState.svelte';
 import { lazyComponent } from '#lib/ui/lazy';
 import type { LoadStatus } from '#lib/ui/load-status';
+import { enter } from '#lib/ui/motion';
 import TimezoneMismatchBanner from '#lib/ui/TimezoneMismatchBanner.svelte';
 
 let { children }: { children: Snippet } = $props();
@@ -189,8 +190,10 @@ $effect(() => {
   void navigate(shown, { replace: true });
 });
 
-afterNavigate(() => {
+let content = $state<HTMLElement>();
+afterNavigate(({ from }) => {
   drawerOpen = false;
+  if (from) enter(content);
 });
 </script>
 
@@ -205,9 +208,32 @@ afterNavigate(() => {
   <Button variant="ghost"
     href={href(route)}
     aria-current={shown === route ? 'page' : undefined}
-    class="w-full justify-start gap-3 font-normal aria-[current=page]:bg-primary/10 aria-[current=page]:font-semibold aria-[current=page]:text-primary"
+    class="w-full justify-start gap-3 font-normal text-muted-foreground aria-[current=page]:bg-muted aria-[current=page]:font-medium aria-[current=page]:text-foreground"
     >{#if Icon}<Icon aria-hidden="true" size={18} />{/if}{label}</Button
   >
+{/snippet}
+
+{#snippet shellActions()}
+      <div class="flex items-center gap-1">
+        <Button variant="ghost" size="icon"
+          type="button"
+          class={authenticated && mobile.current ? 'hidden' : ''}
+          aria-label={m.theme_toggle()}
+          onclick={() => theme.toggle()}
+        >
+          {#if theme.value === 'dark'}
+            <Sun aria-hidden="true" size={20} />
+          {:else}
+            <MoonStar aria-hidden="true" size={20} />
+          {/if}
+        </Button>
+        {#if authenticated}
+          <LazyHost
+            load={headerMenu}
+            props={{ version: dashboardEvents.resources.data?.app.version, mobile: mobile.current, logout }}
+          />
+        {/if}
+      </div>
 {/snippet}
 
 {#snippet navigation()}
@@ -228,14 +254,14 @@ afterNavigate(() => {
                     <Button variant="ghost"
                       href={href(overview)}
                       aria-current={shown === overview ? 'page' : undefined}
-                      class="min-w-0 flex-1 justify-start gap-3 font-normal aria-[current=page]:bg-primary/10 aria-[current=page]:text-primary {inside ? 'font-semibold' : ''}"
+                      class="min-w-0 flex-1 justify-start gap-3 font-normal aria-[current=page]:bg-muted aria-[current=page]:font-medium aria-[current=page]:text-foreground {inside ? 'text-foreground' : 'text-muted-foreground'}"
                       ><Icon aria-hidden="true" size={18} />{item.label()}</Button
                     >
                   {:else}
                     <Button variant="ghost" type="button"
                       aria-expanded={navState[item.group]}
                       onclick={() => setGroup(item.group, !navState[item.group])}
-                      class="min-w-0 flex-1 justify-start gap-3 font-normal aria-expanded:bg-transparent {inside ? 'font-semibold' : ''}"
+                      class="min-w-0 flex-1 justify-start gap-3 font-normal aria-expanded:bg-transparent {inside ? 'text-foreground' : 'text-muted-foreground'}"
                       ><Icon aria-hidden="true" size={18} />{item.label()}</Button
                     >
                   {/if}
@@ -292,17 +318,20 @@ afterNavigate(() => {
         </div>
       {/if}
     {:else}
-      <aside id="sidebar" class="flex w-60 shrink-0 flex-col border-r border-border bg-surface">
-        <div class="flex items-center gap-2 px-4 py-3 text-lg font-semibold">
-          <img src={logo} alt="" class="size-7" />{m.app_name()}
-        </div>
+      <aside id="sidebar" class="flex w-60 shrink-0 flex-col border-r border-border">
+        <header class="flex items-center gap-2 py-3 pr-2 pl-4 font-semibold">
+          <img src={logo} alt="" class="size-6" /><span class="mr-auto">{m.app_name()}</span>
+          {@render shellActions()}
+        </header>
         {@render navigation()}
       </aside>
     {/if}
   {/if}
 
   <div class="flex min-w-0 flex-1 flex-col">
-    <header class="flex items-center justify-between border-b border-border bg-surface px-4 py-2">
+    <!-- Desktop keeps these in the sidebar; the content starts at the top. -->
+    {#if mobile.current || !authenticated}
+    <header class="flex items-center justify-between border-b border-border px-4 py-2">
       <Button variant="ghost" size="icon"
         type="button"
         class="md:invisible {authenticated ? '' : 'invisible'}"
@@ -317,30 +346,12 @@ afterNavigate(() => {
       {#if authenticated && mobile.current}
         <span class="mr-auto flex items-center gap-2 pl-1 font-semibold"><img src={logo} alt="" class="size-6" />{m.app_name()}</span>
       {/if}
-      <div class="flex items-center gap-1">
-        <Button variant="ghost" size="icon"
-          type="button"
-          class={authenticated && mobile.current ? 'hidden' : ''}
-          aria-label={m.theme_toggle()}
-          onclick={() => theme.toggle()}
-        >
-          {#if theme.value === 'dark'}
-            <Sun aria-hidden="true" size={20} />
-          {:else}
-            <MoonStar aria-hidden="true" size={20} />
-          {/if}
-        </Button>
-        {#if authenticated}
-          <LazyHost
-            load={headerMenu}
-            props={{ version: dashboardEvents.resources.data?.app.version, mobile: mobile.current, logout }}
-          />
-        {/if}
-      </div>
+      {@render shellActions()}
     </header>
+    {/if}
 
-    <main class="flex-1 overflow-y-auto p-4 md:p-6">
-      <div class="mx-auto max-w-6xl">
+    <main class="flex-1 overflow-y-auto p-4 md:px-8 md:py-10">
+      <div bind:this={content} class="@container/page mx-auto max-w-[88rem]">
         {#if authenticated}
           <AlertBanner list={dashboardEvents.alerts.data} />
           <TimezoneMismatchBanner generation={session.generation} />

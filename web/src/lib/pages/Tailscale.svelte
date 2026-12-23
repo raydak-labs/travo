@@ -15,6 +15,7 @@ import {
 import { m } from '../paraglide/messages.js';
 import { apiQuery, invalidate, loadView } from '../query';
 import { createTailscaleControl } from '../tailscale-control.svelte';
+import Columns from '../ui/Columns.svelte';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
 import HeaderToggle from '../ui/HeaderToggle.svelte';
@@ -23,6 +24,7 @@ import Notice from '../ui/Notice.svelte';
 import PageHeader from '../ui/PageHeader.svelte';
 import Section from '../ui/Section.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
+import TailscaleExitNodes from './TailscaleExitNodes.svelte';
 import TailscaleOptions from './TailscaleOptions.svelte';
 import { tailscaleChip } from './tailscale-states';
 
@@ -45,32 +47,7 @@ async function logout() {
 }
 </script>
 
-<div class="flex flex-col gap-6">
-  <PageHeader title={m.tailscale_title()} description={m.tailscale_page_description()}>
-    {#snippet actions()}
-      {#if ts.data}
-        {@const st = ts.data}
-        {@const phase = tailscalePhase(st)}
-        {#if !st.installed || st.install_unfinished}
-          <Button variant="outline" size="sm" type="button" disabled={control.pending !== undefined || tailscaleActivity(st) === 'running'} onclick={() => change('install')}><Download aria-hidden="true" />{st.installed ? m.tailscale_finish_install() : m.tailscale_install()}</Button>
-        {/if}
-        {#if st.installed}
-          {@const chip = tailscaleChip(st)}
-          <HeaderToggle id="tailscale-running" label={m.tailscale_title()} hideLabel
-            status={chip.label} kind={chip.kind}
-            checked={st.running} disabled={control.pending !== undefined || !tailscaleCanChange(st)} onchange={(on) => void change(on ? 'on' : 'off')} />
-          {#if st.running}
-            {#if phase === 'connected'}
-              <Button variant="outline" size="sm" type="button" disabled={control.pending !== undefined || !tailscaleCanChange(st)} onclick={logout}><LogOut aria-hidden="true" />{m.tailscale_logout()}</Button>
-            {:else if phase === 'login' || phase === 'off'}
-              <Button variant="outline" size="sm" type="button" disabled={control.pending !== undefined || !tailscaleCanChange(st)} onclick={() => change('login')}><LogIn aria-hidden="true" />{phase === 'login' ? m.tailscale_login() : m.tailscale_connect()}</Button>
-            {/if}
-          {/if}
-        {/if}
-      {/if}
-    {/snippet}
-  </PageHeader>
-
+{#snippet overview()}
   <LoadState {...loadView(ts)}>
     {#if ts.data}
       {@const st = ts.data}
@@ -107,9 +84,48 @@ async function logout() {
       {/if}
     {/if}
   </LoadState>
+{/snippet}
+
+<div class="flex flex-col gap-8">
+  <PageHeader title={m.tailscale_title()} description={m.tailscale_page_description()}>
+    {#snippet actions()}
+      {#if ts.data}
+        {@const st = ts.data}
+        {@const phase = tailscalePhase(st)}
+        {#if !st.installed || st.install_unfinished}
+          <Button variant="outline" size="sm" type="button" disabled={control.pending !== undefined || tailscaleActivity(st) === 'running'} onclick={() => change('install')}><Download aria-hidden="true" />{st.installed ? m.tailscale_finish_install() : m.tailscale_install()}</Button>
+        {/if}
+        {#if st.installed}
+          {@const chip = tailscaleChip(st)}
+          <HeaderToggle id="tailscale-running" label={m.tailscale_title()} hideLabel
+            status={chip.label} kind={chip.kind}
+            checked={st.running} disabled={control.pending !== undefined || !tailscaleCanChange(st)} onchange={(on) => void change(on ? 'on' : 'off')} />
+          {#if st.running}
+            {#if phase === 'connected'}
+              <Button variant="outline" size="sm" type="button" disabled={control.pending !== undefined || !tailscaleCanChange(st)} onclick={logout}><LogOut aria-hidden="true" />{m.tailscale_logout()}</Button>
+            {:else if phase === 'login' || phase === 'off'}
+              <Button variant="outline" size="sm" type="button" disabled={control.pending !== undefined || !tailscaleCanChange(st)} onclick={() => change('login')}><LogIn aria-hidden="true" />{phase === 'login' ? m.tailscale_login() : m.tailscale_connect()}</Button>
+            {/if}
+          {/if}
+        {/if}
+      {/if}
+    {/snippet}
+  </PageHeader>
 
   {#if ts.data && tailscalePhase(ts.data) === 'connected'}
-    <TailscaleOptions status={ts.data} disabled={control.pending !== undefined || !tailscaleCanChange(ts.data)} {confirm} onchange={(settings) => change('settings', settings)} refresh={() => invalidate(getGetTailscaleQueryKey())} />
+    {@const st = ts.data}
+    {@const locked = control.pending !== undefined || !tailscaleCanChange(st)}
+    <Columns>
+      {#snippet first()}
+        {@render overview()}
+        <TailscaleOptions status={st} disabled={locked} onchange={(settings) => change('settings', settings)} refresh={() => invalidate(getGetTailscaleQueryKey())} />
+      {/snippet}
+      {#snippet second()}
+        <TailscaleExitNodes status={st} disabled={locked} {confirm} onchange={(settings) => change('settings', settings)} />
+      {/snippet}
+    </Columns>
+  {:else}
+    {@render overview()}
   {/if}
 </div>
 

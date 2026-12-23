@@ -6,6 +6,7 @@ import {
   isConnectedNetwork,
   securityLabel,
   signalLabel,
+  signalLevel,
   wifiNotSetUp,
   wifiScanErrorMessage,
 } from './wifi';
@@ -97,5 +98,17 @@ describe('isConnectedNetwork', () => {
     expect(connected('wpa3', 'wpa2_wpa3')).toBe(true);
     expect(connected('wpa2_wpa3', 'wpa2')).toBe(true);
     expect(connected('wpa2_wpa3', 'wpa3')).toBe(true);
+  });
+});
+
+describe('signalLevel', () => {
+  it('grades a signal for its icon', () => {
+    expect([-30, -60, -61, -75, -76].map(signalLevel)).toEqual([
+      'strong',
+      'strong',
+      'fair',
+      'fair',
+      'weak',
+    ]);
   });
 });
