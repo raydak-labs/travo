@@ -22,8 +22,12 @@ Splitting the sections over tabs or more menu entries would have kept that and h
   must not be hidden.
 - **Each setting keeps its own transaction.** MAC, WAN, USB, order and failover are never one Save.
 - **State comes from the network map's model** (`topology.ts`), so page and dashboard agree. Unknown
-  stays Unknown. Up means an address, not a tested connection: the API has no mwan3 tracking state.
-  While failover runs, an uplink it does not use says "Not in failover" instead of Standby.
+  stays Unknown. Up means an address, not a tested connection.
+- **"No internet" needs a test.** While failover runs, mwan3's pings through each uplink decide
+  (`states[].online` in the failover status). Without failover only the active uplink is tested, by the
+  daemon's connectivity check, which also tells "Login needed" (captive portal). An uplink nobody
+  tests keeps its plain state; no extra probes are sent.
+- **Not in failover.** While failover runs, an uplink it does not use says "Not in failover" instead of Standby.
 - **WiFi links made outside Travo** are listed without an action.
 - **Data usage is a page under Internet.** Internet keeps one line: the problem if there is one, else
   the budget or the total.

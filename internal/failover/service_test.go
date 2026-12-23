@@ -295,3 +295,28 @@ func TestStatusWithoutPackage(t *testing.T) {
 		t.Fatalf("unwired: %v", err)
 	}
 }
+
+func TestStatusReportsTrackedUplinks(t *testing.T) {
+	r := newRig(t, true)
+	if _, err := r.s.Enable(t.Context(), []string{"wwan", "wan"}); err != nil {
+		t.Fatal(err)
+	}
+	r.d.MWAN3Offline = []string{"wwan"}
+	st, err := r.s.Status(t.Context())
+	if err != nil || !st.Running {
+		t.Fatalf("status = %+v, %v", st, err)
+	}
+	got := map[string]*bool{}
+	for _, u := range st.States {
+		got[u.Name] = u.Online
+	}
+	if got["wwan"] == nil || *got["wwan"] || got["wan"] == nil || !*got["wan"] || got["usbtether"] != nil {
+		t.Fatalf("online: wwan %v, wan %v, usbtether %v", got["wwan"], got["wan"], got["usbtether"])
+	}
+	// Nothing tracks a stopped mwan3.
+	r.d.SetService(Package, false, false)
+	st, err = r.s.Status(t.Context())
+	if err != nil || st.States[0].Online != nil || st.States[1].Online != nil {
+		t.Fatalf("stopped: %+v, %v", st, err)
+	}
+}

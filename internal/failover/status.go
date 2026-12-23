@@ -11,10 +11,12 @@ import (
 	"github.com/raydak-labs/travo/internal/pkgmgr"
 )
 
-// UplinkState is netifd's view of one candidate (liveness, invariants §9).
+// UplinkState is one candidate: netifd's view, and mwan3track's while failover runs.
 type UplinkState struct {
 	Name string `json:"name" enum:"wan,wwan,usbtether"`
-	Up   bool   `json:"up"`
+	Up   bool   `json:"up" doc:"Has an address; says nothing about the internet behind it"`
+	// Online is null without a verdict: failover is off, does not use the uplink, or mwan3 could not be read.
+	Online *bool `json:"online" nullable:"true" doc:"Whether mwan3's pings through this uplink are answered; null when it is not tracked"`
 }
 
 // Status is a read-only view; GET never mutates.
@@ -59,6 +61,9 @@ func (s *Service) Status(ctx context.Context) (Status, error) {
 		return Status{}, errors.Join(ErrUnavailable, err)
 	}
 	st.Active = Active(current)
+	if st.Running && st.Active {
+		s.addOnline(ctx, st.States)
+	}
 	if set.Validate() == nil && len(set.Uplinks) >= 2 {
 		if p, err := PlanApply(current, Settings{Enabled: true, Uplinks: set.Uplinks}); err == nil {
 			st.Warnings = append(st.Warnings, p.Warnings...)
@@ -83,6 +88,18 @@ func (s *Service) interfaceUp(ctx context.Context, name string) bool {
 	}
 	st, err := facts.ParseInterfaceStatus(raw)
 	return err == nil && st.Up
+}
+
+// addOnline fills in mwan3track's verdicts. They are extra: a failed read leaves them unknown.
+func (s *Service) addOnline(ctx context.Context, states []UplinkState) {
+	out, err := s.Runtime.MWAN3Interfaces(ctx)
+	if err != nil {
+		return
+	}
+	tracked := ParseInterfaces(out)
+	for i := range states {
+		states[i].Online = tracked[states[i].Name].online()
+	}
 }
 
 func (s *Service) blocked() (bool, error) { return s.guardHeld(InstallGuard, ServiceGuard) }

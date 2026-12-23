@@ -1,4 +1,5 @@
 import type {
+  DashboardConnectivityInternet,
   DashboardUplink,
   FailoverStatus,
   MACPolicy,
@@ -34,6 +35,8 @@ export type RowInput = {
   /** Whether the default route is known; without it "standby" is only a guess. */
   routeKnown?: boolean;
   failover?: FailoverStatus;
+  /** The daemon's check through the default route: it speaks for the active uplink only. */
+  internet?: DashboardConnectivityInternet;
 };
 
 const join = (parts: (string | null | undefined | false)[]) =>
@@ -54,6 +57,16 @@ export const foreignStas = (wifi: WiFiSummary | undefined): Sta[] =>
 const outsideFailover = (uplink: Uplink, failover: FailoverStatus | undefined) =>
   failover?.running === true && failover.active && !failover.uplinks.includes(uplink);
 
+/** Why an uplink with an address still brings no internet, when something tested it. */
+function noInternet(uplink: Uplink, { state, failover, internet }: RowInput): string | undefined {
+  const online = failover?.states.find((it) => it.name === uplink)?.online;
+  if (online === false) return m.uplink_row_no_internet();
+  // While failover runs the check can leave through another uplink than the default route's.
+  if (online === true || failover?.running || state !== 'active') return undefined;
+  if (internet === 'captive') return m.uplink_row_login();
+  return internet === 'offline' ? m.uplink_row_no_internet() : undefined;
+}
+
 function status(uplink: Uplink, input: RowInput): RowStatus {
   const { state, failover } = input;
   const known = (kind: StatusKind, text: string): RowStatus => ({
@@ -63,8 +76,12 @@ function status(uplink: Uplink, input: RowInput): RowStatus {
   // Failover reads netifd too, so it answers while the stream has nothing.
   if (state === 'unknown') {
     const up = failover?.running && failover.states.find((it) => it.name === uplink)?.up;
+    const problem = up && noInternet(uplink, input);
+    if (problem) return known('warn', problem);
     return up ? known('ok', m.failover_up()) : { kind: 'neutral', text: stateLabel.unknown() };
   }
+  const problem = state === 'down' ? undefined : noInternet(uplink, input);
+  if (problem) return known('warn', problem);
   if (state === 'standby') {
     // Failover never moves traffic to an uplink it does not use: "Standby" would promise that.
     if (outsideFailover(uplink, failover)) {
@@ -141,7 +158,8 @@ function usedPhone(input: RowInput, up: boolean): RowStatus {
   if (input.state === 'standby' || outsideFailover('usbtether', input.failover)) {
     return status('usbtether', { ...input, state: 'standby' });
   }
-  return { kind: 'ok', text: m.failover_up() };
+  const problem = noInternet('usbtether', input);
+  return problem ? { kind: 'warn', text: problem } : { kind: 'ok', text: m.failover_up() };
 }
 
 export function usbRow(input: RowInput & { usb?: USBTetherStatus; busy?: boolean }): UplinkRow {
