@@ -100,7 +100,7 @@ func TestNoTokenReachesSessionOnlyRoutes(t *testing.T) {
 		}
 	}
 	want := map[string]bool{"getAPITokens": true, "createAPIToken": true, "deleteAPIToken": true, "postPassword": true, "postLogout": true, "getSession": true,
-		"addSSHKey": true, "deleteSSHKey": true, "postFactoryReset": true,
+		"addSSHKey": true, "deleteSSHKey": true, "postFactoryReset": true, "getWiFiAccessPointShare": true,
 		"getFirmware": true, "postFirmware": true, "postFirmwareApply": true,
 		"loginTailscale": true, "logoutTailscale": true, "setTailscaleSettings": true, "setTailscaleRunning": true}
 	if sessionOnly != len(want) {

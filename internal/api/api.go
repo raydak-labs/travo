@@ -60,6 +60,7 @@ type WiFiJoiner interface {
 // WiFiAPEditor lists and edits configured access points through guarded transactions.
 type WiFiAPEditor interface {
 	AccessPoints(context.Context) ([]wifi.APConfig, error)
+	ShareAP(ctx context.Context, section string) (wifi.APShare, error)
 	UpdateAP(context.Context, wifi.APRequest) (txn.Status, error)
 	SetupAPs(context.Context, wifi.SetupRequest) (txn.Status, error)
 }

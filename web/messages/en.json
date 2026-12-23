@@ -1464,5 +1464,14 @@
   "uplink_move_up": "Move {uplink} up",
   "uplink_move_down": "Move {uplink} down",
   "uplink_row_no_internet": "No internet",
-  "uplink_row_login": "Login needed"
+  "uplink_row_login": "Login needed",
+  "wifi_share": "Share",
+  "wifi_share_name": "Share {ssid}",
+  "wifi_share_help": "Scan with a phone's camera to join.",
+  "wifi_share_open": "This network has no password: anyone nearby can join.",
+  "wifi_share_key": "Password",
+  "wifi_share_qr": "QR code to join {ssid}",
+  "wifi_share_copy_failed": "Could not copy. Select the password and copy it by hand.",
+  "wifi_share_failed": "The password could not be read.",
+  "wifi_share_no_key": "This network has no single password to share."
 }

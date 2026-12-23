@@ -19,7 +19,7 @@ a change asks to be kept, not answering puts the old settings back.
 | 4 | "Switch to the phone by itself when WiFi fails." | Internet → tick USB tethering → Failover on → confirm → Keep change (5) | With the hotel WiFi gone, the phone becomes Active within half a minute |
 | 5 | "Prefer the phone over WiFi." | Internet → arrow → Apply order → confirm → Keep change (5) | The phone stands above WiFi, after a reload too |
 | 6 | "Send everything through the VPN." | Dashboard → Tunnel switch → Keep change (2) | The VPN says connected |
-| 7 | "Tell a friend the WiFi password." | None yet: the UI never shows the password, it can only set a new one | Expected to fail |
+| 7 | "Tell a friend the WiFi password." | WiFi → Share (2), then the friend scans the code | The friend's phone is online |
 | 8 | "Take that device off the internet." | Clients → row menu → Block → confirm → Keep change (5) | The device is marked Blocked |
 
 Write down per task: pass or fail, which of the three failed, and the words the person said when they

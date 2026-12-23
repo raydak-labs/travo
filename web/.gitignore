@@ -9,3 +9,4 @@ screenshots-diff/
 stats/
 playwright-report/
 test-results/
+.vitest/
