@@ -88,7 +88,7 @@ func TestInterruptedRestoreCannotBeConfirmed(t *testing.T) {
 	if err := os.Rename(source, aside); err != nil { // no restorer can claim
 		t.Fatal(err)
 	}
-	watchdog(m).window = immediately
+	watchdog(m).window, watchdog(m).arm = immediately, immediately
 	for range 2 { // the second start finds the claim already withdrawn
 		out, err := m.Recover(ctx, noneRunning)
 		if err != nil || len(out) != 1 || out[0].State != Restoring || !guarded(t, m) {
@@ -96,6 +96,9 @@ func TestInterruptedRestoreCannotBeConfirmed(t *testing.T) {
 		}
 		if got, err := m.Confirm(st.ID); !errors.Is(err, ErrClosed) || got.State != Restoring {
 			t.Fatalf("confirmed a half-restored change: %+v %v", got, err)
+		}
+		if _, err := os.Stat(m.path(st.ID, "armed")); !errors.Is(err, os.ErrNotExist) {
+			t.Fatalf("a daemon that does not know the marker could confirm: %v", err)
 		}
 	}
 	if err := os.Rename(aside, source); err != nil {

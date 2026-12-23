@@ -133,6 +133,10 @@ func (m *Manager) reopenClaim(id string) error {
 	if c := strings.TrimSpace(string(b)); c != "" && c != "restore" {
 		return fmt.Errorf("txn: unknown claim %q", c)
 	}
+	// A daemon from before "interrupted" (downgrade) does not know it, but refuses Confirm without "armed".
+	if err := os.Remove(m.path(id, "armed")); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
 	// Both names can be links to restore-claim; a rename between links of one file does nothing.
 	if _, err := os.Lstat(interrupted); err == nil {
 		return os.Remove(claim)
