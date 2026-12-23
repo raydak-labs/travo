@@ -37,7 +37,7 @@ describe('alerts', () => {
     );
     expect(alertRoute(alert({ code: 'wifi_not_set_up' }))).toBe('/wifi');
     expect(alertRoute(alert({ code: 'persistence_degraded' }))).toBe('/system');
-    expect(alertRoute(alert({ code: 'data_budget_exceeded' }))).toBe('/internet');
+    expect(alertRoute(alert({ code: 'data_budget_exceeded' }))).toBe('/internet/usage');
     expect(alertMessage(alert({ code: 'data_budget_warning' }))).toContain('almost used up');
     const guard = (subject: string) => alertRoute(alert({ code: 'stale_guard', subject }));
     expect(guard('wifi-apply-in-progress')).toBe('/wifi');
@@ -52,7 +52,7 @@ describe('alerts', () => {
     expect(guard('factory-reset-in-progress')).toBe('/system/firmware');
     expect(guard('failover-install-in-progress')).toBe('/internet');
     expect(guard('usbtether-install-in-progress')).toBe('/internet');
-    expect(guard('ddns-install-in-progress')).toBe('/network/ipv6');
+    expect(guard('ddns-install-in-progress')).toBe('/network/port-forwards');
     expect(guard('interface-restart-in-progress')).toBe('/network/diagnostics');
     expect(guard('captive-dhcp-renew-in-progress')).toBe('/');
     expect(guard('dns-layer-in-progress')).toBe('/');

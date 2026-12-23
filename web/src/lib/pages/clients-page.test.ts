@@ -2,7 +2,7 @@ import { render } from 'svelte/server';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { ClientList, Reservation } from '../api/clients';
 import { getListClientsQueryKey, getListReservationsQueryKey } from '../api/gen';
-import { resetQueries, seedQuery } from '../query.test-helper';
+import { resetQueries, seedQuery, seedQueryError } from '../query.test-helper';
 import Clients from './Clients.svelte';
 
 function page(list: ClientList, reserved: Reservation[] = []) {
@@ -47,7 +47,38 @@ describe('Clients page', () => {
     expect(html).toContain('Unblock');
     // Edit, wake and disconnect sit in each row's menu (rendered on open).
     expect(html).toContain('aria-label="Actions for phone"');
-    expect(html).toContain('Remove the reservation for phone');
+    expect(html, 'a listed device needs no second list').not.toContain('Reserved, not seen');
+  });
+
+  it('lists a reservation apart only while its device is not in the list', () => {
+    const html = page({ clients: [], partial: false }, [
+      { mac: '22:4e:76:6c:2d:62', name: 'nas', ip: '192.168.1.20', owned: true },
+    ]);
+    expect(html).toContain('Reserved, not seen');
+    expect(html).toContain('Remove the reservation for nas');
+  });
+
+  it('keeps the reservations when the device list fails', () => {
+    seedQueryError(getListClientsQueryKey(), 'boom');
+    seedQuery(getListReservationsQueryKey(), [
+      { mac: '22:4e:76:6c:2d:62', name: 'nas', ip: '192.168.1.20', owned: true },
+    ]);
+    const html = render(Clients).body;
+    expect(html).toContain('Reserved addresses');
+    expect(html).toContain('Remove the reservation for nas');
+  });
+
+  it('names a device by its reservation when it has no other name', () => {
+    const mac = '9c:eb:e8:d3:f8:d1';
+    const html = page(
+      {
+        clients: [{ mac, connection: 'lan', reserved: true, blocked: false }],
+        partial: false,
+      },
+      [{ mac, name: 'travel-laptop', ip: '192.168.1.2', owned: true }],
+    );
+    expect(html).toContain('aria-label="Actions for travel-laptop"');
+    expect(html).not.toContain('Unknown device');
   });
 
   it('says when the list is partial or empty', () => {

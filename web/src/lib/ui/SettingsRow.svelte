@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { Snippet } from 'svelte';
+import type { Component, Snippet } from 'svelte';
 import * as Field from '#lib/components/ui/field';
 import InfoTip from './InfoTip.svelte';
 
@@ -7,6 +7,7 @@ import InfoTip from './InfoTip.svelte';
 // a divider, so a section never wraps them by hand; the outer rows add no padding to the card's own.
 // Rows of an ordered list sit in one <li> each, so the divider also looks at the list item.
 let {
+  icon: Icon,
   label,
   description,
   info,
@@ -15,6 +16,8 @@ let {
   below,
   top = false,
 }: {
+  /** Before the label: tells the kinds of a list apart. */
+  icon?: Component<{ size?: number; class?: string; 'aria-hidden'?: 'true' }>;
   label: string;
   description?: string;
   /** The longer explanation behind an info button beside the label. */
@@ -36,6 +39,7 @@ let {
   <!-- Narrow: a small control (switch, chip) stays on the right; a wide one wraps below. -->
   <Field.Content class="min-w-0 {description ? 'basis-44' : 'basis-28'}">
     <div class="flex min-w-0 items-center gap-1">
+      {#if Icon}<Icon aria-hidden="true" size={16} class="mr-1 shrink-0 text-muted-foreground" />{/if}
       {#if forId}
         <Field.Label for={forId} class="break-words">{label}</Field.Label>
       {:else}
@@ -47,5 +51,5 @@ let {
     {#if below}{@render below()}{/if}
   </Field.Content>
   <!-- Text fields (w-64) take the full width in a narrow section and on phones. -->
-  <div class="flex flex-wrap items-center gap-2 max-sm:has-[>.w-64]:w-full max-sm:[&>.w-64]:w-full @max-md/section:has-[>.w-64]:w-full @max-md/section:[&>.w-64]:w-full">{@render control()}</div>
+  <div class="flex flex-wrap items-center gap-2 has-[>[aria-haspopup=menu]]:ml-auto has-[>[aria-haspopup=dialog]]:ml-auto max-sm:has-[>.w-64]:w-full max-sm:[&>.w-64]:w-full @max-md/section:has-[>.w-64]:w-full @max-md/section:[&>.w-64]:w-full">{@render control()}</div>
 </Field.Field>

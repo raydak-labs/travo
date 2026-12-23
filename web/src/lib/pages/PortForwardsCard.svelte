@@ -115,7 +115,7 @@ let adding = $state(false);
         <EmptyState icon={ArrowRightLeft} title={m.port_forwards_empty()} text={m.port_forwards_empty_text()} />
       {:else}
         <Table.Root aria-label={m.port_forwards_title()}>
-          <Table.Header>
+          <Table.Header class="max-sm:hidden">
             <Table.Row>
               <Table.Head>{m.port_forwards_col_name()}</Table.Head>
               <Table.Head class="max-sm:hidden">{m.port_forwards_proto()}</Table.Head>

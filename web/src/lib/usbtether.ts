@@ -58,6 +58,16 @@ export function usbTetherRefusal(code: string | undefined): { message?: string; 
   }
 }
 
+const kinds: Record<string, () => string> = {
+  rndis: m.usbtether_kind_android,
+  ncm: m.usbtether_kind_android,
+  ecm: m.usbtether_kind_ecm,
+  ipheth: m.usbtether_kind_iphone,
+};
+
+/** What a tether link is, from its driver; the phone's own name is not known. */
+export const phoneLabel = (kind: string): string => kinds[kind]?.() ?? kind;
+
 /** Driver state of one phone type: installed only when every package is; unknown wins over absent. */
 export function driverState(
   status: USBTetherStatus,

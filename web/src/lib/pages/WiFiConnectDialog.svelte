@@ -46,7 +46,7 @@ let {
   summaryStale?: boolean;
   busy: boolean;
   joining: boolean;
-  submit: (body: JoinWiFiInputBody) => Promise<void>;
+  submit: (body: JoinWiFiInputBody) => Promise<unknown>;
 } = $props();
 
 const request = new AbortController();

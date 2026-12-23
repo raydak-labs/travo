@@ -1,5 +1,6 @@
 <script lang="ts">
 import Button from '#lib/components/ui/button/button.svelte';
+import * as Dialog from '#lib/components/ui/dialog';
 import Input from '#lib/components/ui/input/input.svelte';
 import { getGetWanSettingsQueryKey, setWanSettings } from '../api/gen';
 import {
@@ -17,9 +18,12 @@ import { apiQuery, invalidate, loadView } from '../query';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
 import LoadState from '../ui/LoadState.svelte';
-import Section from '../ui/Section.svelte';
 import SelectField from '../ui/SelectField.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
+
+// The WAN settings. Mounted with the page, not with the dialog: the transaction and refused edits
+// outlive a closed dialog.
+let { open = $bindable(false) }: { open?: boolean } = $props();
 
 const wan = apiQuery(() => getGetWanSettingsQueryKey(), fetchWAN);
 let form = $state<WanForm>({
@@ -72,7 +76,16 @@ async function save(event: SubmitEvent) {
     description: m.wan_confirm(),
     action: m.wan_apply(),
   });
-  if (ok) void txn.run();
+  if (!ok) return;
+  // Its Keep or Roll back is on the page; a refusal comes back to the edits.
+  open = false;
+  await txn.run();
+  if (txn.error && !txn.transaction) open = true;
+}
+
+function cancel() {
+  open = false;
+  if (wan.data && !txn.busy) form = wanFormFrom(wan.data);
 }
 const formId = $props.id();
 </script>
@@ -83,7 +96,12 @@ const formId = $props.id();
   </SettingsRow>
 {/snippet}
 
-<Section title={m.wan_title()} description={m.wan_intro()} info={m.guarded_change_info()} footerOpen={dirty || txn.busy}>
+<Dialog.Root bind:open={() => open, (next) => { if (next) open = true; else cancel(); }}>
+  <Dialog.Content portalProps={{ disabled: typeof window === 'undefined' }}>
+    <Dialog.Header>
+      <Dialog.Title level={2}>{m.wan_title()}</Dialog.Title>
+      <Dialog.Description>{m.wan_intro()} {m.guarded_change_info()}</Dialog.Description>
+    </Dialog.Header>
   <LoadState {...loadView(wan)}>
     {#if wan.data}
       <form id={formId} onsubmit={save}>
@@ -109,11 +127,11 @@ const formId = $props.id();
       </form>
     {/if}
   </LoadState>
-  {#snippet footer()}
-    <Button variant="default" type="submit" form={formId} disabled={txn.busy}>
-      {txn.applying ? m.wan_applying() : m.wan_apply()}
-    </Button>
-  {/snippet}
-</Section>
+    <Dialog.Footer>
+      <Button variant="outline" type="button" onclick={cancel}>{m.dialog_cancel()}</Button>
+      <Button type="submit" form={formId} disabled={txn.busy || !dirty}>{m.wan_apply()}</Button>
+    </Dialog.Footer>
+  </Dialog.Content>
+</Dialog.Root>
 
 <ConfirmDialog {confirm} />

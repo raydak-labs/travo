@@ -104,7 +104,7 @@ Pages use the width of the screen, up to `max-w-[88rem]` (1408 px), centred
 
 - **Split** (default): sections of rows and short forms stand in two independent `Columns`. Each column
   has one topic and keeps its own height; nothing is stretched. The most used section is top left.
-- **Full width**: tables, logs and charts (Clients, Port forwards, WireGuard, Access, Logs, the tables
+- **Full width**: tables, logs and charts (Clients, Remote access, WireGuard, Access, Logs, the tables
   of Diagnostics, History). SQM is one section with its fields in two columns.
 - **Dashboard**: the network map with Quick status and Resources beside it, History below.
 
@@ -132,14 +132,18 @@ has at most one filled button. Layout inside the page asks the container (`@4xl/
 - **Settings that apply on their own** are a `SettingsRow` with a `Switch`, `Select` or short
   field; the change applies at once and reports through `notify` or `transactionToast`. A
   switch already says on or off: no status chip next to it.
-- **Edit forms** (several fields saved together: WAN, DHCP server, device settings, LED
+- **Edit forms** (several fields saved together: DHCP server, device settings, LED
   schedule) are `SettingsRow`s with the one Save in the section `footer`, which slides
   in once a field differs from the router and leaves when it is saved or undone. An order or a
-  selection that applies on request (uplink priority, failover) does the same with its Apply. A credential form
+  selection that applies on request (the uplinks' order, failover) does the same with its Apply. A credential form
   (change password) keeps its fields stacked at `max-w-sm`, as password managers expect.
 - **Dialogs** are for adding, editing a list item, a form that is rarely opened (data budget) and
-  confirming (`ConfirmDialog`); never for a
-  single toggle or field.
+  confirming (`ConfirmDialog`); never for a single toggle or field on its own. What a list row needs
+  once (an uplink's WAN settings, MAC address, phones and drivers) counts as editing the item: the
+  row opens it, and a value that is not the default shows on the row.
+- **A guarded change outlives its dialog.** The transaction belongs to a component that stays on the
+  page (`createGuardedTxn` stops with its owner). The dialog closes once the change starts, because
+  Keep and Roll back are in the toast; a refusal opens it again with the edits (`WANDialog`).
 - **Buttons:** the page and section actions are `outline` (with a leading icon for add);
   `default` (filled) is only the submit of a dialog or form; external pages (LuCI, AdGuard
   Home) are `ghost` with a trailing external-link icon; danger actions use `destructive`, sit
@@ -188,15 +192,18 @@ Sidebar only, every top-level entry with an icon, dimmer than the content; the o
 neutral fill. The theme button and the menu sit beside the logo; phones get them in a top bar. Everyday pages first:
 
 - Dashboard
-- **Internet**: how the router gets online. WiFi networks it joins (saved, scan, join, disconnect,
-  uplink MAC), uplink priority with failover (one list: the order, and which uplinks failover uses), Ethernet WAN, USB
-  tethering, data usage (daily charts and the uplink log
-  behind Show details, the budget in a dialog).
+- **Internet**: how the router gets online. One **Uplinks** list (Ethernet, WiFi, USB
+  tethering) in the preferred order: state and everyday action on the row (Disconnect, Add as uplink,
+  Stop using), arrows for the order (the uplink priority), a settings button for the rest, failover
+  and its uplinks below
+  ([ADR 0052](adr/0052-one-uplinks-list.md)). `uplink-rows.ts` decides what a row says. Beside it the
+  saved WiFi uplinks and one line of data usage. Connect to WiFi is a dialog.
+  ▸ Data usage (budget, totals, uptime log, daily charts)
 - **WiFi**: the networks the router offers. Access points, guest network, schedule.
 - **VPN** ▸ WireGuard · Tailscale
 - Clients
 - **Services** ▸ one page per installed service that has settings here (AdGuard Home, SQM)
-- **Network** ▸ LAN (address, DHCP server, DNS names) · Port forwards · IPv6 & DDNS · Diagnostics
+- **Network** ▸ LAN (address, IPv6, DHCP server, DNS names) · Remote access (port forwards, dynamic DNS) · Diagnostics
   (tools, interfaces, firewall zones)
 - **System** ▸ Hardware · Logs · Firmware (Travo and OpenWrt updates, firmware upgrade, factory
   reset) · Access

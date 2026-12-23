@@ -25,7 +25,7 @@ function memoryWindow(entries: Record<string, string> = {}) {
   return { win, writes };
 }
 
-const collapsed = { vpn: false, services: false, network: false, system: false };
+const collapsed = { internet: false, vpn: false, services: false, network: false, system: false };
 
 describe('nav state', () => {
   it('starts collapsed on a first visit', () => {
@@ -38,6 +38,7 @@ describe('nav state', () => {
     expect(withRoute(collapsed, '/system/access')).toEqual({ ...collapsed, system: true });
     expect(withRoute(collapsed, '/vpn/tailscale')).toEqual({ ...collapsed, vpn: true });
     expect(withRoute(collapsed, '/services')).toEqual({ ...collapsed, services: true });
+    expect(withRoute(collapsed, '/internet/usage')).toEqual({ ...collapsed, internet: true });
     expect(withRoute(collapsed, '/wifi')).toBe(collapsed);
   });
 
@@ -109,7 +110,7 @@ describe('nav state', () => {
     state.current = { ...collapsed, network: true };
     expect(writes.at(-1)).toEqual([
       'nav:v2',
-      '{"version":2,"open":{"vpn":false,"services":false,"network":true,"system":false}}',
+      '{"version":2,"open":{"internet":false,"vpn":false,"services":false,"network":true,"system":false}}',
     ]);
   });
 });

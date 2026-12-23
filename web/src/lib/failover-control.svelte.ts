@@ -14,16 +14,19 @@ import type { createConfirm } from './ui/confirm.svelte';
 import { notify } from './ui/notify';
 import { sameUplinkOrder } from './uplink-priority';
 
+export type FailoverControl = ReturnType<typeof createFailoverControl>;
+
 /**
  * Failover beside the uplink priority: which uplinks take part, turning it on and off, and applying
- * a changed selection. The order always follows `rank`, the saved priority. Call it in a component.
+ * a changed selection. The order always follows `rank`, the saved priority; without it (loading,
+ * unreadable) failover can only be turned off. Call it in a component.
  */
 export function createFailoverControl({
   rank,
   label,
   confirm,
 }: {
-  rank: () => Uplink[];
+  rank: () => Uplink[] | undefined;
   label: (uplink: Uplink) => string;
   confirm: ReturnType<typeof createConfirm>;
 }) {
@@ -32,20 +35,24 @@ export function createFailoverControl({
   let draft = $state<Uplink[]>();
   let stopping = $state(false);
   const saved = $derived((query.data?.uplinks ?? []) as Uplink[]);
-  const selected = $derived(rank().filter((u) => (draft ?? saved).includes(u)));
+  const known = $derived(rank() !== undefined);
+  const selected = $derived(rank()?.filter((u) => (draft ?? saved).includes(u)) ?? saved);
   const dirty = $derived(!sameUplinkOrder(selected, saved));
   // An unfinished change counts as on, so turning it off again retries the cleanup.
   const on = $derived(Boolean(query.data?.enabled || query.data?.running || query.data?.blocked));
   // Applying again is also the retry of an enable that did not finish.
   const canApply = $derived(
     on &&
+      known &&
       query.data !== undefined &&
       (dirty || query.data.blocked || !(query.data.active && query.data.running)),
   );
   const txn = createGuardedTxn(
-    () => {
-      draft = undefined;
-      return invalidate(getGetFailoverQueryKey());
+    async (settled) => {
+      const applied = draft;
+      await invalidate(getGetFailoverQueryKey());
+      // After the reread, or the boxes would jump back to the old choice for a moment.
+      if (settled && draft === applied) draft = undefined;
     },
     {
       submit: (_input, signal) => enableFailover({ uplinks: selected }, { signal }),
@@ -68,6 +75,10 @@ export function createFailoverControl({
     },
     get selected() {
       return selected;
+    },
+    /** Whether the selection can be changed and applied. */
+    get known() {
+      return known;
     },
     get dirty() {
       return dirty;

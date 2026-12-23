@@ -1,5 +1,13 @@
-import type { DataUsageEvent, StatsHistoryDay, StatsHistoryUplinkBytes } from './api/gen';
+import type {
+  DataUsageEvent,
+  DataUsageView,
+  StatsHistoryDay,
+  StatsHistoryUplinkBytes,
+} from './api/gen';
 import type { ChartWindow } from './chart';
+import { formatBytes } from './format';
+import { m } from './paraglide/messages.js';
+import type { StatusKind } from './ui/status';
 
 const DAY = 86400;
 const GIB = 1024 ** 3;
@@ -99,4 +107,23 @@ export function bytesToGib(bytes: number): number {
 /** Newest first, at most `limit` entries. */
 export function recentEvents(events: readonly DataUsageEvent[], limit = 20): DataUsageEvent[] {
   return [...events].reverse().slice(0, limit);
+}
+
+export function budgetText(v: DataUsageView): string {
+  return m.usage_budget_used({
+    used: formatBytes(v.budget_used_bytes),
+    limit: formatBytes(v.budget.limit_bytes),
+    percent: usedPercent(v.budget_used_bytes, v.budget.limit_bytes),
+  });
+}
+
+/** Data usage in one line: the problem if there is one, else the budget, else the period's total. */
+export function usageSummary(v: DataUsageView): { text: string; kind?: StatusKind } {
+  if (v.budget_state === 'unreadable') return { text: m.usage_budget_unreadable(), kind: 'warn' };
+  if (v.budget_state === 'exceeded') return { text: budgetText(v), kind: 'danger' };
+  if (v.budget_state === 'warning') return { text: budgetText(v), kind: 'warn' };
+  if (v.persistence === 'degraded') return { text: m.history_not_saved(), kind: 'warn' };
+  if (v.budget_state === 'ok') return { text: budgetText(v) };
+  const total = uplinkTotals(v.billing_period.uplinks).reduce((sum, u) => sum + u.total, 0);
+  return { text: m.usage_total({ total: formatBytes(total) }) };
 }

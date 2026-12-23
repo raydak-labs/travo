@@ -6,7 +6,9 @@ const VIEWPORT = { width: 390, height: 844 };
 async function savedOrder(page: Page): Promise<string> {
   return page.evaluate(() =>
     Array.from(
-      document.querySelectorAll('ol[aria-label="Saved uplinks"] > li [data-slot="field-title"]'),
+      document.querySelectorAll(
+        'ol[aria-label="Saved WiFi uplinks"] > li [data-slot="field-title"]',
+      ),
     )
       .map((el) => el.textContent?.trim().replace(/^\d+\. /, '') ?? '')
       .join(','),
@@ -15,7 +17,7 @@ async function savedOrder(page: Page): Promise<string> {
 
 async function openInternet(page: Page, scheme: Scheme) {
   await openRoute(page, '/internet', { ...VIEWPORT, scheme });
-  await expect(page.locator('main')).toContainText('Saved uplinks');
+  await expect(page.locator('main')).toContainText('Saved WiFi uplinks');
 }
 
 async function checkBothThemes(page: Page) {
@@ -48,7 +50,7 @@ async function saveUplink(page: Page, ssid: string, key: string) {
 
 const openMenu = (page: Page, ssid: string) =>
   page
-    .locator('ol[aria-label="Saved uplinks"] li', { hasText: ssid })
+    .locator('ol[aria-label="Saved WiFi uplinks"] li', { hasText: ssid })
     .locator('[aria-haspopup="menu"]')
     .click();
 
@@ -107,7 +109,7 @@ test('saved uplinks: save, reject duplicate, reorder, select rollback, forget co
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect.poll(() => savedOrder(page)).toBe('HomeUplink,Neighbor2');
   expect(writes('/wifi/join'), 'save never joins').toBe(0);
-  await expect(page.locator('ol[aria-label="Saved uplinks"] .status-ok')).toHaveCount(0);
+  await expect(page.locator('ol[aria-label="Saved WiFi uplinks"] .status-ok')).toHaveCount(0);
 
   // A failed duplicate save keeps the entered key in the open dialog.
   await saveUplink(page, 'HomeUplink', 'test-password-3');
@@ -136,7 +138,7 @@ test('saved uplinks: save, reject duplicate, reorder, select rollback, forget co
 
   connectedSsid = 'Neighbor2';
   await openInternet(page, 'light');
-  await expect(page.locator('ol[aria-label="Saved uplinks"] .status-ok')).toBeVisible();
+  await expect(page.locator('ol[aria-label="Saved WiFi uplinks"] .status-ok')).toBeVisible();
   await openMenu(page, 'Neighbor2');
   await page.getByRole('menuitem', { name: 'Forget' }).click();
   await expect(page.locator('body')).toContainText('keeps the current connection up');

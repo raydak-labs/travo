@@ -1,12 +1,13 @@
 <script lang="ts">
 import RefreshCw from '@lucide/svelte/icons/refresh-cw';
-import { onDestroy, onMount, type Snippet } from 'svelte';
+import { onDestroy, onMount } from 'svelte';
 import Button from '#lib/components/ui/button/button.svelte';
 import {
   confirmTransaction,
   getGetWiFiProfilesQueryKey,
   getGetWiFiQueryKey,
   getGetWiFiReconnectQueryKey,
+  getGetWiFiUplinkMacQueryKey,
   getTransaction,
   type JoinWiFiInputBody,
   rollbackTransaction,
@@ -26,7 +27,6 @@ import {
   reorderWifiProfiles,
   selectWifiProfile,
 } from '../api/wifi';
-import { dashboardEvents } from '../dashboard-events.svelte';
 import { m } from '../paraglide/messages.js';
 import { apiQuery, invalidate, loadView } from '../query';
 import Columns from '../ui/Columns.svelte';
@@ -40,14 +40,14 @@ import Section from '../ui/Section.svelte';
 import { transactionToast } from '../ui/transaction-toast.svelte';
 import { type JoinEvent, type JoinState, joinPhase, reduceJoin } from '../wifi-join';
 import { savedChangeError } from '../wifi-profiles';
+import DataUsageLink from './DataUsageLink.svelte';
+import UplinksCard from './UplinksCard.svelte';
 import WiFiAccessPoints from './WiFiAccessPoints.svelte';
 import WiFiConnectDialog from './WiFiConnectDialog.svelte';
 import WiFiReconnect from './WiFiReconnect.svelte';
 import WiFiSavedUplinks from './WiFiSavedUplinks.svelte';
 import WiFiScheduleCard from './WiFiScheduleCard.svelte';
 import WiFiSetupCard from './WiFiSetupCard.svelte';
-import WiFiUplinkMAC from './WiFiUplinkMAC.svelte';
-import WiFiUplinkStatus from './WiFiUplinkStatus.svelte';
 
 // `access` is the WiFi page (networks this router offers); `uplink` is the WiFi part of the
 // Internet page (networks it joins). Both share the join/AP transaction handling below.
@@ -56,13 +56,8 @@ let {
   connectOpen = $bindable(false),
   initialScanStatus,
   initialScanData,
-  order,
-  others,
 }: {
   part?: 'access' | 'uplink';
-  /** Sections of the Internet page that stand among the WiFi ones: under the saved uplinks, and beside them. */
-  order?: Snippet;
-  others?: Snippet;
   // The Connect to WiFi dialog (uplink part): scan, then pick a network to join.
   connectOpen?: boolean;
   initialScanStatus?: LoadStatus;
@@ -131,27 +126,29 @@ type Send = () => Promise<{ data?: TxnBody; error?: { code?: string } }>;
 // What the toast names while the request runs: the network, and which kind of change it is.
 type Start = Omit<Extract<JoinEvent, { type: 'start' }>, 'type'>;
 
-async function submit(start: Start, send: Send, acknowledge?: () => void) {
+// Resolves to whether the daemon started the change; a refusal is in the toast already.
+async function submit(start: Start, send: Send, acknowledge?: () => void): Promise<boolean> {
   joining = reduceJoin(joining, { type: 'start', ...start });
   try {
     const response = await send();
-    if (request.signal.aborted) return;
+    if (request.signal.aborted) return false;
     if (response.data) {
       const now = performance.now();
       joining = reduceJoin(joining, { type: 'transaction', transaction: response.data, now });
       // The daemon may answer with a settled transaction (a failed probe already rolled back).
       refreshIfSettled();
-    } else {
-      if (response.error?.code === 'wifi_lockout_risk' && acknowledge) {
-        void offerLockoutOverride(acknowledge);
-      }
-      failure(response.error);
-      // The uplink is already gone (another tab, the reconnect worker): show that.
-      if (response.error?.code === 'wifi_no_uplink') refreshAfterChange();
+      return true;
     }
+    if (response.error?.code === 'wifi_lockout_risk' && acknowledge) {
+      void offerLockoutOverride(acknowledge);
+    }
+    failure(response.error);
+    // The uplink is already gone (another tab, the reconnect worker): show that.
+    if (response.error?.code === 'wifi_no_uplink') refreshAfterChange();
   } catch {
     if (!request.signal.aborted) failure(undefined);
   }
+  return false;
 }
 
 function submitJoin(body: JoinWiFiInputBody) {
@@ -245,6 +242,7 @@ function refreshAfterChange() {
     getGetWiFiQueryKey(),
     getGetWiFiProfilesQueryKey(),
     getGetWiFiReconnectQueryKey(),
+    getGetWiFiUplinkMacQueryKey(),
   );
   apVersion++;
 }
@@ -343,13 +341,10 @@ async function changeProfiles(
 {:else}
 <Columns>
   {#snippet first()}
-  <Section title={m.wifi_uplink_title()} description={m.wifi_uplink_description()}>
-    <LoadState {...loadView(summary)}>
-      {#if summary.data}
-        <WiFiUplinkStatus stas={summary.data.stas} live={dashboardEvents.uplinks.data?.uplinks.find((u) => u.name === 'wwan')} liveStale={dashboardEvents.uplinks.status.state === 'error'} {busy} disconnect={disconnectUplink} />
-      {/if}
-    </LoadState>
-  </Section>
+    <UplinksCard wifi={summary} wifiBusy={busy} disconnect={disconnectUplink}
+      connect={() => { connectOpen = true; }} applyWifi={submitChange} />
+  {/snippet}
+  {#snippet second()}
   <Section title={m.wifi_saved_title()} description={m.wifi_saved_description()}>
     <WiFiReconnect status={loadView(reconnect).status} data={reconnect.data} profiles={profiles.data?.profiles ?? []}
       scan={scanData} joinBusy={busy} select={selectProfile} />
@@ -370,15 +365,7 @@ async function changeProfiles(
       {/if}
     </LoadState>
   </Section>
-  {@render order?.()}
-  {/snippet}
-  {#snippet second()}
-  {@render others?.()}
-  <Section title={m.wifi_mac_title()} description={m.wifi_mac_description()}>
-    {#key apVersion}
-      <WiFiUplinkMAC {...{ busy, apply: submitChange }} />
-    {/key}
-  </Section>
+  <DataUsageLink />
   {/snippet}
 </Columns>
 {/if}

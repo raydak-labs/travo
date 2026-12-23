@@ -19,9 +19,13 @@ export type GuardedTxnOptions<T = void> = {
 
 /**
  * One guarded transaction: request, poll the transaction, confirm or roll back.
- * `refresh` reloads authoritative status after every settled outcome.
+ * `refresh` reloads authoritative status after every settled outcome, and after a refusal, where
+ * `settled` is false: nothing was applied, so what the user entered can stay.
  */
-export function createGuardedTxn<T = void>(refresh: () => unknown, options: GuardedTxnOptions<T>) {
+export function createGuardedTxn<T = void>(
+  refresh: (settled: boolean) => unknown,
+  options: GuardedTxnOptions<T>,
+) {
   const request = new AbortController();
   let applying = $state(false);
   let settling = $state(false);
@@ -44,7 +48,7 @@ export function createGuardedTxn<T = void>(refresh: () => unknown, options: Guar
     if (result.state === 'confirmed') message = options.confirmed();
     if (result.state === 'rolled_back') message = options.rolledBack(result);
     if (result.state === 'rollback_failed') error = options.rollbackFailed();
-    if (result.state !== 'pending' && result.state !== 'restoring') void refresh();
+    if (result.state !== 'pending' && result.state !== 'restoring') void refresh(true);
   }
 
   async function run(...args: T extends void ? [] : [input: T]) {
@@ -62,7 +66,7 @@ export function createGuardedTxn<T = void>(refresh: () => unknown, options: Guar
         const refusal = options.refusal(response.error?.code);
         message = refusal.message ?? '';
         error = refusal.error ?? '';
-        void refresh();
+        void refresh(false);
       }
     } catch {
       if (!request.signal.aborted) error = (options.failed ?? m.txn_failed)();
@@ -84,7 +88,7 @@ export function createGuardedTxn<T = void>(refresh: () => unknown, options: Guar
       else if (response.response?.status === 404) {
         transaction = undefined;
         error = (options.unknown ?? m.txn_unknown_result)();
-        void refresh();
+        void refresh(true);
       }
     } catch {
       // A failed status read gives no evidence about the transaction outcome.

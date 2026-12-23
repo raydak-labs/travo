@@ -38,7 +38,7 @@ test('DDNS save updates via TanStack mutation and refills form', async ({ page }
     return route.continue();
   });
 
-  await openRoute(page, '/network/ipv6', { width: 1280, height: 800, scheme: 'light' });
+  await openRoute(page, '/network/port-forwards', { width: 1280, height: 800, scheme: 'light' });
   await page.getByRole('textbox', { name: 'Host name' }).fill('trip.duckdns.org');
   await page.getByLabel('Token or password').fill('secret-token');
   await page.getByRole('button', { name: 'Save dynamic DNS', exact: true }).click();
@@ -82,8 +82,9 @@ test('Clients reservation save and removal invalidate query cache cleanly', asyn
   await expect(page.locator('main')).toContainText('travel-laptop');
 
   // Remove the reservation so the mock daemon stays clean.
-  const removeBtn = page.getByRole('button', { name: 'Remove the reservation for travel-laptop' });
-  await removeBtn.click();
+  await expect(page.locator('main')).toContainText('Reserved IP');
+  await page.getByRole('button', { name: 'Actions for travel-laptop' }).click();
+  await page.getByRole('menuitem', { name: 'Remove reservation' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Remove', exact: true }).click();
   await expect(page.locator('main')).not.toContainText('travel-laptop');
 });

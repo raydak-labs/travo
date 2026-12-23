@@ -1,8 +1,6 @@
 import { render } from 'svelte/server';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { USBTetherStatus } from '../api/gen';
-import { getGetUsbTetherQueryKey } from '../api/gen';
-import { resetQueries, seedQuery } from '../query.test-helper';
 import {
   boundLinkMissing,
   driverState,
@@ -10,7 +8,8 @@ import {
   usbTetherRefusal,
   withIphoneHint,
 } from '../usbtether';
-import USBTetherCard from './USBTetherCard.svelte';
+import type { UsbTetherControl } from '../usbtether-control.svelte';
+import USBTetherDialog from './USBTetherDialog.svelte';
 
 const drivers = (android: string, ios: string): USBTetherStatus['drivers'] => [
   { package: 'kmod-usb-net-rndis', phone: 'android', state: android as 'installed' },
@@ -31,19 +30,22 @@ const base: USBTetherStatus = {
 };
 
 function card(data: Partial<USBTetherStatus>) {
-  seedQuery(getGetUsbTetherQueryKey(), { ...base, ...data });
-  return render(USBTetherCard).body.replace(/<!--.*?-->/g, '');
+  const status = { ...base, ...data };
+  const usb: UsbTetherControl = {
+    query: { data: status, isPending: false, isError: false } as UsbTetherControl['query'],
+    data: status,
+    busy: false,
+    installing: undefined,
+    install: async () => {},
+    change: async () => true,
+  };
+  return render(USBTetherDialog, { props: { open: true, usb } }).body;
 }
 
-describe('USB tethering card', () => {
-  beforeEach(() => {
-    resetQueries();
-  });
-
+describe('USB tethering dialog', () => {
   it('explains how to connect a phone', () => {
     const body = card({});
     expect(body).toContain('No phone connected');
-    expect(body).toContain('Not used as an uplink');
     expect(body.match(/>Install</g)?.length).toBe(2);
   });
 
@@ -53,11 +55,11 @@ describe('USB tethering card', () => {
       links: [{ name: 'usb0', kind: 'rndis', carrier: true }],
     });
     expect(body).toContain('usb0');
-    expect(body).toContain('Use as uplink');
+    expect(body).toContain('Add as uplink');
     expect(body.match(/>Install</g)?.length).toBe(1);
   });
 
-  it('shows the active uplink and offers to stop it', () => {
+  it('marks the phone in use instead of offering it again', () => {
     const body = card({
       links: [{ name: 'eth0', kind: 'ipheth', carrier: true }],
       configured: true,
@@ -66,10 +68,9 @@ describe('USB tethering card', () => {
       ipv4: '172.20.10.2/28',
       in_wan_zone: true,
     });
-    expect(body).toContain('Uplink eth0 up, 172.20.10.2/28');
+    expect(body).toContain('In use');
     expect(body).toContain('iPhone');
-    expect(body).not.toContain('Use as uplink');
-    expect(body).toContain('Stop using the USB uplink');
+    expect(body).not.toContain('Add as uplink');
   });
 
   it('tells how to prepare an iPhone whose link has no carrier yet', () => {
@@ -83,9 +84,8 @@ describe('USB tethering card', () => {
     );
   });
 
-  it('says when the bound phone is gone and when an install is unfinished', () => {
+  it('says when an install is unfinished', () => {
     const body = card({ configured: true, device: 'usb0', install_blocked: true });
-    expect(body).toContain('The phone on usb0 is not connected');
     expect(body).toContain('Driver install unfinished');
   });
 });

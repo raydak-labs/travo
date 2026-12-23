@@ -8,7 +8,13 @@ export type NavState = Record<NavGroup, boolean>;
 export const NAV_STATE_KEY = 'nav:v2';
 const VERSION = 2;
 
-const COLLAPSED: NavState = { vpn: false, services: false, network: false, system: false };
+const COLLAPSED: NavState = {
+  internet: false,
+  vpn: false,
+  services: false,
+  network: false,
+  system: false,
+};
 
 /** Reads the stored value; a missing, malformed or other-version value gives the first-visit state. */
 export function parseNavState(raw: string | null): NavState {
@@ -20,6 +26,7 @@ export function parseNavState(raw: string | null): NavState {
     if (version !== VERSION || typeof open !== 'object' || open === null) return { ...COLLAPSED };
     const groups = open as Record<string, unknown>;
     return {
+      internet: groups.internet === true,
       vpn: groups.vpn === true,
       services: groups.services === true,
       network: groups.network === true,

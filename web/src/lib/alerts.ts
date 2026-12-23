@@ -18,7 +18,7 @@ export function alertRoute(alert: Alert): Route {
       return '/wifi';
     case 'data_budget_warning':
     case 'data_budget_exceeded':
-      return '/internet';
+      return '/internet/usage';
     case 'firmware_upgrade_completed':
       return '/system/firmware';
     case 'stale_guard': {
@@ -31,7 +31,7 @@ export function alertRoute(alert: Alert): Route {
       if (/^catalog/.test(name)) return '/services';
       if (/^client-kick/.test(name)) return '/clients';
       if (/^(failover|usbtether)/.test(name)) return '/internet';
-      if (/^ddns/.test(name)) return '/network/ipv6';
+      if (/^ddns/.test(name)) return '/network/port-forwards';
       if (/^(captive|dns-layer)/.test(name)) return '/';
       if (/^interface/.test(name)) return '/network/diagnostics';
       if (/^(firmware|update)/.test(name)) return '/system/firmware';

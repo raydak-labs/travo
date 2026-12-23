@@ -6,15 +6,10 @@ import { page } from '$app/state';
 import { m } from '../paraglide/messages.js';
 import { href, wantsConnect } from '../router';
 import PageHeader from '../ui/PageHeader.svelte';
-import DataUsageCard from './DataUsageCard.svelte';
-import UplinkPriorityCard from './UplinkPriorityCard.svelte';
-import USBTetherCard from './USBTetherCard.svelte';
-import WANCard from './WANCard.svelte';
 import WiFi from './WiFi.svelte';
 
-// Internet: every way the router gets online. First column: the WiFi uplink (the travel case) and
-// which uplink wins; second: the data used, then what is set once. Connect to WiFi is a dialog;
-// `#/internet?connect` opens it whenever the URL carries it.
+// Internet: every way the router gets online in one list, and beside it the WiFi networks it knows.
+// Connect to WiFi is a dialog; `#/internet?connect` opens it whenever the URL carries it.
 let connectOpen = $state(false);
 
 $effect(() => {
@@ -32,12 +27,5 @@ $effect(() => {
       </Button>
     {/snippet}
   </PageHeader>
-  <WiFi part="uplink" bind:connectOpen>
-    {#snippet order()}<UplinkPriorityCard />{/snippet}
-    {#snippet others()}
-      <DataUsageCard />
-      <WANCard />
-      <USBTetherCard />
-    {/snippet}
-  </WiFi>
+  <WiFi part="uplink" bind:connectOpen />
 </div>
