@@ -47,3 +47,20 @@ func TestMissingIsDistinguishable(t *testing.T) {
 		t.Fatalf("got %v", err)
 	}
 }
+
+func TestCreateKeepsTheFirstFileAndLeavesNoTemp(t *testing.T) {
+	dir := t.TempDir()
+	p := filepath.Join(dir, "claim")
+	if err := Create(p, []byte("first\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := Create(p, []byte("second\n"), 0o600); !errors.Is(err, os.ErrExist) {
+		t.Fatalf("second create: %v", err)
+	}
+	if b, err := os.ReadFile(p); err != nil || string(b) != "first\n" {
+		t.Fatalf("got %q %v", b, err)
+	}
+	if entries, err := os.ReadDir(dir); err != nil || len(entries) != 1 {
+		t.Fatalf("temp file left: %v %v", entries, err)
+	}
+}
