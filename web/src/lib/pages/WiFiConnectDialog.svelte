@@ -10,7 +10,7 @@ import type {
   ScanResult,
   WiFiSummary as WiFiSummaryData,
 } from '../api/gen';
-import { getGetWiFiProfilesQueryKey } from '../api/gen';
+import { getGetWiFiProfilesQueryKey, getGetWiFiQueryKey } from '../api/gen';
 import { errorCode } from '../api/request';
 import { fetchWifiScan, saveWifiProfile } from '../api/wifi';
 import { m } from '../paraglide/messages.js';
@@ -18,7 +18,7 @@ import { invalidate } from '../query';
 import EmptyState from '../ui/EmptyState.svelte';
 import LoadState from '../ui/LoadState.svelte';
 import type { LoadStatus } from '../ui/load-status';
-import { wifiScanErrorMessage } from '../wifi';
+import { isConnectedNetwork, wifiScanErrorMessage } from '../wifi';
 import { saveError } from '../wifi-profiles';
 import WiFiJoinDialog from './WiFiJoinDialog.svelte';
 import WiFiScanList from './WiFiScanList.svelte';
@@ -30,6 +30,7 @@ let {
   scanData = $bindable<ScanResult | undefined>(),
   initialScanStatus = idle,
   summary,
+  summaryStale = false,
   busy,
   joining,
   submit,
@@ -38,6 +39,8 @@ let {
   scanData?: ScanResult;
   initialScanStatus?: LoadStatus;
   summary: WiFiSummaryData | undefined;
+  /** The last summary read failed: `summary` is older than the scan and proves no connection. */
+  summaryStale?: boolean;
   busy: boolean;
   joining: boolean;
   submit: (body: JoinWiFiInputBody) => Promise<void>;
@@ -68,6 +71,8 @@ $effect(() => {
 async function scan() {
   if (scanStatus.state === 'loading') return;
   scanStatus = { state: 'loading' };
+  // The summary is not polled; the Connected mark must be as current as the list it is on.
+  void invalidate(getGetWiFiQueryKey());
   try {
     const result = await fetchWifiScan(request.signal);
     if (request.signal.aborted) return;
@@ -115,7 +120,7 @@ async function saveProfile(body: JoinWiFiInputBody): Promise<string | undefined>
     {:else}
       <LoadState status={scanStatus} retry={scan} stale={scanData !== undefined}>
         {#if scanData}
-          <WiFiScanList result={scanData} join={(network) => { open = false; joinTrigger = connectTrigger; selected = network; }} {busy} />
+          <WiFiScanList result={scanData} summary={summaryStale ? undefined : summary} join={(network) => { open = false; joinTrigger = connectTrigger; selected = network; }} {busy} />
         {:else}
           <EmptyState icon={Radar} title={m.wifi_scanning()} />
         {/if}
@@ -129,6 +134,7 @@ async function saveProfile(body: JoinWiFiInputBody): Promise<string | undefined>
   <WiFiJoinDialog
     network={selected}
     {summary}
+    connected={!summaryStale && isConnectedNetwork(summary, selected.ssid)}
     returnFocus={joinTrigger}
     busy={joining}
     {submit}

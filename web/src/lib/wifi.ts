@@ -1,4 +1,4 @@
-import type { AccessPoint } from './api/gen';
+import type { AccessPoint, WiFiSummary } from './api/gen';
 import { m } from './paraglide/messages.js';
 
 export function bandLabel(band: string): string {
@@ -58,4 +58,9 @@ export function wifiNotSetUp(
 ): boolean {
   const main = aps.filter((ap) => !ap.guest);
   return main.length > 0 && main.every((ap) => !ap.enabled && ap.security === 'open');
+}
+
+/** The enabled uplink STA is on this network now; an unreadable carrier is not a connection. */
+export function isConnectedNetwork(summary: WiFiSummary | undefined, ssid: string): boolean {
+  return summary?.stas.some((sta) => sta.uplink && sta.associated && sta.ssid === ssid) ?? false;
 }

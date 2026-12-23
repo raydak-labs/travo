@@ -120,6 +120,9 @@ async function connectDialog(driver, base, vp, shoot) {
     .locator('[role="dialog"]', { hasText: 'HomeUplink' })
     .waitFor({ state: 'visible' });
   await shoot('internet-connect-dialog');
+  await driver.page.locator('[role="dialog"] [aria-label="Join HomeUplink"]').click();
+  await driver.page.locator('[role="dialog"] input[type="password"]').waitFor({ state: 'visible' });
+  await shoot('wifi-join-connected-dialog');
 }
 
 // testdata/device/axt1800-25.12.6/factory-default/uci-show-wireless.txt as the API lists it.

@@ -546,6 +546,8 @@
   "wifi_no_networks": "No networks found",
   "wifi_join_action": "Join",
   "wifi_join_dialog": "Join WiFi",
+  "wifi_join_connected": "The router is already connected to this network. Join it again only to enter a new password.",
+  "wifi_join_connected_open": "The router is already connected to this network.",
   "wifi_join_key": "WiFi password",
   "wifi_join_cancel": "Cancel",
   "wifi_join_connecting": "Connecting to {ssid}, this can take up to 30 seconds",

@@ -55,6 +55,10 @@ says that the change was kept and why. The page never decides this itself; `pend
 shows the confirm window. When the kept change was a join from the scan list, `saved_uplink` on
 that answer says whether the network was saved, and the toast adds it.
 
+In the Connect to WiFi list, the network of the enabled uplink with a link carries a Connected chip
+and stays joinable for a new password. Every scan rereads the WiFi status for it; when that read
+fails, no network is marked.
+
 ## Other results: `notify`
 
 Saved, deleted, imported, failed: `notify.success(text)`, `notify.error(text)`. A long

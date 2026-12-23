@@ -1,6 +1,6 @@
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
-import type { AccessPoint, Network, ScanResult } from '../api/gen';
+import type { AccessPoint, Network, ScanResult, WiFiSummary } from '../api/gen';
 import { accessPointKey } from '../wifi';
 import WiFiScanList from './WiFiScanList.svelte';
 
@@ -27,9 +27,13 @@ function network(ssid: string, bands: Network['bands'], accessPoints: AccessPoin
   };
 }
 
-function view(result: Partial<ScanResult>, join?: (network: Network) => void): string {
+function view(
+  result: Partial<ScanResult>,
+  join?: (network: Network) => void,
+  summary?: WiFiSummary,
+): string {
   return render(WiFiScanList, {
-    props: { result: { networks: [], hidden: [], radios: [], ...result }, join },
+    props: { result: { networks: [], hidden: [], radios: [], ...result }, join, summary },
   }).body.replace(/<!--[^>]*-->/g, '');
 }
 
@@ -121,6 +125,30 @@ describe('WiFi scan list', () => {
     expect(row).toContain('HomeUplink');
     expect(row).not.toContain('Join');
     expect(body).toMatch(/<\/button>\s*<button[^>]*aria-label="Join HomeUplink"/);
+  });
+
+  it('marks only the connected network and keeps it joinable', () => {
+    const networks = ['HomeUplink', 'Neighbor3'].map((ssid) =>
+      network(ssid, ['5g'], [ap('5g', '60:22:32:2f:05:2b')]),
+    );
+    const sta = { section: 'wwan', radio: 'radio0', ssid: 'HomeUplink', ifname: 'phy0-sta0' };
+    const list = (associated: boolean | null, uplink = true) =>
+      view({ networks }, () => {}, {
+        radios: [],
+        aps: [],
+        stas: [{ ...sta, associated, uplink }],
+      });
+
+    const body = list(true);
+    expect(body.match(/>Connected</g)).toHaveLength(1);
+    expect(trigger(body)).toContain('Connected');
+    const join = body.match(/<button[^>]*aria-label="Join HomeUplink"[^>]*>/)?.[0];
+    expect(join).toBeDefined();
+    expect(join).not.toMatch(/ disabled[ =>]/);
+
+    for (const other of [list(false), list(null), list(true, false), view({ networks })]) {
+      expect(other).not.toContain('Connected');
+    }
   });
 
   it('marks network and hidden rows as expandable with a hidden chevron', () => {
