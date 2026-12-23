@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Hotel captive portal simulator for the hardware playbook (docs/testing.md).
+"""Hotel captive portal simulator for docs/hardware-playbook.md.
 
 Runs on the laptop that plays the hotel, next to dnsmasq answering every name with
 this host. Stdlib only. Per client IP it is unauthenticated until the client accepts,
@@ -63,7 +63,7 @@ class Portal(http.server.BaseHTTPRequestHandler):
             return self.send(200, SPLASH if self.mode == 'meta' else self.form())
         if path == '/terms':
             return self.send(200, self.form())
-        return self.send(302, location='http://portal.hotel.test/login')
+        return self.send(302, location='http://portal.hotel.example/login')
 
     def do_POST(self) -> None:
         length = int(self.headers.get('Content-Length') or 0)
@@ -74,7 +74,7 @@ class Portal(http.server.BaseHTTPRequestHandler):
         if not ok:
             return self.send(200, self.form())
         ACCEPTED.add(self.client_address[0])
-        return self.send(302, location='http://portal.hotel.test/welcome')
+        return self.send(302, location='http://portal.hotel.example/welcome')
 
 
 def main() -> None:
