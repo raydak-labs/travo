@@ -65,7 +65,7 @@ func TestWatchdogSettlesLiveStateBeforeResult(t *testing.T) {
 				}
 			}
 			for name, contents := range map[string]string{
-				"txn/configs": "wireless\n", "txn/snap/wireless": "original\n",
+				"txn/configs": "wireless\n", "txn/restore-claim": "restore\n", "txn/snap/wireless": "original\n",
 				"txn/settle-uplink": "wwan\nphy0-sta0\n", "txn/settle-radios": "radio1\n",
 				"watchdog": string(WatchdogScript),
 				"sleep":    "#!/bin/sh\nexit 0\n", "sync": "#!/bin/sh\nexit 0\n",

@@ -113,6 +113,7 @@ func TestWatchdogWireGuardMarker(t *testing.T) {
 				}
 			}
 			write(filepath.Join(dir, "configs"), "network\n", 0o600)
+			write(filepath.Join(dir, "restore-claim"), "restore\n", 0o600)
 			write(filepath.Join(dir, "snap", "network"), "baseline\n", 0o600)
 			write(filepath.Join(config, "network"), "changed\n", 0o600)
 			if tt.marker != "" {

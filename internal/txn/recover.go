@@ -66,6 +66,7 @@ func (m *Manager) Recover(ctx context.Context, alive Alive) ([]Status, error) {
 			pending = true
 			out = append(out, st)
 		default:
+			m.dropEmptyClaim(id)
 			st := m.restoreSync(id, meta)
 			pending = pending || st.State != RolledBack
 			out = append(out, st)
@@ -87,6 +88,15 @@ func (m *Manager) claimForDiscard(id string) bool {
 	}
 	fi, err := os.Stat(claim)
 	return err == nil && fi.IsDir()
+}
+
+// dropEmptyClaim removes the claim that a full flash left behind before #445: its writer gave
+// up, so nobody restores. Claims now appear with their content.
+func (m *Manager) dropEmptyClaim(id string) {
+	claim := m.path(id, "claim")
+	if fi, err := os.Stat(claim); err == nil && fi.Mode().IsRegular() && fi.Size() == 0 {
+		_ = os.Remove(claim)
+	}
 }
 
 func (m *Manager) discardUnstarted(ctx context.Context, id string) error {
