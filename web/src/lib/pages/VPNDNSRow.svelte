@@ -10,10 +10,11 @@ import LoadState from '../ui/LoadState.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
 import Status from '../ui/Status.svelte';
 
-// `connected`: the tunnel is up, so DNS outside it is a leak and not just the normal state.
+// `connected`: the tunnel is up, so uplink DNS is a leak unless AdGuard Home answers, not the normal state.
 let { connected = false }: { connected?: boolean } = $props();
 const request = new AbortController();
 const dns = apiQuery(() => getGetVpndnsQueryKey(), fetchVpnDns, 10000);
+const leaking = $derived(connected && dns.data?.layer === 'inactive' && dns.data.top !== 'adguard');
 let verifying = $state(false);
 let verified = $state<DNSVerification['result']>();
 let verifyError = $state('');
@@ -35,6 +36,8 @@ const results = {
   lookup_failed: { kind: 'danger', label: m.vpn_dns_verify_lookup_failed },
   layer_failed: { kind: 'danger', label: m.vpn_dns_failed },
 } as const;
+
+const layerName = (name: string) => (name === 'adguard' ? m.adguard_title() : name);
 
 async function verify() {
   if (verifying) return;
@@ -58,16 +61,16 @@ async function verify() {
 <!-- One row in the VPN page's traffic rules: the DNS layer state, its resolvers and a check. -->
 <SettingsRow
   label={m.vpn_dns()}
-  description={dns.data ? `${m.vpn_dns_resolvers()}: ${dns.data.resolvers?.length ? dns.data.resolvers.join(', ') : m.vpn_dns_none()}` : undefined}
+  description={leaking ? m.vpn_dns_leaking_hint() : dns.data ? (dns.data.resolvers?.length ? `${m.vpn_dns_resolvers()}: ${dns.data.resolvers.join(', ')}` : m.vpn_dns_none()) : undefined}
 >
   {#snippet control()}
     <LoadState {...loadView(dns)}>
       {#if dns.data}
         {@const info = dns.data}
         {@const layer = layers[info.layer]}
-        <Status kind={info.layer === 'inactive' && connected ? 'warn' : layer.kind}>{layer.label()}</Status>
+        <Status kind={leaking ? 'warn' : layer.kind}>{leaking ? m.vpn_dns_leaking() : info.layer === 'inactive' && info.top ? m.vpn_dns_answered({ layer: layerName(info.top) }) : layer.label()}</Status>
         {#if info.layer === 'active' && info.top && info.top !== 'vpn'}
-          <Status kind="warn">{m.vpn_dns_overridden({ layer: info.top })}</Status>
+          <Status kind="warn">{m.vpn_dns_overridden({ layer: layerName(info.top) })}</Status>
         {/if}
       {/if}
     </LoadState>

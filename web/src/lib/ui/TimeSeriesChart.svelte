@@ -12,6 +12,7 @@ import {
   type ChartUnit,
   type ChartWindow,
   chartXRange,
+  formatChartValue,
   formatTimeTick,
   isolatedIndices,
   readoutAt,
@@ -71,6 +72,12 @@ let loadError = $state<string | null>(null);
 let attempt = $state(0);
 let theme = $state(0);
 
+// A lone series needs no legend: its last recorded value says more.
+const latest = $derived.by(() => {
+  if (series.length !== 1) return undefined;
+  const value = series[0]?.values.findLast((v) => v !== null);
+  return value == null ? undefined : formatChartValue(value, unit, m.chart_missing());
+});
 const aligned = $derived(alignTimeSeries(timestamps, series, frame.intervalSeconds));
 const readout = $derived(
   activeIndex === null
@@ -163,6 +170,8 @@ function options(palette: ReturnType<typeof resolveChartColors>): Omit<uPlot.Opt
           label: s.label,
           stroke: color,
           width: 2,
+          // The first series carries the card, so it alone gets a faint area.
+          ...(i === 0 ? { fill: `color-mix(in srgb, ${color} 12%, transparent)` } : {}),
           spanGaps: false,
           // A value without a recorded neighbour has no line to sit on: draw it as a point.
           points: {
@@ -247,6 +256,8 @@ function retry() {
           <span>{s.label}</span>
         </span>
       {/each}
+    {:else if latest}
+      <span class="text-muted-foreground">{m.chart_latest({ value: latest })}</span>
     {/if}
   </div>
   <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->

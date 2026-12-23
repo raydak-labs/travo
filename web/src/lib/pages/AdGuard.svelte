@@ -52,6 +52,7 @@ const proxy = adguardUrl(window.location);
         <HeaderToggle
           id="adguard-running"
           label={m.adguard_title()}
+          hideLabel
           status={st.busy ? m.adguard_busy() : st.running ? m.adguard_state_running() : m.adguard_state_stopped()}
           kind={st.busy ? 'info' : st.running ? 'ok' : 'warn'}
           checked={st.running}

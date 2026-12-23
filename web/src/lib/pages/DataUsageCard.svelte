@@ -70,9 +70,6 @@ async function reset() {
 
 <Section title={m.usage_title()} description={m.usage_intro()} info={m.usage_info()}>
   {#snippet actions()}
-    {#if loader.data && loader.data.budget_state !== 'unreadable'}
-      <Button variant="outline" size="sm" type="button" disabled={busy} onclick={() => { editing = true; }}>{loader.data.budget.enabled ? m.usage_budget_edit() : m.usage_budget_set()}</Button>
-    {/if}
     <RangeToggle label={m.usage_range_label()} bind:value={range}
       options={[{ value: 'today', label: m.usage_today() }, { value: 'billing', label: m.usage_billing() }]} />
   {/snippet}
@@ -121,9 +118,14 @@ async function reset() {
           </dl>
         {/if}
         {#if detailsOpen}<DataUsageDetails view={v} />{/if}
-        <Button variant="outline" size="sm" type="button" class="self-start" aria-expanded={detailsOpen} onclick={() => { detailsOpen = !detailsOpen; }}>
-          {detailsOpen ? m.usage_details_hide() : m.usage_details_show()}
-        </Button>
+        <div class="flex flex-wrap gap-2">
+          <Button variant="outline" size="sm" type="button" aria-expanded={detailsOpen} onclick={() => { detailsOpen = !detailsOpen; }}>
+            {detailsOpen ? m.usage_details_hide() : m.usage_details_show()}
+          </Button>
+          {#if v.budget_state !== 'unreadable'}
+            <Button variant="outline" size="sm" type="button" disabled={busy} onclick={() => { editing = true; }}>{v.budget.enabled ? m.usage_budget_edit() : m.usage_budget_set()}</Button>
+          {/if}
+        </div>
       </div>
     {/if}
   </LoadState>

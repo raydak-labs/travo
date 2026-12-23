@@ -314,6 +314,9 @@ afterNavigate(() => {
       >
         <Menu aria-hidden="true" size={20} />
       </Button>
+      {#if authenticated && mobile.current}
+        <span class="mr-auto flex items-center gap-2 pl-1 font-semibold"><img src={logo} alt="" class="size-6" />{m.app_name()}</span>
+      {/if}
       <div class="flex items-center gap-1">
         <Button variant="ghost" size="icon"
           type="button"

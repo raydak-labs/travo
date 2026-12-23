@@ -96,7 +96,7 @@ async function restart(name: Restartable) {
               <Table.Cell class="font-mono text-xs max-md:hidden">{it.proto}{#if it.device}<span class="block text-muted-foreground">{it.device}</span>{/if}</Table.Cell>
               <Table.Cell class="font-mono text-xs break-all whitespace-normal max-sm:hidden">
                 {addrs || '–'}
-                {#if it.dns_servers.length}<span class="block font-sans text-muted-foreground">{m.netview_dns({ servers: it.dns_servers.join(', ') })}</span>{/if}
+                {#if it.dns_servers.length}<span class="block text-muted-foreground">{m.netview_dns({ servers: it.dns_servers.join(', ') })}</span>{/if}
               </Table.Cell>
               <Table.Cell class="text-right">
                 {#if restartable(it.name)}

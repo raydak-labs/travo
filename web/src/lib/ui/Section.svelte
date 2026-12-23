@@ -47,5 +47,5 @@ const headingId = $props.id();
   </Header>
   <!-- Empty blocks (closed aria-live regions) take no gap; content that renders nothing (or a closed collapsible) hides. -->
   {#if children}<Content class="flex-1 gap-4 [&:not(:has(>:not(:empty)))]:hidden [&>:empty]:hidden has-[>[data-state=closed]:only-child]:hidden">{@render children()}</Content>{/if}
-  {#if footer}<Footer class="mt-auto justify-end gap-2 [&:not(:has(>*))]:hidden">{@render footer()}</Footer>{/if}
+  {#if footer}<Footer class="mt-auto flex-wrap justify-end gap-2 [&:not(:has(>*))]:hidden">{@render footer()}</Footer>{/if}
 </Root>

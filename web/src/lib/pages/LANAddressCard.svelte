@@ -140,7 +140,7 @@ const formId = $props.id();
   {/if}
   {#snippet footer()}
     {#if !moving}
-      <Button variant="default" type="submit" form={formId} disabled={sending || txn.busy || !loader.data}>
+      <Button variant="default" type="submit" form={formId} disabled={sending || txn.busy || !loader.data || address.trim() === loader.data.address}>
         {sending ? m.lan_applying() : m.lan_apply()}
       </Button>
     {/if}

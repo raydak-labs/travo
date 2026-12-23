@@ -191,7 +191,7 @@ async function removeReservation(r: Reservation) {
                       <span class="text-muted-foreground">{m.clients_unknown()}</span>
                     {/if}
                     {#if c.reserved}<Badge variant="outline">{m.clients_reserved()}</Badge>{/if}
-                    {#if c.blocked}<Status kind="danger">{m.clients_blocked()}</Status>{/if}
+                    {#if c.blocked}<Status kind="neutral">{m.clients_blocked()}</Status>{/if}
                   </div>
                   <div class="font-mono text-xs text-muted-foreground md:hidden">{c.ip ?? c.mac}</div>
                   <div class="mt-1 sm:hidden">{@render connection(c)}</div>
@@ -203,6 +203,7 @@ async function removeReservation(r: Reservation) {
                   {#if c.ip}<span class="block">{c.ip}</span>{/if}<span class="block">{c.mac}</span>
                 </Table.Cell>
                 <Table.Cell class="text-right whitespace-nowrap">
+                  <div class="flex items-center justify-end gap-1">
                   {#if c.blocked}
                     <Button variant="outline" size="sm" type="button" disabled={busy || block.busy}
                       onclick={() => toggleBlock(c)}>{m.clients_unblock()}</Button>
@@ -230,6 +231,7 @@ async function removeReservation(r: Reservation) {
                       {/if}
                     </DropdownMenu.Content>
                   </DropdownMenu.Root>
+                  </div>
                 </Table.Cell>
               </Table.Row>
             {/each}

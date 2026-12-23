@@ -148,7 +148,7 @@ describe('WiFi scan list', () => {
     const body = list(true);
     expect(body.match(/>Connected</g)).toHaveLength(1);
     expect(trigger(body)).toContain('Connected');
-    const join = body.match(/<button[^>]*aria-label="Join HomeUplink"[^>]*>/)?.[0];
+    const join = body.match(/<button[^>]*aria-label="Rejoin HomeUplink"[^>]*>/)?.[0];
     expect(join).toBeDefined();
     expect(join).not.toMatch(/ disabled[ =>]/);
 

@@ -1,13 +1,19 @@
 <script lang="ts" generics="T extends string">
 import * as ToggleGroup from '#lib/components/ui/toggle-group';
 
-// The segmented range switch of a chart card. It changes the view, not the router, so the
-// selected segment stays neutral; one range is always selected (a click on it is ignored).
+// One choice out of two or three short ones: a chart's range, a mode. The selected segment stays
+// neutral; one is always selected (a click on it is ignored).
 let {
   label,
   value = $bindable(),
   options,
-}: { label: string; value: T; options: { value: T; label: string }[] } = $props();
+  disabled = false,
+}: {
+  label: string;
+  value: T;
+  options: { value: T; label: string }[];
+  disabled?: boolean;
+} = $props();
 </script>
 
 <ToggleGroup.Root
@@ -15,6 +21,7 @@ let {
   size="sm"
   spacing={1}
   aria-label={label}
+  {disabled}
   class="rounded-md bg-muted p-0.5"
   bind:value={
     () => value,

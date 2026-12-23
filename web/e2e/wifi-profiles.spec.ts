@@ -33,7 +33,9 @@ async function checkBothThemes(page: Page) {
 }
 
 async function saveUplink(page: Page, ssid: string, key: string) {
-  const joinButton = page.locator(`[role="dialog"] [aria-label="Join ${ssid}"]`);
+  const joinButton = page
+    .getByRole('dialog')
+    .getByRole('button', { name: new RegExp(`^(Join|Rejoin) ${ssid}$`) });
   if ((await joinButton.count()) === 0) {
     await page.getByRole('button', { name: 'Connect to WiFi' }).click();
   }

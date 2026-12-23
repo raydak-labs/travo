@@ -56,7 +56,7 @@ shows the confirm window. When the kept change was a join from the scan list, `s
 that answer says whether the network was saved, and the toast adds it.
 
 In the Connect to WiFi list, the network of the enabled uplink with a link carries a Connected chip
-and stays joinable for a new password. A row shows the security of the strongest access point with
+and stays joinable for a new password; its button reads Rejoin. A row shows the security of the strongest access point with
 that name, and the chip needs a security the uplink is configured for: an open network that only
 shares the uplink's name has none. Every scan rereads the WiFi status for it; when that read
 fails, no network is marked.
@@ -83,15 +83,16 @@ reimplementation when the ADRs allow it
 | Component | Use it for |
 |---|---|
 | `PageHeader` | The top of every page: `title` (the page's one `h1`), optional `description` and `actions` (vertically centred in one row, right of the title from `sm`, below it on phones). |
-| `Section` | Each block of the page: one card surface with an `h2` `title`, optional `description`, `info` (an `InfoTip` beside the title), `actions` (top right of the card) and `footer` (bottom right: the Save of an edit form). There is no other card wrapper. |
-| `SettingsRow` | (built from `Field`) One setting, fact or form field inside a `Section`: `label` (with an optional `info` tip) and `description` left, the `control` snippet right from `sm`, stacked on phones. Pass `for` when the control has an id. Consecutive rows get a divider by themselves. |
+| `Section` | Each block of the page: one card surface with an `h2` `title`, optional `info` (an `InfoTip` beside the title), `actions` (on the title's line), `description` (below both, full width) and `footer` (bottom right: the Save of an edit form). There is no other card wrapper. |
+| `SettingsRow` | (built from `Field`) One setting, fact or form field inside a `Section`: `label` (with an optional `info` tip) and `description` left, the `control` snippet right; one too wide for the row wraps below, and on phones a text field (`w-64`) then fills the card. Pass `for` when the control has an id. Consecutive rows get a divider by themselves. |
 | `LinkRow` | (built from `Item`) A `SettingsRow` that opens another page: the whole row is the link and ends in a chevron; an optional switch or value sits before the chevron and does not follow the link. |
-| `HeaderToggle` | (hint as a `Tooltip` on the switch) The on/off switch of a page's subject in the `PageHeader` actions: label, state chip (and stale chip) and `Switch` in one bordered control, as high as a small button. |
-| `GroupHeading` | The only subheading. `level={2}` names a page-level category group above its `Section`s or `CardGrid` (Dashboard, Internet, LAN, Diagnostics); the default `level={3}` names a group inside a section or a summary tile. Heading levels never skip. |
+| `HeaderToggle` | (hint as a `Tooltip` on the switch) The on/off switch of a page's subject in the `PageHeader` actions: label, state chip (and stale chip) and `Switch` in one bordered control, as high as a small button. `hideLabel` keeps a label that repeats the page title for screen readers only. |
+| `RangeToggle` | One choice out of two or three short ones, as neutral segments: a chart's range, the uplink MAC mode. |
+| `GroupHeading` | The only subheading. `level={2}` names a page-level category group above its `Section`s or `CardGrid`, only on a page with several topics (Internet); the default `level={3}` names a group inside a section or a summary tile. Heading levels never skip. |
 | `SummaryBand` / `SummaryTile` | The flat status tiles between the header and the first section. Each tile has its own load fallback, so one failed value never blanks the others. |
 | `Notice` | A page-level message: a tone (`info`, `ok`, `warn`, `danger`) with its icon, an optional `title`, the text and optional `actions` (right of the text from `sm`, below it on phones). `info` and `ok` are `role="status"`; `warn` and `danger` are `role="alert"` unless the caller passes a calmer role. Page-level messages always use `Notice`, never the raw shadcn `Alert` or the `.status` chip classes. |
 | `InfoTip` | A small info button that opens a popover with the longer explanation, by click, tap or keyboard (never hover only). `Section` and `SettingsRow` place one through their `info` prop. Visible descriptions stay to one short line (about 80 characters); longer explanation goes in an `InfoTip`. |
-| `EmptyState` | (built from `Empty`) "Nothing here yet" content: icon, title, optional text and the add action. A failed load is never empty: `LoadState` shows that. |
+| `EmptyState` | (built from `Empty`) "Nothing here yet" content: icon, title, one line that says how to fill it, and optionally the add action. A failed load is never empty: `LoadState` shows that. |
 
 ### Width
 
@@ -108,8 +109,8 @@ what stays narrow is the control:
 - A page whose subject can be switched on or off carries that switch, its state chip and its
   one main action in the **page header** (WireGuard: tunnel; Tailscale: on/off plus Log in or
   Log out; AdGuard Home: running). WireGuard and Tailscale render the switch and its chip as one
-  `HeaderToggle`. No card repeats them; cards hold only what adds to it.
-- A card whose only control is one switch (all LEDs, night mode) puts the switch in its header
+  `HeaderToggle`, AdGuard Home too. No card repeats them; cards hold only what adds to it.
+- A card about one thing that is on or off (all LEDs, night mode, IPv6, failover) puts the switch in its header
   and the state in its description, instead of a row that repeats the card title.
 
 ### Patterns
@@ -117,15 +118,19 @@ what stays narrow is the control:
 - **Lists** are a shadcn `Table` inside a `Section`. The add action sits in the section's
   `actions` and opens a `Dialog`. Row actions (edit, activate, remove) are a `⋯`
   `DropdownMenu` at the row end; a row whose only action is remove shows it as a ghost icon
-  button with a screen-reader label. A list with no rows shows `EmptyState`. No separate
+  button with a screen-reader label. The one action a row exists for (Join a saved uplink, Use a
+  profile) stays visible before the menu and is missing on the row already in use. A list with no rows shows `EmptyState`. No separate
   "import" or "add" card.
 - **Settings that apply on their own** are a `SettingsRow` with a `Switch`, `Select` or short
   field; the change applies at once and reports through `notify` or `transactionToast`. A
   switch already says on or off: no status chip next to it.
 - **Edit forms** (several fields saved together: WAN, DHCP server, device settings, LED
-  schedule) are `SettingsRow`s with the one Save in the section `footer`. A credential form
+  schedule) are `SettingsRow`s with the one Save in the section `footer`, enabled once a field
+  differs from the router. An order that applies on request (failover, uplink priority) shows its
+  Apply there only while there is something to apply. A credential form
   (change password) keeps its fields stacked at `max-w-sm`, as password managers expect.
-- **Dialogs** are for adding, editing a list item and confirming (`ConfirmDialog`); never for a
+- **Dialogs** are for adding, editing a list item, a form that is rarely opened (data budget) and
+  confirming (`ConfirmDialog`); never for a
   single toggle or field.
 - **Buttons:** the page and section actions are `outline` (with a leading icon for add);
   `default` (filled) is only the submit of a dialog or form; external pages (LuCI, AdGuard
@@ -136,24 +141,28 @@ what stays narrow is the control:
 
 ### Status chips
 
-One vocabulary, rectangular `Badge`s (`Status.svelte`), always with text, never colour alone:
+One vocabulary (`Status.svelte`), always with text, never colour alone. Only `warn` and `danger`
+are filled chips; every other tone is a coloured dot and plain text, so a filled chip always means
+"look here".
 
 | Tone | Means | Examples |
 |---|---|---|
 | `ok` | working as wanted | Active, Running, Connected, Online |
 | `info` | ready or in progress, no action needed | Profile ready, Connecting, 2 updates |
-| `warn` | needs attention | Down (configured uplink), Login required, Incomplete |
+| `warn` | needs attention | Login required, Incomplete, Bypasses the VPN |
 | `danger` | failed | Error, No handshake, Offline |
-| `neutral` | off or not in use | Off, Not set up, Not installed |
+| `neutral` | off, not in use or chosen by the user | Off, Down (an unused uplink), Not installed, Blocked |
 | `stale` | last known value, refreshing | Stale |
 
-A chip appears only when it adds something the control next to it does not say.
+A chip appears only when it adds something the control next to it does not say. A plain fact is
+muted text beside the name (zone, "Managed in LuCI") or, where it must stand out in a list, an
+outline `Badge` (Reserved IP, NAT). A problem that needs an explanation or an action is a `Notice`.
 
 Scale, applied by these components and the shell:
 
 - Shell padding `p-4`, `md:p-6`.
 - The page root is `flex flex-col gap-6`: header, summary band and sections are `gap-6` apart; content inside a section is `gap-4`; a `SettingsRow` is `py-3`.
-- `h1` `text-xl font-semibold`; `Section` `h2` `text-base font-semibold`; `GroupHeading` (`h2` at page level, `h3` inside a section) `text-sm font-medium text-muted-foreground`; descriptions `text-sm text-muted-foreground`.
+- `h1` `text-xl font-semibold`; `Section` `h2` `text-base font-semibold`; `GroupHeading` `text-base font-semibold` at page level (`h2`), `text-sm font-medium text-muted-foreground` inside a section (`h3`); descriptions `text-sm text-muted-foreground`.
 - Below `sm` (640 px) everything stacks; from `sm` rows and headers sit side by side.
 
 A single-section page gives its section a title that does not repeat the page title.
@@ -164,7 +173,8 @@ Sidebar only, every top-level entry with an icon. Everyday pages first:
 
 - Dashboard
 - **Internet**: how the router gets online. WiFi networks it joins (saved, scan, join, disconnect,
-  uplink MAC), Ethernet WAN, USB tethering, failover, data usage.
+  uplink MAC), Ethernet WAN, USB tethering, failover, data usage (daily charts and the uplink log
+  behind Show details, the budget in a dialog).
 - **WiFi**: the networks the router offers. Access points, guest network, schedule.
 - **VPN** ▸ WireGuard · Tailscale
 - Clients
@@ -194,8 +204,9 @@ on their new page and unknown paths on the dashboard without changing the addres
 - **VPN overview:** a `LinkRow` per VPN with the current state as hint (WireGuard carries the
   tunnel switch; Tailscale its on/off switch when installed, otherwise "Not installed · Open to
   install"), then the traffic rules as rows: kill switch (switch), split tunnel (value
-  and an Edit dialog), VPN DNS (state and a check).
-- **WireGuard:** the profile table with Add profile (dialog: paste or file) and row menus.
+  and an Edit dialog), VPN DNS (state and a check; amber when the tunnel is up and lookups leave
+  through the uplink).
+- **WireGuard:** the profile table with Add profile (dialog: paste or file), Use and row menus.
 - **Tailscale:** status, login and options. Target: off until the user switches it on here (the
   package's post-install start undone by the install flow). A change that failed or was
   interrupted shows "Last change unfinished" here, on the VPN overview and on the dashboard, and
@@ -215,7 +226,7 @@ on their new page and unknown paths on the dashboard without changing the addres
   action (applies on change).
 - **Access:** API tokens and SSH keys, both as lists; Change password in the header opens a
   dialog.
-- **Logs:** one line per entry (time, level chip, process, message cut off; click expands), a
+- **Logs:** one line per entry (time, level, process, message cut off; click expands), a
   fixed-height scroll area inside the card, filters that apply while typing, the privacy note.
 
 ## Dashboard network map
@@ -230,11 +241,11 @@ setting is read). The colour is the state: green on, grey off, amber or red only
 (captive portal, offline). The state is in the tooltip and for screen readers, so colour is
 never the only signal. Each badge links to its page. DOM and tab order: sources, router, clients.
 
-- Shown from the `lg` breakpoint only; below it the uplink cards, Quick status and System
+- Shown from the `lg` breakpoint only; below it the Uplinks card, Quick status and System
   cards carry the same facts.
 - Hovering or focusing a node opens a `HoverCard` with its details (uplink: protocol, network,
   band, signal, address, gateway, traffic; router: model, uptime, memory; clients: per-band
-  counts) and a link to its settings page. From `lg` the uplink cards are not rendered.
+  counts) and a link to its settings page. From `lg` the Uplinks card is hidden.
 - Link per uplink state: active solid `ok`, standby dashed `info`, down and unknown dashed faint
   `neutral`, not set up muted without a link. Every state also has text; nothing animates on
   push. Links are `aria-hidden`; the `figure` carries a hidden text summary.
@@ -244,8 +255,8 @@ never the only signal. Each badge links to its page. DOM and tab order: sources,
 
 Under the map: Quick status (clients, live traffic, Tailscale with its on/off switch when
 installed, the VPN tunnel with its guarded toggle) beside the System card (CPU load, memory and storage bars, uptime, the daemon's
-low-memory warning), then interface traffic and the history. Below `lg` the uplink cards come
-first. The page header holds Connect to WiFi as an outline action.
+low-memory warning), then interface traffic and the history. Below `lg` one Uplinks card, a row per
+uplink with the facts of those that are up, follows Quick status. The page header holds Connect to WiFi as an outline action.
 
 ## Page rules
 

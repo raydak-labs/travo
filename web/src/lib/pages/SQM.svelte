@@ -38,6 +38,8 @@ let form = $state<SQMSettings>({
   overhead: 0,
 });
 
+const dirty = $derived(sqm.data !== undefined && JSON.stringify(form) !== JSON.stringify(sqm.data));
+
 const formSync = formFrom(sqm, (data) => {
   form = { ...data };
 });
@@ -184,7 +186,7 @@ const luci = luciUrl(window.location, 'admin/network/sqm');
     </LoadState>
     {#snippet footer()}
       {#if sqm.data}
-        <Button variant="default" type="submit" form={formId} disabled={busy}>{m.sqm_save()}</Button>
+        <Button variant="default" type="submit" form={formId} disabled={busy || !dirty}>{m.sqm_save()}</Button>
       {/if}
     {/snippet}
   </Section>

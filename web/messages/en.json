@@ -471,7 +471,7 @@
   "vpn_dns_failed": "DNS change did not finish",
   "vpn_dns_overridden": "Overridden by {layer}",
   "vpn_dns_resolvers": "Tunnel resolvers",
-  "vpn_dns_none": "None in profile",
+  "vpn_dns_none": "The profile has no DNS servers.",
   "vpn_dns_verify": "Verify",
   "vpn_dns_verifying": "Resolving a test name through the router…",
   "vpn_dns_verify_ok": "Resolution works through the tunnel resolvers",
@@ -713,7 +713,7 @@
   "wifi_mac_mode_default": "Factory",
   "wifi_mac_mode_random": "Random",
   "wifi_mac_mode_custom": "Custom",
-  "wifi_mac_current": "Policy: {mode}. In use: {mac}",
+  "wifi_mac_current": "{mode}, in use: {mac}",
   "wifi_mac_clone": "Use this device's MAC",
   "wifi_mac_custom_label": "Custom MAC",
   "wifi_mac_set": "Set",
@@ -1433,5 +1433,11 @@
   "clients_reservations_empty_text": "Open a device's menu to reserve its address.",
   "tokens_empty_text": "Create one for scripts or other tools that call Travo.",
   "ssh_empty_text": "Add your public key to sign in without a password.",
-  "dns_names_empty_text": "Add one to reach a device by name."
+  "dns_names_empty_text": "Add one to reach a device by name.",
+  "vpn_dns_leaking": "Bypasses the VPN",
+  "vpn_dns_leaking_hint": "The network you joined may see your lookups. Use a profile with a DNS line.",
+  "wifi_rejoin_action": "Rejoin",
+  "wifi_rejoin_network": "Rejoin {ssid}",
+  "chart_latest": "Latest: {value}",
+  "vpn_dns_answered": "Answered by {layer}"
 }

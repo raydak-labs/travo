@@ -2,7 +2,6 @@
 import ArrowRightLeft from '@lucide/svelte/icons/arrow-right-left';
 import Plus from '@lucide/svelte/icons/plus';
 import Trash2 from '@lucide/svelte/icons/trash-2';
-import Badge from '#lib/components/ui/badge/badge.svelte';
 import Button from '#lib/components/ui/button/button.svelte';
 import * as Dialog from '#lib/components/ui/dialog';
 import Input from '#lib/components/ui/input/input.svelte';
@@ -34,6 +33,7 @@ import EmptyState from '../ui/EmptyState.svelte';
 import LoadState from '../ui/LoadState.svelte';
 import Section from '../ui/Section.svelte';
 import SelectField from '../ui/SelectField.svelte';
+import Status from '../ui/Status.svelte';
 
 const forwards = apiQuery(() => getListPortForwardsQueryKey(), fetchPortForwards);
 // LAN clients only feed the target suggestions; the card works without them.
@@ -129,7 +129,7 @@ let adding = $state(false);
               <Table.Row>
                 <Table.Cell class="font-medium break-all whitespace-normal">
                   {label(f)}
-                  {#if !f.enabled}<Badge variant="outline" class="ml-2">{m.port_forwards_disabled()}</Badge>{/if}
+                  {#if !f.enabled}<span class="ml-2"><Status kind="neutral">{m.port_forwards_disabled()}</Status></span>{/if}
                   <span class="block font-mono text-xs font-normal text-muted-foreground sm:hidden">{f.proto} {f.external_port || '*'} → {targetLabel(f)}</span>
                   {#if !f.owned}<span class="block text-xs font-normal text-muted-foreground sm:hidden">{m.port_forwards_luci()}</span>{/if}
                 </Table.Cell>
