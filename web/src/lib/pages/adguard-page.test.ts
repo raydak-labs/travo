@@ -44,6 +44,13 @@ describe('AdGuard Home page', () => {
     expect(body).not.toContain('Open AdGuard Home');
   });
 
+  it('interrupted install: the install stays available as the retry', () => {
+    const body = page({ ...installed, installed: false, running: false, version: '', busy: true });
+    const install = body.match(/<button[^>]*>(?=[^<]*(?:<!--[^>]*-->)*Install AdGuard Home)/)?.[0];
+    expect(install).toBeDefined();
+    expect(install).not.toMatch(/ disabled[ =>]/);
+  });
+
   it('installed and stopped: the running switch is off, default DNS waits for it', () => {
     const body = page({ ...installed, running: false, default_dns: false });
     expect(body).toContain('Stopped');

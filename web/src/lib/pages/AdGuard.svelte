@@ -86,7 +86,7 @@ const proxy = adguardUrl(window.location);
             <p class="text-sm text-muted-foreground">{m.adguard_absent_short()}</p>
             <InfoTip topic={m.adguard_title()} text={m.adguard_absent_body()} />
           </div>
-          <Button variant="outline" size="sm" type="button" class="self-start" disabled={pending !== undefined || st.busy} onclick={() => change('install', true)}>{m.adguard_install()}</Button>
+          <Button variant="outline" size="sm" type="button" class="self-start" disabled={pending !== undefined} onclick={() => change('install', true)}>{m.adguard_install()}</Button>
         {:else}
           <div>
 
