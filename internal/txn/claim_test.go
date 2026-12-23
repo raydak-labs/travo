@@ -106,14 +106,15 @@ func TestRestoreClaimsOnFullFlash(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	onFullFlash(t, func() {
-		_ = m.Spawner.Run(m.path(st.ID, "watchdog.sh"), m.watchdogArgs(st.ID, 0, 0)...) // cannot write its result
-	})
+	onFullFlash(t, func() { err = m.Spawner.Run(m.path(st.ID, "watchdog.sh"), m.watchdogArgs(st.ID, 0, 0)...) })
+	if err != nil {
+		t.Fatal(err)
+	}
 	if got := content(t, m, "travo"); got != "<absent>" {
 		t.Fatalf("not restored: travo = %q", got)
 	}
-	if got, err := m.Confirm(st.ID); !errors.Is(err, ErrClosed) || got.State != Restoring {
-		t.Fatalf("claim does not say who won: %+v %v", got, err)
+	if got, err := m.Confirm(st.ID); !errors.Is(err, ErrClosed) || got.State != RolledBack || guarded(t, m) {
+		t.Fatalf("restore not reported: %+v %v", got, err)
 	}
 }
 
@@ -126,9 +127,10 @@ func TestRestoreOfAnExistingConfigOnFullFlash(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	onFullFlash(t, func() {
-		_ = m.Spawner.Run(m.path(st.ID, "watchdog.sh"), m.watchdogArgs(st.ID, 0, 0)...) // cannot write its result
-	})
+	onFullFlash(t, func() { err = m.Spawner.Run(m.path(st.ID, "watchdog.sh"), m.watchdogArgs(st.ID, 0, 0)...) })
+	if err != nil {
+		t.Fatal(err)
+	}
 	if got := content(t, m, "network"); got != "original network\n" {
 		t.Fatalf("not restored: network = %q", got)
 	}
@@ -180,7 +182,7 @@ func TestRecoverKeepsTryingWhenItCannotClaim(t *testing.T) {
 	watchdog(m).stopAll(t) // as after a reboot
 	watchdog(m).window = immediately
 	allow := unclaimable(t, m, st.ID)
-	out, err := m.Recover(ctx, func(int, string) bool { return false })
+	out, err := m.Recover(ctx, noneRunning)
 	allow()
 	if err != nil || len(out) != 1 || out[0].State != Pending || !guarded(t, m) {
 		t.Fatalf("must stay pending under its guard: %+v %v", out, err)
@@ -202,7 +204,7 @@ func TestRecoverRestoresPastAnEmptyClaim(t *testing.T) {
 	if err := os.WriteFile(m.path(st.ID, "claim"), nil, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	out, err := m.Recover(ctx, func(int, string) bool { return false })
+	out, err := m.Recover(ctx, noneRunning)
 	if err != nil || len(out) != 1 || out[0].State != RolledBack || guarded(t, m) {
 		t.Fatalf("stranded: %+v %v", out, err)
 	}

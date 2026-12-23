@@ -7,7 +7,9 @@
 #   mid-apply), restore. window 0 = restore now (explicit rollback, startup recovery).
 # Files in <txn-dir>: configs (one name per line), snap/<cfg> (pre-change copy; absent = config
 # did not exist), armed, restore-claim (what a restorer links to claim), claim (whoever creates
-# it decides: "confirm" or "restore"), result.
+# it decides: "confirm" or "restore"), restored-result (linked to report success), result.
+# The daemon withdraws the claim of a restore that died and runs this again: every step must
+# stay safe to repeat from the same snapshot.
 # Never calls `wifi` (ath11k crash, see docs/device-facts.md §3).
 set -f
 
@@ -260,10 +262,10 @@ settle_live() {
 }
 
 # The link makes claiming atomic: the first claimant (confirm or another restorer) wins,
-# so exactly one restore ever runs. Losers exit; the daemon waits for "result".
+# so only one restore runs at a time. Losers exit; the daemon waits for "result".
 # It writes no data, so a full flash leaves no empty claim. If even the link does not fit, retry.
 # An immediate restore gives up early: the daemon kills it at its run timeout, and a kill
-# after a late claim would leave a half-done restore that nobody finishes.
+# after a late claim would leave a half-done restore until the next daemon start.
 tries=0
 until ln "$dir/restore-claim" "$dir/claim" 2>/dev/null; do
 	if [ -e "$dir/claim" ] || [ ! -d "$dir" ]; then exit 0; fi
@@ -278,10 +280,15 @@ status=restored
 while IFS= read -r cfg; do
 	case $cfg in '' | *[!a-z0-9_-]*) status=failed; continue ;; esac
 	"$uci" revert "$cfg" >/dev/null 2>&1
+	# Left by an interrupted restore, it can be a link to the live config: never copy into it.
+	rm -f "$cfgdir/.$cfg.restore"
 	if [ -e "$dir/snap/$cfg" ]; then
 		# A full flash has no room for a copy; a link needs none.
 		{ cp "$dir/snap/$cfg" "$cfgdir/.$cfg.restore" || ln -f "$dir/snap/$cfg" "$cfgdir/.$cfg.restore"; } 2>/dev/null &&
-			mv -f "$cfgdir/.$cfg.restore" "$cfgdir/$cfg" || status=failed
+			mv -f "$cfgdir/.$cfg.restore" "$cfgdir/$cfg" 2>/dev/null ||
+			cmp -s "$dir/snap/$cfg" "$cfgdir/$cfg" || status=failed
+		# When the config already is a link to the snapshot, BusyBox mv keeps both names and GNU mv fails.
+		rm -f "$cfgdir/.$cfg.restore"
 	else
 		rm -f "$cfgdir/$cfg" || status=failed
 	fi
@@ -316,6 +323,10 @@ if [ "$status" = restored ] && { [ -e "$uplink_marker" ] || [ -L "$uplink_marker
 	{ [ -n "$baseline" ] && restore_uplink "$uplink_marker"; } || status=failed
 fi
 [ "$status" != restored ] || settle_live
-echo "$status" > "$dir/result.tmp" && mv -f "$dir/result.tmp" "$dir/result"
+if [ "$status" = restored ]; then
+	ln -f "$dir/restored-result" "$dir/result" # needs no data space, like the claim
+else
+	echo "$status" > "$dir/result.tmp" && mv -f "$dir/result.tmp" "$dir/result"
+fi
 sync
 [ "$status" = restored ]

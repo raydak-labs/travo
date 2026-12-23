@@ -106,5 +106,19 @@ func (m *Manager) outcome(id string, meta Meta) Status {
 	case "confirm":
 		return Status{Meta: meta, State: Confirmed}
 	}
+	if m.interrupted(id) {
+		return Status{Meta: meta, State: Restoring} // waits for a restorer that can claim
+	}
 	return Status{Meta: meta, State: Pending}
+}
+
+func (m *Manager) claimed(id string) bool {
+	_, err := os.Lstat(m.path(id, "claim"))
+	return !errors.Is(err, os.ErrNotExist)
+}
+
+// interrupted reports whether a restore died under its claim: the configs may be half restored.
+func (m *Manager) interrupted(id string) bool {
+	_, err := os.Lstat(m.path(id, "interrupted"))
+	return !errors.Is(err, os.ErrNotExist)
 }

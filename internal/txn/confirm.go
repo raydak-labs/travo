@@ -19,6 +19,9 @@ func (m *Manager) Confirm(id string) (Status, error) {
 	if _, err := os.Stat(m.path(id, "armed")); err != nil {
 		return m.outcome(id, meta), ErrClosed // not yet armed, or apply failed
 	}
+	if st := m.outcome(id, meta); st.State == Restoring {
+		return st, ErrClosed // also between the claims of an interrupted restore and its successor
+	}
 	// Content and claim appear in one step: the watchdog restores nothing once "claim" exists,
 	// and may have exited on it already, so a failure must never leave one or remove one.
 	err = atomicfile.Create(m.path(id, "claim"), []byte("confirm\n"), 0o600)

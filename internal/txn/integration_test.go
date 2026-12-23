@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -117,7 +118,7 @@ func TestRealWatchdogRestoresAfterDaemonDeath(t *testing.T) {
 		}
 		time.Sleep(100 * time.Millisecond)
 	}
-	out, err := m.Recover(t.Context(), ProcAlive)
+	out, err := m.Recover(t.Context(), ProcRunning)
 	if err != nil || len(out) != 1 || out[0].State != RolledBack {
 		t.Fatalf("recover after watchdog restore: %+v %v", out, err)
 	}
@@ -126,6 +127,64 @@ func TestRealWatchdogRestoresAfterDaemonDeath(t *testing.T) {
 	}
 	if p, _ := m.Device.Pending(t.Context(), "dhcp"); p {
 		t.Fatal("staged changes left")
+	}
+}
+
+func TestRealRecoverFinishesAnInterruptedRestore(t *testing.T) {
+	_ = os.RemoveAll("/tmp/itest")
+	lease, forward := uciGet(t, "dhcp.lan.leasetime"), uciGet(t, "firewall.@defaults[0].forward")
+	m := realManager(MinWindow)
+	st, err := m.Begin(t.Context(), "itest", []string{"dhcp", "firewall"}, func(ctx context.Context) error {
+		if err := m.Device.Set(ctx, "firewall", "@defaults[0]", "forward", "DROP"); err != nil {
+			return err
+		}
+		return m.Device.Set(ctx, "dhcp", "lan", "leasetime", "1h")
+	}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	script := m.path(st.ID, "watchdog.sh")
+	pids, err := ProcRunning(script)
+	if err != nil || len(pids) != 1 {
+		t.Fatalf("detached watchdog not found: %v %v", pids, err)
+	}
+
+	// The restore hangs before its second config until it is killed.
+	args := m.watchdogArgs(st.ID, 0, 0)
+	args[4] = "/tmp/itest/uci"
+	if err := os.WriteFile(args[4], []byte("#!/bin/sh\n[ \"$2\" = dhcp ] || exec sleep 60\n"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := syscall.Kill(pids[0], syscall.SIGKILL); err != nil { // only the unrecorded restore will run
+		t.Fatal(err)
+	}
+	restore := exec.Command("/bin/sh", append([]string{script}, args...)...)
+	if err := restore.Start(); err != nil {
+		t.Fatal(err)
+	}
+	deadline := time.Now().Add(10 * time.Second)
+	for uciGet(t, "dhcp.lan.leasetime") != lease {
+		if time.Now().After(deadline) {
+			t.Fatal("restore never reached its second config")
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	out, err := m.Recover(t.Context(), ProcRunning)
+	if err != nil || len(out) != 1 || out[0].State != Restoring || uciGet(t, "firewall.@defaults[0].forward") != "DROP" {
+		t.Fatalf("must leave the running restore alone: %+v %v", out, err)
+	}
+	_ = restore.Process.Kill()
+	_ = restore.Wait()
+
+	out, err = m.Recover(t.Context(), ProcRunning)
+	if err != nil || len(out) != 1 || out[0].State != RolledBack {
+		t.Fatalf("interrupted restore stranded: %+v %v", out, err)
+	}
+	if l, f := uciGet(t, "dhcp.lan.leasetime"), uciGet(t, "firewall.@defaults[0].forward"); l != lease || f != forward {
+		t.Fatalf("not restored: leasetime %q, forward %q", l, f)
+	}
+	if st, _ := m.Guards.Stale(); len(st) != 0 {
+		t.Fatalf("guard left: %v", st)
 	}
 }
 

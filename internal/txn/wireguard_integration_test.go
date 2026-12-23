@@ -128,7 +128,8 @@ func triggerWireGuardRestore(t *testing.T, m *Manager, spawner *wgIntegrationSpa
 			t.Fatal(err)
 		}
 		if err := waitWireGuardCondition(t.Context(), func() bool {
-			return !ProcAlive(spawner.pid, filepath.Join(m.Dir, st.ID, "watchdog.sh"))
+			pids, err := ProcRunning(filepath.Join(m.Dir, st.ID, "watchdog.sh"))
+			return err == nil && len(pids) == 0
 		}); err != nil {
 			t.Fatal(err)
 		}
@@ -138,7 +139,7 @@ func triggerWireGuardRestore(t *testing.T, m *Manager, spawner *wgIntegrationSpa
 		// Construct a new manager to exercise startup from the persisted state.
 		recovered := realManager(MinWindow)
 		recovered.Dir, recovered.Guards = m.Dir, m.Guards
-		outcomes, err := recovered.Recover(t.Context(), ProcAlive)
+		outcomes, err := recovered.Recover(t.Context(), ProcRunning)
 		if err != nil || len(outcomes) != 1 {
 			t.Fatalf("recovery: %+v %v", outcomes, err)
 		}

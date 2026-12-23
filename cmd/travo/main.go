@@ -322,7 +322,7 @@ func startState(ctx context.Context, deps app.Deps) (*auth.Store, error) {
 		slog.Warn("stale guard: the guarded feature stays off until cleared", "guard", g.Name, "since", g.Started)
 	}
 	if !deps.Mock { // mock mode has no watchdog scripts or /etc/config
-		if _, err := deps.Txn.Recover(ctx, txn.ProcAlive); err != nil {
+		if _, err := deps.Txn.Recover(ctx, txn.ProcRunning); err != nil {
 			return nil, err
 		}
 	}
