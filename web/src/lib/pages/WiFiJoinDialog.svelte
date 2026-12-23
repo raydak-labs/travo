@@ -97,6 +97,9 @@ function onClose() {
         />
       </Label>
     {/if}
+    {#if save}
+      <p class="text-sm text-muted-foreground">{m.wifi_join_saves()}</p>
+    {/if}
     {#if saveError}
       <div role="alert"><Status kind="danger">{saveError}</Status></div>
     {/if}

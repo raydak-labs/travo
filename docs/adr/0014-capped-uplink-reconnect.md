@@ -42,6 +42,10 @@ Measured on the AXT1800 (OpenWrt 25.12.6, 2026-11-17, `SPIKES.md`):
   credentials) BEFORE each attempt, so restarts, redeploys and a crash mid-attempt
   never reset it. Only an IPv4 address on `wwan` clears it. A torn file fails
   closed: the worker stays idle and the API answers 503.
+- The next tick clears the counter, up to 60 s after a join. Until then the status
+  reads `idle` as soon as `wwan` has an IPv4 address, so the page and the alert do
+  not report a lost uplink (#444). The read does not write the file. If the address
+  cannot be read, the status reports the counter.
 - No automatic profile switching in 0.1.0. Switching would be a persisted wireless
   change without explicit confirmation, which [0005](0005-transactions-and-watchdog.md)
   forbids. When the cap is reached, `GET /api/v1/wifi/reconnect` reports

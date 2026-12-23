@@ -32,7 +32,12 @@ func (s *server) joinWiFi(ctx context.Context, in *joinWiFiInput) (*txnOutput, e
 	req.Acknowledge = in.Body.AcknowledgeLockout
 	req.Caller, _ = netip.ParseAddr(infoOf(ctx).ip)
 	req.KeepIfWired = true
-	return joinResult(s.WiFiJoin.Join(ctx, req))
+	st, err := s.WiFiJoin.Join(ctx, req)
+	out, failure := joinResult(st, err)
+	if failure == nil && s.WiFiProfiles != nil {
+		out.Body.SavedUplink = s.WiFiProfiles.Joined(req, st)
+	}
+	return out, failure
 }
 
 func (in *joinWiFiInput) request() wifi.JoinRequest {

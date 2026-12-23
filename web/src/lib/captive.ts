@@ -1,13 +1,18 @@
 import type { AcceptResult, DashboardConnectivity } from './api/gen';
 import { m } from './paraglide/messages.js';
 
+/** Offline because no uplink carries the traffic: no default route, or its link is down. */
+export function noUplink(info: DashboardConnectivity): boolean {
+  return info.internet === 'offline' && (info.active_interface === null || info.carrier === false);
+}
+
 /** The captive card shows only when it offers an action (invariants §12). */
 export function captiveCardVisible(info: DashboardConnectivity): boolean {
   return (
     info.internet === 'captive' ||
     info.captive.dns_bypass ||
     info.captive.pending ||
-    info.captive.dhcp_renew === 'blocked' ||
+    (info.captive.dhcp_renew === 'blocked' && !noUplink(info)) ||
     (info.carrier === true && info.internet === 'offline')
   );
 }

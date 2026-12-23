@@ -11,6 +11,7 @@ import (
 	"io"
 	"os"
 	"regexp"
+	"slices"
 	"sync"
 
 	"github.com/raydak-labs/travo/internal/atomicfile"
@@ -74,10 +75,15 @@ type Service struct {
 	random      io.Reader
 	writeJSON   func(string, any, os.FileMode) error
 	mu          sync.Mutex
+	held        *heldJoin
 }
 
 func New(path string, joiner Joiner, association AssociationReader) *Service {
 	return &Service{path: path, joiner: joiner, association: association, random: rand.Reader, writeJSON: atomicfile.WriteJSON}
+}
+
+func newProfile(req wifi.JoinRequest) profile {
+	return profile{SSID: req.SSID, BSSID: req.BSSID, Security: req.Security, Key: req.Key}
 }
 
 func (p profile) request() wifi.JoinRequest {
@@ -129,6 +135,10 @@ func (d stored) index(id string) int {
 		}
 	}
 	return -1
+}
+
+func (d stored) find(sel selector) int {
+	return slices.IndexFunc(d.Profiles, func(p profile) bool { return p.selector() == sel })
 }
 
 func (s *Service) newID(d stored) (string, error) {
@@ -203,18 +213,23 @@ func (s *Service) Create(_ context.Context, req wifi.JoinRequest) (Summary, erro
 	if err != nil {
 		return Summary{}, err
 	}
-	p := profile{SSID: req.SSID, BSSID: req.BSSID, Security: req.Security, Key: req.Key}
-	for _, existing := range d.Profiles {
-		if existing.selector() == p.selector() {
-			return Summary{}, ErrExists
-		}
+	p := newProfile(req)
+	if d.find(p.selector()) >= 0 {
+		return Summary{}, ErrExists
 	}
+	return s.add(d, p)
+}
+
+// add stores a new profile at the lowest priority.
+func (s *Service) add(d stored, p profile) (Summary, error) {
 	if len(d.Profiles) >= maxProfiles {
 		return Summary{}, ErrLimit
 	}
-	if p.ID, err = s.newID(d); err != nil {
+	id, err := s.newID(d)
+	if err != nil {
 		return Summary{}, err
 	}
+	p.ID = id
 	d.Profiles = append(d.Profiles, p)
 	if err := s.write(d); err != nil {
 		return Summary{}, err

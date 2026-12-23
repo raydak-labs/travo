@@ -228,4 +228,50 @@ describe('Dashboard connectivity', () => {
     expect(blocked).toContain('An earlier renew could not prove');
     expect(blocked).toContain('Retry renew');
   });
+
+  describe('without a connected uplink', () => {
+    const noRoute = {
+      active_interface: null,
+      carrier: null,
+      internet: 'offline',
+      portal_url: null,
+    } as const;
+    const linkDown = { ...noRoute, active_interface: 'eth0', carrier: false };
+
+    it.each([
+      ['no default route', noRoute],
+      ['a link that is down', linkDown],
+    ])('keeps the active bypass restorable with %s', (_name, snapshot) => {
+      const body = dashboard(
+        { state: 'ready' },
+        { ...snapshot, captive: { dns_bypass: true, restore_in_seconds: 125 } },
+      );
+      expect(body).toContain('Hotel WiFi login');
+      expect(body).toContain('No uplink is connected.');
+      expect(body).not.toContain('The uplink is connected');
+      expect(body).toContain('Restore DNS now');
+    });
+
+    it('keeps an unfinished DNS change retryable and offers no renew', () => {
+      const body = dashboard(
+        { state: 'ready' },
+        { ...noRoute, captive: { pending: true, dhcp_renew: 'blocked' } },
+      );
+      expect(body).toContain('Retry DNS restore');
+      expect(body).not.toContain('Retry renew');
+    });
+
+    it('shows no card when only a renew is left, until an uplink is back', () => {
+      const captive = { dhcp_renew: 'blocked' } as const;
+      expect(dashboard({ state: 'ready' }, { ...noRoute, captive })).not.toContain(
+        'Hotel WiFi login',
+      );
+      expect(
+        dashboard(
+          { state: 'ready' },
+          { ...noRoute, active_interface: 'phy0-sta0', carrier: true, captive },
+        ),
+      ).toContain('Retry renew');
+    });
+  });
 });

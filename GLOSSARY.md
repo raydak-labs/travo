@@ -7,7 +7,7 @@
 - **Scan**: the on-demand, read-only per-radio site survey.
 - **Join**: the guarded configuration and verification of an uplink STA, followed by explicit confirmation or rollback; a proven Join from a wired caller is kept without asking (ADR 0050).
 - **AP move (reconcile)**: during a join, moving the APs off the only band-compatible radio to the other radio in the same transaction.
-- **Saved uplink**: one entry in the ordered list of stored uplink credentials (`wifi-profiles.json`). Saving or forgetting one never changes the STA; selecting one is a Join.
+- **Saved uplink**: one entry in the ordered list of stored uplink credentials (`wifi-profiles.json`). A Join that is kept adds its network or updates the saved password. Saving or forgetting one never changes the STA; selecting one is a Join.
 - **AP**: WiFi access point serving the LAN; one `wifi-iface` section with `mode=ap`, edited per section ("per radio"). **Guest AP**: separate SSID, key, subnet (192.168.2.0/24) and zone.
 - **Caller**: the client making an API request. Classified as ethernet / wifi-ap / wifi-client / unknown.
 - **Client (LAN)**: a device on the router's LAN side, keyed by MAC; `wifi` (on an AP's station list), `lan` (in the LAN neighbour table only) or `offline` (known from a lease, reservation, alias or block). **Reservation**: a `dhcp` `host` section pinning a MAC to an address. **Block**: the `travo_block_<mac>` firewall rule rejecting the client's forwarded traffic. **Kick**: a one-time deauthentication through hostapd.
