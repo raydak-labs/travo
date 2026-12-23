@@ -16,6 +16,15 @@ type TrackState struct {
 	Tracking string
 }
 
+// online is the verdict as a fact: nil while mwan3track does not track or is still deciding.
+func (t TrackState) online() *bool {
+	if t.Tracking != "active" || (t.Status != "online" && t.Status != "offline") {
+		return nil
+	}
+	online := t.Status == "online"
+	return &online
+}
+
 var interfaceLine = regexp.MustCompile(`^ interface (\S+) is (\S+) and tracking is (.+?)(?: \(.*\))?$`)
 
 // ParseInterfaces reads `mwan3 interfaces` into a state per mwan3 interface section.

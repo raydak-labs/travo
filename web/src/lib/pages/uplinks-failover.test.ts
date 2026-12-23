@@ -21,9 +21,9 @@ const base: FailoverStatus = {
   active: false,
   blocked: false,
   states: [
-    { name: 'wan', up: false },
-    { name: 'wwan', up: true },
-    { name: 'usbtether', up: false },
+    { name: 'wan', up: false, online: null },
+    { name: 'wwan', up: true, online: null },
+    { name: 'usbtether', up: false, online: null },
   ],
   warnings: [],
 };

@@ -1050,6 +1050,12 @@ export const FailoverUplinkStateName = {
 
 export type FailoverUplinkState = {
   name: FailoverUplinkStateName;
+  /**
+     * Whether mwan3's pings through this uplink are answered; null when it is not tracked
+     * @nullable
+     */
+  online: boolean | null;
+  /** Has an address; says nothing about the internet behind it */
   up: boolean;
 };
 

@@ -127,3 +127,27 @@ test('Data usage opens from the Internet page', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: 'Data usage' })).toBeVisible();
   await expectNoHorizontalOverflow(page);
 });
+
+test('an uplink that failover cannot reach the internet through says so', async ({ page }) => {
+  await page.route('**/api/v1/failover', (route) =>
+    route.fulfill({
+      json: {
+        enabled: true,
+        uplinks: ['wan', 'wwan'],
+        installed: true,
+        running: true,
+        active: true,
+        blocked: false,
+        states: [
+          { name: 'wan', up: false, online: false },
+          { name: 'wwan', up: true, online: false },
+          { name: 'usbtether', up: false, online: null },
+        ],
+        warnings: [],
+      },
+    }),
+  );
+  await openRoute(page, '/internet', VIEW);
+  await expect(page.locator('[data-uplink="wwan"]')).toContainText('No internet');
+  await expect(page.locator('[data-uplink="wan"]')).toContainText('Down');
+});

@@ -140,9 +140,11 @@ const rows = $derived.by((): Record<Uplink, UplinkRow> => {
   const input = (name: Uplink): RowInput => ({
     state: sources.find((s) => s.name === name)?.state ?? 'unknown',
     live: uplinks.data?.uplinks.find((u) => u.name === name),
-    stale,
+    // Old failover data (its row says so) proves nothing about the internet either.
+    stale: stale || failover.query.isError,
     routeKnown: connectivity.data !== undefined,
     failover: failover.data,
+    internet: connectivity.data?.internet,
   });
   return {
     wan: wanRow(input('wan')),

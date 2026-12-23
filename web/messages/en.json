@@ -1462,5 +1462,7 @@
   "clients_reservations_all": "Reserved addresses",
   "usage_budget_counts": "Counts only: {uplinks}",
   "uplink_move_up": "Move {uplink} up",
-  "uplink_move_down": "Move {uplink} down"
+  "uplink_move_down": "Move {uplink} down",
+  "uplink_row_no_internet": "No internet",
+  "uplink_row_login": "Login needed"
 }

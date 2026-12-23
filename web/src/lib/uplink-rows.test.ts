@@ -31,7 +31,7 @@ const live = {
   signal_dbm: -63,
 } as DashboardUplink;
 
-const failover = (up: boolean): FailoverStatus => ({
+const failover = (up: boolean, online: boolean | null = up): FailoverStatus => ({
   enabled: true,
   uplinks: ['wan', 'wwan'],
   installed: true,
@@ -39,9 +39,9 @@ const failover = (up: boolean): FailoverStatus => ({
   active: true,
   blocked: false,
   states: [
-    { name: 'wan', up },
-    { name: 'wwan', up },
-    { name: 'usbtether', up: false },
+    { name: 'wan', up, online },
+    { name: 'wwan', up, online },
+    { name: 'usbtether', up: false, online: null },
   ],
   warnings: [],
 });
@@ -72,6 +72,32 @@ describe('WAN row', () => {
     });
     const off = { ...without, running: false };
     expect(wanRow({ state: 'standby', live: wan, failover: off }).status?.text).toBe('Standby');
+  });
+
+  it('says No internet when failover pings through the uplink get no answer', () => {
+    const problem = { kind: 'warn', text: 'No internet' };
+    const lost = failover(true, false);
+    for (const state of ['active', 'standby', 'unknown'] as const) {
+      expect(wanRow({ state, live: wan, failover: lost }).status, state).toEqual(problem);
+    }
+    expect(wanRow({ state: 'down', failover: lost }).status?.text).toBe('Down');
+    expect(wanRow({ state: 'active', live: wan, failover: lost, stale: true }).status?.kind).toBe(
+      'neutral',
+    );
+  });
+
+  it("uses the daemon's own check for the active uplink while failover is off", () => {
+    const off = { ...failover(true, null), running: false };
+    const text = (input: Partial<Parameters<typeof wanRow>[0]>) =>
+      wanRow({ state: 'active', live: wan, failover: off, ...input }).status?.text;
+    expect(text({ internet: 'offline' })).toBe('No internet');
+    expect(text({ internet: 'captive' })).toBe('Login needed');
+    expect(text({ internet: 'online' })).toBe('Active');
+    expect(text({ internet: 'unknown' })).toBe('Active');
+    expect(text({ internet: 'offline', state: 'standby' }), 'not tested').toBe('Standby');
+    expect(text({ internet: 'offline', failover: failover(true) }), 'pings answered').toBe(
+      'Active',
+    );
   });
 
   it('does not call an uplink standby while the route is not known', () => {
