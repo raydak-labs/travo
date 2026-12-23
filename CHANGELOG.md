@@ -2,6 +2,49 @@
 
 Versions 0.1.0 to 0.5.0 below are releases of travo-greenfield, the rewrite that became Travo 0.11.0. Travo 0.10.3 and earlier are described in their [GitHub releases](https://github.com/raydak-labs/travo/releases); their code is on the `legacy` branch.
 
+## [0.20.0](https://github.com/raydak-labs/travo/compare/v0.19.1...v0.20.0) (2026-12-23)
+
+
+### Features
+
+* **device:** read which bridge port a MAC was learned on ([1417891](https://github.com/raydak-labs/travo/commit/1417891aff985f092c7dec6915f4d124b6fe7b6e))
+* **web:** ship licence notices of generated code and CSS packages ([ece60be](https://github.com/raydak-labs/travo/commit/ece60be977d61f6d65850ca96be3bd47d86cde5e)), refs [#415](https://github.com/raydak-labs/travo/issues/415)
+* **wifi:** keep a proven join from a wired client without a confirm ([e588d08](https://github.com/raydak-labs/travo/commit/e588d086659695349f4cf8fa7b7835c653d9ef7a)), refs [#426](https://github.com/raydak-labs/travo/issues/426)
+* **wifi:** mark the connected network in the scan list ([#451](https://github.com/raydak-labs/travo/issues/451)) ([f917634](https://github.com/raydak-labs/travo/commit/f9176342fe344003668b4f805feef9e968f0ba4f))
+* **wifi:** save a network once a join to it is kept ([77db299](https://github.com/raydak-labs/travo/commit/77db29903bbc26901690f9d2826cc44f2c8d618c)), refs [#441](https://github.com/raydak-labs/travo/issues/441)
+
+
+### Bug Fixes
+
+* **alerts:** open the dashboard for a leftover captive guard ([0f2cb2f](https://github.com/raydak-labs/travo/commit/0f2cb2f43672e48981df49332a1be7d73a89c480)), refs [#443](https://github.com/raydak-labs/travo/issues/443)
+* **alerts:** open the dashboard for an unfinished DNS change ([3cf6f00](https://github.com/raydak-labs/travo/commit/3cf6f001db07f679666f7b289d0125d5c94ae43d))
+* **captive:** stop claiming a connected uplink when none is up ([b562b6b](https://github.com/raydak-labs/travo/commit/b562b6bf502b64f93ef2ecb5608a5cc4ca98ae85)), refs [#443](https://github.com/raydak-labs/travo/issues/443)
+* **sim:** use a portal name the router can resolve ([3186ced](https://github.com/raydak-labs/travo/commit/3186cedf979e4c9f673f641f37f7a69e49c67a04))
+* **tailscale:** keep the controls usable after an interrupted change ([82a2171](https://github.com/raydak-labs/travo/commit/82a217119530fa5daa56394750c0266cc1df2867)), refs [#422](https://github.com/raydak-labs/travo/issues/422)
+* **tailscale:** make every interrupted change recoverable ([cedb82e](https://github.com/raydak-labs/travo/commit/cedb82ea65139de4b6e9e367b3fa285238d00158)), refs [#422](https://github.com/raydak-labs/travo/issues/422)
+* **txn:** finish a restore that died under its claim ([#454](https://github.com/raydak-labs/travo/issues/454)) ([dfe50ac](https://github.com/raydak-labs/travo/commit/dfe50acea06c43a0da107163442229a4c4695b57))
+* **txn:** finish the restore a full flash interrupts ([426590f](https://github.com/raydak-labs/travo/commit/426590f5d1301b769056d2c501cf97be3f6dfdfb)), refs [#445](https://github.com/raydak-labs/travo/issues/445)
+* **txn:** leave no claim behind when a confirm cannot be written ([90d4c50](https://github.com/raydak-labs/travo/commit/90d4c5009b4458cd30b6bbe1418cb3563665db26)), refs [#445](https://github.com/raydak-labs/travo/issues/445)
+* **txn:** let the watchdog claim a restore on a full flash ([9c8d128](https://github.com/raydak-labs/travo/commit/9c8d12891fd86ce39d8422da7d0bc635c4a7871d)), refs [#445](https://github.com/raydak-labs/travo/issues/445)
+* **web:** keep the AdGuard install button usable after an interrupted install ([4bb626e](https://github.com/raydak-labs/travo/commit/4bb626ed9d7a4485b977f0e788589e5149d73671))
+* **web:** link the AdGuard fail-open alert to its re-enable button ([8242177](https://github.com/raydak-labs/travo/commit/8242177f9ba36ee234335fb9b3509cbd06dabc63))
+* **web:** open the page with the retry control from a stale guard alert ([f49f869](https://github.com/raydak-labs/travo/commit/f49f869b05c6202a48445e8cffdd05adcbd6c68e))
+* **web:** reject incomplete licence notices in the build ([034424d](https://github.com/raydak-labs/travo/commit/034424d812153cedebe8cdb0ca88b194c1a5f391)), refs [#415](https://github.com/raydak-labs/travo/issues/415)
+* **wifi:** label the WPA3 aliases of a configured uplink ([12d3a54](https://github.com/raydak-labs/travo/commit/12d3a547c0bfc6b103ecbd2e3c264c91e6f38e99))
+* **wifi:** mark a scanned network as connected only when its security matches ([46f63ad](https://github.com/raydak-labs/travo/commit/46f63ad95bcf1043e7ec25e51492a154e391d59f))
+* **wifi:** stop reporting a lost uplink after a join ([f8e62d6](https://github.com/raydak-labs/travo/commit/f8e62d6240050a6d052cfc7706d33c35b3148fef)), refs [#444](https://github.com/raydak-labs/travo/issues/444)
+
+
+### Refactoring
+
+* **atomicfile:** share the create-once write of the guard files ([14c9870](https://github.com/raydak-labs/travo/commit/14c9870a114c23d25384c519f297158d19463c25))
+
+
+### Documentation
+
+* fix a stale reference and remove redundant text and comments ([#434](https://github.com/raydak-labs/travo/issues/434)) ([78306cc](https://github.com/raydak-labs/travo/commit/78306cc10f6cca733a8cb93233715e0087fde267))
+* **spikes:** record the 2026-12-23 hardware session ([cf01975](https://github.com/raydak-labs/travo/commit/cf019756a3b8f471e02f8457568cd816ae67784d))
+
 ## [0.19.1](https://github.com/raydak-labs/travo/compare/v0.19.0...v0.19.1) (2026-12-22)
 
 
