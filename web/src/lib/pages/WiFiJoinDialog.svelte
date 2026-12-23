@@ -6,12 +6,12 @@ import Label from '#lib/components/ui/label/label.svelte';
 import type { JoinWiFiInputBody, Network, WiFiSummary } from '../api/gen';
 import { m } from '../paraglide/messages.js';
 import Status from '../ui/Status.svelte';
-import { isConnectedNetwork } from '../wifi';
 import { apsMovedByJoin } from '../wifi-move';
 
 let {
   network,
   summary,
+  connected = false,
   busy = false,
   submit,
   save,
@@ -20,6 +20,8 @@ let {
 }: {
   network: Network;
   summary?: WiFiSummary;
+  /** The router is on this network now. */
+  connected?: boolean;
   busy?: boolean;
   submit: (body: JoinWiFiInputBody) => void;
   /** Stores the credentials without touching the uplink; resolves to an error message or nothing. */
@@ -29,7 +31,6 @@ let {
 } = $props();
 let open = $state(true);
 const moved = $derived(apsMovedByJoin(summary, network.bands));
-const connected = $derived(isConnectedNetwork(summary, network.ssid));
 let key = $state('');
 let saving = $state(false);
 let saveError = $state('');

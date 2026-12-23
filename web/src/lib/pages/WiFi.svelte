@@ -376,6 +376,7 @@ async function changeProfiles(
   bind:scanData
   {initialScanStatus}
   summary={summary.data}
+  summaryStale={summary.isError}
   {busy}
   joining={joining.state === 'joining'}
   submit={submitJoin}

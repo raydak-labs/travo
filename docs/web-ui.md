@@ -54,6 +54,10 @@ the caller is wired ([ADR 0050](adr/0050-wired-join-self-confirm.md)). The toast
 says that the change was kept and why. The page never decides this itself; `pending` always
 shows the confirm window.
 
+In the Connect to WiFi list, the network of the enabled uplink with a link carries a Connected chip
+and stays joinable for a new password. Every scan rereads the WiFi status for it; when that read
+fails, no network is marked.
+
 ## Other results: `notify`
 
 Saved, deleted, imported, failed: `notify.success(text)`, `notify.error(text)`. A long
