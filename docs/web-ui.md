@@ -140,7 +140,7 @@ has at most one filled button. Layout inside the page asks the container (`@4xl/
 - **Dialogs** are for adding, editing a list item, a form that is rarely opened (data budget) and
   confirming (`ConfirmDialog`); never for a single toggle or field on its own. What a list row needs
   once (an uplink's WAN settings, MAC address, phones and drivers) counts as editing the item: the
-  row's menu opens it, and a value that is not the default shows on the row.
+  row opens it, and a value that is not the default shows on the row.
 - **A guarded change outlives its dialog.** The transaction belongs to a component that stays on the
   page (`createGuardedTxn` stops with its owner). The dialog closes once the change starts, because
   Keep and Roll back are in the toast; a refusal opens it again with the edits (`WANDialog`).
@@ -194,7 +194,8 @@ neutral fill. The theme button and the menu sit beside the logo; phones get them
 - Dashboard
 - **Internet**: how the router gets online. One **Uplinks** list (Ethernet, WiFi, USB
   tethering) in the preferred order: state and everyday action on the row (Disconnect, Add as uplink,
-  Stop using), order and rare settings in its menu, failover and its uplinks below
+  Stop using), arrows for the order (the uplink priority), a settings button for the rest, failover
+  and its uplinks below
   ([ADR 0052](adr/0052-one-uplinks-list.md)). `uplink-rows.ts` decides what a row says. Beside it the
   saved WiFi uplinks and one line of data usage. Connect to WiFi is a dialog.
   ▸ Data usage (budget, totals, uptime log, daily charts)

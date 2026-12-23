@@ -2,13 +2,12 @@
 import ArrowDown from '@lucide/svelte/icons/arrow-down';
 import ArrowUp from '@lucide/svelte/icons/arrow-up';
 import Cable from '@lucide/svelte/icons/cable';
-import EllipsisVertical from '@lucide/svelte/icons/ellipsis-vertical';
 import Settings2 from '@lucide/svelte/icons/settings-2';
 import Smartphone from '@lucide/svelte/icons/smartphone';
 import Wifi from '@lucide/svelte/icons/wifi';
+import { tick } from 'svelte';
 import { flip } from 'svelte/animate';
 import Button from '#lib/components/ui/button/button.svelte';
-import * as DropdownMenu from '#lib/components/ui/dropdown-menu';
 import {
   getGetFailoverQueryKey,
   getGetUplinkPriorityQueryKey,
@@ -60,7 +59,7 @@ import WiFiStaStatus from './WiFiStaStatus.svelte';
 type Send = () => Promise<{ data?: TxnBody; error?: { code?: string } }>;
 
 // Every way online in one list, in the order the router prefers them: state and everyday action on the
-// row, what is set once behind its menu. The WiFi transaction belongs to the page (joins share it);
+// row, what is set once behind its settings button. The WiFi transaction belongs to the page (joins share it);
 // order, failover, USB and WAN belong to this card, so a closed dialog keeps its Keep or Roll back.
 let {
   wifi,
@@ -164,6 +163,18 @@ $effect(() => {
 });
 const others = $derived(foreignStas(wifi.data));
 
+let listElement = $state<HTMLElement>();
+// The row element moves in the page and drops the keyboard focus, so it is put back: on the same
+// arrow, or on the other one when the row reached an end.
+async function move(uplink: Uplink, index: number, step: -1 | 1) {
+  draft = moveUplink(order, index, step);
+  await tick();
+  const [up, down] =
+    listElement?.querySelectorAll<HTMLElement>(`[data-uplink=${uplink}] button[data-move]`) ?? [];
+  const [same, other] = step < 0 ? [up, down] : [down, up];
+  (same?.hasAttribute('disabled') ? other : same)?.focus();
+}
+
 async function apply() {
   const ok = await confirm.ask({
     title: m.uplink_priority_confirm_title(),
@@ -206,11 +217,18 @@ const actionLabel: Record<NonNullable<UplinkRow['action']>, () => string> = {
   <!-- Without the saved order the rows still work; they have no number and cannot be moved. -->
   {#if prio.isPending || prio.isError}<LoadState {...loadView(prio)}><span></span></LoadState>{/if}
   {#if !prio.isPending}
-      <ol aria-label={m.uplinks_title()}>
+      <ol bind:this={listElement} aria-label={m.uplinks_title()}>
         {#each order as uplink, i (uplink)}
           {@const row = rows[uplink]}
           {@const locked = uplink === 'wwan' ? wifiBusy : usb.busy}
-          <li animate:flip={motion()} data-uplink={uplink}>
+          <li animate:flip={motion()} data-uplink={uplink} class="flex items-center gap-2">
+            {#if prio.data}
+              <!-- Touch enlarges each arrow by 8 px: the gap keeps the two apart. -->
+              <div class="-ml-1 flex shrink-0 flex-col pointer-coarse:gap-4">
+                <Button data-move variant="ghost" size="icon-xs" type="button" disabled={i === 0 || busy} aria-label={m.uplink_move_up({ uplink: labels[uplink]() })} onclick={() => move(uplink, i, -1)}><ArrowUp aria-hidden="true" /></Button>
+                <Button data-move variant="ghost" size="icon-xs" type="button" disabled={i === order.length - 1 || busy} aria-label={m.uplink_move_down({ uplink: labels[uplink]() })} onclick={() => move(uplink, i, 1)}><ArrowDown aria-hidden="true" /></Button>
+              </div>
+            {/if}
             <SettingsRow icon={icons[uplink]} label={prio.data ? `${i + 1}. ${row.label}` : row.label} description={row.description}>
               {#snippet below()}
                 {#if uplink === 'wwan'}{@render failed(wifi)}{:else if uplink === 'usbtether'}{@render failed(usb.query)}{/if}
@@ -221,21 +239,8 @@ const actionLabel: Record<NonNullable<UplinkRow['action']>, () => string> = {
                   {@const action = row.action}
                   <Button variant="outline" size="sm" type="button" disabled={locked} onclick={() => act(action)}>{actionLabel[action]()}</Button>
                 {/if}
-                <DropdownMenu.Root>
-                  <DropdownMenu.Trigger>
-                    {#snippet child({ props })}
-                      <Button {...props} variant="ghost" size="icon-sm" aria-label={m.table_row_menu({ name: labels[uplink]() })}>
-                        <EllipsisVertical aria-hidden="true" size={16} />
-                      </Button>
-                    {/snippet}
-                  </DropdownMenu.Trigger>
-                  <DropdownMenu.Content align="end" class="w-auto">
-                    <DropdownMenu.Item disabled={!prio.data || i === 0 || busy} onSelect={() => { draft = moveUplink(order, i, -1); }}><ArrowUp aria-hidden="true" />{m.wifi_saved_move_up()}</DropdownMenu.Item>
-                    <DropdownMenu.Item disabled={!prio.data || i === order.length - 1 || busy} onSelect={() => { draft = moveUplink(order, i, 1); }}><ArrowDown aria-hidden="true" />{m.wifi_saved_move_down()}</DropdownMenu.Item>
-                    <DropdownMenu.Separator />
-                    <DropdownMenu.Item onSelect={() => { dialog = uplink; }}><Settings2 aria-hidden="true" />{settings[uplink]()}</DropdownMenu.Item>
-                  </DropdownMenu.Content>
-                </DropdownMenu.Root>
+                <Button variant="ghost" size="icon-sm" type="button" aria-haspopup="dialog" title={settings[uplink]()}
+                  aria-label={settings[uplink]()} onclick={() => { dialog = uplink; }}><Settings2 aria-hidden="true" size={16} /></Button>
               {/snippet}
             </SettingsRow>
           </li>

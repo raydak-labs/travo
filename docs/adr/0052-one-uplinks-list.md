@@ -13,10 +13,11 @@ Splitting the sections over tabs or more menu entries would have kept that and h
 
 - **One row per uplink**, in the preferred order, with its state and the one everyday action:
   Disconnect or Connect (WiFi), Add as uplink or Stop using (USB). Ethernet has no off switch.
-- **The row's menu** holds Move up, Move down and what is set once: WAN settings, MAC address, phones
+- **The row's settings button** opens what is set once: WAN settings, MAC address, phones
   and drivers. A MAC address that is not the factory one shows on the row.
-- **Order by menu, not by dragging.** It is the pattern of the saved WiFi uplinks, works with a
-  keyboard and on a phone, and needs no library for three rows. The order stays a draft until Apply.
+- **Order by arrows on the row, not by dragging.** The order is the uplink priority and was not found
+  while it sat in a menu. Arrows work with a keyboard and on a phone and need no library for three
+  rows. The order stays a draft until Apply.
 - **Failover stays visible** below the list, with a labelled checkbox per uplink: which ones it skips
   must not be hidden.
 - **Each setting keeps its own transaction.** MAC, WAN, USB, order and failover are never one Save.

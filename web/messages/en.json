@@ -229,7 +229,6 @@
   "failover_state_not_running": "Enabled, not running",
   "failover_blocked": "Last change unfinished",
   "failover_up": "Up",
-  "failover_down": "Down",
   "failover_uplink_wan": "Ethernet (wan)",
   "failover_uplink_wwan": "WiFi uplink (wwan)",
   "failover_uplink_usb": "USB tethering",
@@ -1433,7 +1432,7 @@
   "ipv6_description": "Addresses for the router and its devices.",
   "usbtether_disable": "Stop using USB",
   "uplinks_title": "Uplinks",
-  "uplinks_help": "The order the router prefers them in when more than one is up.",
+  "uplinks_help": "In order of priority, for when more than one is up.",
   "uplink_menu_wan": "WAN settings",
   "uplink_menu_mac": "MAC address",
   "uplink_menu_usb": "Phones and drivers",
@@ -1460,5 +1459,7 @@
   "uplink_row_not_in_failover": "Not in failover",
   "uplink_row_usb_busy": "Wait for the current USB change to finish.",
   "clients_reservations_all": "Reserved addresses",
-  "usage_budget_counts": "Counts only: {uplinks}"
+  "usage_budget_counts": "Counts only: {uplinks}",
+  "uplink_move_up": "Move {uplink} up",
+  "uplink_move_down": "Move {uplink} down"
 }

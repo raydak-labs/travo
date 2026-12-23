@@ -51,5 +51,5 @@ let {
     {#if below}{@render below()}{/if}
   </Field.Content>
   <!-- Text fields (w-64) take the full width in a narrow section and on phones. -->
-  <div class="flex flex-wrap items-center gap-2 has-[>[aria-haspopup=menu]]:ml-auto max-sm:has-[>.w-64]:w-full max-sm:[&>.w-64]:w-full @max-md/section:has-[>.w-64]:w-full @max-md/section:[&>.w-64]:w-full">{@render control()}</div>
+  <div class="flex flex-wrap items-center gap-2 has-[>[aria-haspopup=menu]]:ml-auto has-[>[aria-haspopup=dialog]]:ml-auto max-sm:has-[>.w-64]:w-full max-sm:[&>.w-64]:w-full @max-md/section:has-[>.w-64]:w-full @max-md/section:[&>.w-64]:w-full">{@render control()}</div>
 </Field.Field>

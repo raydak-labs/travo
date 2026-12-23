@@ -48,8 +48,9 @@ describe('UplinksCard without the saved order', () => {
     seedQueryError(getGetUplinkPriorityQueryKey(), 'Uplink priority is unavailable.');
     const body = render(UplinksCard, { props }).body;
     expect(body).toContain('Uplink priority is unavailable.');
-    expect(body).toContain('aria-label="Actions for Ethernet"');
+    expect(body).toContain('aria-label="WAN settings"');
     expect(body).not.toContain('1. ');
+    expect(body, 'no order to change').not.toContain('Move Ethernet down');
   });
 });
 

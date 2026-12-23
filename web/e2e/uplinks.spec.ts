@@ -4,10 +4,8 @@ import { expectNoHorizontalOverflow, openRoute } from './helpers';
 
 const VIEW = { width: 390, height: 844, scheme: 'light' } as const;
 
-const openSettings = async (page: Page, uplink: string, item: string) => {
-  await page.locator(`[data-uplink="${uplink}"] [aria-haspopup="menu"]`).click();
-  await page.getByRole('menuitem', { name: item }).click();
-};
+const openSettings = (page: Page, item: string) =>
+  page.locator('main').getByRole('button', { name: item, exact: true }).click();
 
 test('a phone is used and released from its row, each after a confirmation', async ({ page }) => {
   let used = false;
@@ -61,7 +59,7 @@ test('refused WAN settings come back with the edits; Cancel drops them', async (
       : route.fulfill({ status: 409, json: { code: 'wan_overlaps_lan' } }),
   );
   await openRoute(page, '/internet', VIEW);
-  await openSettings(page, 'wan', 'WAN settings');
+  await openSettings(page, 'WAN settings');
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('combobox').click();
   await page.getByRole('option', { name: 'Static address' }).click();
@@ -75,7 +73,7 @@ test('refused WAN settings come back with the edits; Cancel drops them', async (
   await expect(page.getByRole('alertdialog')).toHaveCount(0);
   await expect(dialog.getByLabel('Address / prefix')).toHaveValue('192.168.1.5/24');
   await dialog.getByRole('button', { name: 'Cancel' }).click();
-  await openSettings(page, 'wan', 'WAN settings');
+  await openSettings(page, 'WAN settings');
   await expect(dialog.getByRole('combobox')).toContainText('DHCP');
 });
 
@@ -89,7 +87,7 @@ test('a MAC address is saved once; a refusal comes back with it; the focus retur
     return route.fulfill({ status: 400, json: { code: 'wifi_mac_invalid' } });
   });
   await openRoute(page, '/internet', VIEW);
-  await openSettings(page, 'wwan', 'MAC address');
+  await openSettings(page, 'MAC address');
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('button', { name: 'Save address' })).toBeDisabled();
   await dialog.getByRole('radio', { name: 'Random' }).click();
@@ -99,7 +97,7 @@ test('a MAC address is saved once; a refusal comes back with it; the focus retur
   await expect(dialog.getByRole('radio', { name: 'Random' })).toBeChecked();
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
-  await expect(page.locator('[data-uplink="wwan"] [aria-haspopup="menu"]')).toBeFocused();
+  await expect(page.getByRole('button', { name: 'MAC address', exact: true })).toBeFocused();
 });
 
 test('Data usage opens from the Internet page', async ({ page }) => {
