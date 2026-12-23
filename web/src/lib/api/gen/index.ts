@@ -2116,6 +2116,18 @@ export const TxnBodyReason = {
   outbound: 'outbound',
 } as const;
 
+/**
+ * What happened to the credentials of a kept WiFi join (confirmed only): saved, saved list full, or not stored
+ */
+export type TxnBodySavedUplink = typeof TxnBodySavedUplink[keyof typeof TxnBodySavedUplink];
+
+
+export const TxnBodySavedUplink = {
+  saved: 'saved',
+  limit: 'limit',
+  failed: 'failed',
+} as const;
+
 export type TxnBodyState = typeof TxnBodyState[keyof typeof TxnBodyState];
 
 
@@ -2135,6 +2147,8 @@ export type TxnBody = {
   id: string;
   /** Apply-probe check that failed (rolled_back only) */
   reason?: TxnBodyReason;
+  /** What happened to the credentials of a kept WiFi join (confirmed only): saved, saved list full, or not stored */
+  saved_uplink?: TxnBodySavedUplink;
   started: string;
   state: TxnBodyState;
   summary: string;

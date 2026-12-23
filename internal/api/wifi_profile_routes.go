@@ -15,13 +15,16 @@ import (
 
 const wifiProfileCreateOperation = "createWiFiProfile"
 
-// WiFiProfileService stores saved uplinks; Select delegates to the guarded join.
+// WiFiProfileService stores saved uplinks; Select delegates to the guarded join. Joined and
+// Settled save a Join once it is kept.
 type WiFiProfileService interface {
 	List(context.Context) (wifiprofiles.List, error)
 	Create(context.Context, wifi.JoinRequest) (wifiprofiles.Summary, error)
 	Reorder(context.Context, []string) (wifiprofiles.List, error)
 	Delete(context.Context, string) (wifiprofiles.List, error)
 	Select(context.Context, string) (txn.Status, error)
+	Joined(wifi.JoinRequest, txn.Status) wifiprofiles.SaveResult
+	Settled(txn.Status) wifiprofiles.SaveResult
 }
 
 type wifiProfileID struct {

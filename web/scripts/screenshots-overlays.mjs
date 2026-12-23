@@ -11,7 +11,12 @@ const PENDING_TXN = {
   window_seconds: 60,
 };
 
-const KEPT_TXN = { ...PENDING_TXN, state: 'confirmed', summary: 'wifi: join Neighbor2' };
+const KEPT_TXN = {
+  ...PENDING_TXN,
+  state: 'confirmed',
+  summary: 'wifi: join Neighbor2',
+  saved_uplink: 'saved',
+};
 
 const DIALOG = '[role="alertdialog"]';
 const TOAST = '[data-sonner-toast]';
@@ -53,6 +58,7 @@ async function joinKept(driver, base, vp, shoot) {
   await driver.open(`${base}/#/internet?connect`, vp);
   await driver.page.locator('[role="dialog"] [aria-label="Join Neighbor2"]').click();
   await driver.page.locator('[role="dialog"] input[type="password"]').fill('test-password');
+  await shoot('wifi-join-dialog');
   await driver.page.locator('[role="dialog"] button[type="submit"]').click();
   const settled = driver.page.locator(TOAST, { hasText: /Connected to|Change confirmed/ });
   await settled.waitFor({ state: 'visible' });
