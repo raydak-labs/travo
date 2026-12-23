@@ -105,40 +105,16 @@ func (d Dir) Check(conflicts func(held []Info) error) error {
 	return conflicts(held)
 }
 
-// create writes a complete temp file and links it to p: the link fails when p exists, so
-// the guard appears whole and only once. The directory is synced before returning.
 func (d Dir) create(p string, in Info) error {
 	b, err := json.MarshalIndent(in, "", "  ")
 	if err != nil {
 		return err
 	}
-	tmp, err := os.CreateTemp(d.Path, "."+filepath.Base(p)+".tmp-*")
-	if err != nil {
-		return err
-	}
-	name := tmp.Name()
-	defer func() { _ = os.Remove(name) }()
-	_, err = tmp.Write(append(b, '\n'))
-	if err == nil {
-		err = tmp.Sync()
-	}
-	if cerr := tmp.Close(); err == nil {
-		err = cerr
-	}
-	if err != nil {
-		return err
-	}
-	if err := os.Link(name, p); errors.Is(err, fs.ErrExist) {
+	err = atomicfile.Create(p, append(b, '\n'), 0o600)
+	if errors.Is(err, fs.ErrExist) {
 		return ErrActive
-	} else if err != nil {
-		return err
 	}
-	dir, err := os.Open(d.Path)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = dir.Close() }()
-	return dir.Sync()
+	return err
 }
 
 // Release removes the guard after the operation fully succeeded.
