@@ -285,8 +285,9 @@ while IFS= read -r cfg; do
 	if [ -e "$dir/snap/$cfg" ]; then
 		# A full flash has no room for a copy; a link needs none.
 		{ cp "$dir/snap/$cfg" "$cfgdir/.$cfg.restore" || ln -f "$dir/snap/$cfg" "$cfgdir/.$cfg.restore"; } 2>/dev/null &&
-			mv -f "$cfgdir/.$cfg.restore" "$cfgdir/$cfg" || status=failed
-		# mv keeps both names when the config already is a link to the snapshot.
+			mv -f "$cfgdir/.$cfg.restore" "$cfgdir/$cfg" 2>/dev/null ||
+			cmp -s "$dir/snap/$cfg" "$cfgdir/$cfg" || status=failed
+		# When the config already is a link to the snapshot, BusyBox mv keeps both names and GNU mv fails.
 		rm -f "$cfgdir/.$cfg.restore"
 	else
 		rm -f "$cfgdir/$cfg" || status=failed
