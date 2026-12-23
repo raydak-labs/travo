@@ -136,3 +136,43 @@ test('saved uplinks: save, reject duplicate, reorder, select rollback, forget co
   await page.getByRole('alertdialog').getByRole('button', { name: 'Forget', exact: true }).click();
   await expect(page.locator('main')).toContainText('No saved uplinks');
 });
+
+test('a kept join rereads the auto-reconnect status', async ({ page }) => {
+  let joined = false;
+  await page.route('**/api/v1/wifi/reconnect', (route) =>
+    route.fulfill({
+      json: joined
+        ? { state: 'idle', attempts: 0, max_attempts: 5 }
+        : { state: 'exhausted', attempts: 5, max_attempts: 5 },
+    }),
+  );
+  await page.route('**/api/v1/wifi/profiles', (route) =>
+    route.fulfill({
+      json: {
+        profiles: [{ id: 'home', ssid: 'HomeUplink', security: 'wpa2' }],
+        connected_id: null,
+      },
+    }),
+  );
+  await page.route('**/api/v1/wifi/profiles/home/select', (route) => {
+    joined = true;
+    return route.fulfill({
+      status: 202,
+      json: {
+        id: '1234567890abcdef',
+        configs: ['wireless', 'network', 'firewall'],
+        started: '2026-12-23T10:00:00Z',
+        summary: 'UI test',
+        state: 'confirmed',
+        window_seconds: 60,
+      },
+    });
+  });
+
+  await openInternet(page, 'light');
+  const notice = page.getByText('Automatic reconnect stopped after 5 attempts.');
+  await expect(notice).toBeVisible();
+  await page.locator('[aria-label="Select HomeUplink"]').click();
+  // Well inside the 30 s poll, so only the reread after the join can clear it.
+  await expect(notice).toHaveCount(0, { timeout: 10_000 });
+});

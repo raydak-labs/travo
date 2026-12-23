@@ -173,6 +173,48 @@ func TestCounterSurvivesRestartAndClearsOnlyOnAddress(t *testing.T) {
 	}
 }
 
+// A join brings the uplink back up to one Interval before the next tick clears the counter
+// (#444): the page and the alert must not report a lost uplink in between.
+func TestStatusIsIdleOnceAddressedBeforeTheNextTick(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		ticks int
+		down  State
+	}{
+		{"retrying", 2, StateRetrying},
+		{"exhausted", 2 * MaxAttempts, StateExhausted},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			h := newHarness(t)
+			h.ticks(tc.ticks)
+			if st := h.status(t); st.State != tc.down {
+				t.Fatalf("status while down %+v", st)
+			}
+			before, err := os.ReadFile(h.path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			h.connect(t)
+			if st := h.status(t); st != (Status{State: StateIdle, MaxAttempts: MaxAttempts}) {
+				t.Fatalf("status with an address %+v", st)
+			}
+			after, err := os.ReadFile(h.path)
+			if err != nil || string(after) != string(before) {
+				t.Fatalf("status read changed the counter: %s, %v", after, err)
+			}
+		})
+	}
+}
+
+func TestStatusReportsTheCounterWhenTheAddressIsUnreadable(t *testing.T) {
+	h := newHarness(t)
+	h.ticks(2 * MaxAttempts)
+	h.ubus.err = errInjected
+	if st := h.status(t); st.State != StateExhausted || st.Attempts != MaxAttempts {
+		t.Fatalf("status %+v", st)
+	}
+}
+
 func TestRetryingStatusAndPersistedShape(t *testing.T) {
 	h := newHarness(t)
 	h.ticks(2)

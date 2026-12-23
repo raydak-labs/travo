@@ -132,11 +132,17 @@ func (s *Service) load() (record, error) {
 	return r, nil
 }
 
-// Status reads the persisted counter. GET never mutates.
-func (s *Service) Status(context.Context) (Status, error) {
+// Status reads the persisted counter against the live wwan address: a counter that the
+// next Tick will clear is already over (#444). GET never mutates, so the file stays.
+func (s *Service) Status(ctx context.Context) (Status, error) {
 	r, err := s.load()
 	if err != nil {
 		return Status{}, err
+	}
+	if r.Attempts > 0 {
+		if up, err := s.addressed(ctx); err == nil && up {
+			r = record{}
+		}
 	}
 	st := Status{State: StateIdle, Attempts: r.Attempts, MaxAttempts: MaxAttempts}
 	switch {
@@ -157,18 +163,27 @@ func (s *Service) observe(ctx context.Context) Observation {
 	if err != nil {
 		return Observation{}
 	}
-	raw, err := s.ubus.Call(ctx, "network.interface.wwan", "status", nil)
+	up, err := s.addressed(ctx)
 	if errors.Is(err, device.ErrNotFound) && !enabled {
 		return Observation{Readable: true}
 	}
 	if err != nil {
 		return Observation{}
 	}
+	return Observation{Readable: true, Enabled: enabled, Associated: assoc != wifi.Association{}, Addressed: up}
+}
+
+// addressed reports whether wwan holds an IPv4 address.
+func (s *Service) addressed(ctx context.Context) (bool, error) {
+	raw, err := s.ubus.Call(ctx, "network.interface.wwan", "status", nil)
+	if err != nil {
+		return false, err
+	}
 	iface, err := facts.ParseInterfaceStatus(raw)
 	if err != nil {
-		return Observation{}
+		return false, err
 	}
-	return Observation{Readable: true, Enabled: enabled, Associated: assoc != wifi.Association{}, Addressed: len(iface.IPv4) > 0}
+	return len(iface.IPv4) > 0, nil
 }
 
 // Tick runs one observation and at most one recovery. It is the lifecycle worker body.
