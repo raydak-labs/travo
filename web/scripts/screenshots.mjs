@@ -24,7 +24,6 @@ const SIGNED_IN_ROUTES = [
   '/services/sqm',
   '/network/lan',
   '/network/port-forwards',
-  '/network/ipv6',
   '/network/diagnostics',
   '/system',
   '/system/hardware',

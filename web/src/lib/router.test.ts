@@ -49,6 +49,7 @@ describe('router', () => {
     expect(route('#/system/reset')).toBe('/system/firmware');
     expect(route('#/network/wan')).toBe('/internet');
     expect(route('#/network/dhcp')).toBe('/network/lan');
+    expect(route('#/network/ipv6')).toBe('/network/lan');
   });
 
   it.each(

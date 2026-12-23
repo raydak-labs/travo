@@ -231,7 +231,7 @@ const routerDot = $derived(
             <MapBadge label={m.tailscale_title()} state={chip.label()} kind={chip.kind} href={href('/vpn/tailscale')} />
           {/if}
           {#if ipv6 !== undefined}
-            <MapBadge label={m.topology_ipv6()} state={ipv6 ? m.topology_on() : m.topology_off()} kind={ipv6 ? 'ok' : 'neutral'} href={href('/network/ipv6')} />
+            <MapBadge label={m.topology_ipv6()} state={ipv6 ? m.topology_on() : m.topology_off()} kind={ipv6 ? 'ok' : 'neutral'} href={href('/network/lan')} />
           {/if}
         </div>
         {@render staleMark(routerStale)}

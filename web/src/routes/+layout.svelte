@@ -102,7 +102,6 @@ const childLabels: Partial<Record<Route, () => string>> = {
   '/services/sqm': () => m.nav_services_sqm(),
   '/network/lan': () => m.nav_network_lan(),
   '/network/port-forwards': () => m.nav_network_port_forwards(),
-  '/network/ipv6': () => m.nav_network_ipv6(),
   '/network/diagnostics': () => m.nav_network_diagnostics(),
   '/system/hardware': () => m.nav_system_hardware(),
   '/system/logs': () => m.nav_system_logs(),

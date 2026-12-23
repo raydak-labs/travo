@@ -1,6 +1,5 @@
 <script lang="ts">
 import Ban from '@lucide/svelte/icons/ban';
-import Bookmark from '@lucide/svelte/icons/bookmark';
 import EllipsisVertical from '@lucide/svelte/icons/ellipsis-vertical';
 import Laptop from '@lucide/svelte/icons/laptop';
 import Network from '@lucide/svelte/icons/network';
@@ -86,15 +85,23 @@ const block = createGuardedTxn<boolean>(refresh, {
 });
 attachGuardedTxn('client-block', block, m.clients_blocking);
 
+// Reserved devices the list above does not show; the others carry a mark and a menu item there.
+const unlisted = $derived.by(() => {
+  const listed = new Set(list.data?.clients.map((c) => c.mac));
+  return list.data ? (reservations.data?.filter((r) => !listed.has(r.mac)) ?? []) : [];
+});
 const reservationFor = (mac: string) => reservations.data?.find((r) => r.mac === mac);
+// The host name of a reservation names a device that has not told its own.
+const nameOf = (c: LanClient) =>
+  c.alias || c.hostname || reservationFor(c.mac)?.name || clientName(c);
 
 function reservationName(r: Reservation): string {
   const known = list.data?.clients.find((c) => c.mac === r.mac);
-  return r.name || (known ? clientName(known) : r.mac);
+  return r.name || (known ? nameOf(known) : r.mac);
 }
 
 async function toggleBlock(c: LanClient) {
-  const name = clientName(c);
+  const name = nameOf(c);
   const ok = await confirm.ask(
     c.blocked
       ? {
@@ -116,7 +123,7 @@ async function toggleBlock(c: LanClient) {
 
 async function disconnect(c: LanClient) {
   if (busy) return;
-  const name = clientName(c);
+  const name = nameOf(c);
   const ok = await confirm.ask({
     title: m.clients_kick_title({ name }),
     description: m.clients_kick_body(),
@@ -183,11 +190,12 @@ async function removeReservation(r: Reservation) {
           </Table.Header>
           <Table.Body>
             {#each list.data.clients as c (c.mac)}
+              {@const reservation = reservationFor(c.mac)}
               <Table.Row>
                 <Table.Cell class="whitespace-normal">
                   <div class="flex flex-wrap items-center gap-2">
-                    {#if c.alias || c.hostname}
-                      <span class="font-medium break-words">{clientName(c)}</span>
+                    {#if nameOf(c) !== c.mac}
+                      <span class="font-medium break-words">{nameOf(c)}</span>
                     {:else}
                       <span class="text-muted-foreground">{m.clients_unknown()}</span>
                     {/if}
@@ -213,7 +221,7 @@ async function removeReservation(r: Reservation) {
                     <DropdownMenu.Trigger>
                       {#snippet child({ props })}
                         <Button {...props} variant="ghost" size="icon" disabled={busy}
-                          aria-label={m.table_row_menu({ name: clientName(c) })}>
+                          aria-label={m.table_row_menu({ name: nameOf(c) })}>
                           <EllipsisVertical aria-hidden="true" size={16} />
                         </Button>
                       {/snippet}
@@ -221,7 +229,10 @@ async function removeReservation(r: Reservation) {
                     <DropdownMenu.Content align="end">
                       <DropdownMenu.Item onSelect={() => { editing = c; }}>{m.clients_edit()}</DropdownMenu.Item>
                       {#if c.connection === 'offline'}
-                        <DropdownMenu.Item onSelect={() => wakeUp(c.mac, clientName(c))}>{m.clients_wake()}</DropdownMenu.Item>
+                        <DropdownMenu.Item onSelect={() => wakeUp(c.mac, nameOf(c))}>{m.clients_wake()}</DropdownMenu.Item>
+                      {/if}
+                      {#if c.reserved && reservation}
+                        <DropdownMenu.Item onSelect={() => removeReservation(reservation)}>{m.clients_reservation_unreserve()}</DropdownMenu.Item>
                       {/if}
                       <DropdownMenu.Separator />
                       {#if c.connection === 'wifi'}
@@ -242,11 +253,10 @@ async function removeReservation(r: Reservation) {
     </LoadState>
   </Section>
 
+  {#if unlisted.length > 0 || reservations.isError}
   <Section title={m.clients_reservations()} description={m.clients_reservations_intro()}>
     <LoadState {...loadView(reservations)}>
-      {#if reservations.data?.length === 0}
-        <EmptyState icon={Bookmark} title={m.clients_reservations_empty()} text={m.clients_reservations_empty_text()} />
-      {:else if reservations.data}
+      {#if reservations.data}
         <Table.Root aria-label={m.clients_reservations()}>
           <Table.Header>
             <Table.Row>
@@ -256,7 +266,7 @@ async function removeReservation(r: Reservation) {
             </Table.Row>
           </Table.Header>
           <Table.Body>
-            {#each reservations.data as r (r.mac)}
+            {#each unlisted as r (r.mac)}
               <Table.Row>
                 <Table.Cell class="font-medium break-all whitespace-normal">{reservationName(r)}</Table.Cell>
                 <Table.Cell class="font-mono text-xs text-muted-foreground">{#if r.ip}<span class="block">{r.ip}</span>{/if}<span class="block">{r.mac}</span></Table.Cell>
@@ -275,6 +285,7 @@ async function removeReservation(r: Reservation) {
       {/if}
     </LoadState>
   </Section>
+  {/if}
 </div>
 
 {#if editing}

@@ -76,7 +76,7 @@ No. LuCI moves to port 8080 and keeps working; with `--port N` Travo takes anoth
 
 ### Does the WireGuard VPN work with IPv6?
 
-No, the tunnel carries IPv4 only. OpenWrt ships with IPv6 on, so turn it off under **Network → IPv6 & DDNS** before you switch WireGuard on.
+No, the tunnel carries IPv4 only. OpenWrt ships with IPv6 on, so turn it off under **Network → LAN** before you switch WireGuard on.
 
 ### Why does the dashboard warn about low memory?
 

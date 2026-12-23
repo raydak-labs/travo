@@ -25,6 +25,10 @@ Splitting the sections over tabs or more menu entries would have kept that and h
 - **WiFi links made outside Travo** are listed without an action.
 - **Data usage is a page under Internet.** Internet keeps one line: the problem if there is one, else
   the budget or the total.
+- **The same on other pages: one thing, one place.** Clients marks a reserved device in the device
+  list and removes the reservation in its menu; a second list only appears for reserved devices that
+  are not in the first. IPv6 stands with the LAN settings, dynamic DNS with the port forwards
+  (Remote access); their own page is gone and `#/network/ipv6` opens LAN.
 
 ## Consequences
 

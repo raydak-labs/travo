@@ -52,7 +52,7 @@ describe('alerts', () => {
     expect(guard('factory-reset-in-progress')).toBe('/system/firmware');
     expect(guard('failover-install-in-progress')).toBe('/internet');
     expect(guard('usbtether-install-in-progress')).toBe('/internet');
-    expect(guard('ddns-install-in-progress')).toBe('/network/ipv6');
+    expect(guard('ddns-install-in-progress')).toBe('/network/port-forwards');
     expect(guard('interface-restart-in-progress')).toBe('/network/diagnostics');
     expect(guard('captive-dhcp-renew-in-progress')).toBe('/');
     expect(guard('dns-layer-in-progress')).toBe('/');

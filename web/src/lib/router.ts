@@ -20,7 +20,6 @@ export const ROUTE_LIST = [
   '/services/sqm',
   '/network/lan',
   '/network/port-forwards',
-  '/network/ipv6',
   '/network/diagnostics',
   '/system',
   '/system/hardware',
@@ -40,6 +39,7 @@ const LEGACY: Record<string, Route> = {
   '/network': '/network/lan',
   '/network/wan': '/internet',
   '/network/dhcp': '/network/lan',
+  '/network/ipv6': '/network/lan',
   '/system/leds': '/system/hardware',
   '/system/tokens': '/system/access',
   '/system/updates': '/system/firmware',
@@ -53,7 +53,7 @@ export const NAV_GROUPS: Record<NavGroup, readonly Route[]> = {
   internet: ['/internet/usage'],
   vpn: ['/vpn/wireguard', '/vpn/tailscale'],
   services: ['/services/adguard', '/services/sqm'],
-  network: ['/network/lan', '/network/port-forwards', '/network/ipv6', '/network/diagnostics'],
+  network: ['/network/lan', '/network/port-forwards', '/network/diagnostics'],
   system: ['/system/hardware', '/system/logs', '/system/firmware', '/system/access'],
 };
 

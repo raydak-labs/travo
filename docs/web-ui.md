@@ -104,7 +104,7 @@ Pages use the width of the screen, up to `max-w-[88rem]` (1408 px), centred
 
 - **Split** (default): sections of rows and short forms stand in two independent `Columns`. Each column
   has one topic and keeps its own height; nothing is stretched. The most used section is top left.
-- **Full width**: tables, logs and charts (Clients, Port forwards, WireGuard, Access, Logs, the tables
+- **Full width**: tables, logs and charts (Clients, Remote access, WireGuard, Access, Logs, the tables
   of Diagnostics, History). SQM is one section with its fields in two columns.
 - **Dashboard**: the network map with Quick status and Resources beside it, History below.
 
@@ -202,7 +202,7 @@ neutral fill. The theme button and the menu sit beside the logo; phones get them
 - **VPN** ▸ WireGuard · Tailscale
 - Clients
 - **Services** ▸ one page per installed service that has settings here (AdGuard Home, SQM)
-- **Network** ▸ LAN (address, DHCP server, DNS names) · Port forwards · IPv6 & DDNS · Diagnostics
+- **Network** ▸ LAN (address, IPv6, DHCP server, DNS names) · Remote access (port forwards, dynamic DNS) · Diagnostics
   (tools, interfaces, firewall zones)
 - **System** ▸ Hardware · Logs · Firmware (Travo and OpenWrt updates, firmware upgrade, factory
   reset) · Access
