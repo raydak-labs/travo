@@ -44,6 +44,7 @@ const saveMutation = apiMutation({
   fn: (next: Parameters<typeof saveDHCP>[0]) => saveDHCP(next),
   success: () => m.dhcp_saved(),
   invalidate: [getGetDhcpSettingsQueryKey()],
+  invalidateOnError: true,
   onSuccess: ({ view }) => {
     saved = view;
     formSync.refill();
@@ -77,7 +78,7 @@ async function save(event: SubmitEvent) {
 const formId = $props.id();
 </script>
 
-<Section title={m.dhcp_title()} description={m.dhcp_intro()} info={m.dhcp_info()}>
+<Section title={m.dhcp_title()} description={m.dhcp_intro()} info={m.dhcp_info()} footerOpen={dirty || busy}>
   <LoadState {...loadView(loader)}>
     {#if loader.data}
       {#if !loader.data.enabled}
@@ -102,7 +103,7 @@ const formId = $props.id();
     {/if}
   </LoadState>
   {#snippet footer()}
-    <Button variant="default" type="submit" form={formId} disabled={busy || !dirty}>{busy ? m.dhcp_saving() : m.dhcp_save()}</Button>
+    <Button variant="default" type="submit" form={formId} disabled={busy}>{busy ? m.dhcp_saving() : m.dhcp_save()}</Button>
   {/snippet}
 </Section>
 

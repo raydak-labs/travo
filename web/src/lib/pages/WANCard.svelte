@@ -83,7 +83,7 @@ const formId = $props.id();
   </SettingsRow>
 {/snippet}
 
-<Section title={m.wan_title()} description={m.wan_intro()} info={m.guarded_change_info()}>
+<Section title={m.wan_title()} description={m.wan_intro()} info={m.guarded_change_info()} footerOpen={dirty || txn.busy}>
   <LoadState {...loadView(wan)}>
     {#if wan.data}
       <form id={formId} onsubmit={save}>
@@ -110,7 +110,7 @@ const formId = $props.id();
     {/if}
   </LoadState>
   {#snippet footer()}
-    <Button variant="default" type="submit" form={formId} disabled={txn.busy || !dirty}>
+    <Button variant="default" type="submit" form={formId} disabled={txn.busy}>
       {txn.applying ? m.wan_applying() : m.wan_apply()}
     </Button>
   {/snippet}

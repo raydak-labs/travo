@@ -20,7 +20,7 @@ describe('DHCP server card', () => {
     });
     const body = render(DHCPServerCard).body;
     expect(body).toContain('Pool 192.168.1.100 – 192.168.1.249 in 192.168.1.0/24');
-    expect(body).toContain('Save DHCP settings');
+    expect(body, 'nothing to save yet').not.toContain('Save DHCP settings');
     expect(body).not.toContain('The DHCP server is off');
   });
 

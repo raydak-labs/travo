@@ -26,6 +26,16 @@ export function dayStart(date: string): number {
   return Date.parse(`${date}T00:00:00Z`) / 1000;
 }
 
+/** A period as people say it, "5 Nov – 4 Dec": `end` is the first day after it. */
+export function usagePeriod(start: string, end: string): string {
+  const day = (seconds: number) =>
+    new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(
+      seconds * 1000,
+    );
+  const last = dayStart(end) - DAY;
+  return last <= dayStart(start) ? day(dayStart(start)) : `${day(dayStart(start))} – ${day(last)}`;
+}
+
 export type DailyTraffic = {
   /** Day starts (UTC midnight of each day key), first to last retained day without holes. */
   timestamps: number[];

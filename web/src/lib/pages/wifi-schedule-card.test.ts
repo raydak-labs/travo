@@ -54,7 +54,17 @@ describe('wifi schedule card', () => {
     expect(body).not.toContain('cron service is stopped');
   });
 
-  it('empty: says so, warns when cron is down, offers Add', () => {
+  it('warns that a schedule will not run while cron is stopped', () => {
+    seedQuery(getGetWiFiScheduleQueryKey(), {
+      rules: [rule],
+      runs: [],
+      cronRunning: false,
+      aps: [{ ...ap, section: 'default_radio1', ssid: 'Home' }],
+    } satisfies ScheduleView);
+    expect(render(WiFiScheduleCard).body).toContain('cron service is stopped');
+  });
+
+  it('empty: says so and offers Add; a stopped cron matters only with a schedule', () => {
     const view: ScheduleView = {
       rules: [],
       runs: [],
@@ -64,7 +74,7 @@ describe('wifi schedule card', () => {
     seedQuery(getGetWiFiScheduleQueryKey(), view);
     const body = render(WiFiScheduleCard).body;
     expect(body).toContain('No schedule');
-    expect(body).toContain('cron service is stopped');
+    expect(body).not.toContain('cron service is stopped');
     expect(body).toContain('local time, set under System settings');
     expect(body).toContain('Add schedule');
   });

@@ -94,7 +94,7 @@ async function change(enable: boolean, device = '', kind = '') {
       {:else if st.configured}
         <Status kind="warn">{m.usbtether_state_down({ device: st.device })}</Status>
       {:else}
-        <Status kind="neutral">{m.usbtether_state_off()}</Status>
+        <span class="text-sm text-muted-foreground">{m.usbtether_state_off()}</span>
       {/if}
     {/if}
   {/snippet}

@@ -108,7 +108,7 @@ async function save(event: SubmitEvent) {
 const formId = $props.id();
 </script>
 
-<Section title={m.lan_title()} description={m.lan_intro()} info={m.lan_info()}>
+<Section title={m.lan_title()} description={m.lan_intro()} info={m.lan_info()} footerOpen={!moving && loader.data !== undefined && (sending || txn.busy || address.trim() !== loader.data.address)}>
   {#if moving}
     <Notice tone="warn" role="status">
       {#if left > 0}
@@ -139,11 +139,9 @@ const formId = $props.id();
     </LoadState>
   {/if}
   {#snippet footer()}
-    {#if !moving}
-      <Button variant="default" type="submit" form={formId} disabled={sending || txn.busy || !loader.data || address.trim() === loader.data.address}>
+      <Button variant="default" type="submit" form={formId} disabled={sending || txn.busy}>
         {sending ? m.lan_applying() : m.lan_apply()}
       </Button>
-    {/if}
   {/snippet}
 </Section>
 

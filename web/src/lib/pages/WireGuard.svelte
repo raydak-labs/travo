@@ -139,7 +139,7 @@ async function change(action: 'import' | 'select' | 'delete', id = '', label = n
 }
 </script>
 
-<div class="flex flex-col gap-6">
+<div class="flex flex-col gap-8">
   <PageHeader title={m.nav_vpn_wireguard()} description={m.wireguard_page_description()}>
     {#snippet actions()}
       {#if status.data}
@@ -150,12 +150,11 @@ async function change(action: 'import' | 'select' | 'delete', id = '', label = n
       {/if}
     {/snippet}
   </PageHeader>
-  {#if tunnelHint}<p class="-mt-4 text-sm text-muted-foreground">{tunnelHint}</p>{/if}
   {#if !status.isSuccess && !status.data}
     <LoadState {...loadView(status)}><span></span></LoadState>
   {/if}
 
-  <Section title={m.vpn_saved_profiles()}>
+  <Section title={m.vpn_saved_profiles()} description={tunnelHint}>
     {#snippet actions()}
       <Button variant="outline" size="sm" type="button" disabled={pending} onclick={openAdd}><Plus aria-hidden="true" />{m.vpn_add_profile()}</Button>
     {/snippet}

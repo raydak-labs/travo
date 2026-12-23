@@ -61,7 +61,7 @@ async function onSubmit(event: SubmitEvent) {
   <form class="space-y-4" onsubmit={onSubmit}>
     <Dialog.Title level={2} class="break-all text-lg font-semibold">{m.clients_edit_name({ name: clientName(initial.client) })}</Dialog.Title>
     <Dialog.Description class="font-mono text-sm text-muted-foreground">{initial.client.mac}</Dialog.Description>
-    <Label class="grid gap-1">
+    <Label class="grid gap-2">
       {m.clients_alias()}
       <Input bind:value={alias} maxlength={64} autocomplete="off" placeholder={m.clients_alias_hint()} disabled={saving} />
     </Label>
@@ -70,11 +70,11 @@ async function onSubmit(event: SubmitEvent) {
       {m.clients_reserve_label()}
     </label>
     {#if reserved}
-      <Label class="grid gap-1">
+      <Label class="grid gap-2">
         {m.clients_reserve_ip()}
         <Input bind:value={ip} required inputmode="decimal" pattern={'\\d{1,3}(\\.\\d{1,3}){3}'} placeholder="192.168.1.50" disabled={saving} />
       </Label>
-      <Label class="grid gap-1">
+      <Label class="grid gap-2">
         {m.clients_reserve_host()}
         <Input bind:value={hostname} maxlength={63} pattern={'[A-Za-z0-9]([A-Za-z0-9\\-]*[A-Za-z0-9])?'} autocomplete="off" disabled={saving} />
       </Label>

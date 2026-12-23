@@ -10,7 +10,8 @@ import { href } from '../router';
 import LoadState from '../ui/LoadState.svelte';
 import type { LoadStatus } from '../ui/load-status';
 import Section from '../ui/Section.svelte';
-import SettingsRow from '../ui/SettingsRow.svelte';
+import Stat from '../ui/Stat.svelte';
+import StatStrip from '../ui/StatStrip.svelte';
 import Status from '../ui/Status.svelte';
 
 // CPU, memory, storage and uptime in one card. The daemon's own memory_low warning shows here
@@ -30,7 +31,7 @@ const percent = (b: { total_bytes: number; available_bytes: number }) =>
 const memoryWarning = $derived(alerts.find((a) => a.code === 'memory_low'));
 </script>
 
-<Section title={m.dashboard_resources()}>
+<Section title={m.dashboard_resources()} bare>
   {#snippet actions()}
     <Button variant="ghost" size="sm" class="-mr-2.5" href={href('/system')}>{m.dashboard_system_open()}<ChevronRight aria-hidden="true" /></Button>
   {/snippet}
@@ -38,27 +39,31 @@ const memoryWarning = $derived(alerts.find((a) => a.code === 'memory_low'));
     {#if resources.data}
       {@const d = resources.data}
       {#if memoryWarning}<Status kind="warn">{alertMessage(memoryWarning)}</Status>{/if}
-      <div>
-        <SettingsRow label={m.dashboard_cpu_load()}>
-          {#snippet control()}<span class="tabular-nums">{formatLoad(d.load.slice(0, 1))}</span>{/snippet}
-        </SettingsRow>
+      <StatStrip>
         {#each [[m.system_memory(), d.memory], [m.system_storage(), d.storage]] as const as [label, b] (label)}
-          <div data-slot="settings-row" class="flex flex-col gap-2 py-3 [[data-slot=settings-row]+&]:border-t [[data-slot=settings-row]+&]:border-border">
-            <div class="flex items-center justify-between gap-4 text-sm">
-              <span class="font-medium">{label}</span>
+          <Stat {label}>
+            {#snippet value()}
               {#if b.total_bytes === 0}
-                <Status kind="neutral">{m.dashboard_unavailable()}</Status>
+                <span class="text-sm font-normal text-muted-foreground">{m.dashboard_unavailable()}</span>
               {:else}
-                <span class="tabular-nums text-muted-foreground">{m.system_used_of({ used: formatBytes(used(b)), total: formatBytes(b.total_bytes) })}</span>
+                {percent(b)}%
               {/if}
-            </div>
-            {#if b.total_bytes > 0}<Progress value={percent(b)} aria-label={label} />{/if}
-          </div>
+            {/snippet}
+            {#snippet detail()}
+              {#if b.total_bytes > 0}
+                <Progress value={percent(b)} aria-label={label} class="mb-2" />
+                {m.system_used_of({ used: formatBytes(used(b)), total: formatBytes(b.total_bytes) })}
+              {/if}
+            {/snippet}
+          </Stat>
         {/each}
-        <SettingsRow label={m.system_uptime()}>
-          {#snippet control()}<span class="tabular-nums">{formatUptime(d.uptime_seconds)}</span>{/snippet}
-        </SettingsRow>
-      </div>
+        <Stat label={m.dashboard_cpu_load()}>
+          {#snippet value()}{formatLoad(d.load.slice(0, 1))}{/snippet}
+        </Stat>
+        <Stat label={m.system_uptime()}>
+          {#snippet value()}{formatUptime(d.uptime_seconds)}{/snippet}
+        </Stat>
+      </StatStrip>
     {/if}
   </LoadState>
 </Section>

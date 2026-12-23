@@ -7,7 +7,7 @@ import { type AdGuardAction, adguardUrl, changeAdGuard, fetchAdGuard } from '../
 import { getGetAdGuardQueryKey } from '../api/gen';
 import { m } from '../paraglide/messages.js';
 import { apiQuery, invalidate, loadView } from '../query';
-import CardGrid from '../ui/CardGrid.svelte';
+import Columns from '../ui/Columns.svelte';
 import HeaderToggle from '../ui/HeaderToggle.svelte';
 import InfoTip from '../ui/InfoTip.svelte';
 import LoadState from '../ui/LoadState.svelte';
@@ -44,7 +44,7 @@ async function change(action: AdGuardAction, enabled: boolean) {
 const proxy = adguardUrl(window.location);
 </script>
 
-<div class="flex flex-col gap-6">
+<div class="flex flex-col gap-8">
   <PageHeader title={m.adguard_title()} description={m.adguard_page_description()}>
     {#snippet actions()}
       {#if adguard.data?.installed}
@@ -65,58 +65,61 @@ const proxy = adguardUrl(window.location);
       {/if}
     {/snippet}
   </PageHeader>
-  <CardGrid cols={3}>
-  <Section
-    title={m.adguard_dns_title()}
-    description={adguard.data?.installed
-      ? [m.adguard_version({ version: adguard.data.version }), adguard.data.config_error ? m.adguard_err_config() : '', adguard.data.migration_failed ? m.adguard_migration_failed() : ''].filter(Boolean).join(' · ')
-      : undefined}
-  >
-    <LoadState {...loadView(adguard)}>
-      {#if adguard.data}
-        {@const st = adguard.data}
-        {#if st.fail_open_since}
-          <Notice tone="danger" title={m.adguard_fail_open_title()}>
-            {m.adguard_fail_open_body()}
-            {#snippet actions()}
-              <Button variant="outline" size="sm" type="button" disabled={pending !== undefined} onclick={() => change('dns', true)}>{m.adguard_reenable()}</Button>
-            {/snippet}
-          </Notice>
-        {/if}
-        {#if !st.installed}
-          <div class="flex items-center gap-1">
-            <p class="text-sm text-muted-foreground">{m.adguard_absent_short()}</p>
-            <InfoTip topic={m.adguard_title()} text={m.adguard_absent_body()} />
-          </div>
-          <Button variant="outline" size="sm" type="button" class="self-start" disabled={pending !== undefined} onclick={() => change('install', true)}>{m.adguard_install()}</Button>
-        {:else}
-          <div>
-
-            {#if st.topology !== 'expert'}
-              <SettingsRow
-                label={m.adguard_default_dns_label()}
-                for="adguard-default-dns"
-                description={st.running ? m.adguard_default_dns_help() : m.adguard_default_dns_needs_running()}
-              >
-                {#snippet control()}
-                  <Switch
-                    id="adguard-default-dns"
-                    bind:checked={() => st.default_dns, (on) => void change('dns', on)}
-                    disabled={pending !== undefined || st.busy || !st.running}
-                  />
+  <Columns>
+    {#snippet first()}
+      <Section
+        title={m.adguard_dns_title()}
+        description={adguard.data?.installed
+          ? [m.adguard_version({ version: adguard.data.version }), adguard.data.config_error ? m.adguard_err_config() : '', adguard.data.migration_failed ? m.adguard_migration_failed() : ''].filter(Boolean).join(' · ')
+          : undefined}
+      >
+        <LoadState {...loadView(adguard)}>
+          {#if adguard.data}
+            {@const st = adguard.data}
+            {#if st.fail_open_since}
+              <Notice tone="danger" title={m.adguard_fail_open_title()}>
+                {m.adguard_fail_open_body()}
+                {#snippet actions()}
+                  <Button variant="outline" size="sm" type="button" disabled={pending !== undefined} onclick={() => change('dns', true)}>{m.adguard_reenable()}</Button>
                 {/snippet}
-              </SettingsRow>
+              </Notice>
             {/if}
-          </div>
-        {/if}
+            {#if !st.installed}
+              <div class="flex items-center gap-1">
+                <p class="text-sm text-muted-foreground">{m.adguard_absent_short()}</p>
+                <InfoTip topic={m.adguard_title()} text={m.adguard_absent_body()} />
+              </div>
+              <Button variant="outline" size="sm" type="button" class="self-start" disabled={pending !== undefined} onclick={() => change('install', true)}>{m.adguard_install()}</Button>
+            {:else}
+              <div>
+                {#if st.topology !== 'expert'}
+                  <SettingsRow
+                    label={m.adguard_default_dns_label()}
+                    for="adguard-default-dns"
+                    description={st.running ? m.adguard_default_dns_help() : m.adguard_default_dns_needs_running()}
+                  >
+                    {#snippet control()}
+                      <Switch
+                        id="adguard-default-dns"
+                        bind:checked={() => st.default_dns, (on) => void change('dns', on)}
+                        disabled={pending !== undefined || st.busy || !st.running}
+                      />
+                    {/snippet}
+                  </SettingsRow>
+                {/if}
+              </div>
+            {/if}
+          {/if}
+        </LoadState>
+      </Section>
+      {#if adguard.data && (adguard.data.running || adguard.data.topology === 'expert')}
+        <AdGuardTopologyCard {...{ expert: adguard.data.topology === 'expert', hosts: adguard.data.topology_hosts ?? [], busy: adguard.data.busy, refresh: () => void invalidate(getGetAdGuardQueryKey()) }} />
       {/if}
-    </LoadState>
-  </Section>
-  {#if adguard.data?.running && adguard.data.topology !== 'expert'}
-    <DoHCard />
-  {/if}
-  {#if adguard.data && (adguard.data.running || adguard.data.topology === 'expert')}
-    <AdGuardTopologyCard {...{ expert: adguard.data.topology === 'expert', hosts: adguard.data.topology_hosts ?? [], busy: adguard.data.busy, refresh: () => void invalidate(getGetAdGuardQueryKey()) }} />
-  {/if}
-  </CardGrid>
+    {/snippet}
+    {#snippet second()}
+      {#if adguard.data?.running && adguard.data.topology !== 'expert'}
+        <DoHCard />
+      {/if}
+    {/snippet}
+  </Columns>
 </div>

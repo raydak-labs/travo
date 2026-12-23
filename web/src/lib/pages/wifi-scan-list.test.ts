@@ -186,7 +186,7 @@ describe('WiFi scan list', () => {
     expect(rows).toHaveLength(2);
     for (const row of rows) {
       expect(row).toMatch(/<svg[^>]*lucide-radio[^>]*aria-hidden="true"/);
-      expect(row).toMatch(/<svg[^>]*lucide-signal[^>]*aria-hidden="true"/);
+      expect(row).toMatch(/<svg[^>]*lucide-wifi/);
     }
     expect(rows[0]).toContain('5 GHz · Ch 36');
     expect(rows[0]).toMatch(/<svg[^>]*lucide-lock\s[^>]*aria-hidden="true"/);
@@ -214,7 +214,23 @@ describe('WiFi scan list', () => {
     expect(meta?.[1]).toContain('-30 dBm');
     expect(meta?.[1]).toContain('WPA2');
     expect(meta?.[1]).toContain('2.4');
-    expect(meta?.[1]).toMatch(/<svg[^>]*lucide-signal[^>]*aria-hidden="true"/);
+    expect(meta?.[1]).toMatch(/<svg[^>]*lucide-wifi/);
     expect(meta?.[1]).toMatch(/<svg[^>]*lucide-lock\s[^>]*aria-hidden="true"/);
+  });
+
+  it('grades the signal in words and marks a network the router already knows', () => {
+    const list = render(WiFiScanList, {
+      props: {
+        result: {
+          hidden: [],
+          radios: [],
+          networks: [network('Cafe', ['5g'], [ap('5g', 'aa:bb:cc:dd:ee:ff', -80)])],
+        },
+        saved: ['Cafe'],
+        join: () => {},
+      },
+    }).body;
+    expect(list).toContain('Weak');
+    expect(list).toContain('Saved');
   });
 });

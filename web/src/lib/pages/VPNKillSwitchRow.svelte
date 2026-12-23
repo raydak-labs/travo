@@ -10,6 +10,7 @@ import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
 import LoadState from '../ui/LoadState.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
+import Status from '../ui/Status.svelte';
 import { killSwitchRefusal } from '../vpn-tunnel.svelte';
 
 let { tunnel }: { tunnel?: TunnelStatus } = $props();
@@ -54,6 +55,8 @@ async function change(enable: boolean) {
     <LoadState {...loadView(state)}>
       {#if state.data}
         {@const on = state.data.enabled}
+        <!-- The one leak risk on the page: LAN traffic is unprotected the moment the tunnel drops. -->
+        {#if connected && !on}<Status kind="warn">{m.vpn_kill_leak_risk()}</Status>{/if}
         <Switch
           id="vpn-kill-switch"
           bind:checked={() => on, (value) => void change(value)}

@@ -4,6 +4,7 @@ import ArrowUp from '@lucide/svelte/icons/arrow-up';
 import Bookmark from '@lucide/svelte/icons/bookmark';
 import EllipsisVertical from '@lucide/svelte/icons/ellipsis-vertical';
 import Trash2 from '@lucide/svelte/icons/trash-2';
+import { flip } from 'svelte/animate';
 import Button from '#lib/components/ui/button/button.svelte';
 import * as DropdownMenu from '#lib/components/ui/dropdown-menu';
 import type { WiFiProfileList, WiFiProfileSummary } from '../api/gen';
@@ -11,6 +12,7 @@ import { m } from '../paraglide/messages.js';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
 import EmptyState from '../ui/EmptyState.svelte';
+import { motion } from '../ui/motion';
 import SettingsRow from '../ui/SettingsRow.svelte';
 import Status from '../ui/Status.svelte';
 import { securityLabel } from '../wifi';
@@ -53,13 +55,13 @@ async function askForget(profile: WiFiProfileSummary, connected: boolean) {
       {@const up = moveProfile(list.profiles, index, -1)}
       {@const down = moveProfile(list.profiles, index, 1)}
       {@const connected = profile.id === list.connected_id}
-      <li>
+      <li animate:flip={motion()}>
         <SettingsRow
           label={`${index + 1}. ${profile.ssid}`}
           description={[securityLabel(profile.security), profile.bssid ? m.wifi_saved_pinned({ bssid: profile.bssid }) : ''].filter(Boolean).join(' · ')}
         >
           {#snippet control()}
-            {#if connected}<Status kind="ok">{m.wifi_connected()}</Status>{/if}
+            {#if connected}<Status kind="ok">{m.wifi_saved_in_use()}</Status>{/if}
             {#if !connected}
               <Button variant="outline" size="sm" type="button" disabled={busy || joinBusy}
                 aria-label={m.wifi_join_network({ ssid: profile.ssid })}
@@ -68,7 +70,7 @@ async function askForget(profile: WiFiProfileSummary, connected: boolean) {
             <DropdownMenu.Root>
               <DropdownMenu.Trigger>
                 {#snippet child({ props })}
-                  <Button {...props} variant="ghost" size="icon" disabled={busy} aria-label={m.table_row_menu({ name: profile.ssid })}>
+                  <Button {...props} variant="ghost" size="icon-sm" disabled={busy} aria-label={m.table_row_menu({ name: profile.ssid })}>
                     <EllipsisVertical aria-hidden="true" size={16} />
                   </Button>
                 {/snippet}

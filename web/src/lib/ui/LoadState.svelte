@@ -31,8 +31,8 @@ let {
   {#if stale}
     <div class="opacity-60">{@render children()}</div>
   {/if}
-  <!-- Plain row, not an Alert box: the error already sits inside its Section card. -->
-  <div role="alert" class="flex flex-wrap items-center gap-3">
+  <!-- Filled like a Notice: a failed read must not look like a calm fact. -->
+  <div role="alert" class="flex flex-wrap items-center gap-3 rounded-lg border border-danger/30 bg-[var(--danger-bg)] px-3 py-2">
     {#if stale}
       <Status kind="stale">{m.load_stale()}</Status>
     {/if}

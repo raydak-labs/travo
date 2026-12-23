@@ -168,7 +168,13 @@ async function shootCharts(driver, route, name, anchor) {
         await driver.open(`${BASE_URL}/#${route}`, { ...vp, scheme });
         // The Internet page draws its daily charts on demand.
         const details = driver.page.getByRole('button', { name: 'Show details', exact: true });
-        if ((await details.count()) > 0) await details.click();
+        if ((await details.count()) > 0) {
+          await details.click();
+          // The chart library loads on demand: shoot once every plot is drawn.
+          await driver.page.waitForFunction(
+            () => document.querySelector('canvas') && !document.querySelector('[aria-busy="true"]'),
+          );
+        }
         await driver.page.evaluate((sel) => {
           document.querySelector(sel)?.scrollIntoView();
           window.scrollBy(0, -72);

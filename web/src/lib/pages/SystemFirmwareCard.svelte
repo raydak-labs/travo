@@ -150,7 +150,7 @@ async function flash(event: SubmitEvent) {
             </label>
             {#if !canKeep}<Status kind="warn">{m.firmware_no_backup()}</Status>{/if}
             {#if !keep}<Status kind="danger">{m.firmware_wipe_warning()}</Status>{/if}
-            <Label class="grid gap-1">
+            <Label class="grid gap-2">
               {m.firmware_type_phrase({ phrase: FIRMWARE_PHRASE })}
               <Input bind:value={typed} autocomplete="off" spellcheck={false} disabled={busy} />
             </Label>

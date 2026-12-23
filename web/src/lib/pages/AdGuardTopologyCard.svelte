@@ -7,6 +7,7 @@ import { m } from '../paraglide/messages.js';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
 import Section from '../ui/Section.svelte';
+import SettingsRow from '../ui/SettingsRow.svelte';
 import Status from '../ui/Status.svelte';
 
 // ADR 0021: AdGuard Home on port 53 in front of dnsmasq. Lazy chunk of the Services page.
@@ -40,18 +41,16 @@ async function toggle(on: boolean) {
 }
 </script>
 
-<Section title={m.adguard_topology_title()} description={m.adguard_topology_short()} info={m.adguard_topology_intro()}>
-  {#snippet actions()}
-    <Status kind={expert ? 'warn' : 'neutral'}>{expert ? m.adguard_topology_state_expert() : m.adguard_topology_state_default()}</Status>
-  {/snippet}
-  {#snippet footer()}
-    <Button variant="outline" type="button" disabled={txn.busy || busy} onclick={() => toggle(!expert)}>
-      {txn.applying ? m.adguard_topology_applying() : expert ? m.adguard_topology_turn_off() : m.adguard_topology_turn_on()}
-    </Button>
-  {/snippet}
-  {#if expert && hosts.length > 0}
-    <p class="text-sm text-muted-foreground">{m.adguard_topology_hosts({ hosts: hosts.join(', ') })}</p>
-  {/if}
+<Section title={m.adguard_topology_title()} info={m.adguard_topology_intro()}>
+  <SettingsRow label={expert ? m.adguard_topology_state_expert() : m.adguard_topology_state_default()}
+    description={!expert ? m.adguard_topology_short() : hosts.length > 0 ? m.adguard_topology_hosts({ hosts: hosts.join(', ') }) : undefined}>
+    {#snippet control()}
+      {#if expert}<Status kind="warn">{m.adguard_topology_expert()}</Status>{/if}
+      <Button variant="outline" size="sm" type="button" disabled={txn.busy || busy} onclick={() => toggle(!expert)}>
+        {txn.applying ? m.adguard_topology_applying() : expert ? m.adguard_topology_turn_off() : m.adguard_topology_turn_on()}
+      </Button>
+    {/snippet}
+  </SettingsRow>
 </Section>
 
 <ConfirmDialog {confirm} />

@@ -21,15 +21,14 @@ describe('Device settings card', () => {
     expect(body).toContain('list="travo-zonenames"');
     expect(body).toContain('<option value="Europe/Berlin">');
     expect(body).toContain('Time servers');
-    expect(body).toContain('Save settings');
+    expect(body, 'nothing to save yet').not.toContain('Save settings');
   });
 
   it('shows a load error with retry instead of the form', () => {
     seedQueryError(getGetSystemSettingsQueryKey(), 'Device settings are unavailable');
     const body = render(SystemSettingsCard).body;
     expect(body).toContain('Device settings are unavailable');
-    // The form is gone; its Save in the card footer stays but cannot submit.
     expect(body).not.toContain('Time servers');
-    expect(body.replace(/<!--.*?-->/g, '')).toMatch(/<button[^>]*disabled[^>]*>Save settings/);
+    expect(body).not.toContain('Save settings');
   });
 });

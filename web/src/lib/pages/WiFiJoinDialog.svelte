@@ -84,7 +84,7 @@ function onClose() {
       <p class="text-sm text-muted-foreground" role="note">{m.wifi_join_moves_ap({ ssid: moved.join(', ') })}</p>
     {/if}
     {#if network.security !== 'open'}
-      <Label class="grid gap-1">
+      <Label class="grid gap-2">
         {m.wifi_join_key()}
         <Input
           bind:value={key}

@@ -1,5 +1,6 @@
 <script lang="ts">
 import ChartColumn from '@lucide/svelte/icons/chart-column';
+import { slide } from 'svelte/transition';
 import Button from '#lib/components/ui/button/button.svelte';
 import Progress from '#lib/components/ui/progress/progress.svelte';
 import {
@@ -10,15 +11,16 @@ import {
   saveDataBudget,
 } from '../api/data-usage';
 import { getGetDataUsageQueryKey } from '../api/gen';
-import { uplinkTotals, usedPercent } from '../data-usage';
+import { uplinkTotals, usagePeriod, usedPercent } from '../data-usage';
 import { formatBytes } from '../format';
 import { m } from '../paraglide/messages.js';
-import { apiMutation, apiQuery, loadView } from '../query';
+import { apiMutation, apiQuery, loadView, queryClient } from '../query';
 import { uplinkLabel } from '../topology-labels';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
 import EmptyState from '../ui/EmptyState.svelte';
 import LoadState from '../ui/LoadState.svelte';
+import { motion } from '../ui/motion';
 import Notice from '../ui/Notice.svelte';
 import RangeToggle from '../ui/RangeToggle.svelte';
 import Section from '../ui/Section.svelte';
@@ -38,7 +40,9 @@ const saveBudget = apiMutation<DataUsageBudget, { view: DataUsageView }>({
   ...saved,
   fn: (budget) => saveDataBudget(budget),
   success: () => m.usage_budget_saved(),
-  onSuccess: () => {
+  onSuccess: ({ view }) => {
+    // Reopening before the reread finishes must start from what was just saved.
+    queryClient.setQueryData<DataUsageView>([...getGetDataUsageQueryKey()], view);
     editing = false;
   },
 });
@@ -101,7 +105,7 @@ async function reset() {
             <Progress value={Math.min(100, usedPercent(v.budget_used_bytes, v.budget.limit_bytes))} aria-label={m.usage_budget()} />
           </div>
         {/if}
-        <p class="text-sm text-muted-foreground">{m.usage_period({ start: period.start, end: period.end })}</p>
+        <p class="text-sm text-muted-foreground">{usagePeriod(period.start, period.end)}</p>
         {#if period.uplinks.length === 0}
           <EmptyState icon={ChartColumn} title={m.usage_none()} />
         {:else}
@@ -117,7 +121,7 @@ async function reset() {
             {/each}
           </dl>
         {/if}
-        {#if detailsOpen}<DataUsageDetails view={v} />{/if}
+        {#if detailsOpen}<div transition:slide={motion()}><DataUsageDetails view={v} /></div>{/if}
         <div class="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" type="button" aria-expanded={detailsOpen} onclick={() => { detailsOpen = !detailsOpen; }}>
             {detailsOpen ? m.usage_details_hide() : m.usage_details_show()}

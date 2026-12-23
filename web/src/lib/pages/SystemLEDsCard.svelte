@@ -94,14 +94,15 @@ const formId = $props.id();
   </LoadState>
 </Section>
 
-<Section title={m.leds_schedule()} description={m.leds_schedule_hint()}>
-  {#snippet actions()}
-    {#if loader.data}
-      <Switch id="leds-night" form={formId} aria-label={m.leds_schedule()} bind:checked={form.enabled} disabled={busy} />
-    {/if}
-  {/snippet}
-  {#if loader.data && form.enabled}
+<Section title={m.leds_schedule()}>
+  {#if loader.data}
     <form id={formId} onsubmit={save}>
+      <SettingsRow label={m.leds_schedule_row()} description={m.leds_schedule_hint()} for="leds-night">
+        {#snippet control()}
+          <Switch id="leds-night" bind:checked={form.enabled} disabled={busy} />
+        {/snippet}
+      </SettingsRow>
+      {#if form.enabled}
       <SettingsRow label={m.leds_schedule_window()} for="leds-off-at">
         {#snippet control()}
           <Input id="leds-off-at" type="time" class="w-28" aria-label={m.leds_schedule_off()} bind:value={form.off_at} required disabled={busy} />
@@ -110,9 +111,8 @@ const formId = $props.id();
         {/snippet}
       </SettingsRow>
       {#if problem}<Status kind="warn">{problem}</Status>{/if}
+      {/if}
     </form>
-  {:else if loader.data}
-    <form id={formId} onsubmit={save}></form>
   {/if}
   {#snippet footer()}
     {#if loader.data && (form.enabled || loader.data.schedule.enabled)}
