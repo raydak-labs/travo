@@ -58,7 +58,6 @@ type topoState struct {
 	LayerWasActive bool      `json:"layer_was_active,omitempty"`
 }
 
-// TopologyStatus is part of the AdGuard status.
 type TopologyStatus struct {
 	Topology string   `json:"topology" enum:"default,expert" doc:"default: dnsmasq on :53 forwards to AGH; expert: AGH on :53 forwards to dnsmasq (ADR 0021)"`
 	Hosts    []string `json:"topology_hosts,omitempty" doc:"Addresses AGH answers on port 53 in expert mode"`

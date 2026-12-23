@@ -163,7 +163,6 @@ func writes(cur lanState, next netip.Prefix) []Write {
 	return w
 }
 
-// Stage applies the writes to network.lan.
 func Stage(ctx context.Context, uci device.UCI, ws []Write) error {
 	for _, w := range ws {
 		var err error

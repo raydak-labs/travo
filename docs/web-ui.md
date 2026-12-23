@@ -64,8 +64,7 @@ also captures a dialog, the pending toast and a result toast.
 Pages are built from the wrappers in `web/src/lib/ui/`; a page never hand-rolls a card,
 a heading or row spacing. Controls are the copied shadcn-svelte components
 ([ADR 0013](adr/0013-shadcn-components.md)); a hand-made control needs a measured reason there.
-Reuse these and the copied shadcn-svelte components instead of adding a duplicate; a new component
-is only for behaviour none of them provides. An established library beats a hand-rolled
+A new component is only for behaviour none of them provides. An established library beats a hand-rolled
 reimplementation when the ADRs allow it
 ([ADR 0004](adr/0004-frontend-stack.md), [ADR 0013](adr/0013-shadcn-components.md), [ADR 0036](adr/0036-no-ui-size-limits.md)).
 

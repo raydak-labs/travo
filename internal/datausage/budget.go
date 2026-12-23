@@ -46,7 +46,6 @@ func DefaultBudget() Budget {
 	return Budget{WarnPercent: defaultWarnPct, StartDay: 1, Uplinks: slices.Clone(statshistory.Uplinks)}
 }
 
-// Validate checks every field.
 func (b Budget) Validate() error {
 	switch {
 	case b.StartDay < 1 || b.StartDay > MaxStartDay:

@@ -15,7 +15,6 @@ var ErrNotInstalled = errors.New("package not installed")
 // ErrNoManager means neither apk nor opkg was found.
 var ErrNoManager = errors.New("no supported package manager (apk or opkg) found")
 
-// Package is an installed package.
 type Package struct {
 	Name    string `json:"name"`
 	Version string `json:"version"`

@@ -145,7 +145,6 @@ func Unchanged(r device.IPv4DefaultRoute, found bool, before device.IPv4DefaultR
 	return !found || r.Device == before.Device && r.Gateway == before.Gateway
 }
 
-// Stage applies the writes in order.
 func Stage(ctx context.Context, uci device.UCI, writes []Write) error {
 	for _, w := range writes {
 		var err error

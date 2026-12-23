@@ -18,7 +18,6 @@ const Lifetime = 24 * time.Hour
 // the monotonic reading; expiry uses only Sub/After so wall-clock jumps cannot revive a session.
 type Clock interface{ Now() time.Time }
 
-// SystemClock is the production Clock.
 type SystemClock struct{}
 
 func (SystemClock) Now() time.Time { return time.Now() }

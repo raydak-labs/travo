@@ -16,7 +16,6 @@ const BlockPrefix = "travo_block_"
 // ErrBlockConflict: a section that is not Travo's block rule uses the owned name.
 var ErrBlockConflict = errors.New("a foreign firewall section uses the block rule's name")
 
-// BlockSection is the firewall rule section for mac.
 func BlockSection(mac string) string { return BlockPrefix + strings.ReplaceAll(mac, ":", "") }
 
 // BlockRule rejects every forwarded packet from mac, both families. `src '*'` and `dest '*'`

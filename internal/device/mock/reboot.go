@@ -7,14 +7,12 @@ import (
 	"github.com/raydak-labs/travo/internal/device"
 )
 
-// SetBootID sets the value returned by BootID.
 func (d *Device) SetBootID(id string) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	d.bootID = id
 }
 
-// BootID returns the mock kernel boot id.
 func (d *Device) BootID(context.Context) (string, error) {
 	d.mu.Lock()
 	defer d.mu.Unlock()

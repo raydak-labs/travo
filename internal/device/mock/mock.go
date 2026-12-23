@@ -17,7 +17,6 @@ import (
 
 type config struct{ sections map[string]*device.Section }
 
-// Device implements device.Device.
 type Device struct {
 	Reloads          int
 	ReloadErr        error
