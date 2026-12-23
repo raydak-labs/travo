@@ -126,27 +126,29 @@ type Send = () => Promise<{ data?: TxnBody; error?: { code?: string } }>;
 // What the toast names while the request runs: the network, and which kind of change it is.
 type Start = Omit<Extract<JoinEvent, { type: 'start' }>, 'type'>;
 
-async function submit(start: Start, send: Send, acknowledge?: () => void) {
+// Resolves to whether the daemon started the change; a refusal is in the toast already.
+async function submit(start: Start, send: Send, acknowledge?: () => void): Promise<boolean> {
   joining = reduceJoin(joining, { type: 'start', ...start });
   try {
     const response = await send();
-    if (request.signal.aborted) return;
+    if (request.signal.aborted) return false;
     if (response.data) {
       const now = performance.now();
       joining = reduceJoin(joining, { type: 'transaction', transaction: response.data, now });
       // The daemon may answer with a settled transaction (a failed probe already rolled back).
       refreshIfSettled();
-    } else {
-      if (response.error?.code === 'wifi_lockout_risk' && acknowledge) {
-        void offerLockoutOverride(acknowledge);
-      }
-      failure(response.error);
-      // The uplink is already gone (another tab, the reconnect worker): show that.
-      if (response.error?.code === 'wifi_no_uplink') refreshAfterChange();
+      return true;
     }
+    if (response.error?.code === 'wifi_lockout_risk' && acknowledge) {
+      void offerLockoutOverride(acknowledge);
+    }
+    failure(response.error);
+    // The uplink is already gone (another tab, the reconnect worker): show that.
+    if (response.error?.code === 'wifi_no_uplink') refreshAfterChange();
   } catch {
     if (!request.signal.aborted) failure(undefined);
   }
+  return false;
 }
 
 function submitJoin(body: JoinWiFiInputBody) {

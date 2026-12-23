@@ -2,7 +2,7 @@ import { render } from 'svelte/server';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { ClientList, Reservation } from '../api/clients';
 import { getListClientsQueryKey, getListReservationsQueryKey } from '../api/gen';
-import { resetQueries, seedQuery } from '../query.test-helper';
+import { resetQueries, seedQuery, seedQueryError } from '../query.test-helper';
 import Clients from './Clients.svelte';
 
 function page(list: ClientList, reserved: Reservation[] = []) {
@@ -55,6 +55,16 @@ describe('Clients page', () => {
       { mac: '22:4e:76:6c:2d:62', name: 'nas', ip: '192.168.1.20', owned: true },
     ]);
     expect(html).toContain('Reserved, not seen');
+    expect(html).toContain('Remove the reservation for nas');
+  });
+
+  it('keeps the reservations when the device list fails', () => {
+    seedQueryError(getListClientsQueryKey(), 'boom');
+    seedQuery(getListReservationsQueryKey(), [
+      { mac: '22:4e:76:6c:2d:62', name: 'nas', ip: '192.168.1.20', owned: true },
+    ]);
+    const html = render(Clients).body;
+    expect(html).toContain('Reserved addresses');
     expect(html).toContain('Remove the reservation for nas');
   });
 

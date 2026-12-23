@@ -27,7 +27,7 @@ let {
   open?: boolean;
   policy: QueryView<MACPolicy | null>;
   busy?: boolean;
-  apply: (label: string, send: Send) => void;
+  apply: (label: string, send: Send) => Promise<boolean>;
 } = $props();
 
 type Mode = keyof typeof macModeLabel;
@@ -36,27 +36,33 @@ const modes = (['default', 'random', 'custom'] as const).map((value) => ({
   label: macModeLabel[value](),
 }));
 let picked = $state<Mode>();
-let custom = $state('');
+let custom = $state<string>();
 const formId = $props.id();
 const mode = $derived(picked ?? policy.data?.mode ?? 'default');
+const address = $derived(custom ?? policy.data?.configured ?? '');
 const canSave = $derived(
   !busy && picked !== undefined && (picked === 'custom' || picked !== policy.data?.mode),
 );
 
-function send(body: SetMACInputBody) {
-  open = false;
+function reset() {
   picked = undefined;
-  apply(m.wifi_mac_title(), () => updateUplinkMAC(body));
+  custom = undefined;
+}
+
+// A refusal opens the dialog again with what was entered.
+async function send(body: SetMACInputBody) {
+  open = false;
+  if (await apply(m.wifi_mac_title(), () => updateUplinkMAC(body))) reset();
+  else open = true;
 }
 
 function save(event: SubmitEvent) {
   event.preventDefault();
-  if (!canSave) return;
-  send(mode === 'custom' ? { mode, macaddr: custom.trim() } : { mode });
+  if (canSave) void send(mode === 'custom' ? { mode, macaddr: address.trim() } : { mode });
 }
 </script>
 
-<Dialog.Root bind:open onOpenChange={(value) => { if (!value) picked = undefined; }}>
+<Dialog.Root bind:open onOpenChange={(value) => { if (!value) reset(); }}>
   <Dialog.Content portalProps={{ disabled: typeof window === 'undefined' }}>
     <Dialog.Header>
       <Dialog.Title level={2}>{m.wifi_mac_title()}</Dialog.Title>
@@ -79,7 +85,7 @@ function save(event: SubmitEvent) {
             <div class="mt-3 border-t border-border pt-3" transition:slide={motion()}>
               <SettingsRow label={m.wifi_mac_custom_label()} for="wifi-mac-custom">
                 {#snippet control()}
-                  <Input id="wifi-mac-custom" bind:value={custom} required pattern={'[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5}'} placeholder="02:11:22:33:44:55" class="w-48 font-mono" disabled={busy}
+                  <Input id="wifi-mac-custom" bind:value={() => address, (next) => { custom = next; }} required pattern={'[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5}'} placeholder="02:11:22:33:44:55" class="w-48 font-mono" disabled={busy}
                     oninput={() => { picked = 'custom'; }} />
                   <Button variant="outline" size="sm" type="button" disabled={busy} onclick={() => send({ mode: 'clone' })}>{m.wifi_mac_clone()}</Button>
                 {/snippet}
@@ -90,7 +96,7 @@ function save(event: SubmitEvent) {
       {/if}
     </LoadState>
     <Dialog.Footer>
-      <Button variant="outline" type="button" onclick={() => { open = false; picked = undefined; }}>{m.dialog_cancel()}</Button>
+      <Button variant="outline" type="button" onclick={() => { open = false; reset(); }}>{m.dialog_cancel()}</Button>
       <Button type="submit" form={formId} disabled={!canSave}>{m.wifi_mac_save()}</Button>
     </Dialog.Footer>
   </Dialog.Content>

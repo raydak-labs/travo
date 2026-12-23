@@ -193,7 +193,7 @@ neutral fill. The theme button and the menu sit beside the logo; phones get them
 
 - Dashboard
 - **Internet**: how the router gets online. One **Uplinks** list (Ethernet, WiFi, USB
-  tethering) in the preferred order: state and everyday action on the row (Disconnect, Use as uplink,
+  tethering) in the preferred order: state and everyday action on the row (Disconnect, Add as uplink,
   Stop using), order and rare settings in its menu, failover and its uplinks below
   ([ADR 0052](adr/0052-one-uplinks-list.md)). `uplink-rows.ts` decides what a row says. Beside it the
   saved WiFi uplinks and one line of data usage. Connect to WiFi is a dialog.

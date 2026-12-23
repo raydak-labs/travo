@@ -105,6 +105,9 @@ async function reset() {
               {/if}
             </div>
             <Progress value={Math.min(100, usedPercent(v.budget_used_bytes, v.budget.limit_bytes))} aria-label={m.usage_budget()} />
+            {#if v.budget.uplinks.length < 3}
+              <p class="text-sm text-muted-foreground">{m.usage_budget_counts({ uplinks: v.budget.uplinks.map(uplinkLabel).join(', ') })}</p>
+            {/if}
           </div>
         {/if}
         <p class="text-sm text-muted-foreground">{usagePeriod(period.start, period.end)}</p>

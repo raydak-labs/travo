@@ -49,11 +49,12 @@ const failover = (up: boolean): FailoverStatus => ({
 describe('WAN row', () => {
   const wan = { name: 'wan', ipv4: '10.0.0.2/24', proto: 'dhcp' } as DashboardUplink;
 
-  it('names address and protocol, and marks them when old', () => {
+  it('names address and protocol, and claims no colour when old', () => {
     expect(wanRow({ state: 'active', live: wan }).description).toBe('10.0.0.2/24 · DHCP');
-    expect(wanRow({ state: 'active', live: wan, stale: true }).description).toContain(
-      'Last known value',
-    );
+    expect(wanRow({ state: 'active', live: wan, stale: true }).status).toEqual({
+      kind: 'neutral',
+      text: 'Active',
+    });
   });
 
   it('keeps an unknown state unknown and an unplugged cable calm', () => {
@@ -61,14 +62,16 @@ describe('WAN row', () => {
     expect(wanRow({ state: 'down' }).status).toEqual({ kind: 'neutral', text: 'Down' });
   });
 
-  it('trusts the failover connection test over an address', () => {
-    expect(wanRow({ state: 'active', live: wan, failover: failover(false) }).status).toEqual({
-      kind: 'warn',
-      text: 'No internet',
+  it('promises Standby only for uplinks failover uses', () => {
+    const on = failover(true);
+    expect(wanRow({ state: 'standby', live: wan, failover: on }).status?.text).toBe('Standby');
+    const without = { ...on, uplinks: ['wwan', 'usbtether'] } as FailoverStatus;
+    expect(wanRow({ state: 'standby', live: wan, failover: without }).status).toEqual({
+      kind: 'neutral',
+      text: 'Not in failover',
     });
-    expect(wanRow({ state: 'active', live: wan, failover: failover(true) }).status?.text).toBe(
-      'Active',
-    );
+    const off = { ...without, running: false };
+    expect(wanRow({ state: 'standby', live: wan, failover: off }).status?.text).toBe('Standby');
   });
 
   it('does not call an uplink standby while the route is not known', () => {
@@ -81,7 +84,7 @@ describe('WiFi row', () => {
     const row = wifiRow({ state: 'active', live, wifi: summary(foreign, sta) });
     expect(row).toEqual({
       label: 'WiFi · HomeUplink',
-      description: '192.168.90.241/24 · 5 GHz · -63 dBm',
+      description: '192.168.90.241/24 · 5\u00a0GHz · -63\u00a0dBm',
       status: { kind: 'ok', text: 'Active' },
       action: 'disconnect',
     });
@@ -111,6 +114,8 @@ describe('WiFi row', () => {
   it('flags a lost link and a link without an address', () => {
     const lost = summary({ ...sta, associated: false });
     expect(wifiRow({ state: 'down', live, wifi: lost }).status?.text).toBe('Not connected');
+    const back = wifiRow({ state: 'active', live, wifi: lost });
+    expect(back.status?.text, 'the stream is newer than the WiFi status').toBe('Active');
     const noAddress = wifiRow({ state: 'down', live: { ...live, ipv4: '' }, wifi: summary(sta) });
     expect(noAddress.status).toEqual({ kind: 'warn', text: 'No address' });
   });
@@ -174,6 +179,18 @@ describe('USB row', () => {
       status: { kind: 'warn', text: 'Phone missing' },
       action: 'stop',
     });
+  });
+
+  it('keeps to what is known: the route, a running change, an unfinished install', () => {
+    const used = { ...base, links: [phone], configured: true, device: 'usb0', up: true };
+    expect(usbRow({ state: 'unknown', usb: used }).status?.text).toBe('Up');
+    expect(usbRow({ state: 'unknown', usb: used, failover: failover(true) }).status?.text).toBe(
+      'Not in failover',
+    );
+    expect(usbRow({ state: 'active', usb: used, busy: true }).description).toContain('Wait');
+    expect(row({ ...used, install_blocked: true }).description).toContain(
+      'Driver install unfinished',
+    );
   });
 
   it('tells how to unlock an iPhone and flags an unfinished driver install', () => {

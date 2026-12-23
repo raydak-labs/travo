@@ -29,7 +29,7 @@ export type RowInput = {
   state: SourceState;
   /** The dashboard stream's record of this uplink. */
   live?: DashboardUplink;
-  /** The stream's last read failed: its facts are the last known ones. */
+  /** The stream's last read failed: the list says so once, and no row claims a colour. */
   stale?: boolean;
   /** Whether the default route is known; without it "standby" is only a guess. */
   routeKnown?: boolean;
@@ -39,10 +39,9 @@ export type RowInput = {
 const join = (parts: (string | null | undefined | false)[]) =>
   parts.filter(Boolean).join(' · ') || undefined;
 
-const facts = (known: (string | null | undefined)[], stale = false) => {
-  const text = join(known);
-  return text && stale ? `${text} · ${m.load_stale()}` : text;
-};
+// A value keeps together when the line breaks: "-63 dBm", "5 GHz".
+const facts = (known: (string | null | undefined)[]) =>
+  join(known.map((it) => it?.replaceAll(' ', '\u00a0')));
 
 /** The STA Travo manages, or undefined: STAs made elsewhere are not the WiFi uplink. */
 export const managedSta = (wifi: WiFiSummary | undefined): Sta | undefined =>
@@ -52,26 +51,30 @@ export const managedSta = (wifi: WiFiSummary | undefined): Sta | undefined =>
 export const foreignStas = (wifi: WiFiSummary | undefined): Sta[] =>
   wifi?.stas.filter((sta) => !sta.uplink) ?? [];
 
-function status(uplink: Uplink, input: RowInput): RowStatus | undefined {
+const outsideFailover = (uplink: Uplink, failover: FailoverStatus | undefined) =>
+  failover?.running === true && failover.active && !failover.uplinks.includes(uplink);
+
+function status(uplink: Uplink, input: RowInput): RowStatus {
   const { state, failover } = input;
-  const tracked =
-    failover?.running && failover.uplinks.includes(uplink)
-      ? failover.states.find((it) => it.name === uplink)
-      : undefined;
-  const up = state === 'active' || state === 'standby';
-  // Failover tests a real connection, so it knows more than "has an address".
-  if (up && tracked && !tracked.up) return { kind: 'warn', text: m.uplink_row_no_internet() };
-  if (state === 'unknown' && tracked) {
-    return tracked.up
-      ? { kind: 'ok', text: m.failover_up() }
-      : { kind: 'neutral', text: m.failover_down() };
+  const known = (kind: StatusKind, text: string): RowStatus => ({
+    kind: input.stale ? 'neutral' : kind,
+    text,
+  });
+  // Failover reads netifd too, so it answers while the stream has nothing.
+  if (state === 'unknown') {
+    const up = failover?.running && failover.states.find((it) => it.name === uplink)?.up;
+    return up ? known('ok', m.failover_up()) : { kind: 'neutral', text: stateLabel.unknown() };
   }
-  if (state === 'standby' && input.routeKnown === false) {
-    return { kind: 'ok', text: m.failover_up() };
+  if (state === 'standby') {
+    // Failover never moves traffic to an uplink it does not use: "Standby" would promise that.
+    if (outsideFailover(uplink, failover)) {
+      return { kind: 'neutral', text: m.uplink_row_not_in_failover() };
+    }
+    if (input.routeKnown === false) return known('ok', m.failover_up());
   }
   // An unplugged cable or phone is the normal case here, not a problem.
   if (state === 'down') return { kind: 'neutral', text: stateLabel.down() };
-  return { kind: sourceKind[state], text: stateLabel[state]() };
+  return known(sourceKind[state], stateLabel[state]());
 }
 
 const protoLabel: Record<string, () => string> = {
@@ -81,11 +84,11 @@ const protoLabel: Record<string, () => string> = {
 };
 
 export function wanRow(input: RowInput): UplinkRow {
-  const { live, stale } = input;
+  const { live } = input;
   const proto = live?.proto ? (protoLabel[live.proto]?.() ?? live.proto) : undefined;
   return {
     label: m.uplink_priority_wan(),
-    description: facts([live?.ipv4, proto], stale),
+    description: facts([live?.ipv4, proto]),
     status: status('wan', input),
   };
 }
@@ -105,35 +108,48 @@ export function wifiRow(
     description: input.busy
       ? m.wifi_disconnect_busy()
       : join([
-          facts(
-            [
-              live?.ipv4,
-              live?.band ? bandLabel(live.band) : undefined,
-              live?.signal_dbm == null ? undefined : signalLabel(live.signal_dbm),
-            ],
-            input.stale,
-          ),
+          facts([
+            live?.ipv4,
+            live?.band ? bandLabel(live.band) : undefined,
+            live?.signal_dbm == null ? undefined : signalLabel(live.signal_dbm),
+          ]),
           input.mac &&
             input.mac.mode !== 'default' &&
             m.uplink_row_mac({ mode: macModeLabel[input.mac.mode]() }),
         ]),
     action: 'disconnect',
   };
-  if (sta.associated === false) {
+  // The stream is newer than the WiFi status, which is read once and after each change.
+  if (live && (input.state === 'active' || input.state === 'standby')) {
+    row.status = status('wwan', input);
+  } else if (sta.associated === false) {
     row.status = { kind: 'warn', text: m.wifi_not_connected() };
   } else if (sta.associated === null) {
     row.status = { kind: 'neutral', text: m.wifi_unknown() };
   } else if (live && input.state === 'down') {
     row.status = { kind: 'warn', text: m.uplink_row_no_address() };
-  } else if (!live || input.state === 'unknown' || input.state === 'not_configured') {
-    row.status = { kind: 'ok', text: m.wifi_connected() };
   } else {
-    row.status = status('wwan', input);
+    row.status = { kind: 'ok', text: m.wifi_connected() };
   }
   return row;
 }
 
-export function usbRow(input: RowInput & { usb?: USBTetherStatus }): UplinkRow {
+/** The phone's own status is newer than the stream; only the stream knows the route. */
+function usedPhone(input: RowInput, up: boolean): RowStatus {
+  if (!up) return { kind: 'neutral', text: stateLabel.down() };
+  if (input.state === 'active') return status('usbtether', input);
+  if (input.state === 'standby' || outsideFailover('usbtether', input.failover)) {
+    return status('usbtether', { ...input, state: 'standby' });
+  }
+  return { kind: 'ok', text: m.failover_up() };
+}
+
+export function usbRow(input: RowInput & { usb?: USBTetherStatus; busy?: boolean }): UplinkRow {
+  const row = phoneRow(input);
+  return input.busy ? { ...row, description: m.uplink_row_usb_busy() } : row;
+}
+
+function phoneRow(input: RowInput & { usb?: USBTetherStatus }): UplinkRow {
   const { usb } = input;
   const label = m.uplink_priority_usb();
   if (!usb) return { label, status: status('usbtether', input) };
@@ -145,13 +161,13 @@ export function usbRow(input: RowInput & { usb?: USBTetherStatus }): UplinkRow {
       label: link ? `${label} · ${phoneLabel(link.kind)}` : label,
       description: missing
         ? m.usbtether_bound_missing({ device: usb.device })
-        : facts([usb.ipv4 || input.live?.ipv4, usb.device], input.stale),
+        : join([
+            facts([usb.ipv4 || input.live?.ipv4, usb.device]),
+            usb.install_blocked && m.usbtether_install_blocked(),
+          ]),
       status: missing
         ? { kind: 'warn', text: m.uplink_row_phone_missing() }
-        : status('usbtether', {
-            ...input,
-            state: usb.up ? (input.state === 'active' ? 'active' : 'standby') : 'down',
-          }),
+        : usedPhone(input, usb.up),
       action: 'stop',
     };
   }

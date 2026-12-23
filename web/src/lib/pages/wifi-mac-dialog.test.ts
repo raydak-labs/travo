@@ -12,7 +12,7 @@ function page(data: MACPolicy | null, isError = false): string {
     isFetching: false,
     refetch: () => {},
   };
-  return render(WiFiMACDialog, { props: { open: true, policy, apply: () => {} } }).body;
+  return render(WiFiMACDialog, { props: { open: true, policy, apply: async () => true } }).body;
 }
 
 describe('WiFi uplink MAC dialog', () => {

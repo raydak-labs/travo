@@ -12,6 +12,7 @@ import * as DropdownMenu from '#lib/components/ui/dropdown-menu';
 import {
   getGetFailoverQueryKey,
   getGetUplinkPriorityQueryKey,
+  getGetWiFiQueryKey,
   getGetWiFiUplinkMacQueryKey,
   type Sta,
   setUplinkPriority,
@@ -72,7 +73,7 @@ let {
   wifiBusy?: boolean;
   disconnect: (sta: Sta) => void;
   connect: () => void;
-  applyWifi: (label: string, send: Send) => void;
+  applyWifi: (label: string, send: Send) => Promise<boolean>;
 } = $props();
 
 const prio = apiQuery(() => getGetUplinkPriorityQueryKey(), fetchUplinkPriority);
@@ -122,25 +123,44 @@ const failover = createFailoverControl({
 const usb = createUsbTetherControl(confirm);
 const busy = $derived(txn.busy || failover.busy);
 let dialog = $state<Uplink>();
+function show(uplink: Uplink, open: boolean) {
+  if (open) dialog ??= uplink;
+  else if (dialog === uplink) dialog = undefined;
+}
 
 const uplinks = $derived(dashboardEvents.uplinks);
 const connectivity = $derived(dashboardEvents.connectivity);
 const sources = $derived(
   topologyModel({ uplinks: uplinks.data, connectivity: connectivity.data }).sources,
 );
+// Address, state and route come from the dashboard stream: one note above the list when it is old.
+const failedStream = $derived(
+  [uplinks, connectivity].find((it) => it.status.state === 'error' && it.data !== undefined),
+);
+const stale = $derived(failedStream !== undefined);
 const rows = $derived.by((): Record<Uplink, UplinkRow> => {
   const input = (name: Uplink): RowInput => ({
     state: sources.find((s) => s.name === name)?.state ?? 'unknown',
     live: uplinks.data?.uplinks.find((u) => u.name === name),
-    stale: uplinks.status.state === 'error',
+    stale,
     routeKnown: connectivity.data !== undefined,
     failover: failover.data,
   });
   return {
     wan: wanRow(input('wan')),
     wwan: wifiRow({ ...input('wwan'), wifi: wifi.data, mac: mac.data, busy: wifiBusy }),
-    usbtether: usbRow({ ...input('usbtether'), usb: usb.data }),
+    usbtether: usbRow({ ...input('usbtether'), usb: usb.data, busy: usb.busy }),
   };
+});
+
+// The WiFi status is read once; a link that came, went or changed networks makes it old.
+let lastLink: string | undefined;
+$effect(() => {
+  const live = uplinks.data?.uplinks.find((u) => u.name === 'wwan');
+  if (!live) return;
+  const link = `${live.up} ${live.ssid ?? ''}`;
+  if (lastLink !== undefined && lastLink !== link) void invalidate(getGetWiFiQueryKey());
+  lastLink = link;
 });
 const others = $derived(foreignStas(wifi.data));
 
@@ -180,14 +200,18 @@ const actionLabel: Record<NonNullable<UplinkRow['action']>, () => string> = {
 {/snippet}
 
 <Section title={m.uplinks_title()} description={m.uplinks_help()} footerOpen={!busy && (dirty || failover.canApply)}>
-  <LoadState {...loadView(prio)}>
-    {#if prio.data}
+  {#if failedStream}
+    <LoadState status={failedStream.status} retry={failedStream.retry} stale><span></span></LoadState>
+  {/if}
+  <!-- Without the saved order the rows still work; they have no number and cannot be moved. -->
+  {#if prio.isPending || prio.isError}<LoadState {...loadView(prio)}><span></span></LoadState>{/if}
+  {#if !prio.isPending}
       <ol aria-label={m.uplinks_title()}>
         {#each order as uplink, i (uplink)}
           {@const row = rows[uplink]}
           {@const locked = uplink === 'wwan' ? wifiBusy : usb.busy}
           <li animate:flip={motion()} data-uplink={uplink}>
-            <SettingsRow icon={icons[uplink]} label={`${i + 1}. ${row.label}`} description={row.description}>
+            <SettingsRow icon={icons[uplink]} label={prio.data ? `${i + 1}. ${row.label}` : row.label} description={row.description}>
               {#snippet below()}
                 {#if uplink === 'wwan'}{@render failed(wifi)}{:else if uplink === 'usbtether'}{@render failed(usb.query)}{/if}
               {/snippet}
@@ -206,8 +230,8 @@ const actionLabel: Record<NonNullable<UplinkRow['action']>, () => string> = {
                     {/snippet}
                   </DropdownMenu.Trigger>
                   <DropdownMenu.Content align="end" class="w-auto">
-                    <DropdownMenu.Item disabled={i === 0 || busy} onSelect={() => { draft = moveUplink(order, i, -1); }}><ArrowUp aria-hidden="true" />{m.wifi_saved_move_up()}</DropdownMenu.Item>
-                    <DropdownMenu.Item disabled={i === order.length - 1 || busy} onSelect={() => { draft = moveUplink(order, i, 1); }}><ArrowDown aria-hidden="true" />{m.wifi_saved_move_down()}</DropdownMenu.Item>
+                    <DropdownMenu.Item disabled={!prio.data || i === 0 || busy} onSelect={() => { draft = moveUplink(order, i, -1); }}><ArrowUp aria-hidden="true" />{m.wifi_saved_move_up()}</DropdownMenu.Item>
+                    <DropdownMenu.Item disabled={!prio.data || i === order.length - 1 || busy} onSelect={() => { draft = moveUplink(order, i, 1); }}><ArrowDown aria-hidden="true" />{m.wifi_saved_move_down()}</DropdownMenu.Item>
                     <DropdownMenu.Separator />
                     <DropdownMenu.Item onSelect={() => { dialog = uplink; }}><Settings2 aria-hidden="true" />{settings[uplink]()}</DropdownMenu.Item>
                   </DropdownMenu.Content>
@@ -217,8 +241,7 @@ const actionLabel: Record<NonNullable<UplinkRow['action']>, () => string> = {
           </li>
         {/each}
       </ol>
-    {/if}
-  </LoadState>
+  {/if}
   {#if others.length > 0}
     <div class="border-t border-border pt-4">
       {#each others as sta (sta.section)}
@@ -240,8 +263,9 @@ const actionLabel: Record<NonNullable<UplinkRow['action']>, () => string> = {
   {/snippet}
 </Section>
 
-<WANDialog bind:open={() => dialog === 'wan', (open) => { dialog = open ? 'wan' : undefined; }} />
-<WiFiMACDialog bind:open={() => dialog === 'wwan', (open) => { dialog = open ? 'wwan' : undefined; }}
+<!-- A refused change opens its dialog again, but never in place of another one. -->
+<WANDialog bind:open={() => dialog === 'wan', (open) => show('wan', open)} />
+<WiFiMACDialog bind:open={() => dialog === 'wwan', (open) => show('wwan', open)}
   policy={mac} busy={wifiBusy} apply={applyWifi} />
-<USBTetherDialog bind:open={() => dialog === 'usbtether', (open) => { dialog = open ? 'usbtether' : undefined; }} {usb} />
+<USBTetherDialog bind:open={() => dialog === 'usbtether', (open) => show('usbtether', open)} {usb} />
 <ConfirmDialog {confirm} />

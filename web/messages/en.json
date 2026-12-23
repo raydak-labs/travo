@@ -196,8 +196,8 @@
   "usbtether_kind_android": "Android",
   "usbtether_kind_ecm": "USB Ethernet (CDC)",
   "usbtether_kind_iphone": "iPhone",
-  "usbtether_enable": "Use as uplink",
-  "usbtether_enable_title": "Use {device} as uplink?",
+  "usbtether_enable": "Add as uplink",
+  "usbtether_enable_title": "Add {device} as an uplink?",
   "usbtether_iphone_hint": "Unlock the iPhone, tap Trust, and turn on Personal Hotspot (Allow Others to Join) before enabling.",
   "usbtether_enable_help": "The phone joins the internet uplinks behind Ethernet and WiFi: it carries traffic while they have no connection. Confirm the change once the phone link is up.",
   "usbtether_disable_title": "Stop using the USB uplink?",
@@ -1377,7 +1377,7 @@
   "sqm_failed": "Could not load or save SQM settings.",
   "info_more_about": "More about {topic}",
   "dhcp_info": "Changes apply to new leases and renewals; current leases run on until they expire.",
-  "guarded_change_info": "A change is guarded: keep it within the confirm window or it rolls back.",
+  "guarded_change_info": "After a change, choose Keep when asked, or the router goes back to the old settings.",
   "lan_info": "Changing it moves every device to a new subnet: you confirm the change from the new address, or it rolls back.",
   "dns_names_info": "Upstream DNS, AdGuard and the VPN are not involved.",
   "failover_info": "Tick at least two uplinks. Failover follows the order of the list. IPv4 only; IPv6 keeps the normal route.",
@@ -1440,7 +1440,6 @@
   "uplink_action_connect": "Connect",
   "uplink_action_stop": "Stop using",
   "uplink_action_choose": "Choose phone",
-  "uplink_row_no_internet": "No internet",
   "uplink_row_no_address": "No address",
   "uplink_row_dhcp": "DHCP",
   "uplink_row_mac": "{mode} MAC",
@@ -1457,5 +1456,9 @@
   "usage_per_day": "Per day",
   "usage_total": "{total} used",
   "wan_device": "Runs on port {device}.",
-  "clients_reservation_unreserve": "Remove reservation"
+  "clients_reservation_unreserve": "Remove reservation",
+  "uplink_row_not_in_failover": "Not in failover",
+  "uplink_row_usb_busy": "Wait for the current USB change to finish.",
+  "clients_reservations_all": "Reserved addresses",
+  "usage_budget_counts": "Counts only: {uplinks}"
 }

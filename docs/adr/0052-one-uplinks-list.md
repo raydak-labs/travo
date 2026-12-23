@@ -12,7 +12,7 @@ Splitting the sections over tabs or more menu entries would have kept that and h
 ## Decision
 
 - **One row per uplink**, in the preferred order, with its state and the one everyday action:
-  Disconnect or Connect (WiFi), Use as uplink or Stop using (USB). Ethernet has no off switch.
+  Disconnect or Connect (WiFi), Add as uplink or Stop using (USB). Ethernet has no off switch.
 - **The row's menu** holds Move up, Move down and what is set once: WAN settings, MAC address, phones
   and drivers. A MAC address that is not the factory one shows on the row.
 - **Order by menu, not by dragging.** It is the pattern of the saved WiFi uplinks, works with a
@@ -21,7 +21,8 @@ Splitting the sections over tabs or more menu entries would have kept that and h
   must not be hidden.
 - **Each setting keeps its own transaction.** MAC, WAN, USB, order and failover are never one Save.
 - **State comes from the network map's model** (`topology.ts`), so page and dashboard agree. Unknown
-  stays Unknown; a failed failover test beats "has an address".
+  stays Unknown. Up means an address, not a tested connection: the API has no mwan3 tracking state.
+  While failover runs, an uplink it does not use says "Not in failover" instead of Standby.
 - **WiFi links made outside Travo** are listed without an action.
 - **Data usage is a page under Internet.** Internet keeps one line: the problem if there is one, else
   the budget or the total.

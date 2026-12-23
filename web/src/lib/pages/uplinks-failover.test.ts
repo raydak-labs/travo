@@ -36,7 +36,7 @@ const wifi = {
   isFetching: false,
   refetch: () => {},
 };
-const props = { wifi, disconnect: () => {}, connect: () => {}, applyWifi: () => {} };
+const props = { wifi, disconnect: () => {}, connect: () => {}, applyWifi: async () => true };
 
 function card(data: Partial<FailoverStatus>) {
   seedQuery(getGetFailoverQueryKey(), { ...base, ...data });

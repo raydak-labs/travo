@@ -88,7 +88,7 @@ attachGuardedTxn('client-block', block, m.clients_blocking);
 // Reserved devices the list above does not show; the others carry a mark and a menu item there.
 const unlisted = $derived.by(() => {
   const listed = new Set(list.data?.clients.map((c) => c.mac));
-  return list.data ? (reservations.data?.filter((r) => !listed.has(r.mac)) ?? []) : [];
+  return list.isPending ? [] : (reservations.data?.filter((r) => !listed.has(r.mac)) ?? []);
 });
 const reservationFor = (mac: string) => reservations.data?.find((r) => r.mac === mac);
 // The host name of a reservation names a device that has not told its own.
@@ -254,7 +254,7 @@ async function removeReservation(r: Reservation) {
   </Section>
 
   {#if unlisted.length > 0 || reservations.isError}
-  <Section title={m.clients_reservations()} description={m.clients_reservations_intro()}>
+  <Section title={list.data ? m.clients_reservations() : m.clients_reservations_all()} description={list.data ? m.clients_reservations_intro() : undefined}>
     <LoadState {...loadView(reservations)}>
       {#if reservations.data}
         <Table.Root aria-label={m.clients_reservations()}>

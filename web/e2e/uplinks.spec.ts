@@ -44,13 +44,13 @@ test('a phone is used and released from its row, each after a confirmation', asy
   });
   await openRoute(page, '/internet', VIEW);
   const row = page.locator('[data-uplink="usbtether"]');
-  await row.getByRole('button', { name: 'Use as uplink' }).click();
+  await row.getByRole('button', { name: 'Add as uplink' }).click();
   expect(writes, 'asking does not write').toEqual([]);
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Use as uplink' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Add as uplink' }).click();
   await expect(row).toContainText('192.168.42.129/24');
   await row.getByRole('button', { name: 'Stop using' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Stop using USB' }).click();
-  await expect(row.getByRole('button', { name: 'Use as uplink' })).toBeVisible();
+  await expect(row.getByRole('button', { name: 'Add as uplink' })).toBeVisible();
   expect(writes).toEqual([{ enabled: true, device: 'usb0' }, { enabled: false }]);
 });
 
@@ -79,12 +79,14 @@ test('refused WAN settings come back with the edits; Cancel drops them', async (
   await expect(dialog.getByRole('combobox')).toContainText('DHCP');
 });
 
-test('a MAC address is saved once, from its dialog', async ({ page }) => {
+test('a MAC address is saved once; a refusal comes back with it; the focus returns to the row', async ({
+  page,
+}) => {
   const writes: unknown[] = [];
   await page.route('**/api/v1/wifi/uplink/mac', (route) => {
     if (route.request().method() === 'GET') return route.continue();
     writes.push(route.request().postDataJSON());
-    return route.fulfill({ status: 409, json: { code: 'transaction_pending' } });
+    return route.fulfill({ status: 400, json: { code: 'wifi_mac_invalid' } });
   });
   await openRoute(page, '/internet', VIEW);
   await openSettings(page, 'wwan', 'MAC address');
@@ -93,8 +95,11 @@ test('a MAC address is saved once, from its dialog', async ({ page }) => {
   await dialog.getByRole('radio', { name: 'Random' }).click();
   expect(writes, 'choosing does not write').toEqual([]);
   await dialog.getByRole('button', { name: 'Save address' }).click();
-  await expect(dialog).toHaveCount(0);
   await expect.poll(() => writes).toEqual([{ mode: 'random' }]);
+  await expect(dialog.getByRole('radio', { name: 'Random' })).toBeChecked();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(page.locator('[data-uplink="wwan"] [aria-haspopup="menu"]')).toBeFocused();
 });
 
 test('Data usage opens from the Internet page', async ({ page }) => {

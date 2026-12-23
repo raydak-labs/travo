@@ -55,7 +55,7 @@ describe('USB tethering dialog', () => {
       links: [{ name: 'usb0', kind: 'rndis', carrier: true }],
     });
     expect(body).toContain('usb0');
-    expect(body).toContain('Use as uplink');
+    expect(body).toContain('Add as uplink');
     expect(body.match(/>Install</g)?.length).toBe(1);
   });
 
@@ -70,7 +70,7 @@ describe('USB tethering dialog', () => {
     });
     expect(body).toContain('In use');
     expect(body).toContain('iPhone');
-    expect(body).not.toContain('Use as uplink');
+    expect(body).not.toContain('Add as uplink');
   });
 
   it('tells how to prepare an iPhone whose link has no carrier yet', () => {
