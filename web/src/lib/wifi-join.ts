@@ -79,6 +79,32 @@ export function joinError(code: string) {
   }
 }
 
+type SavedUplink = NonNullable<TxnBody['saved_uplink']>;
+
+function savedNote(saved: SavedUplink) {
+  switch (saved) {
+    case 'saved':
+      return m.wifi_join_saved();
+    case 'limit':
+      return m.wifi_join_save_limit();
+    case 'failed':
+      return m.wifi_join_save_failed();
+  }
+}
+
+function confirmedPhase(kept: string | undefined, saved: SavedUplink | undefined): TxnPhase {
+  if (!saved) {
+    const text = kept ? m.wifi_join_kept({ ssid: kept }) : m.wifi_join_confirmed();
+    return { phase: 'done', tone: 'success', text };
+  }
+  const outcome = kept ? m.wifi_join_kept({ ssid: kept }) : m.wifi_join_connection_kept();
+  return {
+    phase: 'done',
+    tone: saved === 'saved' ? 'success' : 'info',
+    text: `${outcome} ${savedNote(saved)}`,
+  };
+}
+
 /** What the transaction toast shows for a join, AP change or disconnect; `settling` while confirm/rollback runs. */
 export function joinPhase(state: JoinState, settling: boolean): TxnPhase {
   switch (state.state) {
@@ -97,11 +123,7 @@ export function joinPhase(state: JoinState, settling: boolean): TxnPhase {
     case 'restoring':
       return { phase: 'restoring', text: m.txn_restoring() };
     case 'confirmed':
-      return {
-        phase: 'done',
-        tone: 'success',
-        text: state.kept ? m.wifi_join_kept({ ssid: state.kept }) : m.wifi_join_confirmed(),
-      };
+      return confirmedPhase(state.kept, state.transaction.saved_uplink);
     case 'rolled_back':
       return { phase: 'done', tone: 'info', text: m.wifi_join_rolled_back() };
     case 'rollback_failed':

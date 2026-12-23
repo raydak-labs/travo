@@ -33,7 +33,7 @@ func newWiFiProfileEnv(t *testing.T) *wifiProfileEnv {
 		return w.status, w.err
 	})
 	profiles := wifiprofiles.New(w.path, join, nil)
-	w.env = newEnvWithDashboard(t, nil, nil, nil, func(d *Deps) { d.WiFiProfiles = profiles })
+	w.env = newEnvWithDashboard(t, nil, nil, nil, func(d *Deps) { d.WiFiProfiles, d.WiFiJoin = profiles, join })
 	w.cookie, w.csrf = w.login()
 	return w
 }
@@ -161,6 +161,63 @@ func TestWiFiProfileRoutes(t *testing.T) {
 	stored, err := os.ReadFile(w.path)
 	if err != nil || !strings.Contains(string(stored), key) {
 		t.Fatal("credentials not persisted", err)
+	}
+}
+
+func TestKeptWiFiJoinIsSaved(t *testing.T) {
+	const key = "sentinel-password"
+	var logs bytes.Buffer
+	previous := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&logs, nil)))
+	t.Cleanup(func() { slog.SetDefault(previous) })
+	w := newWiFiProfileEnv(t)
+	post := func(path, body string) *profileReply {
+		t.Helper()
+		rec := w.do(req{method: http.MethodPost, path: "/api/v1/" + path, body: body, cookie: w.cookie, csrf: w.csrf})
+		if strings.Contains(rec.Body.String(), key) {
+			t.Fatal("response leaks credentials", rec.Body)
+		}
+		return &profileReply{code: rec.Code, body: rec.Body.String()}
+	}
+	join := func(ssid string, state txn.State) *profileReply {
+		t.Helper()
+		w.status = txn.Status{ID: pendingTxn, WindowSeconds: 60, State: state}
+		r := post("wifi/join", `{"ssid":"`+ssid+`","security":"wpa2","key":"`+key+`"}`)
+		if r.code != 202 {
+			t.Fatal(r)
+		}
+		return r
+	}
+
+	if r := join("Wired", txn.Confirmed); r.field(t, "saved_uplink") != "saved" {
+		t.Fatal(r)
+	}
+	if r := join("RolledBack", txn.Pending); strings.Contains(r.body, "saved_uplink") {
+		t.Fatal(r)
+	}
+	if r := post("transactions/"+pendingTxn+"/rollback", ""); r.code != 200 || strings.Contains(r.body, "saved_uplink") {
+		t.Fatal(r)
+	}
+	if r := post("transactions/"+pendingTxn+"/confirm", ""); strings.Contains(r.body, "saved_uplink") {
+		t.Fatal("rolled-back join saved", r)
+	}
+	join("Confirmed", txn.Pending)
+	if r := post("transactions/"+pendingTxn+"/confirm", ""); r.code != 200 || r.field(t, "saved_uplink") != "saved" {
+		t.Fatal(r)
+	}
+	list := w.call(http.MethodGet, "", "").body
+	if !strings.Contains(list, "Wired") || !strings.Contains(list, "Confirmed") || strings.Contains(list, "RolledBack") {
+		t.Fatal(list)
+	}
+
+	if err := os.WriteFile(w.path, []byte("{"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if r := join("Wired", txn.Confirmed); r.field(t, "state") != "confirmed" || r.field(t, "saved_uplink") != "failed" {
+		t.Fatal("a failed save must not fail the join", r)
+	}
+	if strings.Contains(logs.String(), key) {
+		t.Fatal("WiFi key leaked into logs")
 	}
 }
 

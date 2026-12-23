@@ -9,6 +9,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/raydak-labs/travo/internal/txn"
+	"github.com/raydak-labs/travo/internal/wifiprofiles"
 )
 
 type txnBody struct {
@@ -21,6 +22,8 @@ type txnBody struct {
 	// Reason and Detail: why the apply probe rolled the change back, where the feature names it.
 	Reason string `json:"reason,omitempty" enum:"config,service,tracking,hook,first_rule,policy_mark,route_rules,tailscale,outbound" doc:"Apply-probe check that failed (rolled_back only)"`
 	Detail string `json:"detail,omitempty" doc:"The failed check's own message (rolled_back only)"`
+	// SavedUplink is set on the one answer that reports a WiFi join as kept.
+	SavedUplink wifiprofiles.SaveResult `json:"saved_uplink,omitempty" enum:"saved,limit,failed" doc:"What happened to the credentials of a kept WiFi join (confirmed only): saved, saved list full, or not stored"`
 }
 
 type txnOutput struct{ Body txnBody }
@@ -38,6 +41,10 @@ func (s *server) registerTxn(a huma.API) {
 func (s *server) txnCall(f func(string) (txn.Status, error)) func(context.Context, *txnInput) (*txnOutput, error) {
 	return func(_ context.Context, in *txnInput) (*txnOutput, error) {
 		st, err := f(in.ID)
+		var saved wifiprofiles.SaveResult
+		if s.WiFiProfiles != nil {
+			saved = s.WiFiProfiles.Settled(st)
+		}
 		switch {
 		case errors.Is(err, txn.ErrNotFound):
 			return nil, fail(http.StatusNotFound, "not_found", "no such transaction")
@@ -48,7 +55,9 @@ func (s *server) txnCall(f func(string) (txn.Status, error)) func(context.Contex
 		case err != nil:
 			return nil, fail(http.StatusServiceUnavailable, "txn_unavailable", "transaction state unavailable")
 		}
-		return txnResponse(st), nil
+		out := txnResponse(st)
+		out.Body.SavedUplink = saved
+		return out, nil
 	}
 }
 

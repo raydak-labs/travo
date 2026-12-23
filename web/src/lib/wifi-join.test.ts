@@ -62,6 +62,38 @@ describe('WiFi join', () => {
     expect(joinPhase(byUser, false)).toMatchObject({ phase: 'done', text: 'Change confirmed' });
   });
 
+  it('says whether a kept join was saved', () => {
+    const joining = reduceJoin({ state: 'idle' }, { type: 'start', ssid: 'Uplink' });
+    const armed = reduceJoin(joining, { type: 'transaction', now: 1000, transaction: pending });
+    const settled = (from: typeof armed, saved_uplink: TxnBody['saved_uplink']) =>
+      joinPhase(
+        reduceJoin(from, {
+          type: 'transaction',
+          now: 3000,
+          transaction: { ...pending, state: 'confirmed', saved_uplink },
+        }),
+        false,
+      );
+    expect(settled(armed, 'saved')).toEqual({
+      phase: 'done',
+      tone: 'success',
+      text: 'The connection is kept. The network is in your saved uplinks.',
+    });
+    expect(settled(joining, 'saved')).toMatchObject({
+      text: expect.stringMatching(
+        /^Connected to Uplink\..* The network is in your saved uplinks\.$/,
+      ),
+    });
+    expect(settled(armed, 'limit')).toMatchObject({
+      tone: 'info',
+      text: expect.stringContaining('32 saved uplinks'),
+    });
+    expect(settled(armed, 'failed')).toMatchObject({
+      tone: 'info',
+      text: expect.stringContaining('could not be saved'),
+    });
+  });
+
   it('marks a disconnect start and reads its transaction like a join', () => {
     const disconnecting = reduceJoin(
       { state: 'idle' },
@@ -89,6 +121,7 @@ describe('WiFi join', () => {
       props: { ...props, save: async () => undefined },
     }).body;
     expect(body).toContain('Save');
+    expect(body).toContain('A join that you keep also saves the network.');
     expect(body).toContain('type="submit"');
   });
 

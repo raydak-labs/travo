@@ -52,7 +52,8 @@ Write a pure `…Phase` mapper for a new flow (see `joinPhase`, `controlPhase`) 
 A WiFi join may answer `confirmed` at once: the daemon kept it because the join was proven and
 the caller is wired ([ADR 0050](adr/0050-wired-join-self-confirm.md)). The toast then goes from progress straight to the outcome and
 says that the change was kept and why. The page never decides this itself; `pending` always
-shows the confirm window.
+shows the confirm window. When the kept change was a join from the scan list, `saved_uplink` on
+that answer says whether the network was saved, and the toast adds it.
 
 ## Other results: `notify`
 
