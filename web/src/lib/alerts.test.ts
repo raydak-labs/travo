@@ -52,6 +52,7 @@ describe('alerts', () => {
     expect(guard('ddns-install-in-progress')).toBe('/network/ipv6');
     expect(guard('interface-restart-in-progress')).toBe('/network/lan');
     expect(guard('captive-dhcp-renew-in-progress')).toBe('/');
+    expect(guard('dns-layer-in-progress')).toBe('/');
     expect(guard('reboot-in-progress')).toBe('/system');
   });
 

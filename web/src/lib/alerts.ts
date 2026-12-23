@@ -30,7 +30,7 @@ export function alertRoute(alert: Alert): Route {
       if (/^adguard/.test(name)) return '/services';
       if (/^(failover|usbtether)/.test(name)) return '/internet';
       if (/^ddns/.test(name)) return '/network/ipv6';
-      if (/^captive/.test(name)) return '/';
+      if (/^(captive|dns-layer)/.test(name)) return '/';
       if (/^interface/.test(name)) return '/network/lan';
       if (/^(firmware|update)/.test(name)) return '/system/firmware';
       if (/^factory-reset/.test(name)) return '/system/firmware';
