@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strings"
 
 	"github.com/raydak-labs/travo/internal/device/facts"
 )
@@ -205,6 +206,23 @@ func securityLabel(encryption facts.Encryption) string {
 		return "wpa2"
 	}
 	return "other"
+}
+
+// configuredSecurity labels a UCI encryption value like securityLabel labels a scanned AP.
+func configuredSecurity(encryption string) string {
+	mode, _, _ := strings.Cut(encryption, "+") // "psk2+ccmp" names the cipher too
+	switch mode {
+	case "", "none":
+		return "open"
+	case "psk2", "psk-mixed":
+		return "wpa2"
+	case "sae-mixed":
+		return "wpa2_wpa3"
+	case "sae":
+		return "wpa3"
+	default:
+		return "other"
+	}
 }
 
 func mergeNetworks(groups map[string][]AccessPoint) []Network {

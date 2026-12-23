@@ -134,7 +134,7 @@ async function saveProfile(body: JoinWiFiInputBody): Promise<string | undefined>
   <WiFiJoinDialog
     network={selected}
     {summary}
-    connected={!summaryStale && isConnectedNetwork(summary, selected.ssid)}
+    connected={!summaryStale && isConnectedNetwork(summary, selected)}
     returnFocus={joinTrigger}
     busy={joining}
     {submit}

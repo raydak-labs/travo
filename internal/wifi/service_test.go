@@ -94,7 +94,7 @@ func TestSummaryConnected(t *testing.T) {
 	}
 	want := Summary{
 		Radios: []RadioInfo{{Name: "radio0", Band: "5g", Up: true}, {Name: "radio1", Band: "2g", Up: true}},
-		STAs:   []STA{{Section: "wwan", Radio: "radio0", SSID: "HomeUplink", Ifname: "phy0-sta0", Uplink: true, Associated: new(true)}},
+		STAs:   []STA{{Section: "wwan", Radio: "radio0", SSID: "HomeUplink", Security: "wpa2", Ifname: "phy0-sta0", Uplink: true, Associated: new(true)}},
 		APs:    []AP{{Section: "default_radio1", Radio: "radio1", SSID: "TravelAP", Ifname: "phy1-ap0", Up: new(true)}},
 	}
 	if !reflect.DeepEqual(got, want) {
@@ -177,7 +177,7 @@ func TestSummaryUplinkNeedsTheWirelessConfig(t *testing.T) {
 		{name: "listed STA, config unreadable", status: "wifi-scan/connected/wireless-status.json", uciPort: true, wantShows: 1, wantErr: ErrUnavailable},
 		{name: "no listed STA, config unreadable", status: "wifi-scan/no-sta/wireless-status.json", uciPort: true, wantSTAs: []STA{}},
 		{name: "listed STA, no UCI port", status: "wifi-scan/connected/wireless-status.json",
-			wantSTAs: []STA{{Section: "wwan", Radio: "radio0", SSID: "HomeUplink", Ifname: "phy0-sta0", Associated: new(true)}}},
+			wantSTAs: []STA{{Section: "wwan", Radio: "radio0", SSID: "HomeUplink", Security: "wpa2", Ifname: "phy0-sta0", Associated: new(true)}}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			deps := JoinDeps{}
@@ -205,4 +205,17 @@ type failingShow struct {
 func (f *failingShow) Show(context.Context, string) ([]device.Section, error) {
 	f.shows++
 	return nil, errInjected
+}
+
+func TestConfiguredSecurityUsesTheScanLabels(t *testing.T) {
+	for encryption, want := range map[string]string{
+		"": "open", "none": "open",
+		"psk2": "wpa2", "psk2+ccmp": "wpa2", "psk-mixed+tkip+ccmp": "wpa2",
+		"sae-mixed": "wpa2_wpa3", "sae": "wpa3",
+		"psk": "other", "wpa2": "other", "owe": "other",
+	} {
+		if got := configuredSecurity(encryption); got != want {
+			t.Errorf("%q: %s, want %s", encryption, got, want)
+		}
+	}
 }

@@ -51,6 +51,7 @@ type STA struct {
 	Section    string `json:"section"`
 	Radio      string `json:"radio"`
 	SSID       string `json:"ssid" doc:"Configured SSID"`
+	Security   string `json:"security" enum:"open,wpa2,wpa2_wpa3,wpa3,other" doc:"Configured security, in the labels of the scan"`
 	Ifname     string `json:"ifname" doc:"Empty when netifd reports no device"`
 	Uplink     bool   `json:"uplink" doc:"An enabled STA section bound to wwan in the UCI wireless config: the uplink Disconnect disables; false for any other STA"`
 	Associated *bool  `json:"associated" nullable:"true" doc:"Device carrier; null = could not read"`
@@ -134,7 +135,7 @@ func (s *Service) appendInterface(ctx context.Context, out *Summary, radio strin
 	}
 	if iface.Mode == "sta" {
 		uplink := slices.Contains(uplinks, iface.Section)
-		out.STAs = append(out.STAs, STA{Section: iface.Section, Radio: radio, SSID: iface.SSID, Ifname: iface.Ifname, Uplink: uplink, Associated: up})
+		out.STAs = append(out.STAs, STA{Section: iface.Section, Radio: radio, SSID: iface.SSID, Security: configuredSecurity(iface.Encryption), Ifname: iface.Ifname, Uplink: uplink, Associated: up})
 	} else {
 		out.APs = append(out.APs, AP{Section: iface.Section, Radio: radio, SSID: iface.SSID, Ifname: iface.Ifname, Up: up})
 	}

@@ -65,7 +65,7 @@ let {
             <span class="inline-flex items-center gap-1">
               {#if network.security === 'open'}<LockOpen aria-hidden="true" class="size-3 shrink-0" />{:else}<Lock aria-hidden="true" class="size-3 shrink-0" />{/if}{securityLabel(network.security)}
             </span>
-            {#if isConnectedNetwork(summary, network.ssid)}<Status kind="ok">{m.wifi_connected()}</Status>{/if}
+            {#if isConnectedNetwork(summary, network)}<Status kind="ok">{m.wifi_connected()}</Status>{/if}
           </span>
         </Collapsible.Trigger>
         {#if join}

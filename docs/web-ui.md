@@ -56,7 +56,9 @@ shows the confirm window. When the kept change was a join from the scan list, `s
 that answer says whether the network was saved, and the toast adds it.
 
 In the Connect to WiFi list, the network of the enabled uplink with a link carries a Connected chip
-and stays joinable for a new password. Every scan rereads the WiFi status for it; when that read
+and stays joinable for a new password. A row shows the security of the strongest access point with
+that name, and the chip needs a security the uplink is configured for: an open network that only
+shares the uplink's name has none. Every scan rereads the WiFi status for it; when that read
 fails, no network is marked.
 
 ## Other results: `notify`

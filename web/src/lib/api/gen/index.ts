@@ -1786,6 +1786,20 @@ export type SQMSettings = {
   upload: number;
 };
 
+/**
+ * Configured security, in the labels of the scan
+ */
+export type StaSecurity = typeof StaSecurity[keyof typeof StaSecurity];
+
+
+export const StaSecurity = {
+  open: 'open',
+  wpa2: 'wpa2',
+  wpa2_wpa3: 'wpa2_wpa3',
+  wpa3: 'wpa3',
+  other: 'other',
+} as const;
+
 export type Sta = {
   /**
      * Device carrier; null = could not read
@@ -1796,6 +1810,8 @@ export type Sta = {
   ifname: string;
   radio: string;
   section: string;
+  /** Configured security, in the labels of the scan */
+  security: StaSecurity;
   /** Configured SSID */
   ssid: string;
   /** An enabled STA section bound to wwan in the UCI wireless config: the uplink Disconnect disables; false for any other STA */
