@@ -155,11 +155,11 @@ func TestRealRecoverFinishesAnInterruptedRestore(t *testing.T) {
 	if err := os.WriteFile(args[4], []byte("#!/bin/sh\n[ \"$2\" = dhcp ] || exec sleep 60\n"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	restore := exec.Command("/bin/sh", append([]string{script}, args...)...)
-	if err := restore.Start(); err != nil {
+	if err := syscall.Kill(pids[0], syscall.SIGKILL); err != nil { // only the unrecorded restore will run
 		t.Fatal(err)
 	}
-	if err := syscall.Kill(pids[0], syscall.SIGKILL); err != nil { // only the unrecorded restore is left
+	restore := exec.Command("/bin/sh", append([]string{script}, args...)...)
+	if err := restore.Start(); err != nil {
 		t.Fatal(err)
 	}
 	deadline := time.Now().Add(10 * time.Second)
