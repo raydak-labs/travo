@@ -34,14 +34,14 @@ export async function fetchZones(
   return data.zones;
 }
 
-/** Up with its uptime, or down: a down uplink is a warning, any other down interface is neutral. */
+/** Up with its uptime, or down: down is neutral, an unused uplink is normal. */
 export function interfaceStatus(it: Pick<Interface, 'up' | 'uptime_seconds' | 'uplink'>): {
   kind: StatusKind;
   label: string;
 } {
   if (it.up)
     return { kind: 'ok', label: m.netview_up({ uptime: formatUptime(it.uptime_seconds) }) };
-  return { kind: it.uplink ? 'warn' : 'neutral', label: m.netview_down() };
+  return { kind: 'neutral', label: m.netview_down() };
 }
 
 /** Addresses of both families, IPv4 first, for one line of the row. */

@@ -42,6 +42,10 @@ const txn = createGuardedTxn(() => invalidate(getGetWanSettingsQueryKey()), {
   failed: m.wan_failed,
 });
 attachGuardedTxn('wan', txn, m.wan_applying);
+// Save only offers itself once a field differs from what the router reported.
+const dirty = $derived(
+  wan.data !== undefined && JSON.stringify(form) !== JSON.stringify(wanFormFrom(wan.data)),
+);
 const confirm = createConfirm();
 
 // A settled transaction (kept or rolled back) refills the form from the next load; a refusal
@@ -79,7 +83,7 @@ const formId = $props.id();
   </SettingsRow>
 {/snippet}
 
-<Section title={m.wan_title()} description={m.wan_intro()}>
+<Section title={m.wan_title()} description={m.wan_intro()} info={m.guarded_change_info()}>
   <LoadState {...loadView(wan)}>
     {#if wan.data}
       <form id={formId} onsubmit={save}>
@@ -106,7 +110,7 @@ const formId = $props.id();
     {/if}
   </LoadState>
   {#snippet footer()}
-    <Button variant="default" type="submit" form={formId} disabled={txn.busy || !wan.data}>
+    <Button variant="default" type="submit" form={formId} disabled={txn.busy || !dirty}>
       {txn.applying ? m.wan_applying() : m.wan_apply()}
     </Button>
   {/snippet}

@@ -32,13 +32,16 @@ function cards(data: DashboardUplinks): string {
   }).body.replace(/<!--[^>]*-->/g, '');
 }
 const card = (body: string, title: string) => {
-  const start = body.indexOf(`${title}</h2>`);
+  const start = body.indexOf(`${title}</h3>`);
   return body.slice(start, body.indexOf('</dl>', start));
 };
 
 describe('UplinkCards details', () => {
   it('shows the WAN protocol, and protocol only on WAN', () => {
-    const body = cards(filled);
+    const body = cards({
+      ...filled,
+      uplinks: filled.uplinks.map((u) => (u.name === 'wan' ? { ...u, ipv4: '192.0.2.10/24' } : u)),
+    });
     expect(card(body, 'Ethernet (wan)')).toContain('Protocol');
     expect(card(body, 'Ethernet (wan)')).toContain('DHCP (automatic)');
     expect(card(body, 'WiFi uplink (wwan)')).not.toContain('Protocol');
@@ -58,9 +61,16 @@ describe('UplinkCards details', () => {
   });
 });
 
-describe('UplinkCards layout', () => {
-  it('stretches the cards of a row to equal height', () => {
+describe('UplinkCards states', () => {
+  it('keeps a down uplink to one calm line and offers to set up a missing one', () => {
     const body = cards(filled);
-    expect(body).toMatch(/^<div class="grid items-stretch /);
+    const wan = body.slice(
+      body.indexOf('Ethernet (wan)</h3>'),
+      body.indexOf('WiFi uplink (wwan)</h3>'),
+    );
+    expect(wan).toContain('Down');
+    expect(wan).not.toContain('status-warn');
+    expect(wan).not.toContain('<dl');
+    expect(body).toContain('aria-label="Set up USB tethering"');
   });
 });

@@ -8,6 +8,7 @@ import { getGetAdGuardQueryKey } from '../api/gen';
 import { m } from '../paraglide/messages.js';
 import { apiQuery, invalidate, loadView } from '../query';
 import CardGrid from '../ui/CardGrid.svelte';
+import HeaderToggle from '../ui/HeaderToggle.svelte';
 import InfoTip from '../ui/InfoTip.svelte';
 import LoadState from '../ui/LoadState.svelte';
 import Notice from '../ui/Notice.svelte';
@@ -15,7 +16,6 @@ import { notify } from '../ui/notify';
 import PageHeader from '../ui/PageHeader.svelte';
 import Section from '../ui/Section.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
-import Status from '../ui/Status.svelte';
 import AdGuardTopologyCard from './AdGuardTopologyCard.svelte';
 import DoHCard from './DoHCard.svelte';
 
@@ -47,19 +47,21 @@ const proxy = adguardUrl(window.location);
 <div class="flex flex-col gap-6">
   <PageHeader title={m.adguard_title()} description={m.adguard_page_description()}>
     {#snippet actions()}
-      {#if adguard.data?.running && adguard.data.loopback}
-        <Button variant="outline" size="sm" href={proxy} target="_blank" rel="noopener">{m.adguard_open()}<ExternalLink aria-hidden="true" /></Button>
-      {/if}
       {#if adguard.data?.installed}
         {@const st = adguard.data}
-        {#if st.busy}<Status kind="info">{m.adguard_busy()}</Status>{/if}
-        {#if !st.running}<Status kind="warn">{m.adguard_state_stopped()}</Status>{/if}
-        <Switch
+        <HeaderToggle
           id="adguard-running"
-          aria-label={m.adguard_running_label()}
-          bind:checked={() => st.running, (on) => void change('service', on)}
+          label={m.adguard_title()}
+          hideLabel
+          status={st.busy ? m.adguard_busy() : st.running ? m.adguard_state_running() : m.adguard_state_stopped()}
+          kind={st.busy ? 'info' : st.running ? 'ok' : 'warn'}
+          checked={st.running}
           disabled={pending !== undefined || st.busy || (st.topology === 'expert' && st.running)}
+          onchange={(on) => void change('service', on)}
         />
+      {/if}
+      {#if adguard.data?.running && adguard.data.loopback}
+        <Button variant="ghost" size="sm" href={proxy} target="_blank" rel="noopener">{m.adguard_open()}<ExternalLink aria-hidden="true" /></Button>
       {/if}
     {/snippet}
   </PageHeader>

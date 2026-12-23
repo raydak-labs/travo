@@ -24,6 +24,13 @@ let failure = $state<string>();
 // failed refresh never compares a turn-off against stale data.
 let saved = $state<DHCPView>();
 const baseline = $derived(saved ?? loader.data);
+const dirty = $derived(
+  baseline !== undefined &&
+    (enabled !== baseline.enabled ||
+      start !== baseline.start ||
+      limit !== baseline.limit ||
+      leasetime !== baseline.leasetime),
+);
 
 const formSync = formFrom(loader, (data) => {
   saved = undefined;
@@ -70,7 +77,7 @@ async function save(event: SubmitEvent) {
 const formId = $props.id();
 </script>
 
-<Section title={m.dhcp_title()} description={m.dhcp_intro()}>
+<Section title={m.dhcp_title()} description={m.dhcp_intro()} info={m.dhcp_info()}>
   <LoadState {...loadView(loader)}>
     {#if loader.data}
       {#if !loader.data.enabled}
@@ -95,7 +102,7 @@ const formId = $props.id();
     {/if}
   </LoadState>
   {#snippet footer()}
-    <Button variant="default" type="submit" form={formId} disabled={busy || !loader.data}>{busy ? m.dhcp_saving() : m.dhcp_save()}</Button>
+    <Button variant="default" type="submit" form={formId} disabled={busy || !dirty}>{busy ? m.dhcp_saving() : m.dhcp_save()}</Button>
   {/snippet}
 </Section>
 

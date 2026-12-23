@@ -16,8 +16,8 @@ import Status from '../ui/Status.svelte';
 import type { StatusKind } from '../ui/status';
 import { bandLabel } from '../wifi';
 
-// One card per uplink, like the original Travo: what it is connected to, its address and live
-// traffic. On phones these carry what the network map shows on desktop.
+// One card, a row per uplink: its state, and for one that is up what it is connected to, its address
+// and live traffic. On phones this carries what the network map shows on desktop.
 let {
   sources,
   uplinks,
@@ -41,7 +41,7 @@ const configure: Record<UplinkName, string> = {
 const kind: Record<SourceState, StatusKind> = {
   active: 'ok',
   standby: 'info',
-  down: 'warn',
+  down: 'neutral',
   not_configured: 'neutral',
   unknown: 'neutral',
 };
@@ -59,24 +59,26 @@ const protoLabels: Record<string, () => string> = {
 const protoLabel = (proto: string) => protoLabels[proto]?.() ?? proto;
 </script>
 
-<div class="grid items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-3">
-  {#each sources as source (source.name)}
-    {@const Icon = icons[source.name]}
-    {@const u = raw(source.name)}
-    <Section title={sourceLabel[source.name]()}>
-      {#snippet actions()}
-        <span class={stateStale && source.state !== 'unknown' ? 'opacity-60' : ''}>
-          <Status kind={kind[source.state]}>{stateLabel[source.state]()}</Status>
-        </span>
-        {#if stateStale && source.state !== 'unknown'}<Status kind="stale">{m.load_stale()}</Status>{/if}
-      {/snippet}
-      <LoadState status={uplinks.status} retry={uplinks.retry} stale={uplinks.data !== undefined}>
-        {#if source.state === 'not_configured'}
-          <div class="flex items-center gap-3 text-muted-foreground">
-            <Icon aria-hidden="true" size={20} />
-            <Button variant="outline" size="sm" href={configure[source.name]}>{m.uplink_card_setup()}</Button>
+<Section title={m.uplink_cards_title()}>
+  <LoadState status={uplinks.status} retry={uplinks.retry} stale={uplinks.data !== undefined}>
+    <ul class="flex flex-col divide-y divide-border">
+      {#each sources as source (source.name)}
+        {@const Icon = icons[source.name]}
+        {@const u = raw(source.name)}
+        <li class="flex flex-col gap-3 py-3 first:pt-0 last:pb-0">
+          <div class="flex min-h-8 items-center gap-3">
+            <Icon aria-hidden="true" size={18} class="shrink-0 text-muted-foreground" />
+            <h3 class="min-w-0 flex-1 font-medium">{sourceLabel[source.name]()}</h3>
+            {#if source.state === 'not_configured'}
+              <Button variant="outline" size="sm" href={configure[source.name]} aria-label={m.uplink_card_setup_name({ uplink: sourceLabel[source.name]() })}>{m.uplink_card_setup()}</Button>
+            {:else}
+              <span class={stateStale && source.state !== 'unknown' ? 'opacity-60' : ''}>
+                <Status kind={kind[source.state]}>{stateLabel[source.state]()}</Status>
+              </span>
+              {#if stateStale && source.state !== 'unknown'}<Status kind="stale">{m.load_stale()}</Status>{/if}
+            {/if}
           </div>
-        {:else}
+          {#if u?.ipv4 || source.state === 'active' || source.state === 'standby'}
           <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2">
             {#if source.name !== 'wan' && source.detail}
               <dt class="text-muted-foreground">{detailLabel[source.name]()}</dt>
@@ -112,8 +114,9 @@ const protoLabel = (proto: string) => protoLabels[proto]?.() ?? proto;
               </dd>
             {/if}
           </dl>
-        {/if}
-      </LoadState>
-    </Section>
-  {/each}
-</div>
+          {/if}
+        </li>
+      {/each}
+    </ul>
+  </LoadState>
+</Section>

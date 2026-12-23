@@ -1,6 +1,5 @@
 import type { LanClient, Reservation } from './api/clients';
 import { m } from './paraglide/messages.js';
-import type { StatusKind } from './ui/status';
 
 export type ClientEditForm = { alias: string; reserved: boolean; ip: string; name: string };
 
@@ -32,23 +31,16 @@ export function planClientEdit(
   return { mac: client.mac, steps };
 }
 
-/** Badge for how the router sees the client; `lan` never claims Ethernet (br-lan carries both). */
-export function connectionStatus(c: Pick<LanClient, 'connection' | 'signal'>): {
-  kind: StatusKind;
-  label: string;
-} {
+/** How the router sees the client; `lan` never claims Ethernet (br-lan carries both). */
+export function connectionLabel(c: Pick<LanClient, 'connection' | 'signal'>): string {
   switch (c.connection) {
     case 'wifi':
-      return {
-        kind: 'info',
-        label:
-          c.signal === undefined
-            ? m.clients_conn_wifi()
-            : `${m.clients_conn_wifi()} · ${m.clients_signal({ signal: c.signal })}`,
-      };
+      return c.signal === undefined
+        ? m.clients_conn_wifi()
+        : `${m.clients_conn_wifi()} · ${m.clients_signal({ signal: c.signal })}`;
     case 'lan':
-      return { kind: 'info', label: m.clients_conn_lan() };
+      return m.clients_conn_lan();
     default:
-      return { kind: 'neutral', label: m.clients_conn_offline() };
+      return m.clients_conn_offline();
   }
 }

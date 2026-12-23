@@ -52,20 +52,21 @@ let {
 
 <div>
   {#each result.networks as network (network.ssid)}
+    {@const connected = isConnectedNetwork(summary, network)}
     <Collapsible.Root class="border-t border-border py-2 first:border-t-0">
       <div class="flex items-center justify-between gap-3">
         <Collapsible.Trigger class="group grid min-w-0 flex-1 cursor-pointer grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 gap-y-0.5 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-muted/50">
           {@render chevron()}
           <span class="flex min-w-0 items-center gap-2">
             <span class="min-w-0 font-medium break-all">{network.ssid}</span>
-            <span class="shrink-0"><Status kind="info">{bandsBadge(network.bands)}</Status></span>
+            {#if connected}<Status kind="ok">{m.wifi_connected()}</Status>{/if}
           </span>
           <span data-slot="scan-row-meta" class="col-start-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground tabular-nums">
             <span class="inline-flex items-center gap-1"><Signal aria-hidden="true" class="size-3 shrink-0" />{signalLabel(network.best_signal_dbm)}</span>
             <span class="inline-flex items-center gap-1">
               {#if network.security === 'open'}<LockOpen aria-hidden="true" class="size-3 shrink-0" />{:else}<Lock aria-hidden="true" class="size-3 shrink-0" />{/if}{securityLabel(network.security)}
             </span>
-            {#if isConnectedNetwork(summary, network)}<Status kind="ok">{m.wifi_connected()}</Status>{/if}
+            <span class="inline-flex items-center gap-1"><Radio aria-hidden="true" class="size-3 shrink-0" />{bandsBadge(network.bands)}</span>
           </span>
         </Collapsible.Trigger>
         {#if join}
@@ -73,9 +74,9 @@ let {
             type="button"
             class="shrink-0"
             disabled={busy || network.security === 'other'}
-            aria-label={network.security === 'other' ? m.wifi_join_unsupported() : m.wifi_join_network({ ssid: network.ssid })}
+            aria-label={network.security === 'other' ? m.wifi_join_unsupported() : connected ? m.wifi_rejoin_network({ ssid: network.ssid }) : m.wifi_join_network({ ssid: network.ssid })}
             onclick={() => join?.(network)}
-          >{network.security === 'other' ? m.wifi_join_unsupported() : m.wifi_join_action()}</Button>
+          >{network.security === 'other' ? m.wifi_join_unsupported() : connected ? m.wifi_rejoin_action() : m.wifi_join_action()}</Button>
         {/if}
       </div>
       <Collapsible.Content forceMount class="overflow-hidden pt-2 pl-6">

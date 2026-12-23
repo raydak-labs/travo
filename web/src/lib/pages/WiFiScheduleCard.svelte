@@ -1,4 +1,5 @@
 <script lang="ts">
+import CalendarClock from '@lucide/svelte/icons/calendar-clock';
 import Plus from '@lucide/svelte/icons/plus';
 import Trash2 from '@lucide/svelte/icons/trash-2';
 import Button from '#lib/components/ui/button/button.svelte';
@@ -30,11 +31,13 @@ import { m } from '../paraglide/messages.js';
 import { apiQuery, invalidate, loadView } from '../query';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
+import EmptyState from '../ui/EmptyState.svelte';
 import LoadState from '../ui/LoadState.svelte';
+import Notice from '../ui/Notice.svelte';
 import { notify } from '../ui/notify';
+import Section from '../ui/Section.svelte';
 import SelectField from '../ui/SelectField.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
-import Status from '../ui/Status.svelte';
 
 const schedule = apiQuery(() => getGetWiFiScheduleQueryKey(), fetchSchedule);
 const confirm = createConfirm();
@@ -129,19 +132,26 @@ async function remove(rule: WiFiScheduleRule) {
 }
 </script>
 
+<Section title={m.wifi_schedule_title()}
+  description={schedule.data?.zone ? m.wifi_schedule_zone({ zone: schedule.data.zone }) : m.wifi_schedule_local()}>
+{#snippet actions()}
+  {#if schedule.data}
+    <Button variant="outline" size="sm" type="button"
+      disabled={saving || schedule.data.aps.length === 0 || schedule.data.rules.length >= 16} onclick={add}>
+      <Plus aria-hidden="true" />{m.wifi_schedule_add()}
+    </Button>
+  {/if}
+{/snippet}
 <LoadState {...loadView(schedule)}>
   {#if schedule.data}
     {@const view = schedule.data}
-    <p class="text-sm text-muted-foreground">
-      {view.zone ? m.wifi_schedule_zone({ zone: view.zone }) : m.wifi_schedule_local()}
-    </p>
-    {#if view.cronRunning === false}
-      <Status kind="warn">{m.wifi_schedule_cron_stopped()}</Status>
+    {#if view.cronRunning === false && view.rules.length > 0}
+      <Notice tone="warn" role="status">{m.wifi_schedule_cron_stopped()}</Notice>
     {/if}
     {#if view.rules.length === 0}
-      <p class="mt-3 text-muted-foreground">{m.wifi_schedule_empty()}</p>
+      <EmptyState icon={CalendarClock} title={m.wifi_schedule_empty()} text={view.cronRunning === false ? m.wifi_schedule_cron_stopped() : m.wifi_schedule_empty_text()} />
     {:else}
-      <div class="mt-1" role="group" aria-label={m.wifi_schedule_title()}>
+      <div role="group" aria-label={m.wifi_schedule_title()}>
         {#each view.rules as rule (rule.id)}
           {@const run = lastRun(view.runs, rule.id)}
           <SettingsRow
@@ -162,12 +172,9 @@ async function remove(rule: WiFiScheduleRule) {
         {/each}
       </div>
     {/if}
-    <Button variant="outline" size="sm" type="button" class="mt-3 w-fit"
-      disabled={saving || view.aps.length === 0 || view.rules.length >= 16} onclick={add}>
-      <Plus aria-hidden="true" />{m.wifi_schedule_add()}
-    </Button>
   {/if}
 </LoadState>
+</Section>
 
 <Dialog.Root bind:open>
 <Dialog.Content portalProps={{ disabled: typeof window === "undefined" }} showCloseButton={false}

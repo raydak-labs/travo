@@ -148,7 +148,7 @@ describe('WiFi scan list', () => {
     const body = list(true);
     expect(body.match(/>Connected</g)).toHaveLength(1);
     expect(trigger(body)).toContain('Connected');
-    const join = body.match(/<button[^>]*aria-label="Join HomeUplink"[^>]*>/)?.[0];
+    const join = body.match(/<button[^>]*aria-label="Rejoin HomeUplink"[^>]*>/)?.[0];
     expect(join).toBeDefined();
     expect(join).not.toMatch(/ disabled[ =>]/);
 
@@ -194,7 +194,7 @@ describe('WiFi scan list', () => {
     expect(rows[1]).toContain('-71 dBm');
   });
 
-  it('keeps SSID and band on line one and signal and security on line two', () => {
+  it('keeps the SSID on line one and signal, security and band on line two', () => {
     const body = view(
       {
         networks: [
@@ -205,15 +205,15 @@ describe('WiFi scan list', () => {
     );
     const row = trigger(body);
     const ssid = row.indexOf('>A very long uplink name</span>');
-    const badge = row.indexOf('data-slot="badge"');
     const metaStart = row.indexOf('data-slot="scan-row-meta"');
     expect(ssid).toBeGreaterThan(-1);
     expect(row).not.toMatch(/class="[^"]*\btruncate\b[^"]*">A very long uplink name/);
-    expect(badge).toBeGreaterThan(ssid);
-    expect(metaStart).toBeGreaterThan(badge);
+    expect(metaStart).toBeGreaterThan(ssid);
+    expect(row).not.toContain('data-slot="badge"');
     const meta = row.match(/<span data-slot="scan-row-meta"[^>]*>([\s\S]*)<\/span><\/button>$/);
     expect(meta?.[1]).toContain('-30 dBm');
     expect(meta?.[1]).toContain('WPA2');
+    expect(meta?.[1]).toContain('2.4');
     expect(meta?.[1]).toMatch(/<svg[^>]*lucide-signal[^>]*aria-hidden="true"/);
     expect(meta?.[1]).toMatch(/<svg[^>]*lucide-lock\s[^>]*aria-hidden="true"/);
   });

@@ -16,10 +16,10 @@ let {
 } = $props();
 </script>
 
-<Empty.Root class="border p-4">
+<Empty.Root class="gap-3 px-4 py-4">
   <Empty.Header>
     <Empty.Media variant="icon"><Icon aria-hidden="true" /></Empty.Media>
-    <Empty.Title class="text-base">{title}</Empty.Title>
+    <Empty.Title class="text-sm">{title}</Empty.Title>
     {#if text}<Empty.Description>{text}</Empty.Description>{/if}
   </Empty.Header>
   {#if action}<Empty.Content>{@render action()}</Empty.Content>{/if}

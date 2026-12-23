@@ -28,12 +28,12 @@ describe('OpenWrt updates card', () => {
       /data-slot="collapsible-trigger"[\s\S]*?aria-expanded="false"[\s\S]*?1 packages can be upgraded/,
     );
     expect(body).toContain('dnsmasq');
-    expect(body).toContain('Open LuCI attended sysupgrade');
-    expect(body).toContain('Check now');
+    expect(body).toContain('Upgrade in LuCI');
+    expect(body).toContain('Check releases and packages');
   });
 
   it('says when no check ran yet', () => {
     seedQuery(getGetOpenWrtUpdatesQueryKey(), { ...checked, checked_at: null, packages: [] });
-    expect(render(SystemOpenWrtCard).body).toContain('Not since the service started');
+    expect(render(SystemOpenWrtCard).body).toContain('Never');
   });
 });

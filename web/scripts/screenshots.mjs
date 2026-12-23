@@ -166,6 +166,9 @@ async function shootCharts(driver, route, name, anchor) {
     for (const vp of VIEWPORTS) {
       for (const scheme of SCHEMES) {
         await driver.open(`${BASE_URL}/#${route}`, { ...vp, scheme });
+        // The Internet page draws its daily charts on demand.
+        const details = driver.page.getByRole('button', { name: 'Show details', exact: true });
+        if ((await details.count()) > 0) await details.click();
         await driver.page.evaluate((sel) => {
           document.querySelector(sel)?.scrollIntoView();
           window.scrollBy(0, -72);

@@ -7,6 +7,7 @@ import { fetchUplinkMAC, updateUplinkMAC } from '../api/wifi';
 import { m } from '../paraglide/messages.js';
 import { apiQuery, loadView } from '../query';
 import LoadState from '../ui/LoadState.svelte';
+import RangeToggle from '../ui/RangeToggle.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
 import Status from '../ui/Status.svelte';
 
@@ -23,6 +24,19 @@ const modeLabel = {
   random: m.wifi_mac_mode_random,
   custom: m.wifi_mac_mode_custom,
 };
+
+type Mode = keyof typeof modeLabel;
+const modes = (['default', 'random', 'custom'] as const).map((value) => ({
+  value,
+  label: modeLabel[value](),
+}));
+// Custom needs an address first, so picking it only opens the field.
+let picking = $state(false);
+
+function choose(mode: Mode) {
+  picking = mode === 'custom';
+  if (mode !== 'custom') set({ mode });
+}
 
 function set(body: SetMACInputBody) {
   apply(m.wifi_mac_title(), () => updateUplinkMAC(body));
@@ -43,19 +57,21 @@ function submitCustom(event: SubmitEvent) {
       <SettingsRow label={m.wifi_mac_mode_label()}
         description={m.wifi_mac_current({ mode: modeLabel[p.mode](), mac: p.effective ?? m.wifi_unknown() })}>
         {#snippet control()}
-          <Button variant="outline" size="sm" type="button" disabled={busy || p.mode === 'default'} onclick={() => set({ mode: 'default' })}>{m.wifi_mac_mode_default()}</Button>
-          <Button variant="outline" size="sm" type="button" disabled={busy || p.mode === 'random'} onclick={() => set({ mode: 'random' })}>{m.wifi_mac_mode_random()}</Button>
-          <Button variant="outline" size="sm" type="button" disabled={busy} onclick={() => set({ mode: 'clone' })}>{m.wifi_mac_clone()}</Button>
+          <RangeToggle label={m.wifi_mac_mode_label()} disabled={busy} options={modes}
+            bind:value={() => (picking ? 'custom' : p.mode), choose} />
         {/snippet}
       </SettingsRow>
-      <SettingsRow label={m.wifi_mac_custom_label()} for="wifi-mac-custom">
-        {#snippet control()}
-          <form class="flex flex-wrap items-center gap-2" onsubmit={submitCustom}>
-            <Input id="wifi-mac-custom" bind:value={custom} required pattern={'[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5}'} placeholder="02:11:22:33:44:55" class="w-48" disabled={busy} />
-            <Button variant="outline" size="sm" type="submit" disabled={busy}>{m.wifi_mac_set()}</Button>
-          </form>
-        {/snippet}
-      </SettingsRow>
+      {#if picking || p.mode === 'custom'}
+        <SettingsRow label={m.wifi_mac_custom_label()} for="wifi-mac-custom">
+          {#snippet control()}
+            <form class="flex flex-wrap items-center gap-2" onsubmit={submitCustom}>
+              <Input id="wifi-mac-custom" bind:value={custom} required pattern={'[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5}'} placeholder="02:11:22:33:44:55" class="w-48 font-mono" disabled={busy} />
+              <Button variant="outline" size="sm" type="submit" disabled={busy}>{m.wifi_mac_set()}</Button>
+              <Button variant="outline" size="sm" type="button" disabled={busy} onclick={() => set({ mode: 'clone' })}>{m.wifi_mac_clone()}</Button>
+            </form>
+          {/snippet}
+        </SettingsRow>
+      {/if}
     </div>
   {/if}
 </LoadState>

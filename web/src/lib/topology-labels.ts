@@ -9,6 +9,11 @@ export const sourceLabel: Record<UplinkName, () => string> = {
   usbtether: m.failover_uplink_usb,
 };
 
+/** The readable name of an uplink as the API names it; an unknown one keeps its own name. */
+export function uplinkLabel(name: string): string {
+  return name in sourceLabel ? sourceLabel[name as UplinkName]() : name;
+}
+
 export const stateLabel: Record<SourceState, () => string> = {
   active: m.topology_state_active,
   standby: m.topology_state_standby,

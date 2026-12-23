@@ -162,25 +162,31 @@ async function change(action: 'import' | 'select' | 'delete', id = '', label = n
     <LoadState {...loadView(profiles)}>
       {#if profiles.data}
         {#if profiles.data.profiles.length === 0}
-          <EmptyState icon={KeyRound} title={m.vpn_no_profiles()} />
+          <EmptyState icon={KeyRound} title={m.vpn_no_profiles()} text={m.vpn_no_profiles_text()} />
         {:else}
           {@const selectedId = profiles.data.selected_id}
           <Table.Root>
             <Table.Header>
               <Table.Row>
                 <Table.Head>{m.vpn_name()}</Table.Head>
-                <Table.Head>{m.vpn_status_label()}</Table.Head>
-                <Table.Head class="w-12"><span class="sr-only">{m.table_actions()}</span></Table.Head>
+                <Table.Head class="w-28"><span class="sr-only">{m.table_actions()}</span></Table.Head>
               </Table.Row>
             </Table.Header>
             <Table.Body>
               {#each profiles.data.profiles as profile (profile.id)}
                 <Table.Row>
-                  <Table.Cell class="font-medium">{profile.name}</Table.Cell>
-                  <Table.Cell>
-                    {#if profile.id === selectedId}<Status kind="info">{m.vpn_selected()}</Status>{/if}
+                  <Table.Cell class="whitespace-normal">
+                    <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <span class="font-medium break-all">{profile.name}</span>
+                      {#if profile.id === selectedId}<Status kind="ok">{m.vpn_selected()}</Status>{/if}
+                    </div>
                   </Table.Cell>
-                  <Table.Cell class="text-right">
+                  <Table.Cell class="text-right whitespace-nowrap">
+                    <div class="flex items-center justify-end gap-1">
+                    {#if profile.id !== selectedId}
+                      <Button variant="outline" size="sm" type="button" disabled={pending} aria-label={m.vpn_select_name({ name: profile.name })}
+                        onclick={() => change('select', profile.id, profile.name)}>{m.vpn_select()}</Button>
+                    {/if}
                     <DropdownMenu.Root>
                       <DropdownMenu.Trigger>
                         {#snippet child({ props })}
@@ -190,11 +196,10 @@ async function change(action: 'import' | 'select' | 'delete', id = '', label = n
                         {/snippet}
                       </DropdownMenu.Trigger>
                       <DropdownMenu.Content align="end">
-                        <DropdownMenu.Item disabled={profile.id === selectedId} onSelect={() => change('select', profile.id, profile.name)}>{m.vpn_select()}</DropdownMenu.Item>
-                        <DropdownMenu.Separator />
                         <DropdownMenu.Item variant="destructive" onSelect={() => remove(profile)}>{m.vpn_delete()}</DropdownMenu.Item>
                       </DropdownMenu.Content>
                     </DropdownMenu.Root>
+                    </div>
                   </Table.Cell>
                 </Table.Row>
               {/each}

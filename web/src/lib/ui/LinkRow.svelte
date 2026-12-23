@@ -16,14 +16,14 @@ let {
 
 <Item.Root
   data-slot="settings-row"
-  class="relative flex-nowrap gap-4 rounded-none border-0 px-0 py-3 hover:bg-muted/40 [[data-slot=settings-row]+&]:border-t [[data-slot=settings-row]+&]:border-border"
+  class="group/link relative flex-nowrap gap-4 rounded-none border-0 px-0 py-3 first:pt-0 last:pb-0 [[data-slot=settings-row]+&]:border-t [[data-slot=settings-row]+&]:border-border"
 >
   <Item.Content class="min-w-0">
     <Item.Title class="line-clamp-none">
-      <a {href} class="break-words after:absolute after:inset-0 after:rounded-md focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring">{label}</a>
+      <a {href} class="break-words underline-offset-4 group-hover/link:underline after:absolute after:inset-0 after:rounded-md focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring">{label}</a>
     </Item.Title>
     {#if description}<Item.Description class="line-clamp-none">{description}</Item.Description>{/if}
   </Item.Content>
   {#if control}<Item.Actions class="relative z-10 shrink-0">{@render control()}</Item.Actions>{/if}
-  <ChevronRight aria-hidden="true" size={16} class="shrink-0 text-muted-foreground" />
+  <ChevronRight aria-hidden="true" size={16} class="shrink-0 text-muted-foreground group-hover/link:text-foreground" />
 </Item.Root>

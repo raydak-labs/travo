@@ -1,11 +1,17 @@
 <script lang="ts">
+import ArrowDown from '@lucide/svelte/icons/arrow-down';
+import ArrowUp from '@lucide/svelte/icons/arrow-up';
 import Bookmark from '@lucide/svelte/icons/bookmark';
+import EllipsisVertical from '@lucide/svelte/icons/ellipsis-vertical';
+import Trash2 from '@lucide/svelte/icons/trash-2';
 import Button from '#lib/components/ui/button/button.svelte';
+import * as DropdownMenu from '#lib/components/ui/dropdown-menu';
 import type { WiFiProfileList, WiFiProfileSummary } from '../api/gen';
 import { m } from '../paraglide/messages.js';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
 import EmptyState from '../ui/EmptyState.svelte';
+import SettingsRow from '../ui/SettingsRow.svelte';
 import Status from '../ui/Status.svelte';
 import { securityLabel } from '../wifi';
 import { moveProfile } from '../wifi-profiles';
@@ -40,37 +46,42 @@ async function askForget(profile: WiFiProfileSummary, connected: boolean) {
 </script>
 
 {#if list.profiles.length === 0}
-  <EmptyState icon={Bookmark} title={m.wifi_saved_empty()} />
+  <EmptyState icon={Bookmark} title={m.wifi_saved_empty()} text={m.wifi_saved_empty_text()} />
 {:else}
-  <ol class="divide-y divide-border" aria-label={m.wifi_saved_title()}>
+  <ol aria-label={m.wifi_saved_title()}>
     {#each list.profiles as profile, index (profile.id)}
       {@const up = moveProfile(list.profiles, index, -1)}
       {@const down = moveProfile(list.profiles, index, 1)}
       {@const connected = profile.id === list.connected_id}
-      <li class="py-2">
-        <div class="flex flex-wrap items-center gap-2">
-          <span class="text-sm text-muted-foreground">{index + 1}.</span>
-          <span class="break-all font-medium">{profile.ssid}</span>
-          {#if connected}<Status kind="ok">{m.wifi_connected()}</Status>{/if}
-          <span class="text-sm text-muted-foreground">{securityLabel(profile.security)}</span>
-        </div>
-        {#if profile.bssid}
-          <p class="break-all text-sm text-muted-foreground">{m.wifi_saved_pinned({ bssid: profile.bssid })}</p>
-        {/if}
-        <div class="mt-2 flex flex-wrap gap-2">
-          <Button variant="outline" size="sm" type="button" disabled={busy || !up}
-            aria-label={m.wifi_saved_move_up({ ssid: profile.ssid })}
-            onclick={() => up && reorder(up)}>{m.wifi_saved_up()}</Button>
-          <Button variant="outline" size="sm" type="button" disabled={busy || !down}
-            aria-label={m.wifi_saved_move_down({ ssid: profile.ssid })}
-            onclick={() => down && reorder(down)}>{m.wifi_saved_down()}</Button>
-          <Button variant="outline" size="sm" type="button" disabled={busy || joinBusy}
-            aria-label={m.wifi_saved_select_ssid({ ssid: profile.ssid })}
-            onclick={() => select(profile)}>{m.wifi_saved_select()}</Button>
-          <Button variant="outline" size="sm" type="button" disabled={busy}
-            aria-label={m.wifi_saved_forget_ssid({ ssid: profile.ssid })}
-            onclick={() => askForget(profile, connected)}>{m.wifi_saved_forget()}</Button>
-        </div>
+      <li>
+        <SettingsRow
+          label={`${index + 1}. ${profile.ssid}`}
+          description={[securityLabel(profile.security), profile.bssid ? m.wifi_saved_pinned({ bssid: profile.bssid }) : ''].filter(Boolean).join(' · ')}
+        >
+          {#snippet control()}
+            {#if connected}<Status kind="ok">{m.wifi_connected()}</Status>{/if}
+            {#if !connected}
+              <Button variant="outline" size="sm" type="button" disabled={busy || joinBusy}
+                aria-label={m.wifi_join_network({ ssid: profile.ssid })}
+                onclick={() => select(profile)}>{m.wifi_join_action()}</Button>
+            {/if}
+            <DropdownMenu.Root>
+              <DropdownMenu.Trigger>
+                {#snippet child({ props })}
+                  <Button {...props} variant="ghost" size="icon" disabled={busy} aria-label={m.table_row_menu({ name: profile.ssid })}>
+                    <EllipsisVertical aria-hidden="true" size={16} />
+                  </Button>
+                {/snippet}
+              </DropdownMenu.Trigger>
+              <DropdownMenu.Content align="end">
+                <DropdownMenu.Item disabled={!up} onSelect={() => up && reorder(up)}><ArrowUp aria-hidden="true" />{m.wifi_saved_move_up()}</DropdownMenu.Item>
+                <DropdownMenu.Item disabled={!down} onSelect={() => down && reorder(down)}><ArrowDown aria-hidden="true" />{m.wifi_saved_move_down()}</DropdownMenu.Item>
+                <DropdownMenu.Separator />
+                <DropdownMenu.Item variant="destructive" onSelect={() => askForget(profile, connected)}><Trash2 aria-hidden="true" />{m.wifi_saved_forget()}</DropdownMenu.Item>
+              </DropdownMenu.Content>
+            </DropdownMenu.Root>
+          {/snippet}
+        </SettingsRow>
       </li>
     {/each}
   </ol>

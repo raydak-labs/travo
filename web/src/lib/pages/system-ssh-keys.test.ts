@@ -29,7 +29,7 @@ describe('SSH keys card', () => {
   it('empty: says so and hides the unmanaged note', () => {
     seedQuery(getGetSshKeysQueryKey(), { keys: [], unmanaged: 0 });
     const body = render(SystemSSHKeysCard).body;
-    expect(body).toContain('No SSH keys yet.');
+    expect(body).toContain('No SSH keys yet');
     expect(body).not.toContain('more line(s)');
   });
 });

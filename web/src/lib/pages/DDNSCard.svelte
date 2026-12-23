@@ -11,7 +11,6 @@ import LoadState from '../ui/LoadState.svelte';
 import Section from '../ui/Section.svelte';
 import SelectField from '../ui/SelectField.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
-import Status from '../ui/Status.svelte';
 
 const loader = apiQuery(() => getGetDdnsQueryKey(), fetchDDNS);
 let form = $state<DDNSRequest>({
@@ -60,16 +59,16 @@ function submit(event: SubmitEvent) {
 const formId = $props.id();
 </script>
 
-<Section title={m.ddns_title()} description={m.ddns_intro()}>
+<Section title={m.ddns_title()} description={m.ddns_intro()} info={m.ddns_info()}>
   <LoadState {...loadView(loader)}>
     {#if loader.data && !loader.data.installed}
-      <div class="flex flex-wrap items-center gap-3">
-        <Status kind="neutral">{m.ddns_state_absent()}</Status>
-        <Button variant="outline" size="sm" type="button" disabled={busy} onclick={() => install.mutate()}>
-          {m.ddns_install()}
-        </Button>
-      </div>
-      <p class="text-sm text-muted-foreground">{m.ddns_install_note()}</p>
+      <SettingsRow label={m.ddns_state_absent()} description={m.ddns_install_note()}>
+        {#snippet control()}
+          <Button variant="outline" size="sm" type="button" disabled={busy} onclick={() => install.mutate()}>
+            {m.ddns_install()}
+          </Button>
+        {/snippet}
+      </SettingsRow>
     {:else if loader.data}
       {@const data = loader.data}
       <form id={formId} onsubmit={submit}>

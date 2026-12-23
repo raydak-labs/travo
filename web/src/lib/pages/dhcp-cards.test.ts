@@ -56,6 +56,6 @@ describe('local DNS names card', () => {
 
   it('empty: says so', () => {
     seedQuery(getListDnsNamesQueryKey(), { names: [] });
-    expect(render(DNSNamesCard).body).toContain('No local DNS names yet.');
+    expect(render(DNSNamesCard).body).toContain('No local DNS names yet');
   });
 });

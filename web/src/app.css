@@ -25,8 +25,6 @@
   --info-bg: #e5eefc;
   --neutral: #4b5563;
   --neutral-bg: #eceef1;
-  --stale: #6b7280;
-  --stale-bg: #f1f1f1;
 }
 
 :root[data-theme="dark"] {
@@ -49,8 +47,6 @@
   --info-bg: #14253f;
   --neutral: #b4bcc8;
   --neutral-bg: #232932;
-  --stale: #8b93a0;
-  --stale-bg: #1f2227;
 }
 
 @theme inline {
@@ -86,8 +82,8 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
-  border-radius: 0.75rem;
-  padding: 0.125rem 0.625rem;
+  padding-inline: 0;
+  background: transparent;
   font-size: 0.8125rem;
   font-weight: 500;
   /* Long messages (load errors) wrap inside the pill instead of overflowing the card. */
@@ -105,9 +101,28 @@ body {
   background: currentColor;
 }
 
-.status-ok {
-  color: var(--ok);
-  background: var(--ok-bg);
+/* Calm states are a coloured dot and plain text; only a state that needs attention is filled. */
+.status-ok,
+.status-info {
+  color: var(--text);
+}
+.status-ok::before {
+  background: var(--ok);
+}
+.status-info::before {
+  background: var(--info);
+}
+.status-neutral,
+.status-stale {
+  color: var(--text-muted);
+}
+.status-stale {
+  font-style: italic;
+}
+.status-warn,
+.status-danger {
+  border-radius: 0.75rem;
+  padding: 0.125rem 0.625rem;
 }
 .status-warn {
   color: var(--warn);
@@ -116,19 +131,6 @@ body {
 .status-danger {
   color: var(--danger);
   background: var(--danger-bg);
-}
-.status-info {
-  color: var(--info);
-  background: var(--info-bg);
-}
-.status-neutral {
-  color: var(--neutral);
-  background: var(--neutral-bg);
-}
-.status-stale {
-  color: var(--stale);
-  background: var(--stale-bg);
-  font-style: italic;
 }
 
 /* Copied shadcn primitives use the existing semantic palette. */

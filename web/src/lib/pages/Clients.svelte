@@ -2,7 +2,11 @@
 import Bookmark from '@lucide/svelte/icons/bookmark';
 import EllipsisVertical from '@lucide/svelte/icons/ellipsis-vertical';
 import Laptop from '@lucide/svelte/icons/laptop';
+import Network from '@lucide/svelte/icons/network';
 import Trash2 from '@lucide/svelte/icons/trash-2';
+import Unplug from '@lucide/svelte/icons/unplug';
+import Wifi from '@lucide/svelte/icons/wifi';
+import Badge from '#lib/components/ui/badge/badge.svelte';
 import Button from '#lib/components/ui/button/button.svelte';
 import * as DropdownMenu from '#lib/components/ui/dropdown-menu';
 import * as Table from '#lib/components/ui/table';
@@ -20,7 +24,7 @@ import {
 import { getListClientsQueryKey, getListReservationsQueryKey, setClientBlocked } from '../api/gen';
 import { wake } from '../api/wol';
 import type { ClientEdit } from '../clients';
-import { connectionStatus } from '../clients';
+import { connectionLabel } from '../clients';
 import { attachGuardedTxn, createGuardedTxn } from '../guarded-txn.svelte';
 import { m } from '../paraglide/messages.js';
 import { apiMutation, apiQuery, invalidate, loadView } from '../query';
@@ -146,6 +150,17 @@ async function removeReservation(r: Reservation) {
 }
 </script>
 
+{#snippet connection(c: LanClient)}
+  {@const Icon = c.connection === 'wifi' ? Wifi : c.connection === 'lan' ? Network : Unplug}
+  <div class="flex items-center gap-2 {c.connection === 'offline' ? 'text-muted-foreground' : ''}">
+    <Icon aria-hidden="true" size={16} class="shrink-0 text-muted-foreground" />
+    <span>
+      {connectionLabel(c)}
+      {#if c.ssid}<span class="block text-xs text-muted-foreground">{m.clients_on_ssid({ ssid: c.ssid })}</span>{/if}
+    </span>
+  </div>
+{/snippet}
+
 <div class="flex flex-col gap-6">
   <PageHeader title={m.nav_clients()} description={m.clients_intro()} />
   <Section title={m.clients_devices_title()}>
@@ -167,7 +182,6 @@ async function removeReservation(r: Reservation) {
           </Table.Header>
           <Table.Body>
             {#each list.data.clients as c (c.mac)}
-              {@const conn = connectionStatus(c)}
               <Table.Row>
                 <Table.Cell class="whitespace-normal">
                   <div class="flex flex-wrap items-center gap-2">
@@ -176,23 +190,20 @@ async function removeReservation(r: Reservation) {
                     {:else}
                       <span class="text-muted-foreground">{m.clients_unknown()}</span>
                     {/if}
-                    {#if c.reserved}<Status kind="info">{m.clients_reserved()}</Status>{/if}
-                    {#if c.blocked}<Status kind="danger">{m.clients_blocked()}</Status>{/if}
+                    {#if c.reserved}<Badge variant="outline">{m.clients_reserved()}</Badge>{/if}
+                    {#if c.blocked}<Status kind="neutral">{m.clients_blocked()}</Status>{/if}
                   </div>
                   <div class="font-mono text-xs text-muted-foreground md:hidden">{c.ip ?? c.mac}</div>
-                  <div class="mt-1 flex flex-wrap items-center gap-1 sm:hidden">
-                    <Status kind={conn.kind}>{conn.label}</Status>
-                    {#if c.ssid}<span class="text-xs text-muted-foreground">{m.clients_on_ssid({ ssid: c.ssid })}</span>{/if}
-                  </div>
+                  <div class="mt-1 sm:hidden">{@render connection(c)}</div>
                 </Table.Cell>
                 <Table.Cell class="whitespace-normal max-sm:hidden">
-                  <Status kind={conn.kind}>{conn.label}</Status>
-                  {#if c.ssid}<span class="block text-xs text-muted-foreground">{m.clients_on_ssid({ ssid: c.ssid })}</span>{/if}
+                  {@render connection(c)}
                 </Table.Cell>
                 <Table.Cell class="font-mono text-xs text-muted-foreground max-md:hidden">
                   {#if c.ip}<span class="block">{c.ip}</span>{/if}<span class="block">{c.mac}</span>
                 </Table.Cell>
                 <Table.Cell class="text-right whitespace-nowrap">
+                  <div class="flex items-center justify-end gap-1">
                   {#if c.blocked}
                     <Button variant="outline" size="sm" type="button" disabled={busy || block.busy}
                       onclick={() => toggleBlock(c)}>{m.clients_unblock()}</Button>
@@ -220,6 +231,7 @@ async function removeReservation(r: Reservation) {
                       {/if}
                     </DropdownMenu.Content>
                   </DropdownMenu.Root>
+                  </div>
                 </Table.Cell>
               </Table.Row>
             {/each}
@@ -232,7 +244,7 @@ async function removeReservation(r: Reservation) {
   <Section title={m.clients_reservations()} description={m.clients_reservations_intro()}>
     <LoadState {...loadView(reservations)}>
       {#if reservations.data?.length === 0}
-        <EmptyState icon={Bookmark} title={m.clients_reservations_empty()} />
+        <EmptyState icon={Bookmark} title={m.clients_reservations_empty()} text={m.clients_reservations_empty_text()} />
       {:else if reservations.data}
         <Table.Root aria-label={m.clients_reservations()}>
           <Table.Header>

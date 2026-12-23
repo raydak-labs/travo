@@ -115,7 +115,7 @@ async function run(it: CatalogItem, action: CatalogAction) {
   {#if it.running_supported}
     <Status kind={it.running ? 'ok' : 'neutral'}>{it.running ? m.catalog_running() : m.catalog_stopped()}</Status>
   {:else if it.autostart_supported}
-    <Status kind={it.autostart ? 'ok' : 'neutral'}>{it.autostart ? m.catalog_autostart_on() : m.catalog_autostart_off()}</Status>
+    <span class="text-sm text-muted-foreground">{it.autostart ? m.catalog_autostart_on() : m.catalog_autostart_off()}</span>
   {:else}
     <Status kind="ok">{it.built_in ? m.catalog_built_in() : m.catalog_installed()}</Status>
   {/if}
@@ -158,7 +158,7 @@ async function run(it: CatalogItem, action: CatalogAction) {
               <DropdownMenu.Root>
                 <DropdownMenu.Trigger>
                   {#snippet child({ props })}
-                    <Button {...props} variant="ghost" size="icon" class="ml-auto" aria-label={m.table_row_menu({ name: name(it) })} disabled={busy}>
+                    <Button {...props} variant="ghost" size="icon-sm" class="ml-auto" aria-label={m.table_row_menu({ name: name(it) })} disabled={busy}>
                       <EllipsisVertical aria-hidden="true" size={16} />
                     </Button>
                   {/snippet}

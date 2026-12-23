@@ -20,4 +20,15 @@ describe('WiFi uplink MAC', () => {
     expect(body).toContain('Join an uplink first.');
     expect(body).toContain('Last known value');
   });
+
+  it('marks the mode in force and asks for an address only for Custom', () => {
+    const policy = { mode: 'random', macaddr: 'random', effective: '02:11:22:33:44:55' };
+    seedQuery(getGetWiFiUplinkMacQueryKey(), policy);
+    const body = page();
+    const picked = body.split('data-state="on"')[1]?.split('</button>')[0];
+    expect(picked).toContain('Random');
+    expect(body).not.toContain('wifi-mac-custom');
+    seedQuery(getGetWiFiUplinkMacQueryKey(), { ...policy, mode: 'custom' });
+    expect(page()).toContain('wifi-mac-custom');
+  });
 });

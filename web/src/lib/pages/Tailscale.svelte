@@ -56,7 +56,7 @@ async function logout() {
         {/if}
         {#if st.installed}
           {@const chip = tailscaleChip(st)}
-          <HeaderToggle id="tailscale-running" label={m.tailscale_title()}
+          <HeaderToggle id="tailscale-running" label={m.tailscale_title()} hideLabel
             status={chip.label} kind={chip.kind}
             checked={st.running} disabled={control.pending !== undefined || !tailscaleCanChange(st)} onchange={(on) => void change(on ? 'on' : 'off')} />
           {#if st.running}
@@ -95,7 +95,7 @@ async function logout() {
               {#snippet control()}<span class="text-sm break-all">{st.self.dns_name.replace(/\.$/, '') || st.self.host_name}</span>{/snippet}
             </SettingsRow>
             <SettingsRow label={m.tailscale_addresses()}>
-              {#snippet control()}<span class="font-mono text-xs break-all">{(st.self.ips ?? []).join(', ')}</span>{/snippet}
+              {#snippet control()}<span class="font-mono text-sm break-all">{(st.self.ips ?? []).join(', ')}</span>{/snippet}
             </SettingsRow>
             {#if st.magic_dns.enabled}
               <SettingsRow label={m.tailscale_magic_dns()}>

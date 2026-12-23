@@ -86,11 +86,10 @@ async function flash(event: SubmitEvent) {
 }
 </script>
 
-<Section title={m.firmware_title()}>
+<Section title={m.firmware_title()} description={m.firmware_intro()} info={m.firmware_info()}>
   {#if started || status.data?.pending}
     <Notice tone="danger" role="status" aria-live="polite">{m.firmware_started()}</Notice>
   {:else}
-    <p class="text-muted-foreground">{m.firmware_intro()}</p>
     <LoadState {...loadView(status)}>
       <form class="flex flex-col gap-3" onsubmit={upload}>
         <!-- The native picker shows the browser's language; the button and file name are ours. -->
