@@ -262,8 +262,13 @@ settle_live() {
 # The link makes claiming atomic: the first claimant (confirm or another restorer) wins,
 # so exactly one restore ever runs. Losers exit; the daemon waits for "result".
 # It writes no data, so a full flash leaves no empty claim. If even the link does not fit, retry.
+# An immediate restore gives up early: the daemon kills it at its run timeout, and a kill
+# after a late claim would leave a half-done restore that nobody finishes.
+tries=0
 until ln "$dir/restore-claim" "$dir/claim" 2>/dev/null; do
 	if [ -e "$dir/claim" ] || [ ! -d "$dir" ]; then exit 0; fi
+	tries=$((tries + 1))
+	[ "$secs" -gt 0 ] || [ "$tries" -lt 5 ] || exit 1
 	sleep 1
 done
 # The daemon claims a discard with a directory; ln then links into it and succeeds.
@@ -274,7 +279,9 @@ while IFS= read -r cfg; do
 	case $cfg in '' | *[!a-z0-9_-]*) status=failed; continue ;; esac
 	"$uci" revert "$cfg" >/dev/null 2>&1
 	if [ -e "$dir/snap/$cfg" ]; then
-		cp "$dir/snap/$cfg" "$cfgdir/.$cfg.restore" && mv -f "$cfgdir/.$cfg.restore" "$cfgdir/$cfg" || status=failed
+		# A full flash has no room for a copy; a link needs none.
+		{ cp "$dir/snap/$cfg" "$cfgdir/.$cfg.restore" || ln -f "$dir/snap/$cfg" "$cfgdir/.$cfg.restore"; } 2>/dev/null &&
+			mv -f "$cfgdir/.$cfg.restore" "$cfgdir/$cfg" || status=failed
 	else
 		rm -f "$cfgdir/$cfg" || status=failed
 	fi
