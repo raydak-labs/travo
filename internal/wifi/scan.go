@@ -216,9 +216,9 @@ func configuredSecurity(encryption string) string {
 		return "open"
 	case "psk2", "psk-mixed":
 		return "wpa2"
-	case "sae-mixed":
+	case "sae-mixed", "psk3-mixed", "sae-compat":
 		return "wpa2_wpa3"
-	case "sae":
+	case "sae", "psk3":
 		return "wpa3"
 	default:
 		return "other"
