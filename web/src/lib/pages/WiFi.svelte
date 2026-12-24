@@ -106,7 +106,8 @@ transactionToast(
 );
 
 // A refused lockout risk can be resent with acknowledge_lockout (invariants §2).
-async function offerLockoutOverride(resend: () => void) {
+// Resolves to whether the resent change was started.
+async function offerLockoutOverride(resend: () => Promise<boolean>): Promise<boolean> {
   askingLockout = true;
   const ok = await dialog.ask({
     title: m.wifi_lockout_title(),
@@ -115,7 +116,7 @@ async function offerLockoutOverride(resend: () => void) {
     tone: 'danger',
   });
   askingLockout = false;
-  if (ok && !request.signal.aborted) resend();
+  return ok && !request.signal.aborted ? resend() : false;
 }
 
 function failure(error: { code?: string } | undefined) {
@@ -127,7 +128,11 @@ type Send = () => Promise<{ data?: TxnBody; error?: { code?: string } }>;
 type Start = Omit<Extract<JoinEvent, { type: 'start' }>, 'type'>;
 
 // Resolves to whether the daemon started the change; a refusal is in the toast already.
-async function submit(start: Start, send: Send, acknowledge?: () => void): Promise<boolean> {
+async function submit(
+  start: Start,
+  send: Send,
+  acknowledge?: () => Promise<boolean>,
+): Promise<boolean> {
   joining = reduceJoin(joining, { type: 'start', ...start });
   try {
     const response = await send();
@@ -142,12 +147,14 @@ async function submit(start: Start, send: Send, acknowledge?: () => void): Promi
       refreshIfSettled();
       return true;
     }
-    if (response.error?.code === 'wifi_lockout_risk' && acknowledge) {
-      void offerLockoutOverride(acknowledge);
-    }
+    const override =
+      response.error?.code === 'wifi_lockout_risk' && acknowledge
+        ? offerLockoutOverride(acknowledge)
+        : undefined;
     failure(response.error);
     // The uplink is already gone (another tab, the reconnect worker): show that.
     if (response.error?.code === 'wifi_no_uplink') refreshAfterChange();
+    if (override) return await override;
   } catch {
     if (!request.signal.aborted) failure(undefined);
   }

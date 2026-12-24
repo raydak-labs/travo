@@ -15,20 +15,21 @@ type Send = () => Promise<{ data?: TxnBody; error?: { code?: string } }>;
 
 // Shown while the router's own WiFi is still as OpenWrt ships it (off and open): the first
 // thing a travel router needs. One name and key for every band; the page owns the transaction.
-let { busy = false, apply }: { busy?: boolean; apply: (label: string, send: Send) => void } =
-  $props();
+let {
+  busy = false,
+  apply,
+}: { busy?: boolean; apply: (label: string, send: Send) => Promise<boolean> } = $props();
 
 const aps = apiQuery(() => getGetWiFiAccessPointsQueryKey(), fetchAccessPoints);
 let ssid = $state('Travo');
 let key = $state('');
 const formId = $props.id();
 
-function save(event: SubmitEvent) {
+async function save(event: SubmitEvent) {
   event.preventDefault();
   if (busy) return;
   const body = { ssid, key };
-  apply(ssid, () => setupAccessPoints(body));
-  key = '';
+  if (await apply(ssid, () => setupAccessPoints(body))) key = '';
 }
 </script>
 

@@ -36,7 +36,10 @@ const loaded = (data: WiFiSummary): QueryView<WiFiSummary> => ({
 function page(live: Partial<WiFiSummary>, enabled = true) {
   seedQuery(getGetWiFiAccessPointsQueryKey(), [{ ...ap, enabled }]);
   return render(WiFiAccessPoints, {
-    props: { live: loaded({ aps: [], radios: radio(true), stas: [], ...live }), apply: () => {} },
+    props: {
+      live: loaded({ aps: [], radios: radio(true), stas: [], ...live }),
+      apply: async () => true,
+    },
   }).body;
 }
 
@@ -62,7 +65,7 @@ describe('WiFi access points', () => {
     seedQueryError(getGetWiFiAccessPointsQueryKey(), 'WiFi is unavailable');
     seedQueryError(getGetWiFiGuestQueryKey(), 'WiFi is unavailable');
     const live = { ...loaded({ aps: [], radios: [], stas: [] }), data: undefined, isError: true };
-    const body = render(WiFiAccessPoints, { props: { live, apply: () => {} } }).body;
+    const body = render(WiFiAccessPoints, { props: { live, apply: async () => true } }).body;
     expect(body.match(/role="alert"/g)).toHaveLength(1);
     expect(body).not.toContain('Guest network');
   });
