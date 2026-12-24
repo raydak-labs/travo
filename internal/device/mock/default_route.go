@@ -28,6 +28,11 @@ func (d *Device) DefaultIPv4Route(ctx context.Context) (device.IPv4DefaultRoute,
 	return device.IPv4DefaultRoute{Device: "phy0-sta0", Gateway: "192.168.90.2", Source: "192.168.90.241"}, true, nil
 }
 
+// UplinkIPv4Route: the mock's only default route is an uplink's.
+func (d *Device) UplinkIPv4Route(ctx context.Context) (device.IPv4DefaultRoute, bool, error) {
+	return d.DefaultIPv4Route(ctx)
+}
+
 func (d *Device) DefaultIPv4RouteVia(ctx context.Context, dev string) (device.IPv4DefaultRoute, bool, error) {
 	route, found, err := d.DefaultIPv4Route(ctx)
 	if !found || err != nil || route.Device != dev {

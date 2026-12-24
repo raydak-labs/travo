@@ -59,6 +59,33 @@ describe('topologyModel', () => {
     expect(model.uplinkInternet).toBe('unknown');
   });
 
+  // The WireGuard tunnel holds the default route; its packets still leave through one uplink.
+  const tunnelled = {
+    ...connectivity,
+    active_interface: 'wg0',
+    uplink_interface: 'phy0-sta0',
+  };
+
+  it('keeps the uplink below a full tunnel active, the other one standby', () => {
+    const model = topologyModel({
+      uplinks: withUplink({ up: true, device: 'wan', ipv4: '10.0.0.2/24' }, 'wan'),
+      connectivity: tunnelled,
+      throughput,
+    });
+    expect(sourceOf(model, 'wwan')).toMatchObject({
+      state: 'active',
+      rate: { rxBitsPerSecond: 10000 },
+    });
+    expect(sourceOf(model, 'wan')?.state).toBe('standby');
+    expect(model.uplinkInternet).toBe('online');
+  });
+
+  it('blames no uplink for a check that failed inside the tunnel', () => {
+    const model = topologyModel({ uplinks, connectivity: { ...tunnelled, internet: 'offline' } });
+    expect(model.internet).toBe('offline');
+    expect(model.uplinkInternet).toBe('unknown');
+  });
+
   it('marks an up uplink that is not the active interface as standby, with its rate', () => {
     const model = topologyModel({
       uplinks: withUplink({ up: true, device: 'wan', ipv4: '10.0.0.2/24' }, 'wan'),
@@ -78,7 +105,7 @@ describe('topologyModel', () => {
     for (const active of [null, 'eth9']) {
       const model = topologyModel({
         uplinks,
-        connectivity: { ...connectivity, active_interface: active },
+        connectivity: { ...connectivity, active_interface: active, uplink_interface: active },
       });
       expect(sourceOf(model, 'wwan')?.state).toBe('standby');
     }

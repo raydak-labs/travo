@@ -27,7 +27,7 @@ import { createFailoverControl } from '../failover-control.svelte';
 import { attachGuardedTxn, createGuardedTxn } from '../guarded-txn.svelte';
 import { m } from '../paraglide/messages.js';
 import { apiQuery, invalidate, loadView, type QueryView } from '../query';
-import { topologyModel } from '../topology';
+import { internetByUplink, topologyModel } from '../topology';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
 import LoadState from '../ui/LoadState.svelte';
@@ -143,9 +143,12 @@ const rows = $derived.by((): Record<Uplink, UplinkRow> => {
     live: uplinks.data?.uplinks.find((u) => u.name === name),
     // Old failover data (its row says so) proves nothing about the internet either.
     stale: stale || failover.query.isError,
-    routeKnown: connectivity.data !== undefined,
+    // Below a tunnel the carrying uplink can stay unknown.
+    routeKnown:
+      connectivity.data !== undefined &&
+      (connectivity.data.uplink_interface !== null || connectivity.data.active_interface === null),
     failover: failover.data,
-    internet: connectivity.data?.internet,
+    internet: internetByUplink(connectivity.data),
   });
   return {
     wan: wanRow(input('wan')),

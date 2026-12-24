@@ -90,6 +90,14 @@ type LinkRouteReader interface {
 	DefaultIPv4RouteVia(ctx context.Context, dev string) (route IPv4DefaultRoute, found bool, err error)
 }
 
+// UplinkRouteReader answers which uplink carries the traffic, also under a full tunnel, whose
+// own default route wins the election while its packets still leave through an uplink.
+type UplinkRouteReader interface {
+	// UplinkIPv4Route is DefaultIPv4Route with the tunnel's default route left out. Like every
+	// reading of the main table it does not see mwan3's choice for marked traffic (device-facts §9).
+	UplinkIPv4Route(context.Context) (route IPv4DefaultRoute, found bool, err error)
+}
+
 // IPRuleReader reads the kernel's IPv4 policy rules, `ip -4 rule`, as raw text;
 // internal/failover parses it.
 type IPRuleReader interface {

@@ -728,6 +728,11 @@ export type DashboardConnectivity = {
      * @nullable
      */
   portal_url: string | null;
+  /**
+     * Kernel device of the uplink in use by the main routing table: active_interface, or the uplink below the VPN tunnel that holds the default route; null when unknown. Failover may send traffic through another uplink
+     * @nullable
+     */
+  uplink_interface: string | null;
 };
 
 /**
@@ -765,7 +770,7 @@ export type DashboardUplink = {
      */
   device: string | null;
   /**
-     * IPv4 gateway of the kernel default route when this uplink carries it; null otherwise
+     * IPv4 gateway of the kernel default route when this uplink carries it (a VPN tunnel's own route left out); null otherwise
      * @nullable
      */
   gateway: string | null;

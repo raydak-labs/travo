@@ -279,6 +279,8 @@ never the only signal. Each badge links to its page. DOM and tab order: sources,
 - Hovering or focusing a node opens a `HoverCard` with its details (uplink: protocol, network,
   band, signal, address, gateway, traffic; router: model, uptime, memory; clients: per-band
   counts) and a link to its settings page. From `lg` the Uplinks card is hidden.
+- Active is the uplink that carries the traffic (`uplink_interface`), also below a full VPN tunnel that
+  holds the default route. A check that failed inside the tunnel blames no uplink.
 - Link per uplink state: active solid `ok` (solid `warn` with "No internet" or
   "Login needed" when the internet check says so), standby dashed `info`, down and unknown dashed faint
   `neutral`, not set up muted without a link. Every state also has text; nothing animates on

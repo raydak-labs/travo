@@ -32,17 +32,60 @@ func (d *Device) DefaultIPv4RouteVia(ctx context.Context, dev string) (device.IP
 	return parseDefaultRoutes(withoutOtherLinks(out, dev))
 }
 
+func (d *Device) UplinkIPv4Route(ctx context.Context) (device.IPv4DefaultRoute, bool, error) {
+	out, err := d.run(ctx, TierRead, "ip", "-4", "route", "show", "default")
+	if err != nil {
+		return device.IPv4DefaultRoute{}, false, err
+	}
+	route, found, err := parseDefaultRoutes(withoutLinks(out, func(dev string) bool { return dev == tunnelLink }))
+	if err != nil || found || !strings.Contains(out, "dev "+tunnelLink) {
+		return route, found, err
+	}
+	// An uplink without a metric loses its default route to the tunnel's. Its packets still
+	// take the host routes netifd adds for the tunnel's endpoints.
+	if out, err = d.run(ctx, TierRead, "ip", "-4", "route", "show"); err != nil {
+		return device.IPv4DefaultRoute{}, false, err
+	}
+	route, found = endpointUplink(out)
+	return route, found, nil
+}
+
+// endpointUplink is the one link and gateway that every host route through a gateway uses;
+// not found when they disagree.
+func endpointUplink(out string) (route device.IPv4DefaultRoute, found bool) {
+	for line := range strings.SplitSeq(out, "\n") {
+		fields := strings.Fields(line)
+		if len(fields) < 5 || fields[1] != "via" || fields[3] != "dev" || fields[4] == tunnelLink {
+			continue
+		}
+		if addr, err := netip.ParseAddr(fields[0]); err != nil || !addr.Is4() {
+			continue // a network or a default route
+		}
+		next := device.IPv4DefaultRoute{Device: fields[4], Gateway: fields[2]}
+		if found && next != route {
+			return device.IPv4DefaultRoute{}, false
+		}
+		route, found = next, true
+	}
+	return route, found
+}
+
 // tunnelLink is no uplink: its default route keeps ranking against an uplink's own (ADR 0048).
 const tunnelLink = "wg0"
 
 func withoutOtherLinks(out, dev string) string {
+	return withoutLinks(out, func(link string) bool { return link != dev && link != tunnelLink })
+}
+
+// withoutLinks drops the default routes that sit on exactly one link that drop names.
+func withoutLinks(out string, drop func(link string) bool) string {
 	out = nextHopContinuation.ReplaceAllString(out, " nexthop")
 	var kept []string
 	for line := range strings.SplitSeq(out, "\n") {
 		fields := strings.Fields(line)
 		route, _, ranked := parseDefaultCandidate(fields)
 		multipath := slices.Contains(fields, "nexthop") || slices.Contains(fields, "nhid")
-		if ranked && !multipath && !slices.Contains([]string{"", dev, tunnelLink}, route.Device) {
+		if ranked && !multipath && route.Device != "" && drop(route.Device) {
 			continue
 		}
 		kept = append(kept, line)

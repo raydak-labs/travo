@@ -11,6 +11,7 @@ export const GETS = [CONNECTIVITY, RESOURCES, THROUGHPUT];
 
 export const connectivityBody = {
   active_interface: 'wan',
+  uplink_interface: 'wan',
   medium: 'ethernet',
   carrier: true,
   internet: 'online',

@@ -21,6 +21,8 @@ const (
 
 type Status struct {
 	ActiveInterface *string `json:"active_interface" nullable:"true"`
+	// UplinkInterface differs from ActiveInterface only under a full tunnel.
+	UplinkInterface *string `json:"uplink_interface" nullable:"true" doc:"Kernel device of the uplink in use by the main routing table: active_interface, or the uplink below the VPN tunnel that holds the default route; null when unknown. Failover may send traffic through another uplink"`
 	Carrier         *bool   `json:"carrier" nullable:"true"`
 	// Medium of the active interface from sysfs (device-facts §12); null when unknown.
 	Medium   *string  `json:"medium" nullable:"true" enum:"ethernet,wifi,usb,virtual"`
@@ -45,6 +47,8 @@ type Service struct {
 	now    func() time.Time
 	// Links names the medium of the active interface; nil leaves medium null.
 	Links device.NetLinkReader
+	// Uplinks finds the uplink below a full tunnel; nil leaves it null then.
+	Uplinks device.UplinkRouteReader
 
 	observe  chan struct{} // serialize kernel observations, not their probes
 	mu       sync.Mutex
@@ -64,7 +68,7 @@ func (s *Service) Status(ctx context.Context) Status {
 		return Status{Internet: initial}
 	}
 	carrier := s.carrier(ctx, route.Device)
-	st := Status{ActiveInterface: &route.Device, Carrier: carrier, Medium: s.medium(ctx, route.Device), Internet: initial}
+	st := Status{ActiveInterface: &route.Device, UplinkInterface: s.uplink(ctx, route.Device), Carrier: carrier, Medium: s.medium(ctx, route.Device), Internet: initial}
 	select {
 	case <-ctx.Done():
 	case <-s.daemon.Done():
@@ -113,6 +117,23 @@ func (s *Service) observeRoute(ctx context.Context) (device.IPv4DefaultRoute, *f
 		go s.runProbe(s.current)
 	}
 	return route, s.current, Unknown
+}
+
+// tunnel is the WireGuard interface: with a full tunnel it holds the default route.
+const tunnel = "wg0"
+
+func (s *Service) uplink(ctx context.Context, active string) *string {
+	if active != tunnel {
+		return &active
+	}
+	if s.Uplinks == nil {
+		return nil
+	}
+	route, found, err := s.Uplinks.UplinkIPv4Route(ctx)
+	if err != nil || !found {
+		return nil
+	}
+	return &route.Device
 }
 
 func (s *Service) carrier(ctx context.Context, iface string) *bool {

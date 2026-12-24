@@ -55,6 +55,7 @@ export const uplinks: DashboardUplinks = {
 };
 export const connectivity: DashboardConnectivity = {
   active_interface: 'phy0-sta0',
+  uplink_interface: 'phy0-sta0',
   carrier: true,
   medium: 'wifi',
   internet: 'online',

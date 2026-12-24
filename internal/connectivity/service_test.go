@@ -188,3 +188,40 @@ func TestPortalURLOnlyWhenCaptive(t *testing.T) {
 		t.Fatalf("no route carries a portal: %+v", got)
 	}
 }
+
+type uplinkRoute func() (device.IPv4DefaultRoute, bool, error)
+
+func (f uplinkRoute) UplinkIPv4Route(context.Context) (device.IPv4DefaultRoute, bool, error) {
+	return f()
+}
+
+func TestUplinkInterfaceBelowATunnel(t *testing.T) {
+	below := func(dev string, err error) uplinkRoute {
+		return func() (device.IPv4DefaultRoute, bool, error) {
+			return device.IPv4DefaultRoute{Device: dev}, dev != "", err
+		}
+	}
+	for name, tc := range map[string]struct {
+		active string
+		below  uplinkRoute
+		want   string
+	}{
+		"no tunnel":       {"wan", below("", errors.New("not read")), "wan"},
+		"full tunnel":     {"wg0", below("phy0-sta0", nil), "phy0-sta0"},
+		"no uplink route": {"wg0", below("", nil), ""},
+		"unreadable":      {"wg0", below("", errors.New("ip")), ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			route := &routeSource{route: device.IPv4DefaultRoute{Device: tc.active}}
+			service := New(t.Context(), route, mock.New(), func(context.Context) Result { return Result{Internet: Online} }, time.Now)
+			service.Uplinks = tc.below
+			got := service.Status(t.Context())
+			if got.ActiveInterface == nil || *got.ActiveInterface != tc.active {
+				t.Fatalf("%+v", got)
+			}
+			if (got.UplinkInterface == nil) != (tc.want == "") || (tc.want != "" && *got.UplinkInterface != tc.want) {
+				t.Fatalf("%+v", got)
+			}
+		})
+	}
+}
