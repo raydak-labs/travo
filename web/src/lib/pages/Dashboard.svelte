@@ -18,12 +18,11 @@ import Section from '../ui/Section.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
 import { createTunnelControl } from '../vpn-tunnel.svelte';
 import CaptivePortalCard from './CaptivePortalCard.svelte';
+import DashboardVPN from './DashboardVPN.svelte';
 import InterfaceTraffic from './InterfaceTraffic.svelte';
-import QuickStatus from './QuickStatus.svelte';
 import StatsHistoryCard from './StatsHistoryCard.svelte';
 import SystemCard from './SystemCard.svelte';
 import TopologyDiagram from './TopologyDiagram.svelte';
-import UplinkCards from './UplinkCards.svelte';
 
 let {
   events,
@@ -76,15 +75,15 @@ let trafficOpen = $state(false);
   {/if}
 
   <div class="grid gap-8 @min-[60rem]/page:grid-cols-[minmax(0,1fr)_22rem] @5xl/page:grid-cols-[minmax(0,1fr)_24rem] @7xl/page:grid-cols-[minmax(0,1fr)_26rem]">
-  <!-- The map needs width; phones and narrow windows get the same facts from the cards below. -->
   <!-- The map fills the height of the column beside it. -->
-  <div class="hidden lg:block [&>section]:h-full [&_[data-slot=card]]:flex-1 [&_[data-slot=card]]:justify-center">
+  <div class="min-w-0 [&>section]:h-full [&_[data-slot=card]]:flex-1 [&_[data-slot=card]]:justify-center">
     <Section title={m.topology_title()}>
       <TopologyDiagram
         model={topology}
         uplinks={events.uplinks.data}
         ipv6={ipv6.data?.enabled}
         resources={resources.data}
+        retry={{ uplinks: events.uplinks.retry, clients: events.clients.retry }}
         status={{
           uplinks: events.uplinks.status,
           connectivity: connectivity.status,
@@ -96,27 +95,13 @@ let trafficOpen = $state(false);
     </Section>
   </div>
   <div class="flex min-w-0 flex-col gap-8">
-    <QuickStatus
+    <DashboardVPN
       model={topology}
-      status={{
-        connectivity: connectivity.status,
-        clients: events.clients.status,
-        throughput: throughput.status,
-      }}
       vpn={vpnView}
       {tunnel}
       {tailscale}
       {tailscaleControl}
     />
-  <!-- From lg the map carries the uplinks (details on hover), so this card is phone-only. -->
-    <div class="lg:hidden">
-      <UplinkCards
-        sources={topology.sources}
-        internet={topology.uplinkInternet}
-        uplinks={events.uplinks}
-        status={{ connectivity: connectivity.status, throughput: throughput.status }}
-      />
-    </div>
     <SystemCard {resources} alerts={events.alerts.data?.alerts ?? []} />
   </div>
   </div>

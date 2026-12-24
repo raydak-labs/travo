@@ -25,7 +25,9 @@ gutter below it.
   already keeps both in step ([0018](0018-mwan3-failover.md) "Configurable uplink priority").
 - **Save appears with the first edit** and leaves when it is saved or undone.
 - **Motion explains, never decorates.** 160 ms, and only for a moved row, unfolding content, the
-  Save footer and a page change. Off with `prefers-reduced-motion`. Live data does not animate.
+  Save footer and a page change. Off with `prefers-reduced-motion`. Live data does not animate,
+  except the dots on the network map's active link: they are the traffic indicator where a phone has no
+  room for the rate.
 
 ## Consequences
 

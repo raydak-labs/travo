@@ -208,6 +208,19 @@ body {
   stroke: var(--warn);
   opacity: 0.8;
 }
+.topology-flow {
+  /* Dots running from the uplink to the router while traffic flows; they stand still with reduced motion. */
+  fill: none;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 0.1 20;
+  animation: topology-flow 1.6s linear infinite;
+}
+@keyframes topology-flow {
+  to {
+    stroke-dashoffset: -20.1;
+  }
+}
 .topology-link-standby {
   stroke: var(--info);
   stroke-dasharray: 4 3;

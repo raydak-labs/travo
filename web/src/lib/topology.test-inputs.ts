@@ -93,6 +93,9 @@ export const clients: ClientsOutputBody = {
       ap: 'phy1-ap0',
       ssid: 'TravelAP',
       signal: -38,
+      band: '2g',
+      down_bytes: 1588666,
+      up_bytes: 337230,
       lease_expires_in: 0,
       reserved: false,
       blocked: false,
@@ -121,7 +124,6 @@ export const tailscale: TailscaleStatus = {
   running: false,
   busy: false,
   blocked: false,
-
   install_unfinished: false,
   backend_state: '',
   auth_url: '',

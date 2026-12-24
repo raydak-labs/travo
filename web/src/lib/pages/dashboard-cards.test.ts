@@ -44,20 +44,14 @@ function dashboard(patch: Partial<Record<keyof typeof dashboardEvents, LoadStatu
   );
 }
 
-// The Quick status section, cut at the next section so the hidden map does not interfere.
-const quick = (body: string) => {
-  const start = body.indexOf('Quick status');
-  return body.slice(start, body.indexOf('aria-labelledby', start + 1));
+const mapPart = (body: string, part: string) => {
+  const start = body.indexOf(`data-part="${part}"`);
+  return body.slice(start, body.indexOf('data-part=', start + 1));
 };
 const vpnSection = (body: string) => {
   const start = body.indexOf('>VPN</h2>');
   return body.slice(start, body.indexOf('aria-labelledby', start + 1));
 };
-const wwanCard = (body: string) => {
-  const start = body.indexOf('WiFi uplink (wwan)</h3>');
-  return body.slice(start, body.indexOf('</dl>', start));
-};
-
 describe('Dashboard cards', () => {
   beforeEach(() => {
     resetQueries();
@@ -71,19 +65,11 @@ describe('Dashboard cards', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('shows the internet state in Quick status, so phones see it without the map', () => {
-    const part = quick(dashboard());
-    expect(part).toContain('Internet');
-    expect(part).toContain('Online');
-    expect(part).not.toContain('Last known value');
-  });
-
-  it('leaves internet, clients and traffic to the map from lg', () => {
+  it('shows internet, clients and traffic once, in the map', () => {
     const body = dashboard();
-    expect(body).toMatch(
-      /<div class="lg:hidden"><section[^>]*>(?:(?!<section).)*Quick status<\/h2>/s,
-    );
-    for (const label of ['Internet', 'Clients', 'Traffic']) expect(quick(body)).toContain(label);
+    expect(mapPart(body, 'router-badges')).toContain('<span class="sr-only">: Online</span>');
+    expect(mapPart(body, 'sources').match(/data-rate/g)).toHaveLength(1);
+    expect(body.match(/>1 on WiFi</g)).toHaveLength(1);
   });
 
   it('warns when nothing stops a leak', () => {
@@ -122,30 +108,16 @@ describe('Dashboard cards', () => {
     });
   });
 
-  it('marks partial client counts as incomplete and keeps them', () => {
-    dashboardEvents.clients.data = { ...clients, partial: true };
-    const part = quick(dashboard());
-    expect(part).toContain('1 on WiFi · 1 wired');
-    expect(part).toContain('Incomplete');
-  });
-
-  it('keeps the last client counts dimmed and marked when the clients read fails', () => {
-    const part = quick(dashboard({ clients: failed }));
-    expect(part).toContain('1 on WiFi · 1 wired');
-    expect(part).toContain('opacity-60');
-    expect(part).toContain('Last known value');
-  });
-
   it('dims only the uplink rate when throughput fails', () => {
-    const card = wwanCard(dashboard({ throughput: failed }));
-    expect(card).toContain('Active');
-    expect(card).toMatch(/opacity-60" data-rate/);
-    expect(card.slice(0, card.indexOf('<dl'))).not.toContain('Last known value');
+    const part = mapPart(dashboard({ throughput: failed }), 'sources');
+    expect(part).toContain('Active');
+    expect(part).toMatch(/opacity-60" data-rate/);
+    expect(part).not.toContain('Last known value');
   });
 
   it('marks the uplink state stale when connectivity fails, keeping it', () => {
-    const card = wwanCard(dashboard({ connectivity: failed }));
-    expect(card.slice(0, card.indexOf('<dl'))).toContain('Last known value');
-    expect(card).toContain('Active');
+    const body = dashboard({ connectivity: failed });
+    expect(mapPart(body, 'marks')).toContain('Last known value');
+    expect(mapPart(body, 'sources')).toContain('Active');
   });
 });

@@ -186,12 +186,13 @@ A single-section page gives its section a title that does not repeat the page ti
 
 Motion shows what a change did: a moved row slides to its new place, details unfold, Save slides in,
 a new page fades in. 160 ms, options from `motion()` (`web/src/lib/ui/motion.ts`), off with
-`prefers-reduced-motion`. It never delays input, and live data does not animate.
+`prefers-reduced-motion`. It never delays input, and live data does not animate, except the
+traffic dots on the network map.
 
 ## Navigation
 
-Sidebar only, every top-level entry with an icon, dimmer than the content; the open page has a
-neutral fill. The theme button and the menu sit beside the logo; phones get them in a top bar. Everyday pages first:
+Sidebar only (behind the menu button below 900 px), every top-level entry with an icon, dimmer than the content; the open page has a
+neutral fill. The theme button and the menu sit beside the logo; narrower windows get them in a top bar. Everyday pages first:
 
 - Dashboard
 - **Internet**: how the router gets online. One **Uplinks** list (Ethernet, WiFi, USB
@@ -265,37 +266,50 @@ on their new page and unknown paths on the dashboard without changing the addres
 ## Dashboard network map
 
 `TopologyDiagram.svelte` draws `topologyModel()` (`web/src/lib/topology.ts`) in the original
-Travo look across the full content width: uplinks (wan, wwan, usbtether) on the left with
-label and state before their icon, thin curved links into a square router tile, client counts
-on the right. Icons and links share one coordinate system, so every link ends in an icon
-centre. Under the router tile: hostname, model and one row of `MapBadge`s: square-cornered
+Travo look: the router tile in the exact middle, uplinks (wan, wwan, usbtether) and client counts
+at the same distance left and right of it, thin curved links between them. Icons and links share
+one coordinate system, so every link ends in an icon centre. Under the router tile: hostname,
+model and `MapBadge`s: square-cornered
 outline badges with a one-word label (Internet, VPN, Tailscale when installed, IPv6 once its
 setting is read). The colour is the state: green on, grey off, amber only for a problem
 (captive portal, offline). The state is in the tooltip and for screen readers, so colour is
 never the only signal. Each badge links to its page. DOM and tab order: sources, router, clients.
 
-- Shown from the `lg` breakpoint only; below it the Quick status, VPN, Uplinks and
-  Resources sections carry the same facts.
-- Hovering or focusing a node opens a `HoverCard` with its details (uplink: protocol, network,
-  band, signal, address, gateway, traffic; router: model, uptime, memory; clients: per-band
-  counts) and a link to its settings page. From `lg` the Uplinks card is hidden.
+- Shown at every width; the width of the map (container query) decides how much text it carries.
+  The rest is always in the details of a node.
+
+  | Map width | Text |
+  |---|---|
+  | below 34rem (phones) | under the icons: Ethernet / WiFi / USB, state, client counts; router badges one per row |
+  | from 34rem | beside the icons, plus network or address, rates, router model |
+  | from 42rem | plus band and signal of the uplink, WiFi clients per band (narrower: on the Clients page) |
+
+- `e2e/network-map.spec.ts` checks centring, equal distances, cut and overlapping text from 320 px.
+- The sidebar starts at 900 px, so the map beside it is never narrower than 34rem; below it is behind
+  the menu button.
+- Hovering or focusing an uplink or the router opens its details (`MapDetails.svelte`: uplink:
+  protocol, network, band, signal, address, gateway, traffic; router: model, uptime, memory) with a
+  link to its settings page. Touch has no hover: a tap opens the details instead of the page.
 - Active is the uplink that carries the traffic (`uplink_interface`), also below a full VPN tunnel that
   holds the default route. A check that failed inside the tunnel blames no uplink.
+- The client counts have no details; they link to the Clients page.
 - Link per uplink state: active solid `ok` (solid `warn` with "No internet" or
   "Login needed" when the internet check says so), standby dashed `info`, down and unknown dashed faint
-  `neutral`, not set up muted without a link. Every state also has text; nothing animates on
+  `neutral`, not set up muted without a link. Every state also has text; no state animates on
   push. Links are `aria-hidden`; the `figure` carries a hidden text summary.
+- Dots run along the active link while its uplink moves at least 8 kbit/s and the reading is current;
+  with reduced motion they stand still.
+- One row of marks at the top right for the whole map: "Incomplete" when the client list is partial, one
+  "Last known value" when any part is old. Uplinks or clients whose first read
+  failed get an error line with Retry above the map.
 - Stale is per part: an uplinks or connectivity failure dims the sources, a throughput failure
   only the rates, connectivity or VPN the router, clients the client counts. A failed clients
   read shows Unknown, never 0.
 
-Beside the map: VPN (the WireGuard tunnel with its guarded toggle; below its state the
+Beside the map, below it on narrow windows: VPN (the WireGuard tunnel with its guarded toggle; below its state the
 profile it runs, or the selected one while it is off, and "Kill switch off"
 when that lets traffic leak, or "Kill switch blocks LAN devices" while it is on without a connected tunnel; Tailscale with its on/off switch when installed) and Resources (memory, storage, CPU load, uptime, the daemon's low-memory warning).
-History follows below; phones show one chart at a time, picked from a list. Below `lg` a Quick status
-section carries internet, clients and live traffic, which the map shows on desktop, and one Uplinks
-section follows the VPN: a row per uplink with
-the facts of those that are up. The page header holds Connect to WiFi as an outline action.
+History follows below; phones show one chart at a time, picked from a list. The page header holds Connect to WiFi as an outline action.
 
 ## Page rules
 

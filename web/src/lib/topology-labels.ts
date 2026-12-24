@@ -9,6 +9,13 @@ export const sourceLabel: Record<UplinkName, () => string> = {
   usbtether: m.failover_uplink_usb,
 };
 
+/** Under the icons of the network map, as short as on a phone. */
+export const shortSourceLabel: Record<UplinkName, () => string> = {
+  wan: m.uplink_priority_wan,
+  wwan: m.uplink_priority_wwan,
+  usbtether: m.topology_usb,
+};
+
 /** The readable name of an uplink as the API names it; an unknown one keeps its own name. */
 export function uplinkLabel(name: string): string {
   return name in sourceLabel ? sourceLabel[name as UplinkName]() : name;
@@ -25,7 +32,7 @@ export const stateLabel: Record<SourceState, () => string> = {
 export const sourceKind: Record<SourceState, StatusKind> = {
   active: 'ok',
   standby: 'info',
-  down: 'warn',
+  down: 'neutral',
   not_configured: 'neutral',
   unknown: 'neutral',
 };

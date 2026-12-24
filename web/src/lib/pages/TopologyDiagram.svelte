@@ -4,7 +4,6 @@ import Monitor from '@lucide/svelte/icons/monitor';
 import RouterIcon from '@lucide/svelte/icons/router';
 import Smartphone from '@lucide/svelte/icons/smartphone';
 import Wifi from '@lucide/svelte/icons/wifi';
-import * as HoverCard from '#lib/components/ui/hover-card';
 import Skeleton from '#lib/components/ui/skeleton/skeleton.svelte';
 import type { DashboardUplinks, SystemInfoBody } from '../api/gen';
 import { formatBitRate, formatBytes, formatUptime } from '../format';
@@ -15,35 +14,42 @@ import {
   clientsSummary,
   internetChip,
   routerSummary,
+  shortSourceLabel,
   sourceChip,
   sourceLabel,
   sourceSummary,
   tailscaleChip,
   vpnChip,
 } from '../topology-labels';
+import LoadState from '../ui/LoadState.svelte';
 import type { LoadStatus } from '../ui/load-status';
 import MapBadge from '../ui/MapBadge.svelte';
+import MapDetails from '../ui/MapDetails.svelte';
 import Status from '../ui/Status.svelte';
 import type { StatusKind } from '../ui/status';
 import { uplinkFacts } from '../uplink-facts';
 import { bandLabel } from '../wifi';
 
-// The dashboard map in the original Travo look across the full width: uplinks on the left
-// (label, then icon), thin curved links into a square router tile, client counts on the right.
-// Icons and links share one coordinate system, so every link ends in an icon centre. Hovering
-// or focusing a node shows its details. Desktop only (docs/web-ui.md "Dashboard network map").
+// The dashboard map in the original Travo look: the router in the exact middle, uplinks and client
+// counts at the same distance left and right of it, thin curved links between them. The width of
+// the map decides how much text shows: names and states under the icons on a phone, beside them
+// with network and rate from 34rem, signal and bands too from 42rem. The rest is in the details of a node
+// (docs/web-ui.md "Dashboard network map").
 type Part = 'uplinks' | 'connectivity' | 'throughput' | 'clients';
 let {
   model,
   status,
   uplinks,
   resources,
+  retry,
   ipv6,
 }: {
   model: TopologyModel;
   status: Record<Part, LoadStatus> & { vpn?: LoadStatus };
   uplinks?: DashboardUplinks;
   resources?: SystemInfoBody;
+  /** Rereads a part whose first read failed. */
+  retry: Record<'uplinks' | 'clients', () => void>;
   /** IPv6 on the LAN; undefined while unknown, which hides the badge. */
   ipv6?: boolean;
 } = $props();
@@ -51,15 +57,20 @@ let {
 const captionId = $props.id();
 const icons: Record<UplinkName, typeof Wifi> = { wan: Cable, wwan: Wifi, usbtether: Smartphone };
 
-// Geometry: x in percent of the width, y in px; the svg viewBox is 1000 × HEIGHT, stretched.
-const HEIGHT = 312;
-const X = { source: 35, router: 58.5, client: 82 };
-const rowY = (i: number, count: number) => ((i + 0.5) / count) * HEIGHT;
-const MID = HEIGHT / 2;
+// Geometry: --x is the distance of both icon columns from their edge, y is in percent of the
+// height. The svg spans the space between the columns, so links end in icon centres at any width.
+const rowY = (i: number, count: number) => ((i + 0.5) / count) * 100;
 const curve = (x1: number, y1: number, x2: number, y2: number) => {
-  const mid = ((x1 + x2) / 2) * 10;
-  return `M ${x1 * 10} ${y1} C ${mid} ${y1}, ${mid} ${y2}, ${x2 * 10} ${y2}`;
+  const mid = (x1 + x2) / 2;
+  return `M ${x1} ${y1} C ${mid} ${y1}, ${mid} ${y2}, ${x2} ${y2}`;
 };
+// Under the icon, or beside it on the side that faces away from the router.
+const text =
+  'absolute top-full left-1/2 mt-1.5 w-max max-w-[calc(var(--x)*2-0.25rem)] -translate-x-1/2 text-center text-xs @min-[34rem]/map:top-1/2 @min-[34rem]/map:mt-0 @min-[34rem]/map:max-w-[calc(var(--x)-2.25rem)] @min-[34rem]/map:translate-x-0 @min-[34rem]/map:-translate-y-1/2 @min-[34rem]/map:text-sm';
+const textLeft = `${text} @min-[34rem]/map:right-full @min-[34rem]/map:left-auto @min-[34rem]/map:mr-3 @min-[34rem]/map:text-right`;
+const textRight = `${text} @min-[34rem]/map:left-full @min-[34rem]/map:ml-3 @min-[34rem]/map:text-left`;
+// In px: with a larger browser font the text grows, the icons keep their distance.
+const node = 'flex size-[48px] items-center justify-center rounded-lg border bg-card';
 const rawUplink = (name: UplinkName) => uplinks?.uplinks.find((u) => u.name === name);
 
 // Stale: the part has a known value but its source is reloading or failed (docs/web-ui.md).
@@ -101,11 +112,19 @@ const look = (source: TopologySource): SourceState | 'warn' =>
   source.state === 'active' && sourceChip(source.state, model.uplinkInternet).kind === 'warn'
     ? 'warn'
     : source.state;
+// Traffic worth showing: above the keep-alives of an idle uplink, and never from an old reading.
+const FLOW_BITS = 8_000;
+const flows = (source: TopologySource) =>
+  !ratesStale &&
+  source.state === 'active' &&
+  (source.rate?.rxBitsPerSecond ?? 0) + (source.rate?.txBitsPerSecond ?? 0) >= FLOW_BITS;
 const clientLink = (count: number | undefined): SourceState =>
   count === undefined ? 'unknown' : count > 0 ? 'active' : 'down';
 const routerDot = $derived(
   { online: 'active', captive: 'warn', offline: 'warn', unknown: 'down' }[model.internet],
 );
+// Dims an old value; the tiles stay opaque so the links do not shine through.
+const dim = (stale: boolean) => (stale ? 'opacity-60' : '');
 </script>
 
 {#snippet staleMark(stale: boolean)}
@@ -122,8 +141,13 @@ const routerDot = $derived(
 {/snippet}
 
 {#if firstLoad}
-  <Skeleton class="h-78 w-full" />
+  <Skeleton class="h-96 w-full" />
 {:else}
+  {#each [{ part: 'uplinks', known: sourcesKnown }, { part: 'clients', known: model.clients !== null }] as const as { part, known } (part)}
+    {#if !known && status[part].state === 'error'}
+      <LoadState status={status[part]} retry={retry[part]}><span></span></LoadState>
+    {/if}
+  {/each}
   <figure class="@container/map m-0" aria-labelledby={captionId}>
     <figcaption id={captionId} class="sr-only">{m.topology_label()}</figcaption>
     <ul class="sr-only" data-testid="topology-summary">
@@ -132,20 +156,23 @@ const routerDot = $derived(
       <li>{clientsSummary(model.clients)}</li>
     </ul>
 
-    <div class="relative" style="height: {HEIGHT}px">
-      <svg aria-hidden="true" class="absolute inset-0 h-full w-full" viewBox="0 0 1000 {HEIGHT}" preserveAspectRatio="none">
+    <div class="relative mb-4 h-96 [--x:14cqw] @min-[34rem]/map:mb-0 @min-[34rem]/map:h-78 @min-[34rem]/map:[--x:26cqw] @min-[42rem]/map:[--x:30cqw]">
+      <svg aria-hidden="true" class="absolute inset-y-0 left-(--x) h-full w-[calc(100%-var(--x)*2)]" viewBox="0 0 100 100" preserveAspectRatio="none">
         {#each model.sources as source, i (source.name)}
           {#if source.state !== 'not_configured'}
             <path
-              d={curve(X.source, rowY(i, model.sources.length), X.router, MID)}
+              d={curve(0, rowY(i, model.sources.length), 50, 50)}
               class="topology-link topology-link-{look(source)}"
               vector-effect="non-scaling-stroke"
             />
+            {#if flows(source)}
+              <path d={curve(0, rowY(i, model.sources.length), 50, 50)} class="topology-flow topology-link-{look(source)}" vector-effect="non-scaling-stroke" />
+            {/if}
           {/if}
         {/each}
         {#each clientRows as row, i (row.key)}
           <path
-            d={curve(X.router, MID, X.client, rowY(i, clientRows.length))}
+            d={curve(50, 50, 100, rowY(i, clientRows.length))}
             class="topology-link topology-link-{clientLink(row.count)}"
             vector-effect="non-scaling-stroke"
           />
@@ -161,59 +188,47 @@ const routerDot = $derived(
           {@const raw = rawUplink(source.name)}
           {@const chip = sourceChip(source.state, model.uplinkInternet)}
           <li
-            class="absolute flex items-center"
-            style="top: {rowY(i, model.sources.length)}px; right: {100 - X.source}%; transform: translate(1.5rem, -50%); max-width: calc({X.source}% + 1.5rem)"
+            class="absolute left-(--x) -translate-1/2"
+            style="top: {rowY(i, model.sources.length)}%"
             data-state={source.state}
           >
-            <HoverCard.Root openDelay={150} closeDelay={100}>
-              <HoverCard.Trigger
-                href={href('/internet')}
-                class="flex min-w-0 items-center gap-3 rounded-md text-right focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none {sourcesStale ? 'opacity-60' : ''}"
-              >
-                <span class="min-w-0">
-                  <span class="block truncate {live ? 'text-base leading-snug font-semibold @2xl/map:text-lg' : 'text-sm font-medium'} {muted ? 'text-muted-foreground' : ''}">{sourceLabel[source.name]()}</span>
-                  <span class="block truncate text-sm text-muted-foreground">
-                    <span class={look(source) === 'warn' ? 'text-warn' : ''}>{chip.label()}</span>{#if source.detail}{' · '}{source.detail}{/if}
+            <MapDetails href={href('/internet')} class="relative {node} {live ? `topology-node-${look(source)}` : 'border-border text-muted-foreground'}">
+              <Icon aria-hidden="true" size={22} class={dim(sourcesStale)} />
+              <span class="absolute -top-1 -right-1 size-2.5 rounded-full ring-2 ring-card topology-dot-{look(source)}" aria-hidden="true"></span>
+              <span class="{textLeft} text-muted-foreground {dim(sourcesStale)}">
+                <span class="block truncate {live ? 'text-sm leading-snug font-semibold @min-[34rem]/map:text-base' : 'font-medium'} {muted ? '' : 'text-foreground'}">{shortSourceLabel[source.name]()}</span>
+                <span class="block @min-[34rem]/map:truncate {look(source) === 'warn' ? 'text-warn' : ''}">{chip.label()}</span>
+                {#if source.detail}<span class="hidden truncate @min-[34rem]/map:block">{source.detail}</span>{/if}
+                {#if live && raw?.signal_dbm != null}
+                  <span class="hidden truncate @min-[42rem]/map:block">{[raw.band && bandLabel(raw.band), m.clients_signal({ signal: raw.signal_dbm })].filter(Boolean).join(' · ')}</span>
+                {/if}
+                {#if source.rate}
+                  <span class="hidden tabular-nums @min-[34rem]/map:block {live ? 'font-semibold text-foreground' : ''} {dim(ratesStale && !sourcesStale)}" data-rate>
+                    <span class="inline-block whitespace-nowrap">↓ {formatBitRate(source.rate.rxBitsPerSecond)}</span> <span class="inline-block whitespace-nowrap">↑ {formatBitRate(source.rate.txBitsPerSecond)}</span>
                   </span>
-                  {#if live && raw?.signal_dbm != null}
-                    <span class="block truncate text-sm text-muted-foreground">{[raw.band && bandLabel(raw.band), m.clients_signal({ signal: raw.signal_dbm })].filter(Boolean).join(' · ')}</span>
-                  {/if}
-                  {#if source.rate}
-                    <span class="block tabular-nums {live ? 'text-base font-semibold' : 'text-sm text-muted-foreground'} {ratesStale && !sourcesStale ? 'opacity-60' : ''}" data-rate>
-                      <span class="inline-block whitespace-nowrap">↓ {formatBitRate(source.rate.rxBitsPerSecond)}</span> <span class="inline-block whitespace-nowrap">↑ {formatBitRate(source.rate.txBitsPerSecond)}</span>
-                    </span>
-                  {/if}
-                  {@render staleMark(sourcesStale)}
-                </span>
-                <span class="relative flex size-12 shrink-0 items-center justify-center rounded-lg border bg-card {live ? `topology-node-${look(source)}` : 'border-border text-muted-foreground'}">
-                  <Icon aria-hidden="true" size={22} />
-                  <span class="absolute -top-1 -right-1 size-2.5 rounded-full ring-2 ring-card topology-dot-{look(source)}" aria-hidden="true"></span>
-                </span>
-              </HoverCard.Trigger>
-              <HoverCard.Content side="bottom" class="w-72" portalProps={{ disabled: typeof window === 'undefined' }}>
+                {/if}
+              </span>
+              {#snippet details()}
                 <div class="mb-2 flex items-center justify-between gap-2">
                   <span class="font-semibold">{sourceLabel[source.name]()}</span>
                   <Status kind={chip.kind}>{chip.label()}</Status>
                 </div>
                 {@render facts(uplinkFacts(source, raw))}
-                <a href={href('/internet')} class="mt-3 block text-right text-xs font-medium text-primary hover:underline">{m.topology_open_settings()}</a>
-              </HoverCard.Content>
-            </HoverCard.Root>
+                {@render staleMark(sourcesStale || (ratesStale && source.rate !== null))}
+              {/snippet}
+            </MapDetails>
           </li>
         {/each}
       </ul>
 
       <div
         data-part="router"
-        class="absolute flex w-56 flex-col items-center gap-1 text-center {routerStale ? 'opacity-60' : ''}"
-        style="left: {X.router}%; top: {MID}px; transform: translate(-50%, -2.5rem)"
+        class="absolute top-1/2 left-1/2 flex w-[44cqw] -translate-x-1/2 -translate-y-[40px] flex-col items-center gap-1 text-center @min-[34rem]/map:w-56"
       >
-        <HoverCard.Root openDelay={150} closeDelay={100}>
-          <HoverCard.Trigger href={href('/system')} class="relative flex size-20 items-center justify-center rounded-2xl border border-border bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none" aria-label={model.router?.hostname ?? m.topology_router()}>
-            <RouterIcon aria-hidden="true" size={40} class="text-foreground/80" />
-            <span class="absolute -top-1 -right-1 size-3 rounded-full ring-2 ring-card topology-dot-{routerDot}" aria-hidden="true"></span>
-          </HoverCard.Trigger>
-          <HoverCard.Content side="bottom" class="w-72" portalProps={{ disabled: typeof window === 'undefined' }}>
+        <MapDetails href={href('/system')} label={model.router?.hostname ?? m.topology_router()} class="relative flex size-[80px] items-center justify-center rounded-2xl border border-border bg-muted">
+          <RouterIcon aria-hidden="true" size={40} class="text-foreground/80 {dim(routerStale)}" />
+          <span class="absolute -top-1 -right-1 size-3 rounded-full ring-2 ring-card topology-dot-{routerDot}" aria-hidden="true"></span>
+          {#snippet details()}
             <div class="mb-2 font-semibold">{model.router?.hostname ?? m.topology_router()}</div>
             {#if resources}
               {@render facts([
@@ -222,15 +237,16 @@ const routerDot = $derived(
                 [m.system_uptime(), formatUptime(resources.uptime_seconds)],
                 [m.system_memory(), m.system_used_of({ used: formatBytes(resources.memory.total_bytes - resources.memory.available_bytes), total: formatBytes(resources.memory.total_bytes) })],
               ])}
+            {:else}
+              <p class="text-muted-foreground">{m.topology_state_unknown()}</p>
             {/if}
-            <a href={href('/system')} class="mt-3 block text-right text-xs font-medium text-primary hover:underline">{m.topology_open_settings()}</a>
-          </HoverCard.Content>
-        </HoverCard.Root>
-        <div class="mt-1 min-w-0">
-          <div class="text-base font-semibold">{model.router?.hostname ?? m.topology_router()}</div>
-          {#if model.router}<div class="text-sm break-words text-muted-foreground">{model.router.model}</div>{/if}
+          {/snippet}
+        </MapDetails>
+        <div class="mt-1 w-full {dim(routerStale)}">
+          <div class="line-clamp-2 text-base font-semibold wrap-anywhere">{model.router?.hostname ?? m.topology_router()}</div>
+          {#if model.router}<div class="hidden text-sm break-words text-muted-foreground @min-[34rem]/map:block">{model.router.model}</div>{/if}
         </div>
-        <div class="mt-1 flex flex-nowrap justify-center gap-1" data-part="router-badges">
+        <div class="mt-1 flex flex-col items-center gap-1 @min-[34rem]/map:flex-row {dim(routerStale)}" data-part="router-badges">
           <MapBadge label={m.topology_internet()} state={internetChip[model.internet].label()} kind={internetChip[model.internet].kind} href={href('/internet')} />
           <MapBadge label={m.dashboard_vpn()} state={vpnChip[model.vpn].label()} kind={vpnChip[model.vpn].kind} href={href('/vpn')} />
           {#if model.tailscale !== 'absent'}
@@ -241,30 +257,30 @@ const routerDot = $derived(
             <MapBadge label={m.topology_ipv6()} state={ipv6 ? m.topology_on() : m.topology_off()} kind={ipv6 ? 'ok' : 'neutral'} href={href('/network/lan')} />
           {/if}
         </div>
-        {@render staleMark(routerStale)}
       </div>
 
-      <div data-part="clients" class={clientsStale ? 'opacity-60' : ''}>
+      <div data-part="clients">
         {#each clientRows as row, i (row.key)}
           {@const Icon = row.icon}
           <a
             href={href('/clients')}
-            class="absolute flex items-center gap-3 rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-            style="top: {rowY(i, clientRows.length)}px; left: {X.client}%; transform: translate(-1.5rem, -50%)"
+            class="absolute right-(--x) translate-x-1/2 -translate-y-1/2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none {node} {row.count ? 'topology-node-active' : 'border-border text-muted-foreground'}"
+            style="top: {rowY(i, clientRows.length)}%"
           >
-            <span class="flex size-12 items-center justify-center rounded-lg border bg-card {row.count ? 'topology-node-active' : 'border-border text-muted-foreground'}"><Icon aria-hidden="true" size={22} /></span>
-            <span>
-              <span class="block text-sm font-medium whitespace-nowrap tabular-nums">{row.count === undefined ? '–' : row.text(row.count)}</span>
-              {#if row.count === undefined}<span class="block text-xs text-muted-foreground">{m.topology_state_unknown()}</span>{/if}
+            <Icon aria-hidden="true" size={22} class={dim(clientsStale)} />
+            <span class="{textRight} text-muted-foreground {dim(clientsStale)}">
+              <span class="block font-medium whitespace-nowrap text-foreground tabular-nums">{row.count === undefined ? '–' : row.text(row.count)}</span>
+              {#if row.count === undefined}<span class="block">{m.topology_state_unknown()}</span>{/if}
+              {#if row.key === 'wifi' && model.clients?.bands.length}{#each model.clients.bands as { band, count } (band)}<span class="hidden @min-[42rem]/map:block">{bandLabel(band)}: {count}</span>{/each}{/if}
             </span>
           </a>
         {/each}
-        {#if model.clients?.partial || clientsStale}
-          <div class="absolute bottom-0 flex flex-wrap gap-1" style="left: {X.client}%">
-            {#if model.clients?.partial}<Status kind="warn">{m.topology_clients_incomplete()}</Status>{/if}
-            {@render staleMark(clientsStale)}
-          </div>
-        {/if}
+      </div>
+
+      <!-- One mark for the whole map: beside each part it would cover the neighbours. -->
+      <div data-part="marks" class="absolute top-0 right-0 flex gap-1">
+        {#if model.clients?.partial}<Status kind="warn">{m.topology_clients_incomplete()}</Status>{/if}
+        {@render staleMark(sourcesStale || routerStale || clientsStale || (ratesStale && model.sources.some((s) => s.rate !== null)))}
       </div>
     </div>
   </figure>

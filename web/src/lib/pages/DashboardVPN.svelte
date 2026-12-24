@@ -6,45 +6,36 @@ import {
   type TunnelStatus,
 } from '../api/gen';
 import { fetchKillSwitch, fetchVpnProfiles } from '../api/vpn-status';
-import { formatBitRate } from '../format';
 import { m } from '../paraglide/messages.js';
 import { apiQuery } from '../query';
 import { href } from '../router';
 import type { TailscaleControl } from '../tailscale-control.svelte';
 import type { TopologyModel } from '../topology';
-import { internetChip } from '../topology-labels';
 import LinkRow from '../ui/LinkRow.svelte';
 import LoadState from '../ui/LoadState.svelte';
 import type { LoadStatus } from '../ui/load-status';
 import Section from '../ui/Section.svelte';
-import SettingsRow from '../ui/SettingsRow.svelte';
 import Status from '../ui/Status.svelte';
 import { type TunnelControl, tunnelProfile, tunnelStates } from '../vpn-tunnel.svelte';
 import TailscaleSwitch from './TailscaleSwitch.svelte';
 import { tailscaleChip, tailscaleHint } from './tailscale-states';
 import VPNTunnelSwitch from './VPNTunnelSwitch.svelte';
 
-// The things people check and toggle most: internet, clients and live traffic (phones), then the VPNs.
-type Part = 'connectivity' | 'clients' | 'throughput';
+// The VPN section of the dashboard: the tunnels with their switches.
 let {
   model,
-  status,
   vpn,
   tunnel,
   tailscale,
   tailscaleControl,
 }: {
   model: TopologyModel;
-  status: Record<Part, LoadStatus>;
   vpn: { status: LoadStatus; data?: TunnelStatus; retry: () => void };
   tunnel: TunnelControl;
   tailscale: { status: LoadStatus; data?: TailscaleStatus; retry: () => void };
   tailscaleControl: TailscaleControl;
 } = $props();
 
-const active = $derived(model.sources.find((s) => s.state === 'active'));
-// Stale per row: a known value whose source is reloading or failed stays, dimmed and marked.
-const stale = (part: Part, known: boolean) => known && status[part].state !== 'ready';
 const tailscaleDescription = $derived(tailscale.data ? tailscaleHint(tailscale.data) : undefined);
 
 // The profile name and the kill switch only refine the row: a failed read leaves them out.
@@ -67,52 +58,8 @@ const killHint = $derived.by(() => {
 });
 </script>
 
-{#snippet staleMark(on: boolean)}
-  {#if on}<Status kind="stale">{m.load_stale()}</Status>{/if}
-{/snippet}
-
 {#snippet lanBlocked()}<Status kind="warn">{m.vpn_kill_blocks_lan()}</Status>{/snippet}
 
-<!-- From lg the network map shows these three. -->
-<div class="lg:hidden">
-<Section title={m.dashboard_quick_status()}>
-  <div>
-    <SettingsRow label={m.topology_internet()}>
-      {#snippet control()}
-        {@const chip = internetChip[model.internet]}
-        {@const old = stale('connectivity', model.internet !== 'unknown')}
-        <span class={old ? 'opacity-60' : ''}><Status kind={chip.kind}>{chip.label()}</Status></span>
-        {@render staleMark(old)}
-      {/snippet}
-    </SettingsRow>
-    <SettingsRow label={m.nav_clients()}>
-      {#snippet control()}
-        {@const old = stale('clients', model.clients !== null)}
-        <a href={href('/clients')} class="tabular-nums underline-offset-4 hover:underline {old ? 'opacity-60' : ''}">
-          {model.clients
-            ? `${m.topology_clients_wifi({ count: model.clients.wifi })} · ${m.topology_clients_lan({ count: model.clients.lan })}`
-            : m.topology_state_unknown()}
-        </a>
-        {#if model.clients?.partial}<Status kind="warn">{m.topology_clients_incomplete()}</Status>{/if}
-        {@render staleMark(old)}
-      {/snippet}
-    </SettingsRow>
-    <SettingsRow label={m.uplink_card_traffic()}>
-      {#snippet control()}
-        {@const old = stale('throughput', active?.rate != null)}
-        <span class="text-sm tabular-nums {old ? 'opacity-60' : ''}">
-          {#if active?.rate}
-            ↓ {formatBitRate(active.rate.rxBitsPerSecond)} · ↑ {formatBitRate(active.rate.txBitsPerSecond)}
-          {:else}
-            {m.dashboard_rate_unknown()}
-          {/if}
-        </span>
-        {@render staleMark(old)}
-      {/snippet}
-    </SettingsRow>
-  </div>
-</Section>
-</div>
 <Section title={m.dashboard_vpn()}>
   <div>
     <LinkRow
