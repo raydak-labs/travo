@@ -1,5 +1,6 @@
 <script lang="ts">
 import Button from '#lib/components/ui/button/button.svelte';
+import { FieldError } from '#lib/components/ui/field';
 import Input from '#lib/components/ui/input/input.svelte';
 import Switch from '#lib/components/ui/switch/switch.svelte';
 import Textarea from '#lib/components/ui/textarea/textarea.svelte';
@@ -94,7 +95,7 @@ const formId = $props.id();
           </SettingsRow>
         {/if}
         {#if failure}
-          <p class="text-sm text-danger" role="alert">{failure}</p>
+          <FieldError>{failure}</FieldError>
         {/if}
       </form>
     {/if}

@@ -54,6 +54,7 @@ for (const width of [390, 1280] as const) {
       await page.keyboard.press('Tab');
       await page.keyboard.press('Tab');
       await page.keyboard.press('Tab');
+      await page.keyboard.press('Tab');
       await expect(input, 'join focus trap').toBeFocused();
       expect(
         await page.evaluate(() => {

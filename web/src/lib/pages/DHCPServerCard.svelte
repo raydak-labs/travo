@@ -1,5 +1,6 @@
 <script lang="ts">
 import Button from '#lib/components/ui/button/button.svelte';
+import { FieldError } from '#lib/components/ui/field';
 import Input from '#lib/components/ui/input/input.svelte';
 import Switch from '#lib/components/ui/switch/switch.svelte';
 import { type DHCPView, fetchDHCP, saveDHCP, turnsOff, validLeaseTime } from '../api/dhcp';
@@ -98,7 +99,7 @@ const formId = $props.id();
         <SettingsRow label={m.dhcp_leasetime()} for="{formId}-lease" description={m.dhcp_leasetime_hint()}>
           {#snippet control()}<Input id="{formId}-lease" class="w-28" bind:value={leasetime} required maxlength={16} autocomplete="off" spellcheck={false} disabled={busy} aria-invalid={failure !== undefined} />{/snippet}
         </SettingsRow>
-        {#if failure}<p class="text-sm text-danger" role="alert">{failure}</p>{/if}
+        {#if failure}<FieldError>{failure}</FieldError>{/if}
       </form>
     {/if}
   </LoadState>

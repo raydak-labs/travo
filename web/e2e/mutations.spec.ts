@@ -74,7 +74,7 @@ test('Clients reservation save and removal invalidate query cache cleanly', asyn
 
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
-  await dialog.locator('input[type="checkbox"]').check();
+  await dialog.getByRole('checkbox').check();
   await dialog.getByLabel('Host name (optional)').fill('travel-laptop');
   await dialog.getByRole('button', { name: 'Save', exact: true }).click();
 

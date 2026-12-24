@@ -5,6 +5,7 @@ import Trash2 from '@lucide/svelte/icons/trash-2';
 import Badge from '#lib/components/ui/badge/badge.svelte';
 import Button from '#lib/components/ui/button/button.svelte';
 import * as Dialog from '#lib/components/ui/dialog';
+import { FieldError } from '#lib/components/ui/field';
 import Input from '#lib/components/ui/input/input.svelte';
 import Label from '#lib/components/ui/label/label.svelte';
 import * as Table from '#lib/components/ui/table';
@@ -125,7 +126,7 @@ const formId = $props.id();
         <Label for="{formId}-ip">{m.dns_names_ip()}</Label>
         <Input id="{formId}-ip" bind:value={ip} maxlength={45} autocomplete="off" autocapitalize="off" spellcheck={false} disabled={busy} placeholder="192.168.1.20" class="font-mono" aria-invalid={invalid} />
       </div>
-      {#if invalid}<p class="text-sm text-danger" role="alert">{m.dns_names_err_input()}</p>{/if}
+      {#if invalid}<FieldError>{m.dns_names_err_input()}</FieldError>{/if}
     </form>
     <Dialog.Footer>
       <Button variant="outline" type="button" onclick={() => { adding = false; }}>{m.dialog_cancel()}</Button>

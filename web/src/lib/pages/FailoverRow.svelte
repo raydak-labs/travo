@@ -1,5 +1,6 @@
 <script lang="ts">
 import Checkbox from '#lib/components/ui/checkbox/checkbox.svelte';
+import Label from '#lib/components/ui/label/label.svelte';
 import Switch from '#lib/components/ui/switch/switch.svelte';
 import { toggleUplink, type Uplink, warningText } from '../failover';
 import type { FailoverControl } from '../failover-control.svelte';
@@ -33,10 +34,10 @@ let {
         {#snippet below()}
           <div role="group" aria-label={m.failover_uplinks()} class="mt-2 flex flex-wrap gap-x-5 gap-y-2">
             {#each order as uplink (uplink)}
-              <label class="flex items-center gap-2 text-sm">
+              <Label class="font-normal">
                 <Checkbox id="failover-{uplink}" checked={failover.selected.includes(uplink)} disabled={busy || !failover.known}
                   onCheckedChange={() => failover.pick(toggleUplink(failover.selected, uplink))} />{label(uplink)}
-              </label>
+              </Label>
             {/each}
           </div>
           {#if failover.selected.length < 2}<p class="mt-1 text-xs text-muted-foreground">{m.failover_pick_two()}</p>{/if}

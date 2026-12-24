@@ -143,10 +143,11 @@ function save(event: SubmitEvent) {
 </div>
 
 <Dialog.Root bind:open onOpenChange={(value) => { if (!value) key = ''; }}>
-<Dialog.Content portalProps={{ disabled: typeof window === "undefined" }} showCloseButton={false}
- aria-label={m.wifi_ap_edit_dialog()} class="w-[min(90vw,26rem)] rounded-lg border border-border bg-surface p-5 text-fg">
-  <form class="space-y-4" onsubmit={save}>
-    <Dialog.Title level={2} class="text-lg font-semibold">{editing?.section === 'guest' ? m.wifi_guest_title() : m.wifi_ap_edit_dialog()}</Dialog.Title>
+  <Dialog.Content portalProps={{ disabled: typeof window === "undefined" }}>
+    <Dialog.Header>
+      <Dialog.Title level={2} class="leading-snug break-words">{editing?.section === 'guest' ? m.wifi_guest_title() : m.wifi_ap_edit_dialog()}</Dialog.Title>
+    </Dialog.Header>
+    <form id="{formId}-form" class="grid gap-4" onsubmit={save}>
     <Label class="grid gap-2">
       {m.wifi_ap_ssid()}
       <Input bind:value={ssid} required maxlength={32} disabled={busy} />
@@ -157,12 +158,12 @@ function save(event: SubmitEvent) {
         required={editing?.section === 'guest' && !guest.data?.configured} />
       <span id="{formId}-key-hint" class="text-sm text-muted-foreground">{m.wifi_ap_key_hint()}</span>
     </div>
-    <div class="flex justify-end gap-2">
+    </form>
+    <Dialog.Footer>
       <Button variant="outline" type="button" onclick={() => (open = false)}>{m.wifi_join_cancel()}</Button>
-      <Button type="submit" disabled={busy}>{m.wifi_ap_save()}</Button>
-    </div>
-  </form>
-</Dialog.Content>
+      <Button type="submit" form="{formId}-form" disabled={busy}>{m.wifi_ap_save()}</Button>
+    </Dialog.Footer>
+  </Dialog.Content>
 </Dialog.Root>
 
 <WiFiShareDialog ap={sharing} close={() => (sharing = undefined)} />
