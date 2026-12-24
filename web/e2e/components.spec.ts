@@ -45,6 +45,8 @@ for (const width of [390, 1280] as const) {
       await expect(input).toHaveAttribute('maxlength', '63');
 
       await page.keyboard.press('Tab');
+      await expect(page.getByRole('button', { name: 'Show characters' })).toBeFocused();
+      await page.keyboard.press('Tab');
       expect(
         await page.evaluate(() => document.activeElement?.textContent?.trim()),
         'join Tab order',
@@ -54,9 +56,10 @@ for (const width of [390, 1280] as const) {
       await page.keyboard.press('Tab');
       await expect(input, 'join focus trap').toBeFocused();
       expect(
-        await page.evaluate(() =>
-          document.activeElement ? getComputedStyle(document.activeElement).outlineStyle : 'none',
-        ),
+        await page.evaluate(() => {
+          const field = document.activeElement?.closest('[data-slot="input-group"]');
+          return field ? getComputedStyle(field).outlineStyle : 'none';
+        }),
         'visible keyboard focus',
       ).not.toBe('none');
 

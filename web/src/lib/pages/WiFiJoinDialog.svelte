@@ -1,10 +1,10 @@
 <script lang="ts">
 import Button from '#lib/components/ui/button/button.svelte';
 import * as Dialog from '#lib/components/ui/dialog';
-import Input from '#lib/components/ui/input/input.svelte';
 import Label from '#lib/components/ui/label/label.svelte';
 import type { JoinWiFiInputBody, Network, WiFiSummary } from '../api/gen';
 import { m } from '../paraglide/messages.js';
+import SecretInput from '../ui/SecretInput.svelte';
 import Status from '../ui/Status.svelte';
 import { apsMovedByJoin } from '../wifi-move';
 
@@ -32,6 +32,7 @@ let {
 let open = $state(true);
 const moved = $derived(apsMovedByJoin(summary, network.bands));
 let key = $state('');
+const formId = $props.id();
 let saving = $state(false);
 let saveError = $state('');
 let form = $state<HTMLFormElement | null>(null);
@@ -84,18 +85,18 @@ function onClose() {
       <p class="text-sm text-muted-foreground" role="note">{m.wifi_join_moves_ap({ ssid: moved.join(', ') })}</p>
     {/if}
     {#if network.security !== 'open'}
-      <Label class="grid gap-2">
-        {m.wifi_join_key()}
-        <Input
+      <div class="grid gap-2">
+        <Label for="{formId}-key">{m.wifi_join_key()}</Label>
+        <SecretInput
+          id="{formId}-key"
           bind:value={key}
-          type="password"
           autocomplete="off"
           required
           minlength={8}
           maxlength={63}
           disabled={busy || saving}
         />
-      </Label>
+      </div>
     {/if}
     {#if save}
       <p class="text-sm text-muted-foreground">{m.wifi_join_saves()}</p>

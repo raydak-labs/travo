@@ -1,6 +1,6 @@
 <script lang="ts">
 import * as Field from '#lib/components/ui/field';
-import Input from '#lib/components/ui/input/input.svelte';
+import SecretInput from './SecretInput.svelte';
 
 let {
   id,
@@ -19,9 +19,8 @@ let {
 
 <Field.Field data-invalid={error ? 'true' : undefined} class="gap-1">
   <Field.Label for={id}>{label}</Field.Label>
-  <Input
+  <SecretInput
     {id}
-    type="password"
     name={id}
     {autocomplete}
     required

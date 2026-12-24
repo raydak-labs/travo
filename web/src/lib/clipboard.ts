@@ -24,14 +24,23 @@ export async function copyText(text: string, deps: CopyDeps): Promise<boolean> {
   }
 }
 
-/** Copies what a visible read-only field shows. */
+/**
+ * Copies the text of a read-only field. Browsers refuse the copy command on a password field, so a
+ * hidden one is text for that moment; nothing is painted in between.
+ */
 export async function copyField(field: HTMLInputElement | null): Promise<boolean> {
   if (!field) return false;
   return copyText(field.value, {
     clipboard: navigator.clipboard,
     selectAndCopy: () => {
-      field.select();
-      return document.execCommand('copy');
+      const { type } = field;
+      field.type = 'text';
+      try {
+        field.select();
+        return document.execCommand('copy');
+      } finally {
+        field.type = type;
+      }
     },
   });
 }

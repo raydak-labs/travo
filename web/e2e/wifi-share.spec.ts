@@ -23,14 +23,20 @@ test('Share shows the QR code and password of a network, and drops them on close
   await share.click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('img', { name: /^QR code to join/ })).toBeVisible();
-  await expect(dialog.getByLabel('Password')).not.toHaveValue('');
+  const password = dialog.getByLabel('Password', { exact: true });
+  await expect(password).not.toHaveValue('');
+  await expect(password, 'hidden until asked').toHaveAttribute('type', 'password');
+  await dialog.getByRole('button', { name: 'Show characters' }).click();
+  await expect(password).toHaveAttribute('type', 'text');
+  await dialog.getByRole('button', { name: 'Hide characters' }).click();
+  await expect(password).toHaveAttribute('type', 'password');
   expect((await new AxeBuilder({ page }).include('[role=dialog]').analyze()).violations).toEqual(
     [],
   );
   await dialog.getByRole('button', { name: 'Done' }).click();
   await expect(dialog).toHaveCount(0);
   await share.click();
-  await expect(dialog.getByLabel('Password')).toBeVisible();
+  await expect(password, 'hidden again').toHaveAttribute('type', 'password');
   expect(reads, 'read again, not cached').toBe(2);
 });
 
@@ -45,4 +51,32 @@ test('a network without a shared password says so', async ({ page }) => {
     .first()
     .click();
   await expect(page.getByRole('dialog')).toContainText('no single password');
+});
+
+test('Copy works on a hidden password without the clipboard API (plain http)', async ({ page }) => {
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true }),
+  );
+  await openRoute(page, '/wifi', VIEW);
+  await page
+    .locator('main')
+    .getByRole('button', { name: /^Share / })
+    .first()
+    .click();
+  const dialog = page.getByRole('dialog');
+  const password = dialog.getByLabel('Password', { exact: true });
+  const secret = await password.inputValue();
+  await page.evaluate(() => {
+    document.addEventListener('copy', () => {
+      const field = document.activeElement as HTMLInputElement;
+      document.body.dataset.copied = field.value.slice(
+        field.selectionStart ?? 0,
+        field.selectionEnd ?? 0,
+      );
+    });
+  });
+  await dialog.getByRole('button', { name: 'Copy' }).click();
+  await expect(dialog.getByRole('button', { name: 'Copied' })).toBeVisible();
+  await expect(page.locator('body')).toHaveAttribute('data-copied', secret);
+  await expect(password).toHaveAttribute('type', 'password');
 });

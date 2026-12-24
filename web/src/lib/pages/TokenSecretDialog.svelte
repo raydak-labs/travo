@@ -1,16 +1,17 @@
 <script lang="ts">
 import Button from '#lib/components/ui/button/button.svelte';
 import * as Dialog from '#lib/components/ui/dialog';
-import Input from '#lib/components/ui/input/input.svelte';
 import Label from '#lib/components/ui/label/label.svelte';
 import type { ApiTokenCreated } from '../api/gen';
 import { copyField } from '../clipboard';
 import { m } from '../paraglide/messages.js';
 import Notice from '../ui/Notice.svelte';
+import SecretInput from '../ui/SecretInput.svelte';
 
 // Shows a freshly created token's secret exactly once. Closing drops it from memory.
 let { created, close }: { created: ApiTokenCreated | undefined; close: () => void } = $props();
 
+const fieldId = $props.id();
 let field: HTMLInputElement | null = $state(null);
 let copied = $state<boolean>();
 
@@ -31,11 +32,10 @@ function onOpenChange(open: boolean) {
     <Dialog.Title level={2} class="text-lg font-semibold">{m.tokens_secret_title()}</Dialog.Title>
     <Dialog.Description>{m.tokens_secret_once()}</Dialog.Description>
     {#if created}
-      <Label class="grid gap-2">
-        {m.tokens_secret_label({ name: created.name })}
-        <Input bind:ref={field} value={created.token} readonly class="font-mono text-sm"
-          autocomplete="off" spellcheck={false} onfocus={() => field?.select()} />
-      </Label>
+      <div class="grid gap-2">
+<Label for={fieldId}>{m.tokens_secret_label({ name: created.name })}</Label>
+<SecretInput id={fieldId} bind:ref={field} value={created.token} readonly inputClass="font-mono text-sm" autocomplete="off" onfocus={() => field?.select()} />
+</div>
     {/if}
     {#if copied === false}
       <Notice tone="danger">{m.tokens_copy_failed()}</Notice>

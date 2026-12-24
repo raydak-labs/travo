@@ -137,6 +137,8 @@ has at most one filled button. Layout inside the page asks the container (`@4xl/
   in once a field differs from the router and leaves when it is saved or undone. An order or a
   selection that applies on request (the uplinks' order, failover) does the same with its Apply. A credential form
   (change password) keeps its fields stacked at `max-w-sm`, as password managers expect.
+- **Secrets** (passwords, keys, tokens; typed or shown) use `SecretInput`: dots until the eye button shows
+  the characters, hidden again on submit and when the dialog closes. Copy works while hidden.
 - **Dialogs** are for adding, editing a list item, a form that is rarely opened (data budget) and
   confirming (`ConfirmDialog`); never for a single toggle or field on its own. What a list row needs
   once (an uplink's WAN settings, MAC address, phones and drivers) counts as editing the item: the
@@ -200,7 +202,7 @@ neutral fill. The theme button and the menu sit beside the logo; phones get them
   saved WiFi uplinks and one line of data usage. Connect to WiFi is a dialog.
   ▸ Data usage (budget, totals, uptime log, daily charts)
 - **WiFi**: the networks the router offers. Access points, guest network, schedule. Share on a
-  network that is on opens its QR code and password.
+  network that is on opens its QR code and password (dots until shown).
 - **VPN** ▸ WireGuard · Tailscale
 - Clients
 - **Services** ▸ one page per installed service that has settings here (AdGuard Home, SQM)

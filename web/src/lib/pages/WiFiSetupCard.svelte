@@ -8,6 +8,7 @@ import { fetchAccessPoints, setupAccessPoints } from '../api/wifi';
 import { m } from '../paraglide/messages.js';
 import { apiQuery, loadView } from '../query';
 import LoadState from '../ui/LoadState.svelte';
+import SecretInput from '../ui/SecretInput.svelte';
 import Section from '../ui/Section.svelte';
 import { wifiNotSetUp } from '../wifi';
 
@@ -21,6 +22,7 @@ let { busy = false, apply }: { busy?: boolean; apply: (label: string, send: Send
 const aps = apiQuery(() => getGetWiFiAccessPointsQueryKey(), fetchAccessPoints);
 let ssid = $state('Travo');
 let key = $state('');
+const formId = $props.id();
 
 function save(event: SubmitEvent) {
   event.preventDefault();
@@ -42,11 +44,11 @@ function save(event: SubmitEvent) {
         {m.wifi_ap_ssid()}
         <Input bind:value={ssid} required maxlength={32} disabled={busy} />
       </Label>
-      <Label class="grid gap-2">
-        {m.wifi_ap_key()}
-        <Input bind:value={key} type="password" autocomplete="new-password" required minlength={8} maxlength={63} disabled={busy} />
-        <span class="text-sm text-muted-foreground">{m.wifi_setup_key_hint()}</span>
-      </Label>
+      <div class="grid gap-2">
+        <Label for="{formId}-key">{m.wifi_ap_key()}</Label>
+        <SecretInput id="{formId}-key" aria-describedby="{formId}-key-hint" bind:value={key} autocomplete="new-password" required minlength={8} maxlength={63} disabled={busy} />
+        <span id="{formId}-key-hint" class="text-sm text-muted-foreground">{m.wifi_setup_key_hint()}</span>
+      </div>
       <div>
         <Button type="submit" disabled={busy}>{m.wifi_setup_submit()}</Button>
       </div>
