@@ -135,6 +135,9 @@ async function submit(start: Start, send: Send, acknowledge?: () => void): Promi
     if (response.data) {
       const now = performance.now();
       joining = reduceJoin(joining, { type: 'transaction', transaction: response.data, now });
+      // While the change waits for an answer the router already runs it: "In use" moves now. Only
+      // that list is reread; remounting the AP cards would drop their drafts.
+      if (joining.state === 'pending') void invalidate(getGetWiFiProfilesQueryKey());
       // The daemon may answer with a settled transaction (a failed probe already rolled back).
       refreshIfSettled();
       return true;

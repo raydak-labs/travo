@@ -130,8 +130,15 @@ test('saved uplinks: save, reject duplicate, reorder, select rollback, forget co
   await checkBothThemes(page);
 
   await openInternet(page, 'light');
+  await expect(page.locator('main')).not.toContainText('In use');
+  // The router runs the change before it is kept, so the mark moves while the question is open.
+  connectedSsid = 'HomeUplink';
   await page.locator('ol [aria-label="Join HomeUplink"]').click();
   await expect(page.locator('body')).toContainText('Keep this change?');
+  await expect(
+    page.locator('ol[aria-label="Saved WiFi uplinks"] li', { hasText: 'HomeUplink' }),
+  ).toContainText('In use');
+  connectedSsid = null;
   await page.getByRole('button', { name: 'Roll back', exact: true }).click();
   await expect(page.locator('body')).toContainText('Rolled back');
   expect(await savedOrder(page), 'select keeps order').toBe('Neighbor2,HomeUplink');
