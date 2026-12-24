@@ -11,6 +11,9 @@ import (
 
 const Interface = "wg0"
 const HandshakeFresh = 180 * time.Second // WireGuard REJECT_AFTER_TIME; see invariants §7.
+
+// ProfileOption on network.wg0 is the id of the profile the tunnel was applied with (vpntunnel).
+const ProfileOption = "travo_profile"
 const MaxStale = 10 * time.Minute
 
 type State string
@@ -28,6 +31,12 @@ type TunnelStatus struct {
 	Stale               bool      `json:"stale" doc:"true: last good observation, the latest read failed"`
 	ObservedAt          time.Time `json:"observed_at" doc:"When State was read (router clock)"`
 	HandshakeAgeSeconds *int64    `json:"handshake_age_seconds" nullable:"true"`
+	// The rest describes the tunnel that is switched on; null while it is off. No peer data: this
+	// is served to read tokens and the dashboard, and an endpoint can be somebody's home address.
+	ProfileID     *string `json:"profile_id" nullable:"true" doc:"Profile the tunnel was applied with, which may differ from the selected one or be deleted since; null when off or not recorded"`
+	RXBytes       *uint64 `json:"rx_bytes" nullable:"true" doc:"Received through the tunnel since it started; null when unknown"`
+	TXBytes       *uint64 `json:"tx_bytes" nullable:"true" doc:"Sent through the tunnel since it started; null when unknown"`
+	UptimeSeconds *int64  `json:"uptime_seconds" nullable:"true" doc:"Since the tunnel interface came up"`
 }
 
 var ErrUnavailable = errors.New("VPN status unavailable")
@@ -36,6 +45,7 @@ var ErrUnavailable = errors.New("VPN status unavailable")
 type Observation struct {
 	Selected     bool
 	Section      *device.Section
+	Uptime       *int64
 	NetifdUp     *bool
 	Handshakes   []device.PeerHandshake
 	SelectionErr error

@@ -50,7 +50,7 @@ Then reconnect, open `http://192.168.50.1/` and choose the admin password. LuCI 
 ### Your network
 
 - **Own WiFi**: access point, guest network and an on/off schedule; a QR code or the password lets others join.
-- **Clients**: see who is connected, give a device a fixed address, block or wake it.
+- **Clients**: see who is connected and how much each WiFi device uses, give a device a fixed address, block or wake it.
 - **History and data usage**: down and up traffic per uplink, clients and uptime over 24 hours or 7 days, and daily data usage.
 
 ### Safe and current

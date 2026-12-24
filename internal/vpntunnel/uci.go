@@ -120,7 +120,7 @@ func checkPeerNames(current, peers []device.Section) error {
 	return nil
 }
 
-var tunnelOptions = []string{"proto", "disabled", "private_key", "listen_port", "mtu", "addresses", ResolversOption}
+var tunnelOptions = []string{"proto", "disabled", "private_key", "listen_port", "mtu", "addresses", ResolversOption, ProfileOption}
 
 func matches(current, desired []device.Section, enabled bool) bool {
 	if !enabled {
@@ -135,8 +135,8 @@ func matches(current, desired []device.Section, enabled bool) bool {
 		switch {
 		case section.Name == iface:
 			for _, key := range tunnelOptions {
-				if key == "disabled" || key == ResolversOption {
-					continue // disabled: normalized by configuredEnabled; resolvers: see resolversOnly
+				if key == "disabled" || slices.Contains(recordOptions, key) {
+					continue // disabled: normalized by configuredEnabled; records: see recordsOnly
 				}
 				if !sameOption(section, desired[0], key) {
 					return false
@@ -155,20 +155,28 @@ func matches(current, desired []device.Section, enabled bool) bool {
 	return found == len(desired)
 }
 
-// resolversOnly stages just the recorded resolvers when wg0 already runs as desired (a
-// tunnel applied before #289, or a profile whose only difference is its DNS line): netifd
-// does not restart wg0 for that option (procd container), so no handshake proof is needed.
-func (s *Service) resolversOnly(ctx context.Context, current, desired []device.Section) (bool, error) {
-	for _, section := range current {
-		if section.Name != iface {
+// recordOptions are the Travo options on wg0 that netifd ignores.
+var recordOptions = []string{ResolversOption, ProfileOption}
+
+// recordsOnly stages just the recorded profile and resolvers when wg0 already runs as desired
+// (a tunnel applied before they were recorded, or a profile that differs only in its DNS line):
+// netifd does not restart wg0 for those options (procd container), so no handshake proof is needed.
+func (s *Service) recordsOnly(ctx context.Context, current, desired []device.Section) (bool, error) {
+	at := slices.IndexFunc(current, func(section device.Section) bool { return section.Name == iface })
+	if at < 0 {
+		return false, nil
+	}
+	changed := false
+	for _, key := range recordOptions {
+		if sameOption(current[at], desired[0], key) {
 			continue
 		}
-		if sameOption(section, desired[0], ResolversOption) {
-			return false, nil
+		changed = true
+		if err := s.writeOption(ctx, current[at], desired[0], key); err != nil {
+			return true, err
 		}
-		return true, s.writeOption(ctx, section, desired[0], ResolversOption)
 	}
-	return false, nil
+	return changed, nil
 }
 
 func sameOption(current, desired device.Section, key string) bool {

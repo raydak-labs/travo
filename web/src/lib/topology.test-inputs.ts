@@ -82,6 +82,7 @@ export const clients: ClientsOutputBody = {
       connection: 'lan',
       reserved: false,
       blocked: false,
+      caller: false,
     },
     {
       mac: '22:4e:76:6c:2d:62',
@@ -94,6 +95,7 @@ export const clients: ClientsOutputBody = {
       lease_expires_in: 0,
       reserved: false,
       blocked: false,
+      caller: false,
     },
   ],
   partial: false,
@@ -118,6 +120,7 @@ export const tailscale: TailscaleStatus = {
   running: false,
   busy: false,
   blocked: false,
+
   install_unfinished: false,
   backend_state: '',
   auth_url: '',
@@ -138,6 +141,10 @@ export const tailscale: TailscaleStatus = {
 export const tunnel = (state: TunnelStatus['state']): TunnelStatus => ({
   state,
   handshake_age_seconds: null,
+  profile_id: null,
+  rx_bytes: null,
+  tx_bytes: null,
+  uptime_seconds: null,
   observed_at: '2026-11-24T18:46:59Z',
   stale: false,
 });

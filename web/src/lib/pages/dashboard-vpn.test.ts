@@ -33,6 +33,10 @@ function dashboard(
       stale: false,
       observed_at: '2026-11-13T22:47:16Z',
       handshake_age_seconds: null,
+      profile_id: null,
+      rx_bytes: null,
+      tx_bytes: null,
+      uptime_seconds: null,
     } satisfies TunnelStatus);
   if (status.state === 'error') seedQueryError(getGetVpnStatusQueryKey(), status.message, snapshot);
   else seedQuery(getGetVpnStatusQueryKey(), snapshot);

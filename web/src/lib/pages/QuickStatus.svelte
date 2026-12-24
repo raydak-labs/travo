@@ -19,7 +19,7 @@ import type { LoadStatus } from '../ui/load-status';
 import Section from '../ui/Section.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
 import Status from '../ui/Status.svelte';
-import { type TunnelControl, tunnelStates } from '../vpn-tunnel.svelte';
+import { type TunnelControl, tunnelProfile, tunnelStates } from '../vpn-tunnel.svelte';
 import TailscaleSwitch from './TailscaleSwitch.svelte';
 import { tailscaleChip, tailscaleHint } from './tailscale-states';
 import VPNTunnelSwitch from './VPNTunnelSwitch.svelte';
@@ -48,15 +48,13 @@ const stale = (part: Part, known: boolean) => known && status[part].state !== 'r
 const tailscaleDescription = $derived(tailscale.data ? tailscaleHint(tailscale.data) : undefined);
 
 // The profile name and the kill switch only refine the row: a failed read leaves them out.
-const profiles = apiQuery(() => getGetVpnProfilesQueryKey(), fetchVpnProfiles);
+const profiles = apiQuery(() => getGetVpnProfilesQueryKey(), fetchVpnProfiles, 10000);
 const killSwitch = apiQuery(() => getGetVpnKillSwitchQueryKey(), fetchKillSwitch, 30_000);
-const wireguard = $derived.by(() => {
+const wireguard = $derived(vpn.data && tunnelStates[vpn.data.state].label());
+const profile = $derived.by(() => {
   if (!vpn.data) return undefined;
-  const state = tunnelStates[vpn.data.state].label();
-  if (vpn.data.state === 'disabled') return `${state} · ${m.vpn_no_profile()}`;
-  const name = profiles.data?.profiles.find((p) => p.id === profiles.data?.selected_id)?.name;
-  // Selecting a profile does not restart the tunnel, so a tunnel that is up may still use another.
-  return name && vpn.data.state === 'configured' ? `${state} · ${name}` : state;
+  if (vpn.data.state === 'disabled') return m.vpn_no_profile();
+  return tunnelProfile(vpn.data, profiles.data)?.name;
 });
 // The two states that surprise people: off while the tunnel runs (traffic can leak) and on
 // while it does not (LAN devices have no internet).
@@ -122,6 +120,7 @@ const killHint = $derived.by(() => {
       label={m.nav_vpn_wireguard()}
       kind={vpn.data && tunnelStates[vpn.data.state].kind}
       description={wireguard}
+      detail={profile}
       below={killHint === 'blocks' ? lanBlocked : undefined}
     >
       {#snippet control()}

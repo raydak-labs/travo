@@ -22,8 +22,10 @@ import {
 } from '../api/clients';
 import { getListClientsQueryKey, getListReservationsQueryKey, setClientBlocked } from '../api/gen';
 import { wake } from '../api/wol';
+import { createRateTracker } from '../client-rates';
 import type { ClientEdit } from '../clients';
-import { connectionLabel } from '../clients';
+import { clientSummary, connectionLabel } from '../clients';
+import { formatBitRate, formatBytes } from '../format';
 import { attachGuardedTxn, createGuardedTxn } from '../guarded-txn.svelte';
 import { m } from '../paraglide/messages.js';
 import { apiMutation, apiQuery, invalidate, loadView } from '../query';
@@ -37,7 +39,12 @@ import Section from '../ui/Section.svelte';
 import Status from '../ui/Status.svelte';
 import ClientEditDialog from './ClientEditDialog.svelte';
 
-const list = apiQuery(() => getListClientsQueryKey(), fetchClients, 10000);
+const withRates = createRateTracker();
+const list = apiQuery(
+  () => getListClientsQueryKey(),
+  async (signal) => withRates(await fetchClients(signal), performance.now()),
+  10000,
+);
 const reservations = apiQuery(() => getListReservationsQueryKey(), fetchReservations);
 const confirm = createConfirm();
 let editing = $state<LanClient>();
@@ -163,14 +170,26 @@ async function removeReservation(r: Reservation) {
     <Icon aria-hidden="true" size={16} class="shrink-0 text-muted-foreground" />
     <span>
       {connectionLabel(c)}
-      {#if c.ssid}<span class="block text-xs text-muted-foreground">{m.clients_on_ssid({ ssid: c.ssid })}</span>{/if}
+      {#if c.ssid}<span class="block text-xs text-muted-foreground wrap-anywhere">{m.clients_on_ssid({ ssid: c.ssid })}</span>{/if}
     </span>
   </div>
 {/snippet}
 
+<!-- What it moves now, then the total since it joined. Only an AP counts per device. -->
+{#snippet traffic(c: LanClient)}
+  {@const rate = list.data?.rates?.[c.mac]}
+  {#if c.down_bytes !== undefined && c.up_bytes !== undefined}
+    <div class="tabular-nums {list.isError ? 'opacity-60' : ''}">
+      {#if rate}<span class="block"><span class="whitespace-nowrap">↓ {formatBitRate(rate.down)}</span> · <span class="whitespace-nowrap">↑ {formatBitRate(rate.up)}</span></span>
+      {:else if !list.isError}<span class="block text-muted-foreground">{m.clients_measuring()}</span>{/if}
+      <span class="block text-xs text-muted-foreground">{m.clients_total({ down: formatBytes(c.down_bytes), up: formatBytes(c.up_bytes) })}</span>
+    </div>
+  {/if}
+{/snippet}
+
 <div class="flex flex-col gap-8">
   <PageHeader title={m.nav_clients()} description={m.clients_intro()} />
-  <Section title={m.clients_devices_title()}>
+  <Section title={m.clients_devices_title()} info={m.clients_traffic_info()} description={list.data && clientSummary(list.data)}>
     <LoadState {...loadView(list)}>
       {#if list.data?.partial}
         <p role="note"><Status kind="warn">{m.clients_partial()}</Status></p>
@@ -183,6 +202,7 @@ async function removeReservation(r: Reservation) {
             <Table.Row>
               <Table.Head>{m.clients_device()}</Table.Head>
               <Table.Head class="max-sm:hidden">{m.clients_connection()}</Table.Head>
+              <Table.Head class="max-sm:hidden">{m.clients_traffic()}</Table.Head>
               <Table.Head class="max-md:hidden">{m.clients_address()}</Table.Head>
               <Table.Head class="w-28"><span class="sr-only">{m.table_actions()}</span></Table.Head>
             </Table.Row>
@@ -194,18 +214,23 @@ async function removeReservation(r: Reservation) {
                 <Table.Cell class="whitespace-normal">
                   <div class="flex flex-wrap items-center gap-2">
                     {#if nameOf(c) !== c.mac}
-                      <span class="font-medium break-words">{nameOf(c)}</span>
+                      <span class="min-w-0 font-medium wrap-anywhere">{nameOf(c)}</span>
                     {:else}
                       <span class="text-muted-foreground">{m.clients_unknown()}</span>
                     {/if}
-                    {#if c.reserved}<Badge variant="outline">{m.clients_reserved()}</Badge>{/if}
+                    {#if c.caller}<Badge variant="outline">{m.clients_this_device()}</Badge>{/if}
+                    {#if c.reserved}<Badge variant="outline" class="max-md:hidden">{m.clients_reserved()}</Badge>{/if}
                     {#if c.blocked}<Status kind="neutral">{m.clients_blocked()}</Status>{/if}
                   </div>
-                  <div class="font-mono text-xs text-muted-foreground md:hidden">{c.ip ?? c.mac}</div>
-                  <div class="mt-1 sm:hidden">{@render connection(c)}</div>
+                  <div class="font-mono text-xs text-muted-foreground md:hidden">{c.ip ?? c.mac}{#if c.reserved}<span class="ml-1.5 font-sans">· {m.clients_reserved()}</span>{/if}</div>
+                  <div class="mt-1 grid gap-1 sm:hidden">{@render connection(c)}{@render traffic(c)}</div>
                 </Table.Cell>
                 <Table.Cell class="whitespace-normal max-sm:hidden">
                   {@render connection(c)}
+                </Table.Cell>
+                <Table.Cell class="max-sm:hidden">
+                  {#if c.down_bytes === undefined}<span class="text-muted-foreground">{c.connection === 'lan' ? m.clients_not_measured() : '–'}</span>{/if}
+                  {@render traffic(c)}
                 </Table.Cell>
                 <Table.Cell class="font-mono text-xs text-muted-foreground max-md:hidden">
                   {#if c.ip}<span class="block">{c.ip}</span>{/if}<span class="block">{c.mac}</span>
@@ -233,11 +258,12 @@ async function removeReservation(r: Reservation) {
                       {#if c.reserved && reservation}
                         <DropdownMenu.Item onSelect={() => removeReservation(reservation)}>{m.clients_reservation_unreserve()}</DropdownMenu.Item>
                       {/if}
-                      <DropdownMenu.Separator />
-                      {#if c.connection === 'wifi'}
+                      <!-- The router refuses both for the device you are using. -->
+                      {#if !c.caller && (c.connection === 'wifi' || !c.blocked)}<DropdownMenu.Separator />{/if}
+                      {#if c.connection === 'wifi' && !c.caller}
                         <DropdownMenu.Item variant="destructive" onSelect={() => disconnect(c)}>{m.clients_kick()}</DropdownMenu.Item>
                       {/if}
-                      {#if !c.blocked}
+                      {#if !c.blocked && !c.caller}
                         <DropdownMenu.Item variant="destructive" disabled={block.busy} onSelect={() => toggleBlock(c)}>{m.clients_block()}</DropdownMenu.Item>
                       {/if}
                     </DropdownMenu.Content>

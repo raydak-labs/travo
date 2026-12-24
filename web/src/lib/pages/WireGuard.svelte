@@ -17,48 +17,69 @@ import {
   deleteVpnProfile,
   getGetVpnProfilesQueryKey,
   getGetVpnStatusQueryKey,
-  getVpnProfiles,
   postVpnProfile,
   selectVpnProfile,
 } from '../api/gen';
-import { fetchVpnStatus } from '../api/vpn-status';
-import { formatUptime } from '../format';
+import { fetchVpnProfiles, fetchVpnStatus } from '../api/vpn-status';
 import { m } from '../paraglide/messages.js';
 import { apiQuery, invalidate, loadView } from '../query';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
 import EmptyState from '../ui/EmptyState.svelte';
 import LoadState from '../ui/LoadState.svelte';
+import Notice from '../ui/Notice.svelte';
 import { notify } from '../ui/notify';
 import PageHeader from '../ui/PageHeader.svelte';
 import Section from '../ui/Section.svelte';
 import Status from '../ui/Status.svelte';
-import { createTunnelControl, tunnelStates } from '../vpn-tunnel.svelte';
+import {
+  createTunnelControl,
+  tunnelEnabled,
+  tunnelProfile,
+  tunnelStates,
+} from '../vpn-tunnel.svelte';
 import VPNTunnelSwitch from './VPNTunnelSwitch.svelte';
+import WireGuardConnection from './WireGuardConnection.svelte';
 
 // WireGuard: the tunnel switch and the profile list. Adding a profile is a dialog (paste or
-// file); using or deleting one is in the row menu.
+// file). Using another profile while the tunnel is on restarts the tunnel with it.
 const request = new AbortController();
 const status = apiQuery(() => getGetVpnStatusQueryKey(), fetchVpnStatus, 10000);
 const profiles = apiQuery(
   () => getGetVpnProfilesQueryKey(),
-  async (signal) => {
-    const result = await getVpnProfiles({ signal });
-    if (!result.data) throw new Error(m.vpn_unavailable());
-    return result.data;
-  },
+  fetchVpnProfiles,
+  // As often as the status: another device may select or import one meanwhile.
+  10000,
 );
 const tunnel = createTunnelControl(() => invalidate(getGetVpnStatusQueryKey()));
 const confirm = createConfirm();
 const formId = $props.id();
-// Why the switch is off-limits, or how fresh the tunnel is; shown under the header.
-const tunnelHint = $derived.by(() => {
-  const snapshot = status.data;
-  if (!snapshot) return undefined;
-  if (!profiles.data?.selected_id) return m.vpn_tunnel_needs_profile();
-  return snapshot.handshake_age_seconds !== null
-    ? m.vpn_handshake_age({ age: formatUptime(snapshot.handshake_age_seconds) })
-    : undefined;
+// Old state says nothing sure about on or off, and that decides what Use and Delete do.
+const unsure = $derived(!status.data || status.isError || status.data.stale);
+const enabled = $derived(status.data !== undefined && tunnelEnabled(status.data.state));
+const running = $derived(
+  enabled && status.data ? tunnelProfile(status.data, profiles.data) : undefined,
+);
+const selected = $derived(profiles.data?.profiles.find((p) => p.id === profiles.data?.selected_id));
+// Why the switch is off-limits.
+const tunnelHint = $derived(
+  status.data && !enabled && !selected ? m.vpn_tunnel_needs_profile() : undefined,
+);
+// A refused or rolled-back switch leaves the tunnel on the old profile. Not while one is being
+// applied: the status then already reads the staged one.
+const outdated = $derived(
+  enabled &&
+    !tunnel.busy &&
+    !unsure &&
+    status.data?.profile_id != null &&
+    selected !== undefined &&
+    selected.id !== status.data.profile_id,
+);
+// Applied before the running profile was recorded: using the selected one again records it.
+const unrecorded = $derived(enabled && status.data?.profile_id == null);
+// While the change waits for an answer the router already runs it: know that before it is kept.
+$effect(() => {
+  if (tunnel.transaction?.state === 'pending') void invalidate(getGetVpnStatusQueryKey());
 });
 let adding = $state(false);
 let name = $state('');
@@ -86,15 +107,42 @@ async function readFile(event: Event & { currentTarget: HTMLInputElement }) {
 async function remove(profile: { id: string; name: string }) {
   const ok = await confirm.ask({
     title: m.vpn_delete_title({ name: profile.name }),
-    description: m.vpn_delete_body(),
+    description:
+      enabled && status.data?.profile_id === profile.id
+        ? m.vpn_delete_running_body()
+        : m.vpn_delete_body(),
     action: m.vpn_delete(),
     tone: 'danger',
   });
   if (ok) void change('delete', profile.id, profile.name);
 }
 
-async function change(action: 'import' | 'select' | 'delete', id = '', label = name) {
-  if (pending) return;
+/** Off: only remember it. On: restart the tunnel with it, guarded like the tunnel switch. */
+async function use(profile: { id: string; name: string }) {
+  if (!enabled) return void change('select', profile.id, profile.name);
+  const ok = await confirm.ask({
+    title: m.vpn_switch_title({ name: profile.name }),
+    description: m.vpn_switch_body(),
+    action: m.vpn_switch(),
+  });
+  if (!ok || tunnel.busy) return;
+  // Always select: the router applies its own selection, which another device may have changed.
+  if (await change('select', profile.id, profile.name)) void tunnel.run(true);
+}
+
+async function keep(profile: { id: string; name: string }) {
+  if (await change('select', profile.id, profile.name)) {
+    notify.success(m.vpn_kept({ name: profile.name }));
+  }
+}
+
+/** Resolves to whether the change was saved. */
+async function change(
+  action: 'import' | 'select' | 'delete',
+  id = '',
+  label = name,
+): Promise<boolean> {
+  if (pending) return false;
   pending = true;
   try {
     const options = { signal: request.signal };
@@ -104,7 +152,7 @@ async function change(action: 'import' | 'select' | 'delete', id = '', label = n
         : action === 'select'
           ? await selectVpnProfile(id, options)
           : await deleteVpnProfile(id, options);
-    if (request.signal.aborted) return;
+    if (request.signal.aborted) return false;
     if (!response.data) {
       const code = errorCode(response.error);
       notify.error(
@@ -116,23 +164,22 @@ async function change(action: 'import' | 'select' | 'delete', id = '', label = n
             ? m.vpn_limit()
             : m.vpn_save_failed(),
       );
-      return;
+      return false;
     }
     if (action === 'import') {
       adding = false;
       name = '';
       config = '';
     }
-    notify.success(
-      action === 'import'
-        ? m.vpn_imported({ name: label })
-        : action === 'select'
-          ? m.vpn_profile_selected({ name: label })
-          : m.vpn_profile_deleted({ name: label }),
-    );
+    // With the tunnel on, the tunnel change that follows a selection reports the result.
+    if (action === 'import') notify.success(m.vpn_imported({ name: label }));
+    else if (action === 'delete') notify.success(m.vpn_profile_deleted({ name: label }));
+    else if (!enabled) notify.success(m.vpn_profile_selected({ name: label }));
     await invalidate(getGetVpnProfilesQueryKey());
+    return true;
   } catch {
     if (!request.signal.aborted) notify.error(m.vpn_save_failed());
+    return false;
   } finally {
     if (!request.signal.aborted) pending = false;
   }
@@ -145,13 +192,30 @@ async function change(action: 'import' | 'select' | 'delete', id = '', label = n
       {#if status.data}
         {@const snapshot = status.data}
         {@const badge = tunnelStates[snapshot.state]}
-        <VPNTunnelSwitch id="wireguard-tunnel-switch" {snapshot} control={tunnel} canEnable={Boolean(profiles.data?.selected_id)}
+        <VPNTunnelSwitch id="wireguard-tunnel-switch" {snapshot} control={tunnel} canEnable={selected !== undefined}
           header={{ label: m.vpn_tunnel(), status: badge.label(), kind: badge.kind, title: tunnelHint }} />
       {/if}
     {/snippet}
   </PageHeader>
   {#if !status.isSuccess && !status.data}
     <LoadState {...loadView(status)}><span></span></LoadState>
+  {/if}
+
+  {#if status.data && enabled}
+    {#if outdated && selected}
+      {@const next = selected}
+      <Notice tone="warn" title={running ? m.vpn_still_using({ name: running.name }) : m.vpn_still_using_deleted()}>
+        {m.vpn_still_using_body({ name: next.name })}
+        {#snippet actions()}
+          <Button size="sm" type="button" disabled={pending} onclick={() => use(next)}>{m.vpn_switch_to({ name: next.name })}</Button>
+          {#if running}
+            {@const old = running}
+            <Button variant="outline" size="sm" class="bg-background dark:bg-background" type="button" disabled={pending} onclick={() => keep(old)}>{m.vpn_keep({ name: old.name })}</Button>
+          {/if}
+        {/snippet}
+      </Notice>
+    {/if}
+    <WireGuardConnection snapshot={status.data} profiles={profiles.data} stale={status.isError || status.data.stale} />
   {/if}
 
   <Section title={m.vpn_saved_profiles()} description={tunnelHint}>
@@ -163,7 +227,6 @@ async function change(action: 'import' | 'select' | 'delete', id = '', label = n
         {#if profiles.data.profiles.length === 0}
           <EmptyState icon={KeyRound} title={m.vpn_no_profiles()} text={m.vpn_no_profiles_text()} />
         {:else}
-          {@const selectedId = profiles.data.selected_id}
           <Table.Root>
             <Table.Header>
               <Table.Row>
@@ -177,19 +240,21 @@ async function change(action: 'import' | 'select' | 'delete', id = '', label = n
                   <Table.Cell class="whitespace-normal">
                     <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
                       <span class="font-medium break-all">{profile.name}</span>
-                      {#if profile.id === selectedId}<Status kind="ok">{m.vpn_selected()}</Status>{/if}
+                      {#if profile.id === running?.id}<Status kind="ok">{m.vpn_in_use()}</Status>
+                      {:else if profile.id === selected?.id}<Status kind="neutral">{m.vpn_selected()}</Status>{/if}
                     </div>
                   </Table.Cell>
                   <Table.Cell class="text-right whitespace-nowrap">
                     <div class="flex items-center justify-end gap-1">
-                    {#if profile.id !== selectedId}
-                      <Button variant="outline" size="sm" type="button" disabled={pending} aria-label={m.vpn_select_name({ name: profile.name })}
-                        onclick={() => change('select', profile.id, profile.name)}>{m.vpn_select()}</Button>
+                    {#if profile.id !== running?.id && (profile.id !== selected?.id || unrecorded)}
+                      <Button variant="outline" size="sm" type="button" disabled={pending || tunnel.busy || unsure}
+                        aria-label={enabled ? m.vpn_switch_to({ name: profile.name }) : m.vpn_select_name({ name: profile.name })}
+                        onclick={() => use(profile)}>{enabled ? m.vpn_switch() : m.vpn_select()}</Button>
                     {/if}
                     <DropdownMenu.Root>
                       <DropdownMenu.Trigger>
                         {#snippet child({ props })}
-                          <Button {...props} variant="ghost" size="icon" aria-label={m.table_row_menu({ name: profile.name })} disabled={pending}>
+                          <Button {...props} variant="ghost" size="icon" aria-label={m.table_row_menu({ name: profile.name })} disabled={pending || unsure}>
                             <EllipsisVertical aria-hidden="true" size={16} />
                           </Button>
                         {/snippet}

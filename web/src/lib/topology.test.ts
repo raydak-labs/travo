@@ -160,7 +160,13 @@ describe('topologyModel', () => {
         partial: true,
         clients: [
           ...clients.clients,
-          { mac: 'aa:bb:cc:dd:ee:ff', connection: 'offline', reserved: true, blocked: false },
+          {
+            mac: 'aa:bb:cc:dd:ee:ff',
+            connection: 'offline',
+            reserved: true,
+            blocked: false,
+            caller: false,
+          },
         ],
       },
     });

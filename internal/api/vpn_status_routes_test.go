@@ -39,12 +39,12 @@ func TestVPNStatusRoutes(t *testing.T) {
 		{
 			name:   "connected",
 			status: vpnstatus.TunnelStatus{State: vpnstatus.Connected, ObservedAt: observed, HandshakeAgeSeconds: &age},
-			body:   `{"state":"connected","stale":false,"observed_at":"2026-11-13T22:47:16Z","handshake_age_seconds":14}`,
+			body:   `{"state":"connected","stale":false,"observed_at":"2026-11-13T22:47:16Z","handshake_age_seconds":14,"profile_id":null,"rx_bytes":null,"tx_bytes":null,"uptime_seconds":null}`,
 		},
 		{
 			name:   "null age",
 			status: vpnstatus.TunnelStatus{State: vpnstatus.NoHandshake, ObservedAt: observed},
-			body:   `{"state":"no_handshake","stale":false,"observed_at":"2026-11-13T22:47:16Z","handshake_age_seconds":null}`,
+			body:   `{"state":"no_handshake","stale":false,"observed_at":"2026-11-13T22:47:16Z","handshake_age_seconds":null,"profile_id":null,"rx_bytes":null,"tx_bytes":null,"uptime_seconds":null}`,
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

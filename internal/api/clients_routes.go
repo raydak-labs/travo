@@ -15,7 +15,7 @@ import (
 
 // Clients lists LAN clients and changes their alias, reservation and access (internal/clients).
 type Clients interface {
-	List(context.Context) (clients.Listing, error)
+	List(ctx context.Context, caller netip.Addr) (clients.Listing, error)
 	SetAlias(mac, alias string) error
 	ListReservations(context.Context) ([]clients.Reservation, error)
 	Reserve(context.Context, clients.Reservation) (clients.Reservation, error)
@@ -125,7 +125,8 @@ func (s *server) listClients(ctx context.Context, _ *struct{}) (*clientsOutput, 
 	if s.Clients == nil {
 		return nil, clientsUnavailable()
 	}
-	list, err := s.Clients.List(ctx)
+	caller, _ := netip.ParseAddr(infoOf(ctx).ip)
+	list, err := s.Clients.List(ctx, caller)
 	if err != nil {
 		return nil, clientsFailure(err)
 	}

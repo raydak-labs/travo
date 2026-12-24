@@ -233,7 +233,13 @@ on their new page and unknown paths on the dashboard without changing the addres
   install"), then the traffic rules as rows: kill switch (switch), split tunnel (value
   and an Edit dialog), VPN DNS (state and a check; amber when the tunnel is up and lookups leave
   through the uplink).
-- **WireGuard:** the profile table with Add profile (dialog: paste or file), Use and row menus.
+- **WireGuard:** while the tunnel is on, a strip with the profile in use, last handshake, data and
+  uptime; then the profile table with Add profile (dialog: paste or file), Use and row menus. Use
+  selects while the tunnel is off and restarts a running tunnel with the profile (confirm, then the
+  guarded change); the button then says Switch. "In use" is the running profile, "Selected" one that is not running; if they
+  differ, a notice offers both ways out.
+- **Clients:** one table; a WiFi device shows its current speed and the total since it joined, a LAN
+  device "Not measured". The device you are using is marked and has no Block or Disconnect.
 - **Tailscale:** status, login and options. Target: off until the user switches it on here (the
   package's post-install start undone by the install flow). A change that failed or was
   interrupted shows "Last change unfinished" here, on the VPN overview and on the dashboard, and
@@ -281,8 +287,8 @@ never the only signal. Each badge links to its page. DOM and tab order: sources,
   only the rates, connectivity or VPN the router, clients the client counts. A failed clients
   read shows Unknown, never 0.
 
-Beside the map: VPN (the WireGuard tunnel with its guarded toggle; the profile name only while it is off, since
-selecting one does not restart the tunnel, and "Kill switch off"
+Beside the map: VPN (the WireGuard tunnel with its guarded toggle; below its state the
+profile it runs, or the selected one while it is off, and "Kill switch off"
 when that lets traffic leak, or "Kill switch blocks LAN devices" while it is on without a connected tunnel; Tailscale with its on/off switch when installed) and Resources (memory, storage, CPU load, uptime, the daemon's low-memory warning).
 History follows below; phones show one chart at a time, picked from a list. Below `lg` a Quick status
 section carries internet, clients and live traffic, which the map shows on desktop, and one Uplinks

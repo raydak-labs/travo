@@ -12,7 +12,7 @@ import (
 
 func TestListMergesTheCaptures(t *testing.T) {
 	s, _, _ := setup(t)
-	got, err := s.List(t.Context())
+	got, err := s.List(t.Context(), netip.MustParseAddr("::ffff:192.168.1.151"))
 	if err != nil || got.Partial {
 		t.Fatal(got, err)
 	}
@@ -28,13 +28,20 @@ func TestListMergesTheCaptures(t *testing.T) {
 		station.Hostname != "REDACTED-HOST" || *station.LeaseExpiresIn != 3600 {
 		t.Fatalf("%+v", station)
 	}
+	// hostapd counts from the AP's side: its tx is the client's download.
+	if station.Band != "2g" || *station.DownBytes != 1588666 || *station.UpBytes != 337230 || wired.DownBytes != nil {
+		t.Fatalf("%+v %+v", station, wired)
+	}
+	if !station.Caller || wired.Caller {
+		t.Fatalf("caller: %+v %+v", station, wired)
+	}
 }
 
 func TestListDropsUnreadableOptionalSources(t *testing.T) {
 	s, d, _ := setup(t)
 	d.LeasesErr = errors.New("io")
 	d.SetUbusReply("hostapd.phy1-ap0", "get_clients", []byte(`{}`))
-	got, err := s.List(t.Context())
+	got, err := s.List(t.Context(), netip.Addr{})
 	if err != nil || !got.Partial || len(got.Clients) != 2 || got.Clients[1].Connection != LAN {
 		t.Fatalf("%+v %v", got, err)
 	}
@@ -45,7 +52,7 @@ func TestListFailsClosedOnACorruptAliasStore(t *testing.T) {
 	if err := os.WriteFile(s.Aliases.Path, []byte("{"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.List(t.Context()); !errors.Is(err, ErrStoreCorrupt) {
+	if _, err := s.List(t.Context(), netip.Addr{}); !errors.Is(err, ErrStoreCorrupt) {
 		t.Fatal(err)
 	}
 	if err := s.SetAlias("22:4e:76:6c:2d:62", "Phone"); !errors.Is(err, ErrStoreCorrupt) {
@@ -80,7 +87,7 @@ func TestNeighboursOnTheUplinkDeviceAreNeverClients(t *testing.T) {
 	s, d, _ := setup(t)
 	d.SetNeighbours([]byte(`[{"dst":"192.168.1.2","dev":"phy0-sta0","lladdr":"98:9b:cb:c0:3e:60","state":["REACHABLE"]},` +
 		`{"dst":"192.168.1.2","dev":"br-lan","lladdr":"9c:eb:e8:d3:f8:d1","state":["DELAY"]}]`))
-	got, _ := s.List(t.Context())
+	got, _ := s.List(t.Context(), netip.Addr{})
 	if slices.ContainsFunc(got.Clients, func(c Client) bool { return c.MAC == "98:9b:cb:c0:3e:60" }) {
 		t.Fatalf("%+v", got.Clients)
 	}
@@ -122,7 +129,7 @@ func TestAliasRoundTrip(t *testing.T) {
 	if err := s.SetAlias("22:4E:76:6C:2D:62", " Phone "); err != nil {
 		t.Fatal(err)
 	}
-	got, _ := s.List(t.Context())
+	got, _ := s.List(t.Context(), netip.Addr{})
 	if got.Clients[1].Alias != "Phone" {
 		t.Fatalf("%+v", got.Clients[1])
 	}
@@ -157,7 +164,7 @@ func TestReserveCreatesAnOwnedHostAndIsIdempotent(t *testing.T) {
 	if _, err := s.Reserve(t.Context(), Reservation{MAC: "9c:eb:e8:d3:f8:d1", IP: "192.168.1.151"}); !errors.Is(err, ErrIPTaken) {
 		t.Fatal(err)
 	}
-	got, _ := s.List(t.Context())
+	got, _ := s.List(t.Context(), netip.Addr{})
 	if !got.Clients[1].Reserved || got.Clients[0].Reserved {
 		t.Fatalf("%+v", got.Clients)
 	}

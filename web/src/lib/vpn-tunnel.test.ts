@@ -171,6 +171,17 @@ describe('createTunnelControl', () => {
   });
 });
 
+describe('a tunnel change undone by its own check', () => {
+  it.each([
+    [true, 'The tunnel did not connect. The settings from before are back.'],
+    [false, 'Tunnel change rolled back.'],
+  ])('enable=%s says why', async (enable, text) => {
+    serve({ [TUNNEL]: () => json(200, txn('rolled_back')) });
+    await control.run(enable);
+    expect(control.message).toBe(text);
+  });
+});
+
 describe('createGuardedTxn defaults', () => {
   it('uses generic non-VPN fallback messages when failed and unknown are omitted', async () => {
     const generic = createGuardedTxn(vi.fn(), {

@@ -10,6 +10,8 @@ export type GuardedTxnOptions<T = void> = {
   confirmed: () => string;
   /** Receives the settled answer: a feature may name why its probe rolled back. */
   rolledBack: (result: TxnBody) => string;
+  /** Undone at once because the check after applying failed; defaults to `rolledBack`. */
+  checkFailed?: () => string | undefined;
   rollbackFailed: () => string;
   /** Request failed without an answer; defaults to the generic transaction error. */
   failed?: () => string;
@@ -34,6 +36,7 @@ export function createGuardedTxn<T = void>(
   let deadline = $state(0);
   let message = $state('');
   let error = $state('');
+  let checkFailed = false;
   let statusPoll: AbortController | undefined;
   // Polling starts with the first request: no transaction can be open before it.
   let timer: ReturnType<typeof setInterval> | undefined;
@@ -44,9 +47,13 @@ export function createGuardedTxn<T = void>(
     if (result.state === 'pending' && transaction?.id !== result.id) {
       deadline = performance.now() + result.window_seconds * 1000;
     }
+    // Not pending in the first answer: its own check failed, nobody asked for it to be undone.
+    if (transaction === undefined) checkFailed = result.state !== 'pending';
     transaction = result;
     if (result.state === 'confirmed') message = options.confirmed();
-    if (result.state === 'rolled_back') message = options.rolledBack(result);
+    if (result.state === 'rolled_back') {
+      message = (checkFailed && options.checkFailed?.()) || options.rolledBack(result);
+    }
     if (result.state === 'rollback_failed') error = options.rollbackFailed();
     if (result.state !== 'pending' && result.state !== 'restoring') void refresh(true);
   }

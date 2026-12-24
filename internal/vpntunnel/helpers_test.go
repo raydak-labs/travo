@@ -7,6 +7,7 @@ import (
 	"net/netip"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -201,6 +202,10 @@ func (f *stageOnly) BeginWireGuardWith(ctx context.Context, _ string, extra []st
 type selected struct{ cfg vpnprofiles.Config }
 
 func (s selected) SelectedConfig() (vpnprofiles.Config, error) { return s.cfg, nil }
+
+func (s selected) SelectedProfile() (string, vpnprofiles.Config, error) {
+	return strings.Repeat("a", 32), s.cfg, nil
+}
 
 // uciKeys stages keys as plain options, like the real writer's end state.
 type uciKeys struct{ d *mock.Device }

@@ -380,3 +380,30 @@ test('a refused port forward comes back with what was typed', async ({ page }) =
   await expect(dialog.getByRole('heading', { name: 'Edit forward' })).toBeVisible();
   await expect(dialog.getByLabel('External port')).toHaveValue('9091');
 });
+
+test('the devices table fits a phone, whatever a device calls itself', async ({ page }) => {
+  await page.route('**/api/v1/clients', (route) =>
+    route.fulfill({
+      json: {
+        partial: false,
+        clients: [
+          {
+            mac: '02:00:00:00:00:01',
+            ip: '192.168.1.101',
+            hostname: '0123456789abcdef0123456789abcdef0123456789',
+            connection: 'wifi',
+            ssid: 'TravelAP',
+            signal: -50,
+            caller: false,
+            reserved: true,
+            blocked: true,
+          },
+        ],
+      },
+    }),
+  );
+  await openRoute(page, '/clients', { width: 390, height: 844, scheme: 'dark' });
+  const table = page.locator('[data-slot=table-container]').first();
+  await expect(table).toContainText('0123456789abcdef');
+  expect(await table.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+});

@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/raydak-labs/travo/internal/device"
+	"github.com/raydak-labs/travo/internal/vpnstatus"
 )
 
 // ResolversOption is the Travo-owned option on network.wg0 holding the applied profile's
@@ -12,6 +13,10 @@ import (
 // transaction, so rollback restores it with wg0 and selecting another profile changes
 // nothing until it is applied. netifd ignores the unknown option (procd container, 25.12.6).
 const ResolversOption = "travo_dns"
+
+// ProfileOption is the Travo-owned option on network.wg0 holding the applied profile's id,
+// staged with ResolversOption: selecting another profile does not change what the tunnel runs.
+const ProfileOption = vpnstatus.ProfileOption
 
 const noResolvers = "none"
 

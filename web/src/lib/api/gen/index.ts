@@ -491,6 +491,18 @@ export type CatalogView = {
   entries: CatalogItem[] | null;
 };
 
+/**
+ * Band of that AP
+ */
+export type ClientBand = typeof ClientBand[keyof typeof ClientBand];
+
+
+export const ClientBand = {
+  '2g': '2g',
+  '5g': '5g',
+  '6g': '6g',
+} as const;
+
 export type ClientConnection = typeof ClientConnection[keyof typeof ClientConnection];
 
 
@@ -505,9 +517,18 @@ export type Client = {
   alias?: string;
   /** AP interface the station is associated with */
   ap?: string;
+  /** Band of that AP */
+  band?: ClientBand;
   /** A Travo block rule rejects this MAC's forwarded traffic */
   blocked: boolean;
+  /** The device this request came from */
+  caller: boolean;
   connection: ClientConnection;
+  /**
+     * WiFi only: sent to the client since it joined the AP
+     * @minimum 0
+     */
+  down_bytes?: number;
   /** Name the client sent with its DHCP request */
   hostname?: string;
   /** Current IPv4 address (neighbour table, else lease) */
@@ -522,6 +543,11 @@ export type Client = {
   signal?: number;
   /** SSID of that AP */
   ssid?: string;
+  /**
+     * WiFi only: received from the client since it joined the AP
+     * @minimum 0
+     */
+  up_bytes?: number;
 };
 
 export type ClientsOutputBody = {
@@ -2127,9 +2153,31 @@ export type TunnelStatus = {
   handshake_age_seconds: number | null;
   /** When State was read (router clock) */
   observed_at: string;
+  /**
+     * Profile the tunnel was applied with, which may differ from the selected one or be deleted since; null when off or not recorded
+     * @nullable
+     */
+  profile_id: string | null;
+  /**
+     * Received through the tunnel since it started; null when unknown
+     * @minimum 0
+     * @nullable
+     */
+  rx_bytes: number | null;
   /** true: last good observation, the latest read failed */
   stale: boolean;
   state: TunnelStatusState;
+  /**
+     * Sent through the tunnel since it started; null when unknown
+     * @minimum 0
+     * @nullable
+     */
+  tx_bytes: number | null;
+  /**
+     * Since the tunnel interface came up
+     * @nullable
+     */
+  uptime_seconds: number | null;
 };
 
 /**

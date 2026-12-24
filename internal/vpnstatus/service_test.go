@@ -116,6 +116,8 @@ func fixtureCLI(t *testing.T, state string) (*cli.Device, *[]commandCall) {
 				return "", 1, commandFailure(name, args, diagnostic)
 			}
 			return string(readFixture(t, state, "interface-wg0-status.json")), 0, nil
+		case `ubus call network.device status {"name":"wg0"}`:
+			return string(readFixture(t, state, "device-status-wg0.json")), 0, nil
 		case "wg show wg0 latest-handshakes":
 			if state == "disabled" {
 				diagnostic := strings.TrimSpace(string(readFixture(t, state, "wg-latest-handshakes.txt")))

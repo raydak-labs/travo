@@ -26,6 +26,12 @@ type ProfileStore interface {
 	SelectedConfig() (vpnprofiles.Config, error)
 }
 
+// Profiles is what Enable needs: the selected profile with its id, read together.
+type Profiles interface {
+	ProfileStore
+	SelectedProfile() (id string, config vpnprofiles.Config, err error)
+}
+
 type Transactions interface {
 	BeginWireGuard(context.Context, string, func(context.Context) error, txn.Probe) (txn.Status, error)
 	BeginWireGuardWith(context.Context, string, []string, func(context.Context) error, txn.Probe) (txn.Status, error)
@@ -38,12 +44,12 @@ type Service struct {
 	control    device.WireGuardControl
 	handshakes device.WireGuardReader
 	routes     device.DefaultRouteReader
-	profiles   ProfileStore
+	profiles   Profiles
 	txns       Transactions
 	now        func() time.Time
 }
 
-func New(uci device.UCI, keys device.WireGuardKeyWriter, ubus device.Ubus, control device.WireGuardControl, handshakes device.WireGuardReader, routes device.DefaultRouteReader, profiles ProfileStore, txns Transactions, now func() time.Time) *Service {
+func New(uci device.UCI, keys device.WireGuardKeyWriter, ubus device.Ubus, control device.WireGuardControl, handshakes device.WireGuardReader, routes device.DefaultRouteReader, profiles Profiles, txns Transactions, now func() time.Time) *Service {
 	return &Service{uci, keys, ubus, control, handshakes, routes, profiles, txns, now}
 }
 
@@ -56,7 +62,7 @@ func (s *Service) Set(ctx context.Context, enabled bool) (txn.Status, error) {
 		return s.txns.BeginWireGuard(ctx, "Disable WireGuard tunnel", stageBounded(s.stageDisable), s.proveDisabled)
 	}
 
-	profile, err := s.profiles.SelectedConfig()
+	profileID, profile, err := s.profiles.SelectedProfile()
 	if err != nil {
 		return txn.Status{}, err
 	}
@@ -64,6 +70,7 @@ func (s *Service) Set(ctx context.Context, enabled bool) (txn.Status, error) {
 	if err != nil {
 		return txn.Status{}, errUnavailable
 	}
+	desired[0].Options[ProfileOption] = profileID
 	// Checked before the transaction so a refusal takes no guard and writes no snapshot.
 	network, err := s.uci.Show(ctx, "network")
 	if err != nil {
@@ -108,13 +115,13 @@ func (s *Service) Set(ctx context.Context, enabled bool) (txn.Status, error) {
 			desired = withRouteAll(desired, "0")
 		}
 		networkChanged = !matches(current, desired, wasEnabled) || split.changed()
-		resolversChanged := false
+		recordsChanged := false
 		if !networkChanged {
-			if resolversChanged, err = s.resolversOnly(ctx, current, desired); err != nil {
+			if recordsChanged, err = s.recordsOnly(ctx, current, desired); err != nil {
 				return errUnavailable
 			}
 		}
-		if !networkChanged && !zoneMissing && !resolversChanged {
+		if !networkChanged && !zoneMissing && !recordsChanged {
 			return txn.ErrNoChanges
 		}
 		if zoneMissing {
@@ -123,7 +130,7 @@ func (s *Service) Set(ctx context.Context, enabled bool) (txn.Status, error) {
 			}
 		}
 		if !networkChanged {
-			return nil // only the zone or the recorded resolvers changed
+			return nil // only the zone or the recorded profile or resolvers changed
 		}
 
 		proof.wasEnabled = wasEnabled
@@ -143,7 +150,7 @@ func (s *Service) Set(ctx context.Context, enabled bool) (txn.Status, error) {
 		return s.stageSplit(ctx, withoutPeers(current), split.next)
 	}), func(ctx context.Context) error {
 		if !networkChanged {
-			return nil // a zone or resolvers-only change leaves wg0 running
+			return nil // a zone or records-only change leaves wg0 running
 		}
 		return s.proveEnabled(ctx, proof)
 	})
