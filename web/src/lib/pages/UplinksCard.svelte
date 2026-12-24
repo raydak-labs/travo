@@ -12,6 +12,7 @@ import * as Tooltip from '#lib/components/ui/tooltip';
 import {
   getGetFailoverQueryKey,
   getGetUplinkPriorityQueryKey,
+  getGetWiFiProfilesQueryKey,
   getGetWiFiQueryKey,
   getGetWiFiUplinkMacQueryKey,
   type Sta,
@@ -157,13 +158,14 @@ const rows = $derived.by((): Record<Uplink, UplinkRow> => {
   };
 });
 
-// The WiFi status is read once; a link that came, went or changed networks makes it old.
+// The WiFi status and the saved uplinks ("In use") are read once; a link that came, went or changed networks makes it old.
 let lastLink: string | undefined;
 $effect(() => {
   const live = uplinks.data?.uplinks.find((u) => u.name === 'wwan');
   if (!live) return;
   const link = `${live.up} ${live.ssid ?? ''}`;
-  if (lastLink !== undefined && lastLink !== link) void invalidate(getGetWiFiQueryKey());
+  if (lastLink !== undefined && lastLink !== link)
+    void invalidate(getGetWiFiQueryKey(), getGetWiFiProfilesQueryKey());
   lastLink = link;
 });
 const others = $derived(foreignStas(wifi.data));

@@ -151,3 +151,35 @@ test('an uplink that failover cannot reach the internet through says so', async 
   await expect(page.locator('[data-uplink="wwan"]')).toContainText('No internet');
   await expect(page.locator('[data-uplink="wan"]')).toContainText('Down');
 });
+
+test('"In use" follows the router when it changes networks by itself', async ({ page }) => {
+  // Without the stream the dashboard sources are polled.
+  let roamed = false;
+  await page.route('**/api/v1/dashboard/events', (route) => route.abort());
+  await page.route('**/api/v1/dashboard/uplinks', async (route) => {
+    const response = await route.fetch();
+    const json = await response.json();
+    for (const u of json.uplinks) if (u.name === 'wwan' && roamed) u.ssid = 'Hotel';
+    return route.fulfill({ response, json });
+  });
+  await page.route('**/api/v1/wifi/profiles', (route) =>
+    route.fulfill({
+      json: {
+        connected_id: roamed ? 'b' : 'a',
+        profiles: ['HomeUplink', 'Hotel'].map((ssid, i) => ({
+          id: i ? 'b' : 'a',
+          ssid,
+          security: 'psk2',
+          bssid: null,
+        })),
+      },
+    }),
+  );
+  await openRoute(page, '/internet', VIEW);
+  const saved = (ssid: string) =>
+    page.locator('main [data-slot=settings-row]', { hasText: ssid }).last();
+  await expect(saved('HomeUplink')).toContainText('In use');
+  roamed = true;
+  await expect(saved('Hotel')).toContainText('In use', { timeout: 15_000 });
+  await expect(saved('HomeUplink')).not.toContainText('In use');
+});
