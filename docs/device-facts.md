@@ -65,6 +65,7 @@ Reference hardware: GL-AXT1800 (IPQ6018, ath11k; radio0 = 5 GHz, usually the upl
 
 - [HW] `network.interface dump` gives IPv4 as `{"address":"192.168.1.1","mask":24}`, not a CIDR string. Neither does `wan` (cable out) have an `l3_device`.
 - [HW] `br-lan` carries wired and WiFi clients in one /24; a subnet match cannot separate them. Use the neighbour table (`ip -j -4 neigh`: `[{dst, dev, lladdr, state[]}]`) to get the MAC, then match hostapd `get_clients` (`{freq, clients: {<mac>: {assoc, authorized, ...}}}`; empty AP = `"clients": {}`).
+- [HW] A phone that left the WiFi stays in the neighbour table as `STALE`, like an idle wired device, so neither presence nor state tells them apart (#455).
 - [container, 25.12.6] A MAC on no station list is not proof of a cable. `/sys/class/net/<bridge>/brforward` is: 16-byte records with the MAC, the port number (matched against `brif/<port>/port_no`) and an is-local flag (`testdata/container/openwrt-25.12.6/bridge-fdb/`). Whether the AXT1800's `lan1`/`lan2` fill it is a hardware playbook step (#426).
 
 ## 6. Band switching

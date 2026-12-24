@@ -521,7 +521,7 @@ export type Client = {
   band?: ClientBand;
   /** A Travo block rule rejects this MAC's forwarded traffic */
   blocked: boolean;
-  /** The device this request came from */
+  /** The device this request came from; always false in the dashboard stream, which all pages share */
   caller: boolean;
   connection: ClientConnection;
   /**

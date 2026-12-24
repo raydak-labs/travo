@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/netip"
 	"slices"
+	"sync"
 	"time"
 
 	"github.com/raydak-labs/travo/internal/device"
@@ -35,7 +36,7 @@ type Guards interface {
 	Release(name string) error
 }
 
-// Service reads and changes clients. Every port is required; New-style wiring lives in cmd.
+// Service reads and changes clients. Every port but Bridge is required; New-style wiring lives in cmd.
 type Service struct {
 	UCI    device.UCI
 	Ubus   device.Ubus
@@ -48,6 +49,11 @@ type Service struct {
 	Guards  Guards
 	Aliases *AliasStore
 	Now     func() time.Time
+	// Bridge tells on which port a device was last heard; nil leaves the links and the AP history.
+	Bridge device.BridgePortReader
+
+	linkMu sync.Mutex
+	onWiFi map[string]bool // neighbours last seen on an access point; memory only
 }
 
 // Listing is GET /clients: Partial is true when an optional source could not be read.
@@ -76,11 +82,14 @@ func (s *Service) List(ctx context.Context, caller netip.Addr) (Listing, error) 
 	if in.Leases, err = s.leases(ctx); err != nil {
 		partial = true
 	}
-	if in.Neighbours, err = s.lanNeighbours(ctx); err != nil {
+	neighbours, neighErr := s.lanNeighbours(ctx)
+	if in.Neighbours = neighbours; neighErr != nil {
 		partial = true
 	}
 	if in.APs, err = s.stations(ctx); err != nil {
-		partial = true
+		partial = true // a station may be missing, so nobody counts as gone
+	} else if neighErr == nil { // a failed read must not forget who was on WiFi
+		in.Gone = s.gone(ctx, in)
 	}
 	if fw, err := s.UCI.Show(ctx, "firewall"); err == nil {
 		in.Blocked = Blocked(fw)

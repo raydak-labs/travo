@@ -57,4 +57,5 @@ ADRs record decisions and stay as written. A later decision that changes one is 
 | [0051](0051-page-columns.md) | Pages use two independent columns, tables and charts the full width; motion explains a change |
 | [0052](0052-one-uplinks-list.md) | One Uplinks list with order, state and action on the row; data usage has its own page; no page for a single switch |
 | [0053](0053-share-wifi-key.md) | A logged-in session can read an access point's key to share it; API tokens cannot |
+| [0054](0054-clients-that-left.md) | A client that left the WiFi is offline, on the bridge's evidence |
 | [0055](0055-deleted-profile-keys.md) | Deleting a WireGuard profile removes its keys from `wg0`, without a confirm while the tunnel is off |

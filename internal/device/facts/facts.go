@@ -178,6 +178,28 @@ func ParseDeviceStatus(b []byte) (Link, error) {
 	return Link{Present: *raw.Present, Up: *raw.Up, Carrier: *raw.Carrier, MAC: strings.ToLower(raw.MAC)}, nil
 }
 
+// NetDevice is one entry of `network.device status` without a name.
+type NetDevice struct {
+	Carrier bool
+	Members []string // bridge ports; nil for anything else
+}
+
+// ParseDevices parses `ubus call network.device status`: every device by name.
+func ParseDevices(b []byte) (map[string]NetDevice, error) {
+	var raw map[string]struct {
+		Carrier bool     `json:"carrier"`
+		Members []string `json:"bridge-members"`
+	}
+	if err := json.Unmarshal(b, &raw); err != nil {
+		return nil, fmt.Errorf("device status: %w", err)
+	}
+	out := make(map[string]NetDevice, len(raw))
+	for name, d := range raw {
+		out[name] = NetDevice(d)
+	}
+	return out, nil
+}
+
 // RadioIface is one entry of network.wireless status.
 type RadioIface struct {
 	Radio   string
