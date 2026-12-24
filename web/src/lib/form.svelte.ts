@@ -6,7 +6,7 @@
 export function formFrom<T>(
   source: { readonly data: T | undefined } | (() => T | undefined),
   fill: (data: T) => void,
-): { refill: () => void } {
+): { refill: () => void; keep: () => void } {
   const read = typeof source === 'function' ? source : () => source.data;
   let filled = false;
   let lastSeen: T | undefined;
@@ -28,6 +28,10 @@ export function formFrom<T>(
   return {
     refill() {
       filled = false;
+    },
+    /** Drops a refill that never got its value: what is in the form now is newer. */
+    keep() {
+      filled = true;
     },
   };
 }

@@ -69,7 +69,7 @@ type Forward struct {
 	Owned        bool   `json:"owned" doc:"Created by Travo (travo_fwd_<n>); others are read-only"`
 }
 
-// Request is one new forward. TargetPort empty forwards to the same port.
+// ForwardRequest is a new forward, or the new values of an existing one. TargetPort empty forwards to the same port.
 type ForwardRequest struct {
 	Name         string `json:"name,omitempty" maxLength:"64" doc:"Label; defaults to the external port"`
 	Proto        string `json:"proto" enum:"tcp,udp,both"`

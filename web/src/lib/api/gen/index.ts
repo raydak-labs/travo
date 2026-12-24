@@ -1542,6 +1542,10 @@ export type PortForward = {
   target_port: string;
 };
 
+export type PortForwardEnabledInputBody = {
+  enabled: boolean;
+};
+
 export type PortForwardRequestProto = typeof PortForwardRequestProto[keyof typeof PortForwardRequestProto];
 
 
@@ -6382,6 +6386,152 @@ export const createDeletePortForward = <TError = ApiError,
         TContext
       > => {
       return createMutation(() => ({ ...getDeletePortForwardMutationOptions(options?.()) }), queryClient);
+    }
+
+export const getUpdatePortForwardUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/network/port-forwards/${encodeURIComponent(String(id))}`
+}
+
+/**
+ * @summary Change the values of a port forward Travo created; one that is off stays off (guarded transaction the user confirms)
+ */
+export const updatePortForward = (id: string,
+    portForwardRequest: PortForwardRequest, options?: Parameters<typeof apiRequest>[1]) => {
+
+  return apiRequest<TxnBody>(getUpdatePortForwardUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(portForwardRequest)
+  }
+);}
+
+
+
+
+
+export const getUpdatePortForwardMutationKey = () => ['updatePortForward'] as const;
+
+export const getUpdatePortForwardMutationOptions = <TError = ApiError,
+    TContext = unknown>(options?: { mutation?:CreateMutationOptions<Awaited<ReturnType<typeof updatePortForward>>, TError,UpdatePortForwardMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): CreateMutationOptions<Awaited<ReturnType<typeof updatePortForward>>, TError,UpdatePortForwardMutationVariables, TContext> => {
+
+const mutationKey = getUpdatePortForwardMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updatePortForward>>, UpdatePortForwardMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updatePortForward(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdatePortForwardMutationResult = NonNullable<Awaited<ReturnType<typeof updatePortForward>>>
+    export type UpdatePortForwardMutationBody = PortForwardRequest
+    export type UpdatePortForwardMutationError = ApiError
+    export type UpdatePortForwardMutationVariables = {id: string;data: PortForwardRequest}
+
+    /** @summary Change the values of a port forward Travo created; one that is off stays off (guarded transaction the user confirms) */
+export const createUpdatePortForward = <TError = ApiError,
+    TContext = unknown>(options?: () => { mutation?:CreateMutationOptions<Awaited<ReturnType<typeof updatePortForward>>, TError,UpdatePortForwardMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: () => QueryClient): CreateMutationResult<
+        Awaited<ReturnType<typeof updatePortForward>>,
+        TError,
+        UpdatePortForwardMutationVariables,
+        TContext
+      > => {
+      return createMutation(() => ({ ...getUpdatePortForwardMutationOptions(options?.()) }), queryClient);
+    }
+
+export const getSetPortForwardEnabledUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/network/port-forwards/${encodeURIComponent(String(id))}/enabled`
+}
+
+/**
+ * @summary Switch a port forward Travo created on or off (guarded transaction the user confirms)
+ */
+export const setPortForwardEnabled = (id: string,
+    portForwardEnabledInputBody: PortForwardEnabledInputBody, options?: Parameters<typeof apiRequest>[1]) => {
+
+  return apiRequest<TxnBody>(getSetPortForwardEnabledUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(portForwardEnabledInputBody)
+  }
+);}
+
+
+
+
+
+export const getSetPortForwardEnabledMutationKey = () => ['setPortForwardEnabled'] as const;
+
+export const getSetPortForwardEnabledMutationOptions = <TError = ApiError,
+    TContext = unknown>(options?: { mutation?:CreateMutationOptions<Awaited<ReturnType<typeof setPortForwardEnabled>>, TError,SetPortForwardEnabledMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): CreateMutationOptions<Awaited<ReturnType<typeof setPortForwardEnabled>>, TError,SetPortForwardEnabledMutationVariables, TContext> => {
+
+const mutationKey = getSetPortForwardEnabledMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setPortForwardEnabled>>, SetPortForwardEnabledMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  setPortForwardEnabled(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetPortForwardEnabledMutationResult = NonNullable<Awaited<ReturnType<typeof setPortForwardEnabled>>>
+    export type SetPortForwardEnabledMutationBody = PortForwardEnabledInputBody
+    export type SetPortForwardEnabledMutationError = ApiError
+    export type SetPortForwardEnabledMutationVariables = {id: string;data: PortForwardEnabledInputBody}
+
+    /** @summary Switch a port forward Travo created on or off (guarded transaction the user confirms) */
+export const createSetPortForwardEnabled = <TError = ApiError,
+    TContext = unknown>(options?: () => { mutation?:CreateMutationOptions<Awaited<ReturnType<typeof setPortForwardEnabled>>, TError,SetPortForwardEnabledMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: () => QueryClient): CreateMutationResult<
+        Awaited<ReturnType<typeof setPortForwardEnabled>>,
+        TError,
+        SetPortForwardEnabledMutationVariables,
+        TContext
+      > => {
+      return createMutation(() => ({ ...getSetPortForwardEnabledMutationOptions(options?.()) }), queryClient);
     }
 
 export const getGetDataUsageUrl = () => {
