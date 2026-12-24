@@ -6,6 +6,7 @@ import (
 	"net/netip"
 	"os"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -230,4 +231,128 @@ func TestStageNeedsZonesAndBoundsOwned(t *testing.T) {
 	if err := Stage(t.Context(), mock.New(), fw, v); !errors.Is(err, ErrFull) {
 		t.Fatalf("full: %v", err)
 	}
+}
+
+func TestUpdateReplacesAndSwitches(t *testing.T) {
+	s, d, _ := setup(t, true)
+	add := func(port string) {
+		t.Helper()
+		if _, err := s.Add(t.Context(), ForwardRequest{Proto: "tcp", ExternalPort: port, TargetIP: "192.168.1.50", TargetPort: "80"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	add("8081")
+	add("8082")
+	// Travo leaves options it does not set alone.
+	if err := d.Set(t.Context(), "firewall", "travo_fwd_1", "reflection", "0"); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.Commit(t.Context(), "firewall"); err != nil {
+		t.Fatal(err)
+	}
+	section := func(id string) device.Section {
+		t.Helper()
+		fw, err := d.Show(t.Context(), "firewall")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return fw[slices.IndexFunc(fw, func(s device.Section) bool { return s.Name == id })]
+	}
+	clash := ForwardRequest{Name: "NAS", Proto: "both", ExternalPort: "8082", TargetIP: "192.168.1.60"}
+	if _, err := s.Update(t.Context(), "travo_fwd_1", clash); !errors.Is(err, ErrPortInUse) {
+		t.Fatalf("clash while on: %v", err)
+	}
+	if _, err := s.SetEnabled(t.Context(), "travo_fwd_1", false); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Update(t.Context(), "travo_fwd_1", clash); err != nil {
+		t.Fatalf("clash while off: %v", err)
+	}
+	got := section("travo_fwd_1").Options
+	if got["enabled"] != "0" || got["src_dport"] != "8082" || got["dest_ip"] != "192.168.1.60" || got["name"] != "NAS" || got["reflection"] != "0" {
+		t.Fatalf("%v", got)
+	}
+	if port, set := got["dest_port"]; set {
+		t.Fatalf("stale dest_port %q", port)
+	}
+	if _, err := s.SetEnabled(t.Context(), "travo_fwd_1", true); !errors.Is(err, ErrPortInUse) {
+		t.Fatalf("on while the port is taken: %v", err)
+	}
+	// Its own external port is no clash.
+	same := ForwardRequest{Proto: "tcp", ExternalPort: "8082", TargetIP: "192.168.1.50"}
+	if _, err := s.Update(t.Context(), "travo_fwd_2", same); err != nil {
+		t.Fatalf("own port: %v", err)
+	}
+}
+
+func TestUpdateRefusals(t *testing.T) {
+	s, d, _ := setup(t, true)
+	fw, _ := d.Show(t.Context(), "firewall")
+	ok := ForwardRequest{Proto: "tcp", ExternalPort: "8081", TargetIP: "192.168.1.50"}
+	if _, err := s.Update(t.Context(), List(fw)[0].ID, ok); !errors.Is(err, ErrForeign) {
+		t.Fatalf("foreign: %v", err)
+	}
+	if _, err := s.Update(t.Context(), "travo_fwd_9", ok); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("missing: %v", err)
+	}
+	ok.TargetIP = "192.168.1.1"
+	if _, err := s.Update(t.Context(), "travo_fwd_9", ok); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("router as target: %v", err)
+	}
+}
+
+// The switch changes `enabled` only, also on a section edited in LuCI that Travo could not write.
+func TestSetEnabledTouchesNothingElse(t *testing.T) {
+	s, d, _ := setup(t, true)
+	if _, err := s.Add(t.Context(), ForwardRequest{Proto: "tcp", ExternalPort: "8081", TargetIP: "192.168.1.50"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.Set(t.Context(), "firewall", "travo_fwd_1", "proto", "sctp"); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.Commit(t.Context(), "firewall"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.SetEnabled(t.Context(), "travo_fwd_1", false); err != nil {
+		t.Fatal(err)
+	}
+	fw, _ := d.Show(t.Context(), "firewall")
+	at, err := findOwned(fw, "travo_fwd_1")
+	if err != nil || fw[at].Options["enabled"] != "0" || fw[at].Options["proto"] != "sctp" {
+		t.Fatalf("%v %v", err, fw[at].Options)
+	}
+	if _, err := s.SetEnabled(t.Context(), "travo_fwd_1", true); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("on with an unsupported protocol: %v", err)
+	}
+	if _, err := s.SetEnabled(t.Context(), List(fw)[0].ID, false); !errors.Is(err, ErrForeign) {
+		t.Fatalf("foreign: %v", err)
+	}
+}
+
+// A lan change kept between the first check and the transaction must not turn the target into
+// the router itself.
+func TestTargetIsCheckedAgainUnderTheLock(t *testing.T) {
+	s, d, txns := setup(t, false)
+	s.Txns = beforeBegin{txns, func() {
+		if err := d.Set(t.Context(), "network", "lan", "ipaddr", "192.168.1.50/24"); err != nil {
+			t.Fatal(err)
+		}
+		if err := d.Commit(t.Context(), "network"); err != nil {
+			t.Fatal(err)
+		}
+	}}
+	_, err := s.Add(t.Context(), ForwardRequest{Proto: "tcp", ExternalPort: "8081", TargetIP: "192.168.1.50"})
+	if !errors.Is(err, ErrInvalid) {
+		t.Fatalf("%v", err)
+	}
+}
+
+type beforeBegin struct {
+	Transactions
+	run func()
+}
+
+func (b beforeBegin) Begin(ctx context.Context, summary string, configs []string, stage func(context.Context) error, probe txn.Probe) (txn.Status, error) {
+	b.run()
+	return b.Transactions.Begin(ctx, summary, configs, stage, probe)
 }

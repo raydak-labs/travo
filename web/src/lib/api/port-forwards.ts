@@ -20,7 +20,23 @@ export function emptyForm(): ForwardForm {
   return { name: '', proto: 'tcp', externalPort: '', targetIP: '', targetPort: '' };
 }
 
-/** Builds the strict POST body: blanks trimmed, empty optional fields omitted. */
+const formProtos: readonly string[] = ['tcp', 'udp', 'both'] satisfies ForwardProto[];
+
+/** The form can show it: Travo made it, and its protocol was not changed elsewhere to another one. */
+export const editable = (f: PortForward): boolean => f.owned && formProtos.includes(f.proto);
+
+/** The form filled with an `editable` forward. */
+export function formFrom(f: PortForward): ForwardForm {
+  return {
+    name: f.name,
+    proto: f.proto as ForwardProto,
+    externalPort: f.external_port,
+    targetIP: f.target_ip,
+    targetPort: f.target_port,
+  };
+}
+
+/** Builds the strict request body: blanks trimmed, empty optional fields omitted. */
 export function requestFrom(form: ForwardForm): PortForwardRequest {
   const body: PortForwardRequest = {
     proto: form.proto,
@@ -34,7 +50,7 @@ export function requestFrom(form: ForwardForm): PortForwardRequest {
   return body;
 }
 
-/** Maps a refused add or remove to its message; never parses error text. */
+/** Maps a refused change to its message; never parses error text. */
 export function forwardRefusal(code: string | undefined): { message?: string; error?: string } {
   switch (code) {
     case 'invalid_request':

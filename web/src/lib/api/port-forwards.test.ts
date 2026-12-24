@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { emptyForm, forwardRefusal, requestFrom, targetLabel } from './port-forwards';
+import { emptyForm, formFrom, forwardRefusal, requestFrom, targetLabel } from './port-forwards';
 
 describe('port forward request', () => {
   it('trims and omits empty optional fields', () => {
@@ -20,6 +20,29 @@ describe('port forward request', () => {
       external_port: '8000-8010',
       target_ip: '192.168.1.50',
       target_port: '9000-9010',
+    });
+  });
+
+  it('fills the form from a forward, back to the same request', () => {
+    const form = formFrom({
+      id: 'travo_fwd_1',
+      name: 'NAS',
+      proto: 'both',
+      external_port: '8080',
+      target_ip: '192.168.1.50',
+      target_port: '80',
+      src: 'wan',
+      dest: 'lan',
+      target: 'DNAT',
+      enabled: false,
+      owned: true,
+    });
+    expect(requestFrom(form)).toEqual({
+      name: 'NAS',
+      proto: 'both',
+      external_port: '8080',
+      target_ip: '192.168.1.50',
+      target_port: '80',
     });
   });
 

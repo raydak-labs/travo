@@ -42,18 +42,82 @@ func (s *Service) Forwards(ctx context.Context) ([]Forward, error) {
 // Add validates in against the committed lan prefix and stages a travo_fwd_<n> section in a
 // firewall transaction the user confirms.
 func (s *Service) Add(ctx context.Context, in ForwardRequest) (txn.Status, error) {
-	lan, err := clients.CommittedLAN(ctx, s.UCI)
-	if err != nil {
-		return txn.Status{}, err
-	}
-	v, err := Validate(in, lan)
+	v, err := s.validate(ctx, in)
 	if err != nil {
 		return txn.Status{}, err
 	}
 	summary := "Forward " + strings.Join(v.Protos, "/") + " " + v.External.String() + " to " + v.Target.String()
 	return s.begin(ctx, summary, func(ctx context.Context, fw []device.Section) error {
+		// Again under the lock: a lan change kept since then may have moved the router's address.
+		v, err := s.validate(ctx, in)
+		if err != nil {
+			return err
+		}
 		return Stage(ctx, s.UCI, fw, v)
 	})
+}
+
+// Update gives Travo's section id new values in a firewall transaction the user confirms. A
+// forward that is off stays off.
+func (s *Service) Update(ctx context.Context, id string, in ForwardRequest) (txn.Status, error) {
+	if _, err := s.validate(ctx, in); err != nil {
+		return txn.Status{}, err
+	}
+	return s.begin(ctx, "Change port forward "+id, func(ctx context.Context, fw []device.Section) error {
+		v, err := s.validate(ctx, in)
+		if err != nil {
+			return err
+		}
+		return StageUpdate(ctx, s.UCI, fw, id, v)
+	})
+}
+
+// SetEnabled switches Travo's section id on or off and changes nothing else, in a firewall
+// transaction the user confirms. Off always works; on checks the stored values like a new forward.
+func (s *Service) SetEnabled(ctx context.Context, id string, on bool) (txn.Status, error) {
+	summary := "Turn off port forward " + id
+	if on {
+		summary = "Turn on port forward " + id
+	}
+	return s.begin(ctx, summary, func(ctx context.Context, fw []device.Section) error {
+		at, err := findOwned(fw, id)
+		if err != nil {
+			return err
+		}
+		if !on {
+			return s.UCI.Set(ctx, "firewall", id, "enabled", "0")
+		}
+		v, err := s.validate(ctx, requestOf(fw[at]))
+		if err != nil {
+			return err
+		}
+		if !zonesPresent(fw) {
+			return ErrNoZone
+		}
+		if Conflict(without(fw, at), v) {
+			return ErrPortInUse
+		}
+		return s.UCI.Set(ctx, "firewall", id, "enabled", "1")
+	})
+}
+
+// requestOf reads a stored section as a request. The name is left out: it does not decide
+// whether the forward may be on.
+func requestOf(s device.Section) ForwardRequest {
+	return ForwardRequest{Proto: protoLabel(protocols(s)), ExternalPort: s.Options["src_dport"],
+		TargetIP: s.Options["dest_ip"], TargetPort: s.Options["dest_port"]}
+}
+
+func without(fw []device.Section, at int) []device.Section {
+	return slices.Delete(slices.Clone(fw), at, at+1)
+}
+
+func (s *Service) validate(ctx context.Context, in ForwardRequest) (Valid, error) {
+	lan, err := clients.CommittedLAN(ctx, s.UCI)
+	if err != nil {
+		return Valid{}, err
+	}
+	return Validate(in, lan)
 }
 
 // Remove deletes Travo's section id in a firewall transaction the user confirms.
@@ -93,16 +157,44 @@ func Stage(ctx context.Context, uci device.UCI, fw []device.Section, v Valid) er
 		return ErrFull
 	}
 	id := freeSection(fw)
+	if err := uci.SetType(ctx, "firewall", id, "redirect"); err != nil {
+		return err
+	}
+	if err := write(ctx, uci, id, v); err != nil {
+		return err
+	}
+	return uci.Set(ctx, "firewall", id, "enabled", "1")
+}
+
+// StageUpdate rewrites the options Travo sets on its section id; any other option stays,
+// `enabled` included. A forward that is on must not overlap another enabled one.
+func StageUpdate(ctx context.Context, uci device.UCI, fw []device.Section, id string, v Valid) error {
+	at, err := findOwned(fw, id)
+	if err != nil {
+		return err
+	}
+	if !zonesPresent(fw) {
+		return ErrNoZone
+	}
+	if enabled(fw[at].Options["enabled"]) && Conflict(without(fw, at), v) {
+		return ErrPortInUse
+	}
+	if _, set := fw[at].Options["dest_port"]; set && v.TargetPort == "" {
+		if err := uci.DeleteOption(ctx, "firewall", id, "dest_port"); err != nil {
+			return err
+		}
+	}
+	return write(ctx, uci, id, v)
+}
+
+func write(ctx context.Context, uci device.UCI, id string, v Valid) error {
 	opts := [][2]string{
 		{"name", v.Name}, {"target", "DNAT"}, {"src", WANZone}, {"dest", LANZone},
 		{"proto", strings.Join(v.Protos, " ")}, {"src_dport", v.External.String()},
-		{"dest_ip", v.Target.String()}, {"enabled", "1"},
+		{"dest_ip", v.Target.String()},
 	}
 	if v.TargetPort != "" {
 		opts = append(opts, [2]string{"dest_port", v.TargetPort})
-	}
-	if err := uci.SetType(ctx, "firewall", id, "redirect"); err != nil {
-		return err
 	}
 	for _, o := range opts {
 		if err := uci.Set(ctx, "firewall", id, o[0], o[1]); err != nil {
@@ -114,14 +206,22 @@ func Stage(ctx context.Context, uci device.UCI, fw []device.Section, v Valid) er
 
 // StageRemove deletes Travo's section id; a foreign redirect is refused.
 func StageRemove(ctx context.Context, uci device.UCI, fw []device.Section, id string) error {
-	at := slices.IndexFunc(fw, func(s device.Section) bool { return s.Name == id })
-	if at < 0 {
-		return ErrNotFound
-	}
-	if !owned(fw[at]) {
-		return ErrForeign
+	if _, err := findOwned(fw, id); err != nil {
+		return err
 	}
 	return uci.DeleteSection(ctx, "firewall", id)
+}
+
+// findOwned is the index of Travo's section id; a foreign redirect is refused.
+func findOwned(fw []device.Section, id string) (int, error) {
+	at := slices.IndexFunc(fw, func(s device.Section) bool { return s.Name == id })
+	if at < 0 {
+		return 0, ErrNotFound
+	}
+	if !owned(fw[at]) {
+		return 0, ErrForeign
+	}
+	return at, nil
 }
 
 func countOwned(fw []device.Section) int {

@@ -38,6 +38,12 @@ describe('port forwards card', () => {
     const body = render(PortForwardsCard).body;
     expect(body).toContain('aria-label="Remove forward NAS"');
     expect(body).not.toContain('aria-label="Remove forward cfg0ab"');
+    // Travo's forwards can be changed and switched in place; a foreign one only shows its state.
+    expect(body).toContain('aria-label="Edit forward NAS"');
+    expect(body.match(/role="switch"/g)).toHaveLength(1);
+    expect(body).toMatch(
+      /<button[^>]*role="switch"[^>]*aria-checked="true"|<button[^>]*aria-checked="true"[^>]*role="switch"/,
+    );
     const text = body.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
     expect(text).toContain('both 8080 192.168.1.50:80');
     expect(text).toContain('tcp 22001 router:22');
