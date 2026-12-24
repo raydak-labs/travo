@@ -32,7 +32,7 @@ let {
   /** The live WiFi status; an enabled AP that is not up is marked. */
   live?: QueryView<WiFiSummary>;
   // send(acknowledge) builds the request; the page owns the transaction flow.
-  apply: (ssid: string, send: (acknowledge: boolean) => Send) => void;
+  apply: (ssid: string, send: (acknowledge: boolean) => Send) => Promise<boolean>;
 } = $props();
 
 const aps = apiQuery(() => getGetWiFiAccessPointsQueryKey(), fetchAccessPoints);
@@ -57,7 +57,7 @@ function send(section: string, body: { ssid: string; enabled: boolean; key?: str
     const full = acknowledge ? { ...body, acknowledge_lockout: true } : body;
     return section === 'guest' ? () => updateGuest(full) : () => updateAccessPoint(section, full);
   };
-  apply(body.ssid, request);
+  return apply(body.ssid, request);
 }
 
 // Without a live entry the AP's radio tells: a radio that is down lists no interfaces.
@@ -80,20 +80,22 @@ async function toggle(section: string, current: string, enabled: boolean) {
     });
     if (!ok) return;
   }
-  send(section, { ssid: current, enabled: !enabled });
+  void send(section, { ssid: current, enabled: !enabled });
 }
 
-function save(event: SubmitEvent) {
+// Closed while the change is sent; a refusal opens it again with the edits.
+async function save(event: SubmitEvent) {
   event.preventDefault();
   if (!editing || busy) return;
-  send(editing.section, { ssid, enabled: editing.enabled, ...(key ? { key } : {}) });
-  key = '';
   open = false;
+  if (await send(editing.section, { ssid, enabled: editing.enabled, ...(key ? { key } : {}) }))
+    key = '';
+  else open = true;
 }
 </script>
 
 {#snippet share(section: string, ssid: string)}
-  <Button variant="outline" size="sm" type="button" aria-label={m.wifi_share_name({ ssid })} onclick={() => (sharing = { section, ssid })}>{m.wifi_share()}</Button>
+  <Button variant="outline" size="sm" type="button" disabled={busy} aria-label={m.wifi_share_name({ ssid })} onclick={() => (sharing = { section, ssid })}>{m.wifi_share()}</Button>
 {/snippet}
 
 {#snippet problem(up: boolean | null)}
