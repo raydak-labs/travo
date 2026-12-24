@@ -19,7 +19,7 @@ type fakeClients struct {
 	alias   string
 }
 
-func (f *fakeClients) List(context.Context) (clients.Listing, error) {
+func (f *fakeClients) List(context.Context, netip.Addr) (clients.Listing, error) {
 	return clients.Listing{Clients: []clients.Client{{MAC: "22:4e:76:6c:2d:62", Connection: clients.WiFi}}, Partial: true}, f.err
 }
 

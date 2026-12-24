@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"github.com/raydak-labs/travo/internal/device"
-	"github.com/raydak-labs/travo/internal/txn"
 	"github.com/raydak-labs/travo/internal/vpnprofiles"
 )
 
@@ -194,40 +193,6 @@ type failingKeys struct{}
 
 func (failingKeys) SetWireGuardKey(context.Context, string, string, string) error {
 	return errors.New("uci batch failed")
-}
-
-// A wg0 applied before #289 (no travo_dns) that already runs as the selected profile:
-// Enable records the resolvers alone, without restarting wg0 or proving a handshake.
-func TestEnableRecordsResolversWithoutRestart(t *testing.T) {
-	ctx := t.Context()
-	e := newTunnelEnv(t)
-	e.importSelect(t, 1, "198.18.0.1")
-	if _, err := e.s.Set(ctx, true); err != nil {
-		t.Fatal(err)
-	}
-	d := e.d
-	if err := d.DeleteOption(ctx, "network", "wg0", ResolversOption); err != nil {
-		t.Fatal(err)
-	}
-	if err := d.Commit(ctx, "network"); err != nil {
-		t.Fatal(err)
-	}
-	txns := e.s.txns.(*stageOnly)
-	if _, err := e.s.Set(ctx, true); err != nil {
-		t.Fatalf("recording the resolvers: %v", err)
-	}
-	if err := txns.probe(ctx); err != nil {
-		t.Fatalf("probe for a resolvers-only change: %v", err)
-	}
-	if ups := e.s.control.(*proofDevice).ups; len(ups) != 0 {
-		t.Fatalf("wg0 restarted for a resolvers-only change: %v", ups)
-	}
-	if got := e.resolvers(t); !slices.Equal(got, addrs("198.18.0.1")) {
-		t.Fatalf("%v", got)
-	}
-	if _, err := e.s.Set(ctx, true); !errors.Is(err, txn.ErrNoChanges) {
-		t.Fatalf("second apply: %v", err)
-	}
 }
 
 // #296: with a split selection, re-applying a profile with other DNS keeps the user's

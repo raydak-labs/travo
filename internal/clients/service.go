@@ -61,7 +61,8 @@ var uplinkInterfaces = []string{"wan", "wan6", "wwan", "usbtether", "wg0", "loop
 
 // List merges every source. UCI dhcp and the alias store are required; leases, neighbours,
 // stations and firewall are optional and drop out with Partial set. GET never mutates.
-func (s *Service) List(ctx context.Context) (Listing, error) {
+// caller marks the device the request came from.
+func (s *Service) List(ctx context.Context, caller netip.Addr) (Listing, error) {
 	dhcp, err := s.UCI.Show(ctx, "dhcp")
 	if err != nil {
 		return Listing{}, ErrUnavailable
@@ -70,7 +71,7 @@ func (s *Service) List(ctx context.Context) (Listing, error) {
 	if err != nil {
 		return Listing{}, err
 	}
-	in := Inputs{Reservations: Reservations(dhcp), Aliases: aliases, Now: s.Now(), Blocked: []string{}}
+	in := Inputs{Reservations: Reservations(dhcp), Aliases: aliases, Now: s.Now(), Caller: caller, Blocked: []string{}}
 	partial := false
 	if in.Leases, err = s.leases(ctx); err != nil {
 		partial = true
@@ -174,14 +175,30 @@ func (s *Service) callerMAC(ctx context.Context, caller netip.Addr) (string, err
 	if !caller.IsValid() {
 		return "", nil
 	}
-	caller = caller.Unmap()
 	neigh, err := s.lanNeighbours(ctx)
 	if err != nil {
 		return "", ErrUnavailable
 	}
+	if mac, err := macOf(caller, neigh, nil); err != nil || mac != "" {
+		return mac, err
+	}
+	leases, err := s.leases(ctx)
+	if err != nil {
+		return "", ErrUnavailable
+	}
+	return macOf(caller, nil, leases)
+}
+
+// macOf finds the device behind an address: the neighbour table first, then the leases. No
+// match is an empty MAC; two neighbours that claim the address are ErrUnavailable.
+func macOf(ip netip.Addr, neigh []facts.Neighbour, leases []facts.Lease) (string, error) {
+	if !ip.IsValid() {
+		return "", nil
+	}
+	ip = ip.Unmap()
 	var macs []string
 	for _, n := range neigh {
-		if n.IP == caller && !slices.Contains(macs, n.MAC) {
+		if n.IP == ip && !slices.Contains(macs, n.MAC) {
 			macs = append(macs, n.MAC)
 		}
 	}
@@ -190,13 +207,9 @@ func (s *Service) callerMAC(ctx context.Context, caller netip.Addr) (string, err
 		return macs[0], nil
 	case 0:
 	default:
-		return "", ErrUnavailable // two LAN devices claim the caller's address: cannot tell
+		return "", ErrUnavailable // two LAN devices claim the address: cannot tell
 	}
-	leases, err := s.leases(ctx)
-	if err != nil {
-		return "", ErrUnavailable
-	}
-	if at := slices.IndexFunc(leases, func(l facts.Lease) bool { return l.IP == caller }); at >= 0 {
+	if at := slices.IndexFunc(leases, func(l facts.Lease) bool { return l.IP == ip }); at >= 0 {
 		return leases[at].MAC, nil
 	}
 	return "", nil

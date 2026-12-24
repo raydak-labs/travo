@@ -12,6 +12,7 @@ let {
   href,
   label,
   description,
+  detail,
   kind,
   below,
   control,
@@ -19,6 +20,8 @@ let {
   href: string;
   label: string;
   description?: string;
+  /** A second line: for a row too narrow for both on one. */
+  detail?: string;
   /** The description starts with a state: show its dot. */
   kind?: StatusKind;
   /** Under the description: a hint too long to sit beside the control. */
@@ -35,7 +38,7 @@ let {
     <Item.Title class="line-clamp-none">
       <a {href} class="break-words underline-offset-4 group-hover/link:underline after:absolute after:inset-0 after:rounded-md focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring">{label}</a>
     </Item.Title>
-    {#if description}<Item.Description class="line-clamp-none">{#if kind}<StatusDot {kind} />{/if}{description}</Item.Description>{/if}
+    {#if description}<Item.Description class="line-clamp-none">{#if kind}<StatusDot {kind} />{/if}{description}{#if detail}<span class="block break-words">{detail}</span>{/if}</Item.Description>{/if}
     {#if below}<div class="mt-1">{@render below()}</div>{/if}
   </Item.Content>
   {#if control}<Item.Actions class="relative z-10 shrink-0">{@render control()}</Item.Actions>{/if}

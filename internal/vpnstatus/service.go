@@ -50,6 +50,12 @@ func (s *Service) Status(ctx context.Context) (TunnelStatus, error) {
 	if err != nil {
 		return s.readFailure(elapsed)
 	}
+	if status.State != Disabled && status.State != Configured {
+		status.describe(observation)
+		if observation.NetifdUp != nil && *observation.NetifdUp {
+			status.RXBytes, status.TXBytes = s.traffic(ctx)
+		}
+	}
 	s.lastGood = status
 	s.lastGoodElapsed = elapsed
 	s.hasGood = true
@@ -84,13 +90,14 @@ func (s *Service) observeUp(ctx context.Context, observation *Observation) {
 		return
 	}
 	var reply struct {
-		Up *bool `json:"up"`
+		Up     *bool  `json:"up"`
+		Uptime *int64 `json:"uptime"`
 	}
 	if err := json.Unmarshal(raw, &reply); err != nil {
 		observation.NetifdErr = fmt.Errorf("parse netifd status: %w", err)
 		return
 	}
-	observation.NetifdUp = reply.Up
+	observation.NetifdUp, observation.Uptime = reply.Up, reply.Uptime
 	if reply.Up == nil || !*reply.Up {
 		return
 	}

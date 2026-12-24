@@ -18,7 +18,7 @@ import LinkRow from '../ui/LinkRow.svelte';
 import LoadState from '../ui/LoadState.svelte';
 import PageHeader from '../ui/PageHeader.svelte';
 import Section from '../ui/Section.svelte';
-import { createTunnelControl, tunnelStates } from '../vpn-tunnel.svelte';
+import { createTunnelControl, tunnelProfile, tunnelStates } from '../vpn-tunnel.svelte';
 import TailscaleSwitch from './TailscaleSwitch.svelte';
 import { tailscaleChip, tailscaleHint } from './tailscale-states';
 import VPNDNSRow from './VPNDNSRow.svelte';
@@ -28,7 +28,7 @@ import VPNTunnelSwitch from './VPNTunnelSwitch.svelte';
 
 // The VPN overview: every VPN with its state and switch, then the rules for tunnel traffic.
 const status = apiQuery(() => getGetVpnStatusQueryKey(), fetchVpnStatus, 10000);
-const profiles = apiQuery(() => getGetVpnProfilesQueryKey(), fetchVpnProfiles);
+const profiles = apiQuery(() => getGetVpnProfilesQueryKey(), fetchVpnProfiles, 10000);
 const tailscale = apiQuery(() => getGetTailscaleQueryKey(), fetchTailscale, 10000);
 const tunnel = createTunnelControl(() => invalidate(getGetVpnStatusQueryKey()));
 const tailscaleControl = createTailscaleControl(() => invalidate(getGetTailscaleQueryKey()));
@@ -41,14 +41,12 @@ const wireguardHint = $derived.by(() => {
   const snapshot = status.data;
   if (!snapshot) return undefined;
   const state = tunnelStates[snapshot.state].label();
-  const profile = profiles.data?.profiles.find((p) => p.id === profiles.data?.selected_id);
-  if (!profile) return `${state} · ${m.vpn_no_profile()}`;
+  if (snapshot.state === 'disabled') return `${state} · ${m.vpn_no_profile()}`;
+  const name = tunnelProfile(snapshot, profiles.data)?.name;
   const age =
-    snapshot.handshake_age_seconds !== null
-      ? ` · ${m.vpn_handshake_age({ age: formatUptime(snapshot.handshake_age_seconds) })}`
-      : '';
-  // Selecting a profile does not restart the tunnel, so one that is up may still use another.
-  return snapshot.state === 'configured' ? `${state} · ${profile.name}` : `${state}${age}`;
+    snapshot.handshake_age_seconds !== null &&
+    m.vpn_handshake_age({ age: formatUptime(snapshot.handshake_age_seconds) });
+  return [state, name, age].filter(Boolean).join(' · ');
 });
 
 const tailscaleDescription = $derived.by(() => {

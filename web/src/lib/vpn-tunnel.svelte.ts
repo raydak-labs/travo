@@ -1,11 +1,23 @@
 import './api/client';
-import { setVpnTunnel, type TunnelStatus } from './api/gen';
+import { setVpnTunnel, type TunnelStatus, type List as VpnProfiles } from './api/gen';
 import { createGuardedTxn, type GuardedTxn } from './guarded-txn.svelte';
 import { m } from './paraglide/messages.js';
 
 /** Enabled means the tunnel is configured on, whether or not it is up yet. */
 export function tunnelEnabled(state: TunnelStatus['state']): boolean {
   return state !== 'disabled' && state !== 'configured';
+}
+
+/**
+ * The profile a tunnel that is on was applied with, or the one selected for the next start.
+ * Selecting does not restart the tunnel, so the two can differ. undefined: not known.
+ */
+export function tunnelProfile(
+  snapshot: TunnelStatus,
+  list: VpnProfiles | undefined,
+): { id: string; name: string } | undefined {
+  const id = tunnelEnabled(snapshot.state) ? snapshot.profile_id : list?.selected_id;
+  return list?.profiles.find((p) => p.id === id);
 }
 
 /** Maps a refused POST /vpn/tunnel to the message the VPN page and dashboard share. */
@@ -71,8 +83,13 @@ export function killSwitchRefusal(code: string | undefined): { message?: string;
  * `refresh` reloads authoritative status after every settled outcome.
  */
 export function createTunnelControl(refresh: () => unknown): TunnelControl {
+  let enabling = false;
   return createGuardedTxn<boolean>(refresh, {
-    submit: (enabled, signal) => setVpnTunnel({ enabled }, { signal }),
+    submit: (enabled, signal) => {
+      enabling = enabled;
+      return setVpnTunnel({ enabled }, { signal });
+    },
+    checkFailed: () => (enabling ? m.vpn_tunnel_did_not_connect() : undefined),
     refusal: tunnelRefusal,
     confirmed: m.vpn_tunnel_confirmed,
     rolledBack: m.vpn_tunnel_rolled_back,

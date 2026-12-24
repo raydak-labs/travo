@@ -21,6 +21,10 @@ function page(profiles: unknown, tunnel: string, ts: unknown) {
     stale: false,
     observed_at: '',
     handshake_age_seconds: null,
+    profile_id: null,
+    rx_bytes: null,
+    tx_bytes: null,
+    uptime_seconds: null,
   });
   seedQuery(getGetTailscaleQueryKey(), ts);
   seedQuery(getGetVpnProfilesQueryKey(), profiles);
@@ -49,7 +53,7 @@ describe('VPN overview', () => {
       'connected',
       { installed: true, running: true, backend_state: 'Running' },
     );
-    // The selected profile may not be the one the running tunnel uses.
+    // Not recorded which profile runs: the selected one may be another.
     expect(body).not.toContain('Mullvad DE');
     expect(switchState(body, 'vpn-tunnel-switch')).toEqual({ checked: true, disabled: false });
     expect(body).toContain('Connected');

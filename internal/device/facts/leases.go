@@ -58,6 +58,22 @@ func ParseLeases(text string) ([]Lease, error) {
 type Station struct {
 	MAC    string // lower case
 	Signal *int   // dBm; nil when the reply has none
+	Band   string // "2g", "5g" or "6g"
+	// Traffic since the station associated, from the AP's side: RX is what the station sent.
+	// nil when the reply has none.
+	RXBytes, TXBytes *uint64
+}
+
+// bandOf names the band of a channel's centre frequency in MHz.
+func bandOf(mhz int) string {
+	switch {
+	case mhz < 3000:
+		return "2g"
+	case mhz < 5925:
+		return "5g"
+	default:
+		return "6g"
+	}
 }
 
 // ParseHostapdStations parses `ubus call hostapd.<ifname> get_clients`: clients is a map
@@ -69,6 +85,10 @@ func ParseHostapdStations(b []byte) ([]Station, error) {
 			Assoc      bool `json:"assoc"`
 			Authorized bool `json:"authorized"`
 			Signal     *int `json:"signal"`
+			Bytes      struct {
+				RX *uint64 `json:"rx"`
+				TX *uint64 `json:"tx"`
+			} `json:"bytes"`
 		} `json:"clients"`
 	}
 	if err := json.Unmarshal(b, &raw); err != nil {
@@ -80,7 +100,8 @@ func ParseHostapdStations(b []byte) ([]Station, error) {
 	out := []Station{}
 	for mac, c := range raw.Clients {
 		if c.Assoc && c.Authorized {
-			out = append(out, Station{MAC: strings.ToLower(mac), Signal: c.Signal})
+			out = append(out, Station{MAC: strings.ToLower(mac), Signal: c.Signal,
+				Band: bandOf(*raw.Freq), RXBytes: c.Bytes.RX, TXBytes: c.Bytes.TX})
 		}
 	}
 	slices.SortFunc(out, func(a, b Station) int { return strings.Compare(a.MAC, b.MAC) })

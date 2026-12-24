@@ -39,10 +39,16 @@ type Client struct {
 	AP         string     `json:"ap,omitempty" doc:"AP interface the station is associated with"`
 	SSID       string     `json:"ssid,omitempty" doc:"SSID of that AP"`
 	Signal     *int       `json:"signal,omitempty" doc:"Station signal in dBm"`
+	Band       string     `json:"band,omitempty" enum:"2g,5g,6g" doc:"Band of that AP"`
+	// The AP's own counters: they start over when the station joins again, and include traffic
+	// that stays on the LAN.
+	DownBytes *uint64 `json:"down_bytes,omitempty" doc:"WiFi only: sent to the client since it joined the AP"`
+	UpBytes   *uint64 `json:"up_bytes,omitempty" doc:"WiFi only: received from the client since it joined the AP"`
 	// LeaseExpiresIn is relative so clients never compare server time with their clock.
 	LeaseExpiresIn *int64 `json:"lease_expires_in,omitempty" doc:"Seconds until the DHCP lease expires; absent for no or an infinite lease"`
 	Reserved       bool   `json:"reserved" doc:"A DHCP reservation holds this MAC"`
 	Blocked        bool   `json:"blocked" doc:"A Travo block rule rejects this MAC's forwarded traffic"`
+	Caller         bool   `json:"caller" doc:"The device this request came from"`
 }
 
 // AP is one enabled access point interface and its stations.
@@ -60,6 +66,7 @@ type Inputs struct {
 	Reservations []Reservation
 	Blocked      []string
 	Aliases      map[string]string
+	Caller       netip.Addr // of the request; invalid when unknown
 	Now          time.Time
 }
 
@@ -104,6 +111,7 @@ func Merge(in Inputs) []Client {
 		for _, st := range ap.Stations {
 			c := row(st.MAC)
 			c.Connection, c.AP, c.SSID, c.Signal = WiFi, ap.Ifname, ap.SSID, st.Signal
+			c.Band, c.DownBytes, c.UpBytes = st.Band, st.TXBytes, st.RXBytes
 		}
 	}
 	for _, r := range in.Reservations {
@@ -114,6 +122,10 @@ func Merge(in Inputs) []Client {
 	}
 	for mac, alias := range in.Aliases {
 		row(mac).Alias = alias
+	}
+	// Only a mark in the list: an address two devices claim marks neither.
+	if mac, err := macOf(in.Caller, in.Neighbours, in.Leases); err == nil && mac != "" {
+		row(mac).Caller = true
 	}
 	out := make([]Client, 0, len(rows))
 	for _, mac := range slices.Sorted(maps.Keys(rows)) {

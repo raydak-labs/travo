@@ -25,6 +25,7 @@ describe('Clients page', () => {
             connection: 'lan',
             reserved: false,
             blocked: false,
+            caller: false,
           },
           {
             mac: '22:4e:76:6c:2d:62',
@@ -33,15 +34,22 @@ describe('Clients page', () => {
             connection: 'wifi',
             ssid: 'TravelAP',
             signal: -38,
+            band: '2g',
+            down_bytes: 1588666,
+            up_bytes: 337230,
             reserved: true,
             blocked: true,
+            caller: true,
           },
         ],
       },
       [{ mac: '22:4e:76:6c:2d:62', ip: '192.168.1.151', owned: true }],
     );
     expect(html).toContain('phone');
-    expect(html).toContain('WiFi · -38 dBm');
+    expect(html).toContain('WiFi · 2.4 GHz · -38 dBm');
+    expect(html).toContain('Total ↓ 1.5 MB · ↑ 329.3 KB');
+    expect(html).toContain('2 online · 1 WiFi · 1 LAN');
+    expect(html.match(/This device/g)).toHaveLength(1);
     expect(html).toContain('on TravelAP');
     expect(html).toContain('Reserved IP');
     expect(html).toContain('Unblock');
@@ -72,7 +80,7 @@ describe('Clients page', () => {
     const mac = '9c:eb:e8:d3:f8:d1';
     const html = page(
       {
-        clients: [{ mac, connection: 'lan', reserved: true, blocked: false }],
+        clients: [{ mac, connection: 'lan', reserved: true, blocked: false, caller: false }],
         partial: false,
       },
       [{ mac, name: 'travel-laptop', ip: '192.168.1.2', owned: true }],

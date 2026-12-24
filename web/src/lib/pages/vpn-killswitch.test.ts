@@ -12,6 +12,10 @@ const tunnel = (state: TunnelStatus['state'], stale = false): TunnelStatus => ({
   stale,
   observed_at: '2026-11-13T22:47:16Z',
   handshake_age_seconds: null,
+  profile_id: null,
+  rx_bytes: null,
+  tx_bytes: null,
+  uptime_seconds: null,
 });
 
 function card(data: KillSwitchState | undefined, status?: TunnelStatus) {

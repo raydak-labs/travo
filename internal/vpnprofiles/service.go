@@ -46,6 +46,9 @@ type Service struct {
 
 func New(path string) *Service { return &Service{path: path} }
 
+// ValidID reports whether id has the shape of a profile id.
+func ValidID(id string) bool { return idPattern.MatchString(id) }
+
 func validName(name string) bool {
 	return name != "" && utf8.ValidString(name) && utf8.RuneCountInString(name) <= 64 &&
 		strings.TrimSpace(name) == name && strings.IndexFunc(name, unicode.IsControl) == -1
@@ -165,14 +168,20 @@ func (s *Service) change(id string, del bool) (List, error) {
 
 // SelectedConfig returns a private snapshot for applying the selected profile.
 func (s *Service) SelectedConfig() (Config, error) {
+	_, config, err := s.SelectedProfile()
+	return config, err
+}
+
+// SelectedProfile is SelectedConfig with the profile's id, both from one read.
+func (s *Service) SelectedProfile() (string, Config, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	data, err := s.load()
 	if err != nil {
-		return Config{}, err
+		return "", Config{}, err
 	}
 	if data.SelectedID == nil {
-		return Config{}, ErrNotFound
+		return "", Config{}, ErrNotFound
 	}
-	return data.Profiles[data.index(*data.SelectedID)].Config, nil
+	return *data.SelectedID, data.Profiles[data.index(*data.SelectedID)].Config, nil
 }

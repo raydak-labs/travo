@@ -1,5 +1,6 @@
 import type { LanClient, Reservation } from './api/clients';
 import { m } from './paraglide/messages.js';
+import { bandLabel } from './wifi';
 
 export type ClientEditForm = { alias: string; reserved: boolean; ip: string; name: string };
 
@@ -32,15 +33,31 @@ export function planClientEdit(
 }
 
 /** How the router sees the client; `lan` never claims Ethernet (br-lan carries both). */
-export function connectionLabel(c: Pick<LanClient, 'connection' | 'signal'>): string {
+export function connectionLabel(c: Pick<LanClient, 'connection' | 'signal' | 'band'>): string {
   switch (c.connection) {
     case 'wifi':
-      return c.signal === undefined
-        ? m.clients_conn_wifi()
-        : `${m.clients_conn_wifi()} · ${m.clients_signal({ signal: c.signal })}`;
+      return [
+        m.clients_conn_wifi(),
+        c.band && bandLabel(c.band),
+        c.signal !== undefined && m.clients_signal({ signal: c.signal }),
+      ]
+        .filter(Boolean)
+        .join(' · ');
     case 'lan':
       return m.clients_conn_lan();
     default:
       return m.clients_conn_offline();
   }
+}
+
+/** "3 online · 2 WiFi · 1 LAN"; undefined while a source is missing, so it never undercounts. */
+export function clientSummary(list: {
+  clients: Pick<LanClient, 'connection'>[];
+  partial: boolean;
+}): string | undefined {
+  if (list.partial || list.clients.length === 0) return undefined;
+  const count = (kind: LanClient['connection']) =>
+    list.clients.filter((c) => c.connection === kind).length;
+  const [wifi, lan] = [count('wifi'), count('lan')];
+  return m.clients_summary({ online: wifi + lan, wifi, lan });
 }

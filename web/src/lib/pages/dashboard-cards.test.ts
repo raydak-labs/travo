@@ -99,7 +99,7 @@ describe('Dashboard cards', () => {
       profiles: [{ id: 'a', name: 'Mullvad DE' }],
     });
     seedQuery(getGetVpnKillSwitchQueryKey(), { enabled: false });
-    // Only the selection is known, not which profile the running tunnel uses.
+    // Not recorded which profile runs: the selected one may be another.
     expect(vpnSection(dashboard())).toContain('Connected');
     expect(vpnSection(dashboard())).not.toContain('Mullvad DE');
     expect(vpnSection(dashboard())).toContain('Kill switch off');
