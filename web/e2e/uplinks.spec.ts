@@ -183,3 +183,15 @@ test('"In use" follows the router when it changes networks by itself', async ({ 
   await expect(saved('Hotel')).toContainText('In use', { timeout: 15_000 });
   await expect(saved('HomeUplink')).not.toContainText('In use');
 });
+
+test('a dialog higher than the window scrolls to its last button', async ({ page }) => {
+  await openRoute(page, '/internet', { width: 844, height: 300, scheme: 'dark' });
+  await openSettings(page, 'WAN settings');
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  const box = await dialog.boundingBox();
+  expect(box?.y).toBeGreaterThanOrEqual(0);
+  const last = dialog.locator('[data-slot=dialog-footer] button').last();
+  await last.scrollIntoViewIfNeeded();
+  await expect(last).toBeInViewport({ ratio: 1 });
+});
