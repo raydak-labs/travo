@@ -81,7 +81,7 @@ describe('AdGuard Home page', () => {
       fail_open_since: '2026-11-17T08:00:00Z',
     });
     expect(body).toContain('role="alert"');
-    expect(body).toContain('AdGuard Home stopped answering');
+    expect(body).toContain('AdGuard Home could not resolve names');
     expect(body).toContain('Use AdGuard Home again now');
   });
 
