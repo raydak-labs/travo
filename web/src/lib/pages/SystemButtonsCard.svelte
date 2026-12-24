@@ -50,7 +50,7 @@ const buttonName = (name: string) => name.charAt(0).toUpperCase() + name.slice(1
 const sectionId = $props.id();
 </script>
 
-<Section title={m.buttons_title()} description={m.buttons_description()}>
+<Section title={m.buttons_title()}>
   <LoadState {...loadView(loader)}>
     {#if loader.data}
       {#if loader.data.buttons.length === 0}

@@ -36,7 +36,7 @@ describe('WiFi labels', () => {
     ).toBe('No radio could complete the scan. Try again.');
     expect(
       wifiScanErrorMessage(Object.assign(new Error('fallback'), { code: 'wifi_unavailable' })),
-    ).toBe('WiFi is unavailable. Try again.');
+    ).toBe('Could not load the WiFi status.');
   });
 });
 

@@ -19,6 +19,7 @@ import { m } from '../paraglide/messages.js';
 import { apiMutation } from '../query';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
+import Notice from '../ui/Notice.svelte';
 import { notify } from '../ui/notify';
 import Section from '../ui/Section.svelte';
 import Status from '../ui/Status.svelte';
@@ -101,14 +102,12 @@ async function bypass() {
 }
 </script>
 
-<Section title={m.captive_title()}>
+<Section title={info.internet === 'offline' ? m.dashboard_internet_offline() : m.captive_title()}>
   <div class="flex flex-col items-start gap-3">
     {#if info.internet === 'captive'}
-      <Status kind="warn">{m.dashboard_internet_captive()}</Status>
-      <p>{m.captive_login_needed()}</p>
+      <Notice tone="warn" class="w-full" title={m.dashboard_internet_captive()}>{m.captive_login_needed()}</Notice>
     {:else if info.internet === 'offline'}
-      <Status kind="danger">{m.dashboard_internet_offline()}</Status>
-      <p>{disconnected ? m.captive_error_no_uplink() : m.captive_offline_hint()}</p>
+      <Notice tone="warn" class="w-full">{disconnected ? m.captive_error_no_uplink() : m.captive_offline_hint()}</Notice>
     {/if}
     {#if info.captive.pending}
       <Status kind="danger">{m.captive_dns_pending()}</Status>
@@ -141,7 +140,7 @@ async function bypass() {
           {m.captive_dns_restore()}
         </Button>
       {:else}
-        <Button size="sm" variant="outline" type="button" disabled={busy} onclick={bypass}>
+        <Button size="sm" variant={info.internet === 'offline' ? 'default' : 'outline'} type="button" disabled={busy} onclick={bypass}>
           {m.captive_dns_bypass()}
         </Button>
       {/if}

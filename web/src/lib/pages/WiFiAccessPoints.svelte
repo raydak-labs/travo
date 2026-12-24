@@ -9,7 +9,7 @@ import type { TxnBody, WiFiSummary } from '../api/gen';
 import { getGetWiFiAccessPointsQueryKey, getGetWiFiGuestQueryKey } from '../api/gen';
 import { fetchAccessPoints, fetchGuest, updateAccessPoint, updateGuest } from '../api/wifi';
 import { m } from '../paraglide/messages.js';
-import { apiQuery, loadView } from '../query';
+import { apiQuery, loadView, type QueryView } from '../query';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
 import EmptyState from '../ui/EmptyState.svelte';
@@ -30,7 +30,7 @@ let {
 }: {
   busy?: boolean;
   /** The live WiFi status; an enabled AP that is not up is marked. */
-  live?: WiFiSummary;
+  live?: QueryView<WiFiSummary>;
   // send(acknowledge) builds the request; the page owns the transaction flow.
   apply: (ssid: string, send: (acknowledge: boolean) => Send) => void;
 } = $props();
@@ -63,9 +63,9 @@ function send(section: string, body: { ssid: string; enabled: boolean; key?: str
 // Without a live entry the AP's radio tells: a radio that is down lists no interfaces.
 // null: the router could not read the AP's state.
 function isUp(section: string, radio?: string): boolean | null {
-  const ap = live?.aps.find((it) => it.section === section);
+  const ap = live?.data?.aps.find((it) => it.section === section);
   if (ap) return ap.up;
-  return live?.radios.find((it) => it.name === radio)?.up !== false;
+  return live?.data?.radios.find((it) => it.name === radio)?.up !== false;
 }
 const confirm = createConfirm();
 
@@ -100,7 +100,9 @@ function save(event: SubmitEvent) {
   {#if up === false}<Status kind="danger">{m.wifi_down()}</Status>{:else if up === null}<Status kind="neutral">{m.wifi_unknown()}</Status>{/if}
 {/snippet}
 
-<LoadState {...loadView(aps)}>
+<!-- The three reads fail together when the router's WiFi does not answer: one error, one Retry. -->
+{#if live?.isError && !aps.isError}<LoadState {...loadView(live)}><span></span></LoadState>{/if}
+<LoadState {...loadView(aps)} retry={() => { void aps.refetch(); if (guest.isError) void guest.refetch(); if (live?.isError) void live.refetch(); }}>
   {#if aps.data?.length === 0}
     <EmptyState icon={RadioTower} title={m.wifi_none()} />
   {:else if aps.data}
@@ -120,15 +122,17 @@ function save(event: SubmitEvent) {
   {/if}
 </LoadState>
 
+{#if guest.data || !(aps.isError && guest.isError)}
 <div class="flex flex-col gap-1 border-t border-border pt-4">
   <GroupHeading label={m.wifi_guest_title()} />
-  <LoadState {...loadView(guest)}>
+  <!-- The error above already covers a guest read that failed too: its last value stays, dimmed. -->
+  <LoadState {...loadView(guest)} status={aps.isError && guest.isError ? { state: 'loading' } : loadView(guest).status}>
     {#if guest.data}
       {@const g = guest.data}
       <SettingsRow label={g.configured ? g.ssid : m.wifi_guest_none()} description={m.wifi_guest_hint({ subnet: g.subnet })}>
         {#snippet control()}
           {#if g.configured}
-            {#if g.enabled}{@render problem(isUp('guest'))}{/if}
+            {#if g.enabled}{@render problem(isUp('guest', g.radio))}{/if}
             {#if g.enabled}{@render share('guest', g.ssid)}{/if}
             <Button variant="outline" size="sm" type="button" disabled={busy} onclick={() => edit('guest', g.ssid, g.enabled)}>{m.wifi_ap_edit()}</Button>
             <Switch id="ap-guest" aria-label={m.wifi_ap_switch({ ssid: g.ssid })} disabled={busy}
@@ -141,11 +145,12 @@ function save(event: SubmitEvent) {
     {/if}
   </LoadState>
 </div>
+{/if}
 
 <Dialog.Root bind:open onOpenChange={(value) => { if (!value) key = ''; }}>
   <Dialog.Content portalProps={{ disabled: typeof window === "undefined" }}>
     <Dialog.Header>
-      <Dialog.Title level={2} class="leading-snug break-words">{editing?.section === 'guest' ? m.wifi_guest_title() : m.wifi_ap_edit_dialog()}</Dialog.Title>
+      <Dialog.Title level={2}>{editing?.section === 'guest' ? m.wifi_guest_title() : m.wifi_ap_edit_dialog()}</Dialog.Title>
     </Dialog.Header>
     <form id="{formId}-form" class="grid gap-4" onsubmit={save}>
     <Label class="grid gap-2">

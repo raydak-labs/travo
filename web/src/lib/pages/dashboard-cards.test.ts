@@ -1,6 +1,11 @@
 import { render } from 'svelte/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { resetQueries } from '../query.test-helper';
+import {
+  getGetVpnKillSwitchQueryKey,
+  getGetVpnProfilesQueryKey,
+  getGetVpnStatusQueryKey,
+} from '../api/gen';
+import { resetQueries, seedQuery } from '../query.test-helper';
 import { clients, connectivity, tailscale, throughput, uplinks } from '../topology.test-inputs';
 import type { LoadStatus } from '../ui/load-status';
 import { switchState } from '../ui/switch-html.test-helper';
@@ -44,6 +49,10 @@ const quick = (body: string) => {
   const start = body.indexOf('Quick status');
   return body.slice(start, body.indexOf('aria-labelledby', start + 1));
 };
+const vpnSection = (body: string) => {
+  const start = body.indexOf('>VPN</h2>');
+  return body.slice(start, body.indexOf('aria-labelledby', start + 1));
+};
 const wwanCard = (body: string) => {
   const start = body.indexOf('WiFi uplink (wwan)</h3>');
   return body.slice(start, body.indexOf('</dl>', start));
@@ -70,19 +79,42 @@ describe('Dashboard cards', () => {
   });
 
   it('leaves internet, clients and traffic to the map from lg', () => {
-    const part = quick(dashboard());
-    const hidden = part.slice(part.indexOf('lg:hidden'), part.indexOf('max-lg:border-t'));
-    for (const label of ['Internet', 'Clients', 'Traffic']) expect(hidden).toContain(label);
+    const body = dashboard();
+    expect(body).toMatch(
+      /<div class="lg:hidden"><section[^>]*>(?:(?!<section).)*Quick status<\/h2>/s,
+    );
+    for (const label of ['Internet', 'Clients', 'Traffic']) expect(quick(body)).toContain(label);
   });
 
-  it('carries the Tailscale switch in Quick status once installed', () => {
+  it('warns when nothing stops a leak', () => {
+    const connected = {
+      state: 'connected',
+      stale: false,
+      observed_at: '',
+      handshake_age_seconds: 4,
+    };
+    seedQuery(getGetVpnStatusQueryKey(), connected);
+    seedQuery(getGetVpnProfilesQueryKey(), {
+      selected_id: 'a',
+      profiles: [{ id: 'a', name: 'Mullvad DE' }],
+    });
+    seedQuery(getGetVpnKillSwitchQueryKey(), { enabled: false });
+    // Only the selection is known, not which profile the running tunnel uses.
+    expect(vpnSection(dashboard())).toContain('Connected');
+    expect(vpnSection(dashboard())).not.toContain('Mullvad DE');
+    expect(vpnSection(dashboard())).toContain('Kill switch off');
+    seedQuery(getGetVpnKillSwitchQueryKey(), { enabled: true });
+    expect(vpnSection(dashboard())).not.toContain('Kill switch off');
+  });
+
+  it('carries the Tailscale switch in the VPN section once installed', () => {
     dashboardEvents.tailscale.data = {
       ...tailscale,
       installed: true,
       running: true,
       backend_state: 'Running',
     };
-    const part = quick(dashboard());
+    const part = vpnSection(dashboard());
     expect(part).toContain('href="#/vpn/tailscale"');
     expect(switchState(part, 'dashboard-tailscale-switch')).toEqual({
       checked: true,

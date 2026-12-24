@@ -181,7 +181,7 @@ const formId = $props.id();
 <Dialog.Root bind:open>
   <Dialog.Content portalProps={{ disabled: typeof window === "undefined" }}>
     <Dialog.Header>
-      <Dialog.Title level={2} class="leading-snug break-words">{m.wifi_schedule_dialog()}</Dialog.Title>
+      <Dialog.Title level={2}>{m.wifi_schedule_dialog()}</Dialog.Title>
     </Dialog.Header>
     <form id="{formId}-form" class="grid gap-4" onsubmit={submit}>
     <Label class="grid gap-2">

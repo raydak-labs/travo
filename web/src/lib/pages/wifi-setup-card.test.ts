@@ -46,10 +46,9 @@ describe('wifi setup card', () => {
     expect(render(WiFiSetupCard, { props: { apply: vi.fn() } }).body).not.toContain('Set up WiFi');
   });
 
-  it('offers a retry when the access points cannot be read', () => {
+  it('leaves a failed read to the access point list, which reports it once', () => {
     seedQueryError(getGetWiFiAccessPointsQueryKey(), 'WiFi is unavailable');
     const body = render(WiFiSetupCard, { props: { apply: vi.fn() } }).body;
-    expect(body).toContain('WiFi is unavailable');
-    expect(body).toContain('Retry');
+    expect(body).not.toContain('WiFi is unavailable');
   });
 });

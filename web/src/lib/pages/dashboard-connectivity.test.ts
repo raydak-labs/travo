@@ -59,7 +59,7 @@ describe('Dashboard connectivity', () => {
       },
     );
     expect(body).toContain('Network map');
-    expect(body).toContain('Internet: Offline');
+    expect(body).toContain('Internet: No internet');
     expect(body).not.toContain('Active uplink');
     expect(body).not.toContain('Link up');
   });
@@ -145,7 +145,8 @@ describe('Dashboard connectivity', () => {
       { state: 'ready' },
       { ...snapshot, internet: 'offline', portal_url: null },
     );
-    expect(offline).toContain('Hotel WiFi login');
+    // Offline, a login page is only a guess: the card names the fact.
+    expect(offline).not.toContain('Hotel WiFi login');
     expect(offline).not.toContain('Try automatic login');
   });
 
@@ -160,7 +161,7 @@ describe('Dashboard connectivity', () => {
         portal_url: null,
       },
     );
-    expect(offline).toContain('Hotel WiFi login');
+    expect(offline).toContain('If this network has a login page');
     expect(offline).toContain('Use hotel DNS for 5 min');
     expect(offline).not.toContain('Open hotel login');
     const noLink = dashboard(
@@ -173,7 +174,7 @@ describe('Dashboard connectivity', () => {
         portal_url: null,
       },
     );
-    expect(noLink).not.toContain('Hotel WiFi login');
+    expect(noLink).not.toContain('Use hotel DNS for 5 min');
   });
 
   it('shows the active bypass with its countdown and a restore action', () => {
@@ -246,7 +247,6 @@ describe('Dashboard connectivity', () => {
         { state: 'ready' },
         { ...snapshot, captive: { dns_bypass: true, restore_in_seconds: 125 } },
       );
-      expect(body).toContain('Hotel WiFi login');
       expect(body).toContain('No uplink is connected.');
       expect(body).not.toContain('The uplink is connected');
       expect(body).toContain('Restore DNS now');

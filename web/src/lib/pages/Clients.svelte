@@ -1,5 +1,4 @@
 <script lang="ts">
-import Ban from '@lucide/svelte/icons/ban';
 import EllipsisVertical from '@lucide/svelte/icons/ellipsis-vertical';
 import Laptop from '@lucide/svelte/icons/laptop';
 import Network from '@lucide/svelte/icons/network';
@@ -200,7 +199,7 @@ async function removeReservation(r: Reservation) {
                       <span class="text-muted-foreground">{m.clients_unknown()}</span>
                     {/if}
                     {#if c.reserved}<Badge variant="outline">{m.clients_reserved()}</Badge>{/if}
-                    {#if c.blocked}<Badge variant="outline"><Ban aria-hidden="true" />{m.clients_blocked()}</Badge>{/if}
+                    {#if c.blocked}<Status kind="neutral">{m.clients_blocked()}</Status>{/if}
                   </div>
                   <div class="font-mono text-xs text-muted-foreground md:hidden">{c.ip ?? c.mac}</div>
                   <div class="mt-1 sm:hidden">{@render connection(c)}</div>

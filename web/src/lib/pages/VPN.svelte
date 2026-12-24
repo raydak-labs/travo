@@ -6,10 +6,9 @@ import {
   getGetTailscaleQueryKey,
   getGetVpnProfilesQueryKey,
   getGetVpnStatusQueryKey,
-  getVpnProfiles,
 } from '../api/gen';
 import { fetchTailscale } from '../api/tailscale';
-import { fetchVpnStatus } from '../api/vpn-status';
+import { fetchVpnProfiles, fetchVpnStatus } from '../api/vpn-status';
 import { formatUptime } from '../format';
 import { m } from '../paraglide/messages.js';
 import { apiQuery, invalidate, loadView } from '../query';
@@ -29,14 +28,7 @@ import VPNTunnelSwitch from './VPNTunnelSwitch.svelte';
 
 // The VPN overview: every VPN with its state and switch, then the rules for tunnel traffic.
 const status = apiQuery(() => getGetVpnStatusQueryKey(), fetchVpnStatus, 10000);
-const profiles = apiQuery(
-  () => getGetVpnProfilesQueryKey(),
-  async (signal) => {
-    const result = await getVpnProfiles({ signal });
-    if (!result.data) throw new Error(m.vpn_unavailable());
-    return result.data;
-  },
-);
+const profiles = apiQuery(() => getGetVpnProfilesQueryKey(), fetchVpnProfiles);
 const tailscale = apiQuery(() => getGetTailscaleQueryKey(), fetchTailscale, 10000);
 const tunnel = createTunnelControl(() => invalidate(getGetVpnStatusQueryKey()));
 const tailscaleControl = createTailscaleControl(() => invalidate(getGetTailscaleQueryKey()));
@@ -55,7 +47,8 @@ const wireguardHint = $derived.by(() => {
     snapshot.handshake_age_seconds !== null
       ? ` · ${m.vpn_handshake_age({ age: formatUptime(snapshot.handshake_age_seconds) })}`
       : '';
-  return `${state} · ${profile.name}${age}`;
+  // Selecting a profile does not restart the tunnel, so one that is up may still use another.
+  return snapshot.state === 'configured' ? `${state} · ${profile.name}` : `${state}${age}`;
 });
 
 const tailscaleDescription = $derived.by(() => {
@@ -100,7 +93,7 @@ const tailscaleDescription = $derived.by(() => {
     {#snippet second()}
       <Section title={m.vpn_traffic_rules()}>
         <div>
-          <VPNKillSwitchRow tunnel={status.data} />
+          <VPNKillSwitchRow tunnel={status.data} stale={status.isError} />
           <VPNSplitRow />
           <VPNDNSRow connected={status.data?.state === 'connected'} />
         </div>

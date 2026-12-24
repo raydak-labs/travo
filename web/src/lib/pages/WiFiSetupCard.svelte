@@ -6,8 +6,7 @@ import type { TxnBody } from '../api/gen';
 import { getGetWiFiAccessPointsQueryKey } from '../api/gen';
 import { fetchAccessPoints, setupAccessPoints } from '../api/wifi';
 import { m } from '../paraglide/messages.js';
-import { apiQuery, loadView } from '../query';
-import LoadState from '../ui/LoadState.svelte';
+import { apiQuery } from '../query';
 import SecretInput from '../ui/SecretInput.svelte';
 import Section from '../ui/Section.svelte';
 import { wifiNotSetUp } from '../wifi';
@@ -33,11 +32,8 @@ function save(event: SubmitEvent) {
 }
 </script>
 
-{#if aps.isError && !aps.data}
-  <Section title={m.wifi_setup_title()}>
-    <LoadState {...loadView(aps)}>{null}</LoadState>
-  </Section>
-{:else if aps.data && wifiNotSetUp(aps.data)}
+<!-- A failed read is reported by the access point list below, once. -->
+{#if aps.data && wifiNotSetUp(aps.data)}
   <Section title={m.wifi_setup_title()} description={m.wifi_setup_description()}>
     <form class="grid gap-4 sm:max-w-md" onsubmit={save}>
       <Label class="grid gap-2">

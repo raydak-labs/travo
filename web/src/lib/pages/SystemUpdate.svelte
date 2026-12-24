@@ -167,7 +167,7 @@ onMount(() => {
 });
 </script>
 
-<Section title={m.update_title()} description={m.update_description()}>
+<Section title={m.update_title()}>
   <SettingsRow label={m.app_name()} description={pending
     ? m.update_checking()
     : result?.status === 'available'

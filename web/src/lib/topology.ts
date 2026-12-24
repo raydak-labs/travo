@@ -31,6 +31,8 @@ export type TopologyModel = {
   /** null = no clients data, never 0. */
   clients: { wifi: number; lan: number; partial: boolean } | null;
   internet: DashboardConnectivity['internet'];
+  /** What `internet` proves about the active uplink: nothing while failover may send the check elsewhere. */
+  uplinkInternet: DashboardConnectivity['internet'];
   vpn: 'connected' | 'connecting' | 'off' | 'unknown';
   tailscale: 'connected' | 'off' | 'absent' | 'unknown';
 };
@@ -136,6 +138,9 @@ export function topologyModel(input: TopologyInput): TopologyModel {
         }
       : null,
     internet: input.connectivity?.internet ?? 'unknown',
+    uplinkInternet: input.uplinks?.failover?.enabled
+      ? 'unknown'
+      : (input.connectivity?.internet ?? 'unknown'),
     vpn: vpnState(input.vpn),
     tailscale: tailscaleState(input.tailscale),
   };

@@ -223,12 +223,12 @@ const actionLabel: Record<NonNullable<UplinkRow['action']>, () => string> = {
         {#each order as uplink, i (uplink)}
           {@const row = rows[uplink]}
           {@const locked = uplink === 'wwan' ? wifiBusy : usb.busy}
-          <li animate:flip={motion()} data-uplink={uplink} class="flex items-center gap-2">
+          <li animate:flip={motion()} data-uplink={uplink} class="-mx-2 flex items-center gap-2 rounded-md px-2 {row.status?.kind === 'ok' ? 'bg-muted' : ''}">
             {#if prio.data}
-              <!-- Touch enlarges each arrow by 8 px: the gap keeps the two apart. -->
+              <!-- Touch: 28 px arrows, each enlarged by 8 px a side to 44 px; the gap keeps the two apart. -->
               <div class="-ml-1 flex shrink-0 flex-col pointer-coarse:gap-4">
-                <Button data-move variant="ghost" size="icon-xs" type="button" disabled={i === 0 || busy} aria-label={m.uplink_move_up({ uplink: labels[uplink]() })} onclick={() => move(uplink, i, -1)}><ArrowUp aria-hidden="true" /></Button>
-                <Button data-move variant="ghost" size="icon-xs" type="button" disabled={i === order.length - 1 || busy} aria-label={m.uplink_move_down({ uplink: labels[uplink]() })} onclick={() => move(uplink, i, 1)}><ArrowDown aria-hidden="true" /></Button>
+                <Button data-move variant="ghost" size="icon-xs" class="pointer-coarse:size-7" type="button" disabled={i === 0 || busy} aria-label={m.uplink_move_up({ uplink: labels[uplink]() })} onclick={() => move(uplink, i, -1)}><ArrowUp aria-hidden="true" /></Button>
+                <Button data-move variant="ghost" size="icon-xs" class="pointer-coarse:size-7" type="button" disabled={i === order.length - 1 || busy} aria-label={m.uplink_move_down({ uplink: labels[uplink]() })} onclick={() => move(uplink, i, 1)}><ArrowDown aria-hidden="true" /></Button>
               </div>
             {/if}
             <SettingsRow icon={icons[uplink]} label={prio.data ? `${i + 1}. ${row.label}` : row.label} description={row.description}>
@@ -239,7 +239,8 @@ const actionLabel: Record<NonNullable<UplinkRow['action']>, () => string> = {
                 {#if row.status}<Status kind={row.status.kind}>{row.status.text}</Status>{/if}
                 {#if row.action}
                   {@const action = row.action}
-                  <Button variant="outline" size="sm" type="button" disabled={locked} onclick={() => act(action)}>{actionLabel[action]()}</Button>
+                  <!-- Its own ground: the tint of the active row would swallow the outline. -->
+                  <Button variant="outline" size="sm" class={row.status?.kind === 'ok' ? 'bg-background dark:bg-background' : ''} type="button" disabled={locked} onclick={() => act(action)}>{actionLabel[action]()}</Button>
                 {/if}
                 <Tooltip.Provider>
                   <Tooltip.Root>

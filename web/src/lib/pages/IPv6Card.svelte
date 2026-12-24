@@ -34,7 +34,7 @@ async function toggle(enabled: boolean) {
 }
 </script>
 
-<Section title={m.ipv6_title()} description={m.ipv6_description()} info={m.guarded_change_info()}>
+<Section title={m.ipv6_title()} info={m.guarded_change_info()}>
   <LoadState {...loadView(loader)}>
     {#if loader.data}
       {@const on = loader.data.enabled}

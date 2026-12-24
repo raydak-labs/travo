@@ -10,15 +10,14 @@ import type { DashboardUplinks, SystemInfoBody } from '../api/gen';
 import { formatBitRate, formatBytes, formatUptime } from '../format';
 import { m } from '../paraglide/messages.js';
 import { href } from '../router';
-import type { SourceState, TopologyModel, UplinkName } from '../topology';
+import type { SourceState, TopologyModel, TopologySource, UplinkName } from '../topology';
 import {
   clientsSummary,
   internetChip,
   routerSummary,
-  sourceKind,
+  sourceChip,
   sourceLabel,
   sourceSummary,
-  stateLabel,
   tailscaleChip,
   vpnChip,
 } from '../topology-labels';
@@ -27,6 +26,7 @@ import MapBadge from '../ui/MapBadge.svelte';
 import Status from '../ui/Status.svelte';
 import type { StatusKind } from '../ui/status';
 import { uplinkFacts } from '../uplink-facts';
+import { bandLabel } from '../wifi';
 
 // The dashboard map in the original Travo look across the full width: uplinks on the left
 // (label, then icon), thin curved links into a square router tile, client counts on the right.
@@ -50,15 +50,10 @@ let {
 
 const captionId = $props.id();
 const icons: Record<UplinkName, typeof Wifi> = { wan: Cable, wwan: Wifi, usbtether: Smartphone };
-const configure: Record<UplinkName, string> = {
-  wan: href('/internet'),
-  wwan: href('/wifi'),
-  usbtether: href('/internet'),
-};
 
 // Geometry: x in percent of the width, y in px; the svg viewBox is 1000 × HEIGHT, stretched.
-const HEIGHT = 240;
-const X = { source: 33, router: 53, client: 74 };
+const HEIGHT = 312;
+const X = { source: 35, router: 58.5, client: 82 };
 const rowY = (i: number, count: number) => ((i + 0.5) / count) * HEIGHT;
 const MID = HEIGHT / 2;
 const curve = (x1: number, y1: number, x2: number, y2: number) => {
@@ -101,10 +96,15 @@ const clientRows = $derived([
     text: (count: number) => m.topology_clients_lan({ count }),
   },
 ]);
+// The active uplink without internet is a problem, not a green line.
+const look = (source: TopologySource): SourceState | 'warn' =>
+  source.state === 'active' && sourceChip(source.state, model.uplinkInternet).kind === 'warn'
+    ? 'warn'
+    : source.state;
 const clientLink = (count: number | undefined): SourceState =>
   count === undefined ? 'unknown' : count > 0 ? 'active' : 'down';
 const routerDot = $derived(
-  { online: 'active', captive: 'warn', offline: 'danger', unknown: 'down' }[model.internet],
+  { online: 'active', captive: 'warn', offline: 'warn', unknown: 'down' }[model.internet],
 );
 </script>
 
@@ -122,12 +122,12 @@ const routerDot = $derived(
 {/snippet}
 
 {#if firstLoad}
-  <Skeleton class="h-60 w-full" />
+  <Skeleton class="h-78 w-full" />
 {:else}
-  <figure class="m-0" aria-labelledby={captionId}>
+  <figure class="@container/map m-0" aria-labelledby={captionId}>
     <figcaption id={captionId} class="sr-only">{m.topology_label()}</figcaption>
     <ul class="sr-only" data-testid="topology-summary">
-      {#each model.sources as source (source.name)}<li>{sourceSummary(source)}</li>{/each}
+      {#each model.sources as source (source.name)}<li>{sourceSummary(source, model.uplinkInternet)}</li>{/each}
       <li>{routerSummary(model)}</li>
       <li>{clientsSummary(model.clients)}</li>
     </ul>
@@ -138,7 +138,7 @@ const routerDot = $derived(
           {#if source.state !== 'not_configured'}
             <path
               d={curve(X.source, rowY(i, model.sources.length), X.router, MID)}
-              class="topology-link topology-link-{source.state}"
+              class="topology-link topology-link-{look(source)}"
               vector-effect="non-scaling-stroke"
             />
           {/if}
@@ -156,40 +156,47 @@ const routerDot = $derived(
         {#each model.sources as source, i (source.name)}
           {@const Icon = icons[source.name]}
           {@const muted = source.state === 'not_configured'}
+          <!-- The uplink in use is the loudest text of the map. -->
+          {@const live = source.state === 'active'}
+          {@const raw = rawUplink(source.name)}
+          {@const chip = sourceChip(source.state, model.uplinkInternet)}
           <li
             class="absolute flex items-center"
-            style="top: {rowY(i, model.sources.length)}px; right: {100 - X.source}%; transform: translate(1.25rem, -50%); max-width: calc({X.source}% + 1.25rem)"
+            style="top: {rowY(i, model.sources.length)}px; right: {100 - X.source}%; transform: translate(1.5rem, -50%); max-width: calc({X.source}% + 1.5rem)"
             data-state={source.state}
           >
             <HoverCard.Root openDelay={150} closeDelay={100}>
               <HoverCard.Trigger
-                href={configure[source.name]}
-                class="flex min-w-0 items-center gap-3 rounded-md text-right focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none {muted || sourcesStale ? 'opacity-60' : ''}"
+                href={href('/internet')}
+                class="flex min-w-0 items-center gap-3 rounded-md text-right focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none {sourcesStale ? 'opacity-60' : ''}"
               >
                 <span class="min-w-0">
-                  <span class="block truncate text-sm font-medium">{sourceLabel[source.name]()}</span>
-                  <span class="block truncate text-xs text-muted-foreground">
-                    {stateLabel[source.state]()}{#if source.detail}{' · '}{source.detail}{/if}
+                  <span class="block truncate {live ? 'text-base leading-snug font-semibold @2xl/map:text-lg' : 'text-sm font-medium'} {muted ? 'text-muted-foreground' : ''}">{sourceLabel[source.name]()}</span>
+                  <span class="block truncate text-sm text-muted-foreground">
+                    <span class={look(source) === 'warn' ? 'text-warn' : ''}>{chip.label()}</span>{#if source.detail}{' · '}{source.detail}{/if}
                   </span>
+                  {#if live && raw?.signal_dbm != null}
+                    <span class="block truncate text-sm text-muted-foreground">{[raw.band && bandLabel(raw.band), m.clients_signal({ signal: raw.signal_dbm })].filter(Boolean).join(' · ')}</span>
+                  {/if}
                   {#if source.rate}
-                    <span class="block text-xs tabular-nums text-muted-foreground {ratesStale && !sourcesStale ? 'opacity-60' : ''}" data-rate>
-                      ↓ {formatBitRate(source.rate.rxBitsPerSecond)} · ↑ {formatBitRate(source.rate.txBitsPerSecond)}
+                    <span class="block tabular-nums {live ? 'text-base font-semibold' : 'text-sm text-muted-foreground'} {ratesStale && !sourcesStale ? 'opacity-60' : ''}" data-rate>
+                      <span class="inline-block whitespace-nowrap">↓ {formatBitRate(source.rate.rxBitsPerSecond)}</span> <span class="inline-block whitespace-nowrap">↑ {formatBitRate(source.rate.txBitsPerSecond)}</span>
                     </span>
                   {/if}
                   {@render staleMark(sourcesStale)}
                 </span>
-                <span class="relative flex size-10 shrink-0 items-center justify-center rounded-lg border bg-card {source.state === 'active' ? 'topology-node-active' : 'border-border text-muted-foreground'}">
-                  <Icon aria-hidden="true" size={18} />
-                  <span class="absolute -top-1 -right-1 size-2.5 rounded-full ring-2 ring-card topology-dot-{source.state}" aria-hidden="true"></span>
+                <span class="relative flex size-12 shrink-0 items-center justify-center rounded-lg border bg-card {live ? `topology-node-${look(source)}` : 'border-border text-muted-foreground'}">
+                  <Icon aria-hidden="true" size={22} />
+                  <span class="absolute -top-1 -right-1 size-2.5 rounded-full ring-2 ring-card topology-dot-{look(source)}" aria-hidden="true"></span>
                 </span>
               </HoverCard.Trigger>
               <HoverCard.Content side="bottom" class="w-72" portalProps={{ disabled: typeof window === 'undefined' }}>
                 <div class="mb-2 flex items-center justify-between gap-2">
                   <span class="font-semibold">{sourceLabel[source.name]()}</span>
-                  <Status kind={sourceKind[source.state]}>{stateLabel[source.state]()}</Status>
+                  <Status kind={chip.kind}>{chip.label()}</Status>
                 </div>
-                {@render facts(uplinkFacts(source, rawUplink(source.name)))}
-                <a href={configure[source.name]} class="mt-3 block text-right text-xs font-medium text-primary hover:underline">{m.topology_open_settings()}</a>
+                {@render facts(uplinkFacts(source, raw))}
+                <a href={href('/internet')} class="mt-3 block text-right text-xs font-medium text-primary hover:underline">{m.topology_open_settings()}</a>
               </HoverCard.Content>
             </HoverCard.Root>
           </li>
@@ -199,11 +206,11 @@ const routerDot = $derived(
       <div
         data-part="router"
         class="absolute flex w-56 flex-col items-center gap-1 text-center {routerStale ? 'opacity-60' : ''}"
-        style="left: {X.router}%; top: {MID}px; transform: translate(-50%, -2.25rem)"
+        style="left: {X.router}%; top: {MID}px; transform: translate(-50%, -2.5rem)"
       >
         <HoverCard.Root openDelay={150} closeDelay={100}>
-          <HoverCard.Trigger href={href('/system')} class="relative flex size-18 items-center justify-center rounded-2xl border border-border bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none" aria-label={model.router?.hostname ?? m.topology_router()}>
-            <RouterIcon aria-hidden="true" size={36} class="text-foreground/80" />
+          <HoverCard.Trigger href={href('/system')} class="relative flex size-20 items-center justify-center rounded-2xl border border-border bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none" aria-label={model.router?.hostname ?? m.topology_router()}>
+            <RouterIcon aria-hidden="true" size={40} class="text-foreground/80" />
             <span class="absolute -top-1 -right-1 size-3 rounded-full ring-2 ring-card topology-dot-{routerDot}" aria-hidden="true"></span>
           </HoverCard.Trigger>
           <HoverCard.Content side="bottom" class="w-72" portalProps={{ disabled: typeof window === 'undefined' }}>
@@ -220,8 +227,8 @@ const routerDot = $derived(
           </HoverCard.Content>
         </HoverCard.Root>
         <div class="mt-1 min-w-0">
-          <div class="text-sm font-semibold">{model.router?.hostname ?? m.topology_router()}</div>
-          {#if model.router}<div class="text-xs break-words text-muted-foreground">{model.router.model}</div>{/if}
+          <div class="text-base font-semibold">{model.router?.hostname ?? m.topology_router()}</div>
+          {#if model.router}<div class="text-sm break-words text-muted-foreground">{model.router.model}</div>{/if}
         </div>
         <div class="mt-1 flex flex-nowrap justify-center gap-1" data-part="router-badges">
           <MapBadge label={m.topology_internet()} state={internetChip[model.internet].label()} kind={internetChip[model.internet].kind} href={href('/internet')} />
@@ -243,11 +250,11 @@ const routerDot = $derived(
           <a
             href={href('/clients')}
             class="absolute flex items-center gap-3 rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-            style="top: {rowY(i, clientRows.length)}px; left: {X.client}%; transform: translate(-1.25rem, -50%)"
+            style="top: {rowY(i, clientRows.length)}px; left: {X.client}%; transform: translate(-1.5rem, -50%)"
           >
-            <span class="flex size-10 items-center justify-center rounded-lg border bg-card {row.count ? 'topology-node-active' : 'border-border text-muted-foreground'}"><Icon aria-hidden="true" size={18} /></span>
+            <span class="flex size-12 items-center justify-center rounded-lg border bg-card {row.count ? 'topology-node-active' : 'border-border text-muted-foreground'}"><Icon aria-hidden="true" size={22} /></span>
             <span>
-              <span class="block text-sm font-medium tabular-nums">{row.count === undefined ? '–' : row.text(row.count)}</span>
+              <span class="block text-sm font-medium whitespace-nowrap tabular-nums">{row.count === undefined ? '–' : row.text(row.count)}</span>
               {#if row.count === undefined}<span class="block text-xs text-muted-foreground">{m.topology_state_unknown()}</span>{/if}
             </span>
           </a>

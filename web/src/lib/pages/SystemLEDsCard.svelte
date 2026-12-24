@@ -80,7 +80,7 @@ const formId = $props.id();
       {:else}
         <div aria-label={m.leds_title()} role="group">
           {#each view.leds as led (led.name)}
-            <SettingsRow label={ledLabel(led.name)} description={led.name} for="led-{led.name}">
+            <SettingsRow label={ledLabel(led.name)} for="led-{led.name}">
               {#snippet control()}
                 <Switch id="led-{led.name}" disabled={busy}
                   bind:checked={() => !led.held_off, (on) => mutation.mutate({ action: () => setLEDOff(led.name, !on), done: on ? m.leds_one_default({ name: ledLabel(led.name) }) : m.leds_one_off({ name: ledLabel(led.name) }) })} />

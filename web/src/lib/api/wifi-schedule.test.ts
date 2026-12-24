@@ -146,7 +146,7 @@ describe('wifi schedule api', () => {
     vi.mocked(getSystemSettings).mockRejectedValue(new Error('offline'));
     await expect(fetchSchedule()).resolves.toMatchObject({ cronRunning: null, zone: undefined });
     vi.mocked(getWiFiSchedule).mockResolvedValue(refused('wifi_schedule_unavailable', 503));
-    await expect(fetchSchedule()).rejects.toThrow('The WiFi schedule is unavailable.');
+    await expect(fetchSchedule()).rejects.toThrow('Could not load the schedule.');
   });
 
   it('separates a lockout refusal from other errors and sends the set as given', async () => {

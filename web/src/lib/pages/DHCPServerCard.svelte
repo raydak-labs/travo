@@ -79,7 +79,7 @@ async function save(event: SubmitEvent) {
 const formId = $props.id();
 </script>
 
-<Section title={m.dhcp_title()} description={m.dhcp_intro()} info={m.dhcp_info()} footerOpen={dirty || busy}>
+<Section title={m.dhcp_title()} info={m.dhcp_info()} footerOpen={dirty || busy}>
   <LoadState {...loadView(loader)}>
     {#if loader.data}
       {#if !loader.data.enabled}

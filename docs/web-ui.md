@@ -106,7 +106,7 @@ Pages use the width of the screen, up to `max-w-[88rem]` (1408 px), centred
   has one topic and keeps its own height; nothing is stretched. The most used section is top left.
 - **Full width**: tables, logs and charts (Clients, Remote access, WireGuard, Access, Logs, the tables
   of Diagnostics, History). SQM is one section with its fields in two columns.
-- **Dashboard**: the network map with Quick status and Resources beside it, History below.
+- **Dashboard**: the network map with VPN and Resources beside it, History below.
 
 Below 896 px of content (phones, narrow windows) everything is one column, first column first. Give
 sections that start a row beside each other a one-line description each, so their surfaces line up. A page
@@ -264,26 +264,29 @@ label and state before their icon, thin curved links into a square router tile, 
 on the right. Icons and links share one coordinate system, so every link ends in an icon
 centre. Under the router tile: hostname, model and one row of `MapBadge`s: square-cornered
 outline badges with a one-word label (Internet, VPN, Tailscale when installed, IPv6 once its
-setting is read). The colour is the state: green on, grey off, amber or red only for a problem
+setting is read). The colour is the state: green on, grey off, amber only for a problem
 (captive portal, offline). The state is in the tooltip and for screen readers, so colour is
 never the only signal. Each badge links to its page. DOM and tab order: sources, router, clients.
 
-- Shown from the `lg` breakpoint only; below it the Uplinks card, Quick status and System
-  cards carry the same facts.
+- Shown from the `lg` breakpoint only; below it the Quick status, VPN, Uplinks and
+  Resources sections carry the same facts.
 - Hovering or focusing a node opens a `HoverCard` with its details (uplink: protocol, network,
   band, signal, address, gateway, traffic; router: model, uptime, memory; clients: per-band
   counts) and a link to its settings page. From `lg` the Uplinks card is hidden.
-- Link per uplink state: active solid `ok`, standby dashed `info`, down and unknown dashed faint
+- Link per uplink state: active solid `ok` (solid `warn` with "No internet" or
+  "Login needed" when the internet check says so), standby dashed `info`, down and unknown dashed faint
   `neutral`, not set up muted without a link. Every state also has text; nothing animates on
   push. Links are `aria-hidden`; the `figure` carries a hidden text summary.
 - Stale is per part: an uplinks or connectivity failure dims the sources, a throughput failure
   only the rates, connectivity or VPN the router, clients the client counts. A failed clients
   read shows Unknown, never 0.
 
-Under the map: Quick status (Tailscale with its on/off switch when installed, the VPN tunnel with its
-guarded toggle), Resources (memory, storage, CPU load, uptime, the daemon's low-memory warning),
-interface traffic and the history. Below `lg` Quick status also carries internet, clients and live
-traffic, which the map shows on desktop, and one Uplinks section follows it: a row per uplink with
+Beside the map: VPN (the WireGuard tunnel with its guarded toggle; the profile name only while it is off, since
+selecting one does not restart the tunnel, and "Kill switch off"
+when that lets traffic leak, or "Kill switch blocks LAN devices" while it is on without a connected tunnel; Tailscale with its on/off switch when installed) and Resources (memory, storage, CPU load, uptime, the daemon's low-memory warning).
+History follows below; phones show one chart at a time, picked from a list. Below `lg` a Quick status
+section carries internet, clients and live traffic, which the map shows on desktop, and one Uplinks
+section follows the VPN: a row per uplink with
 the facts of those that are up. The page header holds Connect to WiFi as an outline action.
 
 ## Page rules

@@ -1,6 +1,6 @@
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
-import type { DashboardUplinks } from '../api/gen';
+import type { DashboardConnectivity, DashboardUplinks } from '../api/gen';
 import { topologyModel } from '../topology';
 import { connectivity, throughput, uplinks } from '../topology.test-inputs';
 import type { LoadStatus } from '../ui/load-status';
@@ -21,11 +21,19 @@ const empty: DashboardUplinks = {
   })),
 };
 
-function cards(data: DashboardUplinks): string {
-  const model = topologyModel({ uplinks: data, connectivity, throughput });
+function cards(
+  data: DashboardUplinks,
+  internet: DashboardConnectivity['internet'] = 'online',
+): string {
+  const model = topologyModel({
+    uplinks: data,
+    connectivity: { ...connectivity, internet },
+    throughput,
+  });
   return render(UplinkCards, {
     props: {
       sources: model.sources,
+      internet: model.uplinkInternet,
       uplinks: { status: ready, data, retry: () => {} },
       status: { connectivity: ready, throughput: ready },
     },
@@ -62,6 +70,14 @@ describe('UplinkCards details', () => {
 });
 
 describe('UplinkCards states', () => {
+  it('warns on the active uplink when the internet check fails', () => {
+    expect(card(cards(filled), 'WiFi uplink (wwan)')).toContain('Active');
+    const offline = card(cards(filled, 'offline'), 'WiFi uplink (wwan)');
+    expect(offline).toContain('No internet');
+    expect(offline).toContain('status-warn');
+    expect(offline).not.toContain('Active');
+  });
+
   it('keeps a down uplink calm, with its protocol only, and offers to set up a missing one', () => {
     const body = cards(filled);
     const wan = body.slice(
@@ -73,5 +89,14 @@ describe('UplinkCards states', () => {
     expect(wan).toContain('Protocol');
     expect(wan).not.toContain('Address');
     expect(body).toContain('aria-label="Set up USB tethering"');
+  });
+
+  it('sets up a WiFi uplink in the dialog that joins a network', () => {
+    const body = cards({
+      ...filled,
+      uplinks: filled.uplinks.filter((u) => u.name !== 'wwan'),
+    });
+    const link = body.match(/<a[^>]*aria-label="Set up WiFi uplink[^>]*>/)?.[0];
+    expect(link).toContain('href="#/internet?connect"');
   });
 });

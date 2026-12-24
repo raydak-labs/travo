@@ -44,9 +44,19 @@ describe('topologyModel', () => {
       router: { hostname: 'OpenWrt', model: 'GL.iNet GL-AXT1800' },
       clients: { wifi: 1, lan: 1, partial: false },
       internet: 'online',
+      uplinkInternet: 'online',
       vpn: 'off',
       tailscale: 'absent',
     });
+  });
+
+  it('blames no uplink for a failed check while failover may route it elsewhere', () => {
+    const model = topologyModel({
+      uplinks: { ...uplinks, failover: { enabled: true, active: true, order: ['wan', 'wwan'] } },
+      connectivity: { ...connectivity, internet: 'offline' },
+    });
+    expect(model.internet).toBe('offline');
+    expect(model.uplinkInternet).toBe('unknown');
   });
 
   it('marks an up uplink that is not the active interface as standby, with its rate', () => {

@@ -1,8 +1,9 @@
 <script lang="ts">
+import { MediaQuery } from 'svelte/reactivity';
 import Button from '#lib/components/ui/button/button.svelte';
 import { getGetStatsHistoryQueryKey } from '../api/gen';
 import { clearStatsHistory, fetchStatsHistory, type HistoryRange } from '../api/stats-history';
-import type { ChartSeries, ChartTimeAxis } from '../chart';
+import type { ChartSeries, ChartTimeAxis, ChartUnit } from '../chart';
 import { formatBitRate, formatBytes, formatUptime } from '../format';
 import { m } from '../paraglide/messages.js';
 import { apiQuery, invalidate, loadView } from '../query';
@@ -15,6 +16,7 @@ import Notice from '../ui/Notice.svelte';
 import { notify } from '../ui/notify';
 import RangeToggle from '../ui/RangeToggle.svelte';
 import Section from '../ui/Section.svelte';
+import SelectField from '../ui/SelectField.svelte';
 import TimeSeriesChart from '../ui/TimeSeriesChart.svelte';
 
 const ranges: { hours: HistoryRange; label: () => string }[] = [
@@ -70,6 +72,53 @@ function trafficSeries(rx: (number | null)[], tx: (number | null)[]): ChartSerie
   ];
 }
 
+type Chart = {
+  id: string;
+  title: string;
+  note?: string;
+  unit: ChartUnit;
+  series: ChartSeries[];
+  summary: string;
+};
+
+const charts = $derived.by((): Chart[] => {
+  if (!view) return [];
+  const traffic = view.traffic.map((uplink): Chart => {
+    return {
+      id: `traffic-${uplink.name}`,
+      title: m.history_traffic({ uplink: uplinkLabel(uplink.name) }),
+      note: m.history_traffic_total({ bytes: formatBytes(uplink.total) }),
+      unit: 'bit_rate',
+      series: trafficSeries(uplink.rxBitsPerSec, uplink.txBitsPerSec),
+      summary: [
+        describe(m.chart_down(), uplink.rxBitsPerSec, formatBitRate),
+        describe(m.chart_up(), uplink.txBitsPerSec, formatBitRate),
+      ].join('; '),
+    };
+  });
+  return [
+    ...traffic,
+    {
+      id: 'clients',
+      title: m.history_clients(),
+      unit: 'count',
+      series: [{ id: 'clients', label: m.history_clients(), tone: 'accent', values: view.clients }],
+      summary: describe(m.history_clients(), view.clients, String),
+    },
+    {
+      id: 'uptime',
+      title: m.history_uptime(),
+      note: m.history_reboots({ count: view.reboots }),
+      unit: 'uptime',
+      series: [{ id: 'uptime', label: m.history_uptime(), tone: 'info', values: view.uptime }],
+      summary: describe(m.history_uptime(), view.uptime, formatUptime),
+    },
+  ];
+});
+const narrow = new MediaQuery('max-width: 767.98px', false);
+let metric = $state('');
+const shown = $derived(charts.find((c) => c.id === metric) ?? charts[0]);
+
 async function reset() {
   const ok = await confirm.ask({
     title: m.history_reset_title(),
@@ -92,6 +141,19 @@ async function reset() {
 }
 </script>
 
+{#snippet plot(chart: Chart, titled: boolean, wide = false)}
+  <div class={wide ? '@4xl/page:col-span-2' : ''}>
+    <dt class="flex justify-between gap-2 text-sm">
+      <span class={titled ? 'font-medium' : 'sr-only'}>{chart.title}</span>
+      {#if chart.note}<span class="text-muted-foreground tabular-nums">{chart.note}</span>{/if}
+    </dt>
+    <dd>
+      <TimeSeriesChart timestamps={view?.timestamps ?? []} series={chart.series} window={frame} unit={chart.unit}
+        {timeAxis} label={chart.title} summary={chart.summary} />
+    </dd>
+  </div>
+{/snippet}
+
 <Section title={m.history_title()}>
   {#snippet actions()}
     <RangeToggle label={m.history_range_label()} options={ranges.map((r) => ({ value: String(r.hours), label: r.label() }))}
@@ -101,8 +163,8 @@ async function reset() {
     <LoadState {...loadView(history)}>
       {#if history.data && view}
         {#if history.data.persistence === 'degraded'}
-          <Notice tone="warn" role="status" title={m.history_not_saved()}>
-            {m.history_degraded()}
+          <Notice tone="warn" role="status" class="py-2">
+            <span class="font-medium">{m.history_not_saved()}.</span> {m.history_degraded()}
             {#snippet actions()}
               <Button variant="outline" size="sm" type="button" disabled={resetting} onclick={reset}>
                 {m.history_reset()}
@@ -113,64 +175,16 @@ async function reset() {
         {#if history.data.points.length === 0}
           <p class="text-muted-foreground">{m.history_empty({ minutes })}</p>
         {:else}
-          <dl class="grid gap-x-8 gap-y-6 @4xl/page:grid-cols-2">
-            {#each view.traffic as uplink (uplink.name)}
-              {@const title = m.history_traffic({ uplink: uplinkLabel(uplink.name) })}
-              <div class={view.traffic.length % 2 === 1 && uplink === view.traffic.at(-1) ? '@4xl/page:col-span-2' : ''}>
-                <dt class="flex justify-between gap-2 text-sm">
-                  <span>{title}</span>
-                  <span class="text-muted-foreground tabular-nums">
-                    {m.history_traffic_total({ bytes: formatBytes(uplink.total) })}
-                  </span>
-                </dt>
-                <dd>
-                  <TimeSeriesChart
-                    timestamps={view.timestamps}
-                    series={trafficSeries(uplink.rxBitsPerSec, uplink.txBitsPerSec)}
-                    window={frame}
-                    unit="bit_rate"
-                    {timeAxis}
-                    label={title}
-                    summary={[
-                      describe(m.chart_down(), uplink.rxBitsPerSec, formatBitRate),
-                      describe(m.chart_up(), uplink.txBitsPerSec, formatBitRate),
-                    ].join('; ')}
-                  />
-                </dd>
-              </div>
-            {/each}
-            <div>
-              <dt class="text-sm">{m.history_clients()}</dt>
-              <dd>
-                <TimeSeriesChart
-                  timestamps={view.timestamps}
-                  series={[{ id: 'clients', label: m.history_clients(), tone: 'accent', values: view.clients }]}
-                  window={frame}
-                  unit="count"
-                  {timeAxis}
-                  label={m.history_clients()}
-                  summary={describe(m.history_clients(), view.clients, String)}
-                />
-              </dd>
-            </div>
-            <div>
-              <dt class="flex justify-between gap-2 text-sm">
-                <span>{m.history_uptime()}</span>
-                <span class="text-muted-foreground">{m.history_reboots({ count: view.reboots })}</span>
-              </dt>
-              <dd>
-                <TimeSeriesChart
-                  timestamps={view.timestamps}
-                  series={[{ id: 'uptime', label: m.history_uptime(), tone: 'info', values: view.uptime }]}
-                  window={frame}
-                  unit="uptime"
-                  {timeAxis}
-                  label={m.history_uptime()}
-                  summary={describe(m.history_uptime(), view.uptime, formatUptime)}
-                />
-              </dd>
-            </div>
-          </dl>
+          {#if narrow.current}
+            <!-- Phones show one chart at a time: four in a row would be most of the page. -->
+            <SelectField aria-label={m.history_metric()} class="w-full" bind:value={() => shown?.id ?? '', (id) => { metric = id; }}
+              options={charts.map((c) => ({ value: c.id, label: c.title }))} />
+            {#if shown}<dl>{@render plot(shown, false)}</dl>{/if}
+          {:else}
+            <dl class="grid gap-x-8 gap-y-6 @4xl/page:grid-cols-2">
+              {#each charts as chart, i (chart.id)}{@render plot(chart, true, i === charts.length - 1 && i % 2 === 0)}{/each}
+            </dl>
+          {/if}
         {/if}
       {/if}
     </LoadState>

@@ -29,7 +29,7 @@ function onOpenChange(open: boolean) {
 <Dialog.Root open={created !== undefined} {onOpenChange}>
   <Dialog.Content portalProps={{ disabled: typeof window === 'undefined' }}>
     <Dialog.Header>
-      <Dialog.Title level={2} class="leading-snug break-words">{m.tokens_secret_title()}</Dialog.Title>
+      <Dialog.Title level={2}>{m.tokens_secret_title()}</Dialog.Title>
       <Dialog.Description>{m.tokens_secret_once()}</Dialog.Description>
     </Dialog.Header>
     {#if created}

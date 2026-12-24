@@ -13,6 +13,7 @@ let {
   label,
   description,
   kind,
+  below,
   control,
 }: {
   href: string;
@@ -20,6 +21,8 @@ let {
   description?: string;
   /** The description starts with a state: show its dot. */
   kind?: StatusKind;
+  /** Under the description: a hint too long to sit beside the control. */
+  below?: Snippet;
   control?: Snippet;
 } = $props();
 </script>
@@ -33,6 +36,7 @@ let {
       <a {href} class="break-words underline-offset-4 group-hover/link:underline after:absolute after:inset-0 after:rounded-md focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring">{label}</a>
     </Item.Title>
     {#if description}<Item.Description class="line-clamp-none">{#if kind}<StatusDot {kind} />{/if}{description}</Item.Description>{/if}
+    {#if below}<div class="mt-1">{@render below()}</div>{/if}
   </Item.Content>
   {#if control}<Item.Actions class="relative z-10 shrink-0">{@render control()}</Item.Actions>{/if}
   <ChevronRight aria-hidden="true" size={16} class="shrink-0 text-muted-foreground transition-transform group-hover/link:translate-x-0.5 group-hover/link:text-foreground" />

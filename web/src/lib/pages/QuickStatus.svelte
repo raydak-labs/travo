@@ -1,7 +1,14 @@
 <script lang="ts">
-import type { TailscaleStatus, TunnelStatus } from '../api/gen';
+import {
+  getGetVpnKillSwitchQueryKey,
+  getGetVpnProfilesQueryKey,
+  type TailscaleStatus,
+  type TunnelStatus,
+} from '../api/gen';
+import { fetchKillSwitch, fetchVpnProfiles } from '../api/vpn-status';
 import { formatBitRate } from '../format';
 import { m } from '../paraglide/messages.js';
+import { apiQuery } from '../query';
 import { href } from '../router';
 import type { TailscaleControl } from '../tailscale-control.svelte';
 import type { TopologyModel } from '../topology';
@@ -17,7 +24,7 @@ import TailscaleSwitch from './TailscaleSwitch.svelte';
 import { tailscaleChip, tailscaleHint } from './tailscale-states';
 import VPNTunnelSwitch from './VPNTunnelSwitch.svelte';
 
-// The things people check and toggle most: clients, live traffic, Tailscale, the VPN tunnel.
+// The things people check and toggle most: internet, clients and live traffic (phones), then the VPNs.
 type Part = 'connectivity' | 'clients' | 'throughput';
 let {
   model,
@@ -39,15 +46,39 @@ const active = $derived(model.sources.find((s) => s.state === 'active'));
 // Stale per row: a known value whose source is reloading or failed stays, dimmed and marked.
 const stale = (part: Part, known: boolean) => known && status[part].state !== 'ready';
 const tailscaleDescription = $derived(tailscale.data ? tailscaleHint(tailscale.data) : undefined);
+
+// The profile name and the kill switch only refine the row: a failed read leaves them out.
+const profiles = apiQuery(() => getGetVpnProfilesQueryKey(), fetchVpnProfiles);
+const killSwitch = apiQuery(() => getGetVpnKillSwitchQueryKey(), fetchKillSwitch, 30_000);
+const wireguard = $derived.by(() => {
+  if (!vpn.data) return undefined;
+  const state = tunnelStates[vpn.data.state].label();
+  if (vpn.data.state === 'disabled') return `${state} · ${m.vpn_no_profile()}`;
+  const name = profiles.data?.profiles.find((p) => p.id === profiles.data?.selected_id)?.name;
+  // Selecting a profile does not restart the tunnel, so a tunnel that is up may still use another.
+  return name && vpn.data.state === 'configured' ? `${state} · ${name}` : state;
+});
+// The two states that surprise people: off while the tunnel runs (traffic can leak) and on
+// while it does not (LAN devices have no internet).
+const killHint = $derived.by(() => {
+  if (!vpn.data || vpn.data.stale || vpn.status.state !== 'ready') return undefined;
+  if (killSwitch.isError || !killSwitch.data) return undefined;
+  const connected = vpn.data.state === 'connected';
+  if (connected === killSwitch.data.enabled) return undefined;
+  return connected ? 'leaks' : 'blocks';
+});
 </script>
 
 {#snippet staleMark(on: boolean)}
   {#if on}<Status kind="stale">{m.load_stale()}</Status>{/if}
 {/snippet}
 
+{#snippet lanBlocked()}<Status kind="warn">{m.vpn_kill_blocks_lan()}</Status>{/snippet}
+
+<!-- From lg the network map shows these three. -->
+<div class="lg:hidden">
 <Section title={m.dashboard_quick_status()}>
-  <!-- From lg the network map above shows these three. -->
-  <div class="lg:hidden">
+  <div>
     <SettingsRow label={m.topology_internet()}>
       {#snippet control()}
         {@const chip = internetChip[model.internet]}
@@ -82,7 +113,27 @@ const tailscaleDescription = $derived(tailscale.data ? tailscaleHint(tailscale.d
       {/snippet}
     </SettingsRow>
   </div>
-  <div class="max-lg:border-t max-lg:border-border max-lg:pt-3">
+</Section>
+</div>
+<Section title={m.dashboard_vpn()}>
+  <div>
+    <LinkRow
+      href={href('/vpn')}
+      label={m.nav_vpn_wireguard()}
+      kind={vpn.data && tunnelStates[vpn.data.state].kind}
+      description={wireguard}
+      below={killHint === 'blocks' ? lanBlocked : undefined}
+    >
+      {#snippet control()}
+        <LoadState status={vpn.status} retry={vpn.retry} stale={vpn.data !== undefined}>
+          {#if vpn.data}
+            {#if killHint === 'leaks'}<Status kind="warn">{m.vpn_kill_is_off()}</Status>{/if}
+            <VPNTunnelSwitch id="dashboard-vpn-switch" snapshot={vpn.data} control={tunnel}
+              canEnable={vpn.data.state === 'configured'} />
+          {/if}
+        </LoadState>
+      {/snippet}
+    </LinkRow>
     {#if model.tailscale !== 'absent'}
       <LinkRow href={href('/vpn/tailscale')} label={m.tailscale_title()} description={tailscaleDescription} kind={tailscale.data && tailscaleChip(tailscale.data).kind}>
         {#snippet control()}
@@ -95,20 +146,5 @@ const tailscaleDescription = $derived(tailscale.data ? tailscaleHint(tailscale.d
         {/snippet}
       </LinkRow>
     {/if}
-    <LinkRow
-      href={href('/vpn')}
-      label={m.dashboard_vpn()}
-      kind={vpn.data && tunnelStates[vpn.data.state].kind}
-      description={vpn.data ? (vpn.data.state === 'disabled' ? `${tunnelStates.disabled.label()} · ${m.vpn_no_profile()}` : tunnelStates[vpn.data.state].label()) : undefined}
-    >
-      {#snippet control()}
-        <LoadState status={vpn.status} retry={vpn.retry} stale={vpn.data !== undefined}>
-          {#if vpn.data}
-            <VPNTunnelSwitch id="dashboard-vpn-switch" snapshot={vpn.data} control={tunnel}
-              canEnable={vpn.data.state === 'configured'} />
-          {/if}
-        </LoadState>
-      {/snippet}
-    </LinkRow>
   </div>
 </Section>
