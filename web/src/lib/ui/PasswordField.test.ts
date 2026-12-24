@@ -27,7 +27,7 @@ describe('PasswordField contract', () => {
     const { body } = render(PasswordField, {
       props: { id: 'current-password', label: 'Password', autocomplete: 'current-password' },
     });
-    expect(body).not.toContain('aria-invalid=');
+    expect(body).not.toContain(' aria-invalid="');
     expect(body).not.toContain('aria-describedby=');
     expect(body).toContain('autocomplete="current-password"');
   });

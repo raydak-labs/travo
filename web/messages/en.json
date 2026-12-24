@@ -1473,5 +1473,7 @@
   "wifi_share_qr": "QR code to join {ssid}",
   "wifi_share_copy_failed": "Could not copy. Select the password and copy it by hand.",
   "wifi_share_failed": "The password could not be read.",
-  "wifi_share_no_key": "This network has no single password to share."
+  "wifi_share_no_key": "This network has no single password to share.",
+  "secret_show": "Show characters",
+  "secret_hide": "Hide characters"
 }

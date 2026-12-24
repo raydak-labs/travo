@@ -18,6 +18,7 @@ import { apiQuery, invalidate, loadView } from '../query';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
 import LoadState from '../ui/LoadState.svelte';
+import SecretInput from '../ui/SecretInput.svelte';
 import SelectField from '../ui/SelectField.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
 
@@ -120,7 +121,7 @@ const formId = $props.id();
           {@render field(`${formId}-dns`, m.wan_dns(), dns)}
         {:else if form.proto === 'pppoe'}
           {#snippet user(id: string)}<Input {id} class="w-64" bind:value={form.username} required maxlength={128} autocomplete="off" spellcheck={false} disabled={txn.busy} />{/snippet}
-          {#snippet pass(id: string)}<Input {id} class="w-64" type="password" bind:value={form.password} maxlength={128} autocomplete="new-password" required={!wan.data?.password_set} disabled={txn.busy} placeholder={wan.data?.password_set ? m.wan_password_keep() : ''} />{/snippet}
+          {#snippet pass(id: string)}<SecretInput {id} class="w-64" bind:value={form.password} maxlength={128} autocomplete="new-password" required={!wan.data?.password_set} disabled={txn.busy} placeholder={wan.data?.password_set ? m.wan_password_keep() : ''} />{/snippet}
           {@render field(`${formId}-user`, m.wan_username(), user)}
           {@render field(`${formId}-pass`, m.wan_password(), pass)}
         {/if}

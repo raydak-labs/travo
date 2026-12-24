@@ -1,12 +1,12 @@
 <script lang="ts">
 import Button from '#lib/components/ui/button/button.svelte';
 import * as Dialog from '#lib/components/ui/dialog';
-import Input from '#lib/components/ui/input/input.svelte';
 import Label from '#lib/components/ui/label/label.svelte';
 import { type APShare, getWiFiAccessPointShare } from '../api/gen';
 import { copyField } from '../clipboard';
 import { m } from '../paraglide/messages.js';
 import Notice from '../ui/Notice.svelte';
+import SecretInput from '../ui/SecretInput.svelte';
 import { qrPath, wifiJoinText } from '../wifi-share';
 
 // The QR code and password of one access point. The password is read when the dialog opens and
@@ -19,6 +19,7 @@ let ssid = $state('');
 let share = $state<APShare>();
 let failure = $state<string>();
 let copied = $state<boolean>();
+const fieldId = $props.id();
 let field: HTMLInputElement | null = $state(null);
 const code = $derived(share && qrPath(wifiJoinText(share)));
 
@@ -60,11 +61,10 @@ async function read(section: string, signal: AbortSignal) {
         {/if}
       </div>
       {#if share?.key}
-        <Label class="grid gap-2">
-          {m.wifi_share_key()}
-          <Input bind:ref={field} value={share.key} readonly class="font-mono text-sm" autocomplete="off"
-            spellcheck={false} onfocus={() => field?.select()} />
-        </Label>
+        <div class="grid gap-2">
+<Label for={fieldId}>{m.wifi_share_key()}</Label>
+<SecretInput id={fieldId} bind:ref={field} value={share.key} readonly inputClass="font-mono text-sm" autocomplete="off" onfocus={() => field?.select()} />
+</div>
       {/if}
     {/if}
     {#if copied === false}<Notice tone="danger">{m.wifi_share_copy_failed()}</Notice>{/if}

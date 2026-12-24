@@ -8,6 +8,7 @@ import { formFrom } from '../form.svelte';
 import { m } from '../paraglide/messages.js';
 import { apiMutation, apiQuery, loadView } from '../query';
 import LoadState from '../ui/LoadState.svelte';
+import SecretInput from '../ui/SecretInput.svelte';
 import Section from '../ui/Section.svelte';
 import SelectField from '../ui/SelectField.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
@@ -89,7 +90,7 @@ const formId = $props.id();
           {#snippet control()}<Input id="{formId}-user" class="w-64" bind:value={form.username} maxlength={128} autocomplete="off" spellcheck={false} disabled={busy} />{/snippet}
         </SettingsRow>
         <SettingsRow label={m.ddns_password()} for="{formId}-pass">
-          {#snippet control()}<Input id="{formId}-pass" class="w-64" type="password" bind:value={form.password} maxlength={128} autocomplete="new-password" required={!data.password_set} disabled={busy} placeholder={data.password_set ? m.wan_password_keep() : ''} />{/snippet}
+          {#snippet control()}<SecretInput id="{formId}-pass" class="w-64" bind:value={form.password} maxlength={128} autocomplete="new-password" required={!data.password_set} disabled={busy} placeholder={data.password_set ? m.wan_password_keep() : ''} />{/snippet}
         </SettingsRow>
       </form>
     {/if}

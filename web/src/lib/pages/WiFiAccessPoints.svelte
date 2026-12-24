@@ -15,6 +15,7 @@ import { createConfirm } from '../ui/confirm.svelte';
 import EmptyState from '../ui/EmptyState.svelte';
 import GroupHeading from '../ui/GroupHeading.svelte';
 import LoadState from '../ui/LoadState.svelte';
+import SecretInput from '../ui/SecretInput.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
 import Status from '../ui/Status.svelte';
 import { bandLabel } from '../wifi';
@@ -40,6 +41,7 @@ const guest = apiQuery(() => getGetWiFiGuestQueryKey(), fetchGuest);
 let editing = $state<{ section: string; enabled: boolean }>();
 let sharing = $state<{ section: string; ssid: string }>();
 let open = $state(false);
+const formId = $props.id();
 let ssid = $state('');
 let key = $state('');
 
@@ -149,12 +151,12 @@ function save(event: SubmitEvent) {
       {m.wifi_ap_ssid()}
       <Input bind:value={ssid} required maxlength={32} disabled={busy} />
     </Label>
-    <Label class="grid gap-2">
-      {m.wifi_ap_key()}
-      <Input bind:value={key} type="password" autocomplete="new-password" minlength={8} maxlength={63} disabled={busy}
+    <div class="grid gap-2">
+      <Label for="{formId}-key">{m.wifi_ap_key()}</Label>
+      <SecretInput id="{formId}-key" aria-describedby="{formId}-key-hint" bind:value={key} autocomplete="new-password" minlength={8} maxlength={63} disabled={busy}
         required={editing?.section === 'guest' && !guest.data?.configured} />
-      <span class="text-sm text-muted-foreground">{m.wifi_ap_key_hint()}</span>
-    </Label>
+      <span id="{formId}-key-hint" class="text-sm text-muted-foreground">{m.wifi_ap_key_hint()}</span>
+    </div>
     <div class="flex justify-end gap-2">
       <Button variant="outline" type="button" onclick={() => (open = false)}>{m.wifi_join_cancel()}</Button>
       <Button type="submit" disabled={busy}>{m.wifi_ap_save()}</Button>

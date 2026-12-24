@@ -169,9 +169,14 @@ body {
 }
 
 /* The native focus ring is shared by links, controls and copied primitives. */
-[data-slot]:focus-visible {
+[data-slot]:focus-visible,
+[data-slot="input-group"]:has(> [data-slot="input-group-control"]:focus-visible) {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+/* A field with a button inside is one control: the ring goes around both. */
+[data-slot="input-group"] > [data-slot="input-group-control"]:focus-visible {
+  outline: none;
 }
 @media (prefers-reduced-motion: reduce) {
   *,
