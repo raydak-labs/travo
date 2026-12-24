@@ -22,6 +22,10 @@ let form = $state<DDNSRequest>({
   password: '',
 });
 
+// What the form was filled with; Save appears with the first difference.
+let filled = $state<DDNSRequest>();
+const dirty = $derived(filled !== undefined && JSON.stringify(form) !== JSON.stringify(filled));
+
 const formSync = formFrom(
   () => (loader.data?.installed ? loader.data : undefined),
   (data) => {
@@ -32,6 +36,7 @@ const formSync = formFrom(
       username: data.username,
       password: '',
     };
+    filled = { ...form };
   },
 );
 
@@ -60,7 +65,7 @@ function submit(event: SubmitEvent) {
 const formId = $props.id();
 </script>
 
-<Section title={m.ddns_title()} description={m.ddns_intro()} info={m.ddns_info()}>
+<Section title={m.ddns_title()} description={m.ddns_intro()} info={m.ddns_info()} footerOpen={dirty}>
   <LoadState {...loadView(loader)}>
     {#if loader.data && !loader.data.installed}
       <SettingsRow label={m.ddns_state_absent()} description={m.ddns_install_note()}>
