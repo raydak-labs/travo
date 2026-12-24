@@ -90,7 +90,6 @@ function status(uplink: Uplink, input: RowInput): RowStatus {
     if (input.routeKnown === false) return known('ok', m.failover_up());
   }
   // An unplugged cable or phone is the normal case here, not a problem.
-  if (state === 'down') return { kind: 'neutral', text: stateLabel.down() };
   return known(sourceKind[state], stateLabel[state]());
 }
 

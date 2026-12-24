@@ -10,10 +10,12 @@ import {
   tunnel,
   uplinks,
 } from '../topology.test-inputs';
+import { sourceChip } from '../topology-labels';
 import type { LoadStatus } from '../ui/load-status';
 import TopologyDiagram from './TopologyDiagram.svelte';
 
 const ready: LoadStatus = { state: 'ready' };
+const retry = { uplinks: () => {}, clients: () => {} };
 type Part = 'uplinks' | 'connectivity' | 'throughput' | 'clients';
 const allReady: Record<Part, LoadStatus> & { vpn?: LoadStatus } = {
   uplinks: ready,
@@ -36,7 +38,7 @@ function html(
   status: Partial<Record<Part | 'vpn', LoadStatus>> = {},
 ): string {
   return render(TopologyDiagram, {
-    props: { model, status: { ...allReady, ...status } },
+    props: { model, status: { ...allReady, ...status }, retry },
   }).body.replace(/<!--[^>]*-->/g, '');
 }
 
@@ -77,7 +79,7 @@ describe('TopologyDiagram', () => {
     expect(body).toContain('topology-link topology-link-down');
     // A source that is not set up gets no connector:
     // usbtether is not set up, so it has no link: two source links plus the two client links.
-    expect(body.match(/<path d="M /g)).toHaveLength(4);
+    expect(body.match(/<path d="M [^>]*class="topology-link /g)).toHaveLength(4);
   });
 
   it('draws standby dashed and unknown with text', () => {
@@ -98,6 +100,38 @@ describe('TopologyDiagram', () => {
     expect(sourceItem(body, 'active')).toContain('10 kbit/s');
     expect(sourceItem(body, 'down')).not.toContain('data-rate');
     expect(sourceItem(body, 'not_configured')).not.toContain('data-rate');
+  });
+
+  it('offers a retry when the first read of a part failed', () => {
+    const error: LoadStatus = { state: 'error', message: 'offline' };
+    expect(html(full, { uplinks: error, clients: error })).not.toContain('Retry');
+    expect(html(topologyModel({ clients }), { uplinks: error }).match(/Retry/g)).toHaveLength(1);
+    expect(html(topologyModel({ uplinks }), { clients: error }).match(/Retry/g)).toHaveLength(1);
+  });
+
+  it('marks old values once for the whole map', () => {
+    const error: LoadStatus = { state: 'error', message: 'offline' };
+    const body = html(full, { uplinks: error, connectivity: error, clients: error });
+    expect(body.match(/Last known value/g)).toHaveLength(1);
+  });
+
+  it('keeps an unplugged uplink calm', () => {
+    expect(sourceChip('down', 'online').kind).toBe('neutral');
+  });
+
+  it('lets dots run on the active link only while traffic flows', () => {
+    expect(html(full).match(/topology-flow/g)).toHaveLength(1);
+    const idle = topologyModel({
+      uplinks,
+      connectivity,
+      throughput: {
+        interfaces: [{ name: 'phy0-sta0', rx_bytes_per_second: 40, tx_bytes_per_second: 0 }],
+      },
+    });
+    expect(html(idle)).not.toContain('topology-flow');
+    expect(html(full, { throughput: { state: 'error', message: 'x' } })).not.toContain(
+      'topology-flow',
+    );
   });
 
   it('links client counts to the clients page and marks partial data', () => {
@@ -138,12 +172,12 @@ describe('TopologyDiagram', () => {
 
   it('shows IPv6 green when on and grey when off', () => {
     const on = render(TopologyDiagram, {
-      props: { model: full, status: allReady, ipv6: true },
+      props: { model: full, status: allReady, retry, ipv6: true },
     }).body;
     expect(on).toMatch(/IPv6<span class="sr-only">: On<\/span>/);
     expect(on).toMatch(/data-kind="ok"[^>]*>\s*IPv6/);
     const off = render(TopologyDiagram, {
-      props: { model: full, status: allReady, ipv6: false },
+      props: { model: full, status: allReady, retry, ipv6: false },
     }).body;
     expect(off).toMatch(/IPv6<span class="sr-only">: Off<\/span>/);
     expect(off).toMatch(/data-kind="neutral"[^>]*>\s*IPv6/);
@@ -173,6 +207,7 @@ describe('TopologyDiagram', () => {
     const active = sourceItem(body, 'active');
     expect(active).not.toContain('status-stale');
     expect(active).toMatch(/opacity-60" data-rate/);
+    expect(body.slice(body.indexOf('data-part="marks"'))).toContain('status-stale');
   });
 
   it('marks the router stale when the VPN poll fails with a known state', () => {
@@ -181,7 +216,8 @@ describe('TopologyDiagram', () => {
       body.indexOf('data-part="router"'),
       body.indexOf('data-part="clients"'),
     );
-    expect(router).toContain('status-stale');
+    expect(router).toContain('opacity-60');
+    expect(body.slice(body.indexOf('data-part="marks"'))).toContain('status-stale');
     expect(router).toContain('Connected');
   });
 

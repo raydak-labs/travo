@@ -53,8 +53,9 @@ let navChunk = $state<LoadStatus>({ state: 'loading' });
 let menuButton: HTMLElement | null = $state(null);
 const mobileNav = lazyComponent(() => import('#lib/ui/MobileNav.svelte'));
 const headerMenu = lazyComponent(() => import('#lib/ui/HeaderMenu.svelte'));
-// Below md, mount the modal navigation only while open.
-const mobile = new MediaQuery('max-width: 767.98px', false);
+// Below 900px, the narrowest window where the network map fits beside the sidebar, mount the modal
+// navigation only while open.
+const mobile = new MediaQuery('max-width: 899.98px', false);
 $effect(() => {
   if (!mobile.current) drawerOpen = false;
 });
@@ -334,7 +335,7 @@ afterNavigate(({ from }) => {
     <header class="flex items-center justify-between border-b border-border px-4 py-2">
       <Button variant="ghost" size="icon"
         type="button"
-        class="md:invisible {authenticated ? '' : 'invisible'}"
+        class="min-[900px]:invisible {authenticated ? '' : 'invisible'}"
         aria-label={m.nav_open()}
         aria-controls="sidebar"
         aria-expanded={drawerOpen}

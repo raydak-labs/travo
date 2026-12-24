@@ -82,7 +82,7 @@ describe('Dashboard connectivity', () => {
       body.indexOf('data-part="clients"'),
     );
     expect(router).toContain('Captive portal');
-    expect(router).toContain('Last known value');
+    expect(body.slice(body.indexOf('data-part="marks"'))).toContain('Last known value');
     expect(router).toContain('opacity-60');
   });
 

@@ -42,7 +42,7 @@ describe('topologyModel', () => {
       ],
       failover: false,
       router: { hostname: 'OpenWrt', model: 'GL.iNet GL-AXT1800' },
-      clients: { wifi: 1, lan: 1, partial: false },
+      clients: { wifi: 1, bands: [{ band: '2g', count: 1 }], lan: 1, partial: false },
       internet: 'online',
       uplinkInternet: 'online',
       vpn: 'off',
@@ -142,7 +142,12 @@ describe('topologyModel', () => {
     expect(model.sources.map((s) => s.state)).toEqual(['unknown', 'unknown', 'unknown']);
     expect(model.failover).toBeNull();
     expect(model.internet).toBe('online');
-    expect(model.clients).toEqual({ wifi: 1, lan: 1, partial: false });
+    expect(model.clients).toEqual({
+      wifi: 1,
+      bands: [{ band: '2g', count: 1 }],
+      lan: 1,
+      partial: false,
+    });
     expect(model.router).toEqual({ hostname: 'OpenWrt', model: 'GL.iNet GL-AXT1800' });
   });
 
@@ -181,6 +186,22 @@ describe('topologyModel', () => {
     expect(topologyModel({ uplinks: withUplink({}) }).failover).toBe(false);
   });
 
+  it('counts WiFi clients per band, leaving out an unknown one', () => {
+    const [, phone] = clients.clients;
+    if (!phone) throw new Error('fixture');
+    const on = (band?: '2g' | '5g') => ({ ...phone, band });
+    const model = topologyModel({
+      clients: { ...clients, clients: [on('5g'), on('2g'), on('5g'), on()] },
+    });
+    expect(model.clients).toMatchObject({
+      wifi: 4,
+      bands: [
+        { band: '2g', count: 1 },
+        { band: '5g', count: 2 },
+      ],
+    });
+  });
+
   it('does not count offline clients and copies partial', () => {
     const model = topologyModel({
       clients: {
@@ -197,7 +218,12 @@ describe('topologyModel', () => {
         ],
       },
     });
-    expect(model.clients).toEqual({ wifi: 1, lan: 1, partial: true });
+    expect(model.clients).toEqual({
+      wifi: 1,
+      bands: [{ band: '2g', count: 1 }],
+      lan: 1,
+      partial: true,
+    });
   });
 
   it('gives null, never zero, for a failed clients read', () => {

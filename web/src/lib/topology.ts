@@ -1,4 +1,5 @@
 import type {
+  ClientBand,
   ClientsOutputBody,
   DashboardConnectivity,
   DashboardUplink,
@@ -29,7 +30,13 @@ export type TopologyModel = {
   failover: boolean | null;
   router: { hostname: string; model: string } | null;
   /** null = no clients data, never 0. */
-  clients: { wifi: number; lan: number; partial: boolean } | null;
+  clients: {
+    wifi: number;
+    /** WiFi devices per band, lowest first; a device whose band is unknown is left out. */
+    bands: { band: ClientBand; count: number }[];
+    lan: number;
+    partial: boolean;
+  } | null;
   internet: DashboardConnectivity['internet'];
   /** What `internet` proves about the active uplink: nothing while failover or the tunnel may send the check elsewhere. */
   uplinkInternet: DashboardConnectivity['internet'];
@@ -120,6 +127,14 @@ function tailscaleState(status: TailscaleStatus | undefined): TopologyModel['tai
   return 'off';
 }
 
+const BANDS: readonly ClientBand[] = ['2g', '5g', '6g'];
+
+function bandCounts({ clients }: ClientsOutputBody) {
+  const count = (band: ClientBand) =>
+    clients.filter((c) => c.connection === 'wifi' && c.band === band).length;
+  return BANDS.map((band) => ({ band, count: count(band) })).filter((b) => b.count > 0);
+}
+
 /**
  * What the internet check says about the uplink itself. Under a full tunnel it leaves through the
  * tunnel, so a failure may be the tunnel's and blames no uplink.
@@ -145,6 +160,7 @@ export function topologyModel(input: TopologyInput): TopologyModel {
     clients: clients
       ? {
           wifi: clients.clients.filter((c) => c.connection === 'wifi').length,
+          bands: bandCounts(clients),
           lan: clients.clients.filter((c) => c.connection === 'lan').length,
           partial: clients.partial,
         }
