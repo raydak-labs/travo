@@ -1,5 +1,6 @@
 <script lang="ts">
 import type { Snippet } from 'svelte';
+import * as Item from '#lib/components/ui/item';
 
 // One service on the Services overview: name and what it does left, its state and actions right
 // (below on phones).
@@ -12,16 +13,15 @@ let {
 const headingId = $props.id();
 </script>
 
-<li
-  aria-labelledby={headingId}
-  class="flex flex-col gap-x-6 gap-y-2 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
->
-  <div class="min-w-0">
-    <h3 id={headingId} class="text-sm font-medium">{title}</h3>
-    {#if description}<p class="text-sm text-muted-foreground">{description}</p>{/if}
-  </div>
-  <div class="flex shrink-0 items-center gap-3">
-    {@render status?.()}
-    {#if actions}<div class="flex items-center gap-1 max-sm:ml-auto">{@render actions()}</div>{/if}
-  </div>
+<li aria-labelledby={headingId}>
+  <Item.Root class="gap-x-6 gap-y-2 rounded-none border-0 px-0 py-3 max-sm:flex-col max-sm:items-stretch [li:first-child>&]:pt-0 [li:last-child>&]:pb-0">
+    <Item.Content class="min-w-0">
+      <Item.Title><h3 id={headingId}>{title}</h3></Item.Title>
+      {#if description}<Item.Description class="line-clamp-none">{description}</Item.Description>{/if}
+    </Item.Content>
+    <Item.Actions class="shrink-0 gap-3">
+      {@render status?.()}
+      {#if actions}<div class="flex items-center gap-1 max-sm:ml-auto">{@render actions()}</div>{/if}
+    </Item.Actions>
+  </Item.Root>
 </li>

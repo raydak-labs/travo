@@ -4,8 +4,10 @@ import Plus from '@lucide/svelte/icons/plus';
 import Trash2 from '@lucide/svelte/icons/trash-2';
 import Button from '#lib/components/ui/button/button.svelte';
 import * as Dialog from '#lib/components/ui/dialog';
+import { FieldError, FieldLegend, FieldSet } from '#lib/components/ui/field';
 import Input from '#lib/components/ui/input/input.svelte';
 import Label from '#lib/components/ui/label/label.svelte';
+import * as RadioGroup from '#lib/components/ui/radio-group';
 import * as Table from '#lib/components/ui/table';
 import type { ApiTokenCreated, Token } from '../api/gen';
 import { getGetApiTokensQueryKey } from '../api/gen';
@@ -164,20 +166,22 @@ async function revoke(token: Token) {
         <Input id="{formId}-name" bind:value={name} required maxlength={256} autocomplete="off" disabled={busy}
           placeholder={m.tokens_name_hint()} />
       </div>
-      <fieldset class="grid gap-2" disabled={busy}>
-        <legend class="mb-1 text-sm font-medium">{m.tokens_scope_label()}</legend>
-        {#each scopes as option (option.value)}
-          <label class="flex items-start gap-2">
-            <input type="radio" name="token-scope" class="mt-1" value={option.value} bind:group={scope} />
-            <span>
-              <span class="font-medium">{option.label()}</span>
-              <span class="block text-sm text-muted-foreground">{option.hint()}</span>
-            </span>
-          </label>
-        {/each}
-      </fieldset>
+      <FieldSet class="gap-3">
+        <FieldLegend variant="label">{m.tokens_scope_label()}</FieldLegend>
+        <RadioGroup.Root bind:value={() => scope, (next) => (scope = next as typeof scope)} disabled={busy} aria-label={m.tokens_scope_label()}>
+          {#each scopes as option (option.value)}
+            <Label class="items-start font-normal">
+              <RadioGroup.Item value={option.value} aria-describedby="{formId}-{option.value}" />
+              <span class="grid gap-1">
+                <span class="font-medium">{option.label()}</span>
+                <span id="{formId}-{option.value}" class="leading-normal text-muted-foreground">{option.hint()}</span>
+              </span>
+            </Label>
+          {/each}
+        </RadioGroup.Root>
+      </FieldSet>
       {#if failure}
-        <p class="text-sm text-danger" role="alert">{failure}</p>
+        <FieldError>{failure}</FieldError>
       {/if}
     </form>
     <Dialog.Footer>

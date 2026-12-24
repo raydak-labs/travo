@@ -21,6 +21,7 @@ import {
   valueAxisIncrs,
 } from '../chart';
 import { m } from '../paraglide/messages.js';
+import Notice from './Notice.svelte';
 import { loadUPlot } from './uplot-loader';
 
 // uPlot is driven directly (ADR 0038): no wrapper package. Browser globals stay inside effects
@@ -278,10 +279,10 @@ function retry() {
     <div bind:this={host} class="[contain:inline-size]" style:height="{height}px"></div>
   </div>
   {#if loadError !== null}
-    <div role="alert" class="flex flex-wrap items-center gap-3">
-      <span class="text-sm text-danger">{m.chart_load_error({ cause: loadError })}</span>
-      <Button variant="outline" size="sm" type="button" onclick={retry}>{m.load_retry()}</Button>
-    </div>
+    <Notice tone="danger">
+      {m.chart_load_error({ cause: loadError })}
+      {#snippet actions()}<Button variant="outline" size="sm" type="button" onclick={retry}>{m.load_retry()}</Button>{/snippet}
+    </Notice>
   {/if}
   <p id={summaryId} class="sr-only">{summary} {m.chart_keyboard_hint()}</p>
 </div>

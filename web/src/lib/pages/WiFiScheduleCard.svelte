@@ -5,6 +5,7 @@ import Trash2 from '@lucide/svelte/icons/trash-2';
 import Button from '#lib/components/ui/button/button.svelte';
 import Checkbox from '#lib/components/ui/checkbox/checkbox.svelte';
 import * as Dialog from '#lib/components/ui/dialog';
+import { FieldError, FieldLegend, FieldSet } from '#lib/components/ui/field';
 import Input from '#lib/components/ui/input/input.svelte';
 import Label from '#lib/components/ui/label/label.svelte';
 import Switch from '#lib/components/ui/switch/switch.svelte';
@@ -130,6 +131,7 @@ async function remove(rule: WiFiScheduleRule) {
   const rules = schedule.data?.rules ?? [];
   void save(() => removeRule(rules, rule.id), m.wifi_schedule_deleted(), apName(rule.section));
 }
+const formId = $props.id();
 </script>
 
 <Section title={m.wifi_schedule_title()}
@@ -177,10 +179,11 @@ async function remove(rule: WiFiScheduleRule) {
 </Section>
 
 <Dialog.Root bind:open>
-<Dialog.Content portalProps={{ disabled: typeof window === "undefined" }} showCloseButton={false}
- aria-label={m.wifi_schedule_dialog()} class="w-[min(90vw,26rem)] rounded-lg border border-border bg-surface p-5 text-fg">
-  <form class="space-y-4" onsubmit={submit}>
-    <Dialog.Title level={2} class="text-lg font-semibold">{m.wifi_schedule_dialog()}</Dialog.Title>
+  <Dialog.Content portalProps={{ disabled: typeof window === "undefined" }}>
+    <Dialog.Header>
+      <Dialog.Title level={2} class="leading-snug break-words">{m.wifi_schedule_dialog()}</Dialog.Title>
+    </Dialog.Header>
+    <form id="{formId}-form" class="grid gap-4" onsubmit={submit}>
     <Label class="grid gap-2">
       {m.wifi_schedule_ap()}
       <SelectField bind:value={form.section} disabled={saving} class="w-full"
@@ -196,28 +199,28 @@ async function remove(rule: WiFiScheduleRule) {
         <Input type="time" bind:value={form.on} required disabled={saving} />
       </Label>
     </div>
-    <fieldset class="grid gap-2">
-      <legend class="text-sm font-medium">{m.wifi_schedule_days()}</legend>
+    <FieldSet class="gap-3">
+      <FieldLegend variant="label">{m.wifi_schedule_days()}</FieldLegend>
       <div class="flex flex-wrap gap-3">
         {#each weekOrder as day (day)}
-          <label class="flex items-center gap-1 text-sm">
+          <Label class="font-normal">
             <Checkbox checked={form.days.includes(day)} disabled={saving}
               onCheckedChange={(on) => toggleDay(day, on === true)} />
             {dayName(day)}
-          </label>
+          </Label>
         {/each}
       </div>
-    </fieldset>
+    </FieldSet>
     <p class="text-sm text-muted-foreground">{m.wifi_schedule_hint()}</p>
     {#if problem}
-      <p class="text-sm text-danger" role="alert">{problem}</p>
+      <FieldError>{problem}</FieldError>
     {/if}
-    <div class="flex justify-end gap-2">
+    </form>
+    <Dialog.Footer>
       <Button variant="outline" type="button" onclick={() => (open = false)}>{m.wifi_join_cancel()}</Button>
-      <Button type="submit" disabled={saving || problem !== undefined}>{m.wifi_ap_save()}</Button>
-    </div>
-  </form>
-</Dialog.Content>
+      <Button type="submit" form="{formId}-form" disabled={saving || problem !== undefined}>{m.wifi_ap_save()}</Button>
+    </Dialog.Footer>
+  </Dialog.Content>
 </Dialog.Root>
 
 <ConfirmDialog {confirm} />

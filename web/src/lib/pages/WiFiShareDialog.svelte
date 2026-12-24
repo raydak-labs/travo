@@ -46,10 +46,11 @@ async function read(section: string, signal: AbortSignal) {
 </script>
 
 <Dialog.Root open={ap !== undefined} onOpenChange={(open) => { if (!open) close(); }}>
-  <Dialog.Content portalProps={{ disabled: typeof window === 'undefined' }} showCloseButton={false}
-    class="w-[min(90vw,22rem)] rounded-lg border border-border bg-surface p-5 text-fg">
-    <Dialog.Title level={2} class="text-lg font-semibold break-words">{m.wifi_share_name({ ssid: ssid })}</Dialog.Title>
-    <Dialog.Description>{share && !share.key ? m.wifi_share_open() : m.wifi_share_help()}</Dialog.Description>
+  <Dialog.Content portalProps={{ disabled: typeof window === 'undefined' }}>
+    <Dialog.Header>
+      <Dialog.Title level={2} class="leading-snug break-words">{m.wifi_share_name({ ssid: ssid })}</Dialog.Title>
+      <Dialog.Description>{share && !share.key ? m.wifi_share_open() : m.wifi_share_help()}</Dialog.Description>
+    </Dialog.Header>
     {#if failure}
       <Notice tone="danger">{failure}</Notice>
     {:else}
@@ -62,19 +63,19 @@ async function read(section: string, signal: AbortSignal) {
       </div>
       {#if share?.key}
         <div class="grid gap-2">
-<Label for={fieldId}>{m.wifi_share_key()}</Label>
-<SecretInput id={fieldId} bind:ref={field} value={share.key} readonly inputClass="font-mono text-sm" autocomplete="off" onfocus={() => field?.select()} />
-</div>
+          <Label for={fieldId}>{m.wifi_share_key()}</Label>
+          <SecretInput id={fieldId} bind:ref={field} value={share.key} readonly inputClass="font-mono text-sm" autocomplete="off" onfocus={() => field?.select()} />
+        </div>
       {/if}
     {/if}
     {#if copied === false}<Notice tone="danger">{m.wifi_share_copy_failed()}</Notice>{/if}
-    <div class="flex justify-end gap-2">
+    <Dialog.Footer>
       {#if share?.key}
         <Button variant="outline" type="button" onclick={async () => { copied = await copyField(field); }}>
           {copied ? m.tokens_copied() : m.tokens_copy()}
         </Button>
       {/if}
       <Button type="button" onclick={close}>{m.tokens_done()}</Button>
-    </div>
+    </Dialog.Footer>
   </Dialog.Content>
 </Dialog.Root>

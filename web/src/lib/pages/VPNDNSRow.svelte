@@ -1,6 +1,7 @@
 <script lang="ts">
 import { onDestroy } from 'svelte';
 import Button from '#lib/components/ui/button/button.svelte';
+import { FieldError } from '#lib/components/ui/field';
 import '../api/client';
 import { type DNSVerification, getGetVpndnsQueryKey, verifyVpndns } from '../api/gen';
 import { fetchVpnDns } from '../api/vpn-status';
@@ -85,4 +86,4 @@ async function verify() {
     <Button variant="outline" size="sm" type="button" disabled={verifying} onclick={verify}>{verifying ? m.vpn_dns_verifying() : m.vpn_dns_verify()}</Button>
   {/snippet}
 </SettingsRow>
-{#if verifyError}<p role="alert" class="text-sm text-danger">{verifyError}</p>{/if}
+{#if verifyError}<FieldError>{verifyError}</FieldError>{/if}

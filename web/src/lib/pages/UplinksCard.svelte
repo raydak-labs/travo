@@ -8,6 +8,7 @@ import Wifi from '@lucide/svelte/icons/wifi';
 import { tick } from 'svelte';
 import { flip } from 'svelte/animate';
 import Button from '#lib/components/ui/button/button.svelte';
+import * as Tooltip from '#lib/components/ui/tooltip';
 import {
   getGetFailoverQueryKey,
   getGetUplinkPriorityQueryKey,
@@ -240,8 +241,17 @@ const actionLabel: Record<NonNullable<UplinkRow['action']>, () => string> = {
                   {@const action = row.action}
                   <Button variant="outline" size="sm" type="button" disabled={locked} onclick={() => act(action)}>{actionLabel[action]()}</Button>
                 {/if}
-                <Button variant="ghost" size="icon-sm" type="button" aria-haspopup="dialog" title={settings[uplink]()}
-                  aria-label={settings[uplink]()} onclick={() => { dialog = uplink; }}><Settings2 aria-hidden="true" size={16} /></Button>
+                <Tooltip.Provider>
+                  <Tooltip.Root>
+                    <Tooltip.Trigger>
+                      {#snippet child({ props })}
+                        <Button {...props} variant="ghost" size="icon-sm" type="button" aria-haspopup="dialog" aria-label={settings[uplink]()}
+                          onclick={() => { dialog = uplink; }}><Settings2 aria-hidden="true" size={16} /></Button>
+                      {/snippet}
+                    </Tooltip.Trigger>
+                    <Tooltip.Content>{settings[uplink]()}</Tooltip.Content>
+                  </Tooltip.Root>
+                </Tooltip.Provider>
               {/snippet}
             </SettingsRow>
           </li>

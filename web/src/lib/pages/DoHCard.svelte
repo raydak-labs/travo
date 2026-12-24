@@ -1,6 +1,7 @@
 <script lang="ts">
 import { slide } from 'svelte/transition';
 import Button from '#lib/components/ui/button/button.svelte';
+import { FieldError } from '#lib/components/ui/field';
 import Input from '#lib/components/ui/input/input.svelte';
 import Label from '#lib/components/ui/label/label.svelte';
 import { dohPresets, fetchDoH, saveDoH, validDoH } from '../api/doh';
@@ -62,7 +63,7 @@ function save(event: SubmitEvent) {
             <Button variant="outline" size="sm" type="button" class="aria-pressed:bg-muted" aria-pressed={(url.trim() || ups[0]) === preset} disabled={busy} onclick={() => (url = preset)}>{name}</Button>
           {/each}
         </div>
-        {#if failure}<p class="text-sm text-danger" role="alert">{failure}</p>{/if}
+        {#if failure}<FieldError>{failure}</FieldError>{/if}
         {#if busy || (url.trim() !== '' && !(ups.length === 1 && url.trim() === ups[0]))}
           <div class="flex justify-end" transition:slide={motion()}>
             <Button variant="default" type="submit" disabled={busy}>{m.doh_save()}</Button>

@@ -8,7 +8,7 @@ devDependency is 1.8.2. Reapply with
 That writes the registry source into `web/src/lib/components/ui`. The installed
 set is button, input, label, textarea, card, badge, alert, skeleton, table,
 collapsible, dialog, sheet, alert-dialog, and sonner (#170), dropdown-menu and select
-(#330), switch, hover-card and checkbox (UI structure v2), popover (InfoTip), then empty, field, item, spinner, toggle-group (with toggle for its variants) and tooltip (library-first pass, #318). The registry switch and checkbox style their states with
+(#330), switch, hover-card and checkbox (UI structure v2), popover (InfoTip), then empty, field, item, spinner, toggle-group (with toggle for its variants) and tooltip (library-first pass, #318), input-group, progress, radio-group and separator (#455). The registry switch and checkbox style their states with
 `data-checked:` / `data-unchecked:`, which bits-ui 2.21 does not set; the copies use
 `data-[state=checked]:` / `data-[state=unchecked]:` instead, and popover-content uses `data-[state=open]:` / `data-[state=closed]:` for the same reason, so reapply that after a reinstall. Adding a component
 re-offers `button`; keep the app's button (disabled anchor rule below) instead of
@@ -57,12 +57,16 @@ Wrappers kept, with the registry parts they are built from, so call sites did no
 - `LinkRow`: `item` (Item, Content, Title, Description, Actions) with the stretched link inside the title.
 - `PasswordField`: `field` (Label, `Field.Error` with `id` for `aria-describedby`; the error is a `role="alert"` div).
 - `SecretInput`: `input-group` (Input, Addon, Button) with an eye button. shadcn has no secret input of its own; `input-group` is its pattern for one. `PasswordField` uses it.
+- `ServiceRow`: `item`, like `LinkRow`. `LoadState`: `skeleton`, and `Notice` (`alert`) for a failed read.
+- Form parts: `checkbox`, `radio-group`, `FieldSet` with `FieldLegend`, and `FieldError` for the error of a form. Dialogs use `Dialog.Header` and `Dialog.Footer` and keep the look of `Dialog.Content`.
 - `HeaderToggle` and `MapBadge`: `tooltip` replaces `title=`. The tooltip opens on hover and focus; its trigger is the switch (`HeaderToggle`, only when a hint is given) or the badge link (`MapBadge`; a badge without `href` gets `tabindex="0"`). `Tooltip.Provider` is mounted inside each wrapper because bits-ui throws without one. Tooltips do not open on touch tap; text a touch user must read stays in `InfoTip`.
 - Range buttons in `StatsHistoryCard` and `DataUsage`: `toggle-group` `type="single"` (roving arrow keys, `role="radio"`, `aria-checked`, `data-state=on|off`); a click on the active item is ignored so one range is always selected.
 - `SystemLogs` entries and the `SystemOpenWrtCard` package list: `collapsible` instead of `<details>`. `accordion` was not kept: its trigger wraps every row in a heading, which would add hundreds of headings to the logs page and break the heading-level rule.
 - `TransactionToast`: `spinner` (decorative, `aria-hidden`). The WiFi scan button keeps its spinning `RefreshCw` icon, which is not a loading spinner.
 
 Registry classes adapted to bits-ui 2.22 attributes: `tooltip-content` (`data-[state=instant-open|delayed-open|closed]`), `toggle-group` and its item (`data-[orientation=...]`), `field-label` (`has-data-[state=checked]`), `field-description` (`group-has-data-[orientation=horizontal]`). The `field` and `item` index files import under non-shadowing names (`FieldError`, `FieldSet`) because biome rejects `Error` and `Set`.
+
+Own components, because the registry has no counterpart: the network map, `TimeSeriesChart` (uPlot), `SignalIcon`, `StatusDot`, `Stat` with `StatStrip`, and the page layout (`PageHeader`, `Section` around `card`, `Columns`, `GroupHeading`). Plain HTML controls stay in two cases: hidden file inputs behind a `Button` (the native picker shows the browser's language) and the backdrop shown when the mobile navigation chunk fails to load.
 
 Not adopted: the registry `sidebar` (the shell, now `web/src/routes/+layout.svelte`, and MobileNav stay). It cannot keep the mobile navigation contract of [0004](0004-frontend-stack.md):
 

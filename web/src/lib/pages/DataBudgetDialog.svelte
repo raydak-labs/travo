@@ -3,6 +3,7 @@ import Button from '#lib/components/ui/button/button.svelte';
 import Checkbox from '#lib/components/ui/checkbox/checkbox.svelte';
 import * as Dialog from '#lib/components/ui/dialog';
 import Input from '#lib/components/ui/input/input.svelte';
+import Label from '#lib/components/ui/label/label.svelte';
 import Switch from '#lib/components/ui/switch/switch.svelte';
 import type { DataUsageBudget } from '../api/data-usage';
 import { bytesToGib, gibToBytes } from '../data-usage';
@@ -73,9 +74,9 @@ function submit(event: SubmitEvent) {
       <SettingsRow label={m.usage_counted()}>
         {#snippet control()}
           {#each ALL_UPLINKS as u (u)}
-            <label class="flex items-center gap-2 text-sm">
+            <Label class="font-normal">
               <Checkbox bind:checked={() => form.uplinks.includes(u), (on) => { form.uplinks = on ? [...form.uplinks, u] : form.uplinks.filter((x) => x !== u); }} disabled={busy} />{uplinkLabel(u)}
-            </label>
+            </Label>
           {/each}
         {/snippet}
       </SettingsRow>

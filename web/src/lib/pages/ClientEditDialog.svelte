@@ -1,13 +1,14 @@
 <script lang="ts">
 import { untrack } from 'svelte';
 import Button from '#lib/components/ui/button/button.svelte';
+import Checkbox from '#lib/components/ui/checkbox/checkbox.svelte';
 import * as Dialog from '#lib/components/ui/dialog';
+import { FieldError } from '#lib/components/ui/field';
 import Input from '#lib/components/ui/input/input.svelte';
 import Label from '#lib/components/ui/label/label.svelte';
 import { clientName, type LanClient, type Reservation } from '../api/clients';
 import { type ClientEdit, planClientEdit } from '../clients';
 import { m } from '../paraglide/messages.js';
-import Status from '../ui/Status.svelte';
 
 let {
   client,
@@ -52,23 +53,25 @@ async function onSubmit(event: SubmitEvent) {
   if (error) failure = error;
   else open = false;
 }
+const formId = $props.id();
 </script>
 
 <Dialog.Root bind:open>
-<Dialog.Content portalProps={{ disabled: typeof window === "undefined" }} showCloseButton={false}
- onCloseAutoFocus={(event) => { event.preventDefault(); close(); }}
- class="w-[min(90vw,26rem)] rounded-lg border border-border bg-surface p-5 text-fg">
-  <form class="space-y-4" onsubmit={onSubmit}>
-    <Dialog.Title level={2} class="break-all text-lg font-semibold">{m.clients_edit_name({ name: clientName(initial.client) })}</Dialog.Title>
-    <Dialog.Description class="font-mono text-sm text-muted-foreground">{initial.client.mac}</Dialog.Description>
+  <Dialog.Content portalProps={{ disabled: typeof window === "undefined" }}
+ onCloseAutoFocus={(event) => { event.preventDefault(); close(); }}>
+    <Dialog.Header>
+      <Dialog.Title level={2} class="leading-snug break-words">{m.clients_edit_name({ name: clientName(initial.client) })}</Dialog.Title>
+      <Dialog.Description class="font-mono">{initial.client.mac}</Dialog.Description>
+    </Dialog.Header>
+    <form id="{formId}-form" class="grid gap-4" onsubmit={onSubmit}>
     <Label class="grid gap-2">
       {m.clients_alias()}
       <Input bind:value={alias} maxlength={64} autocomplete="off" placeholder={m.clients_alias_hint()} disabled={saving} />
     </Label>
-    <label class="flex items-center gap-2 text-sm">
-      <input type="checkbox" bind:checked={reserved} disabled={saving} />
+    <Label class="font-normal">
+      <Checkbox bind:checked={reserved} disabled={saving} />
       {m.clients_reserve_label()}
-    </label>
+    </Label>
     {#if reserved}
       <Label class="grid gap-2">
         {m.clients_reserve_ip()}
@@ -80,12 +83,12 @@ async function onSubmit(event: SubmitEvent) {
       </Label>
     {/if}
     {#if failure}
-      <div role="alert"><Status kind="danger">{failure}</Status></div>
+      <FieldError>{failure}</FieldError>
     {/if}
-    <div class="flex flex-wrap justify-end gap-2">
+    </form>
+    <Dialog.Footer>
       <Button variant="outline" type="button" onclick={() => { open = false; }}>{m.clients_cancel()}</Button>
-      <Button variant="default" type="submit" disabled={saving} aria-busy={saving}>{m.clients_save()}</Button>
-    </div>
-  </form>
-</Dialog.Content>
+      <Button variant="default" type="submit" form="{formId}-form" disabled={saving} aria-busy={saving}>{m.clients_save()}</Button>
+    </Dialog.Footer>
+  </Dialog.Content>
 </Dialog.Root>

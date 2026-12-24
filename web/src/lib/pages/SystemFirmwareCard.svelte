@@ -1,6 +1,7 @@
 <script lang="ts">
 import FileUp from '@lucide/svelte/icons/file-up';
 import Button from '#lib/components/ui/button/button.svelte';
+import Checkbox from '#lib/components/ui/checkbox/checkbox.svelte';
 import Input from '#lib/components/ui/input/input.svelte';
 import Label from '#lib/components/ui/label/label.svelte';
 import {
@@ -139,15 +140,10 @@ async function flash(event: SubmitEvent) {
         </Notice>
         {#if image.validation.valid}
           <form class="flex flex-col gap-3" onsubmit={flash}>
-            <label class="flex items-center gap-2">
-              <input
-                type="checkbox"
-                checked={keep}
-                onchange={(e) => (keepSettings = e.currentTarget.checked)}
-                disabled={busy || !canKeep}
-              />
+            <Label class="font-normal">
+              <Checkbox bind:checked={() => keep, (on) => (keepSettings = on)} disabled={busy || !canKeep} />
               {m.firmware_keep()}
-            </label>
+            </Label>
             {#if !canKeep}<Status kind="warn">{m.firmware_no_backup()}</Status>{/if}
             {#if !keep}<Status kind="danger">{m.firmware_wipe_warning()}</Status>{/if}
             <Label class="grid gap-2">
