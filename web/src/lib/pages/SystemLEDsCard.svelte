@@ -27,6 +27,13 @@ let form = $state<LEDSchedule>({ enabled: false, off_at: '23:00', on_at: '07:00'
 const formSync = formFrom(loader, (data) => {
   form = { ...data.schedule };
 });
+const dirty = $derived.by(() => {
+  const s = loader.data?.schedule;
+  return (
+    s !== undefined &&
+    (form.enabled !== s.enabled || form.off_at !== s.off_at || form.on_at !== s.on_at)
+  );
+});
 const problem = $derived(scheduleProblem(form));
 
 const mutation = apiMutation({
@@ -94,7 +101,7 @@ const formId = $props.id();
   </LoadState>
 </Section>
 
-<Section title={m.leds_schedule()}>
+<Section title={m.leds_schedule()} footerOpen={dirty}>
   {#if loader.data}
     <form id={formId} onsubmit={save}>
       <SettingsRow label={m.leds_schedule_row()} description={m.leds_schedule_hint()} for="leds-night">
@@ -115,7 +122,7 @@ const formId = $props.id();
     </form>
   {/if}
   {#snippet footer()}
-    {#if loader.data && (form.enabled || loader.data.schedule.enabled)}
+    {#if loader.data}
       <Button variant="default" type="submit" form={formId} disabled={busy || problem !== undefined}>{m.leds_schedule_save()}</Button>
     {/if}
   {/snippet}
