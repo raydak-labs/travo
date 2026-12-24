@@ -120,7 +120,7 @@ async function connectDialog(driver, base, vp, shoot) {
     .locator('[role="dialog"]', { hasText: 'HomeUplink' })
     .waitFor({ state: 'visible' });
   await shoot('internet-connect-dialog');
-  await driver.page.locator('[role="dialog"] [aria-label="Join HomeUplink"]').click();
+  await driver.page.locator('[role="dialog"] [aria-label="Rejoin HomeUplink"]').click();
   await driver.page.locator('[role="dialog"] input[type="password"]').waitFor({ state: 'visible' });
   await shoot('wifi-join-connected-dialog');
 }

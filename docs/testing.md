@@ -58,6 +58,10 @@ Test router: GL-AXT1800, OpenWrt 25.12.6, `ssh root@192.168.1.1` (default; key a
 - `wifi-profiles.spec.ts`: saved uplinks (#72) save, duplicate refusal, reorder, rollback and connected-profile forget warning at 390 px in light and dark.
 - `components.spec.ts`: keyboard/focus traps, form validation, confirmations, transaction controls, mobile drawer and `InfoTip` at 390 px and 1280 px in dark mode (ADR 0013; light/dark contrast is verified on every route in `a11y.spec.ts`).
 - `mutations.spec.ts`: single-request TanStack mutations (DDNS, SSH keys, Clients reservations) and SQM sidebar visibility after install without reload.
+- `port-forwards.spec.ts`: adding, editing and switching a port forward, a refusal that reopens the dialog with the edits, and the devices table on a phone.
+- `network-map.spec.ts`: the dashboard map from 320 px to 1440 px: centring, distances, cut or overlapping text, also with old values, a login page and long names; its details by touch, and Retry.
+- `uplinks.spec.ts`, `vpn-profiles.spec.ts`: the uplink list with its dialogs, and WireGuard profiles (add, use, keep, delete).
+- `wifi-share.spec.ts`, `wifi-ap-edit.spec.ts`, `wifi-connected-network.spec.ts`: the QR code and password of an access point, a refused access point edit, and the Connected mark in the scan.
 - `a11y.spec.ts`: WCAG 2.1 A/AA checks via `@axe-core/playwright` on every route in `ROUTE_LIST` in light and dark mode.
 
 **Screenshots.** A PR that changes what the UI shows carries a few images of the key elements it changes, chosen by the author, each with a caption a reviewer can check against the diff. Not every changed shot, not full pages, no list of what was left out.
