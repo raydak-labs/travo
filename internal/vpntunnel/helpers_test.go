@@ -159,9 +159,21 @@ func loadCapture(t *testing.T, d *mock.Device, parse func(config, out string) ([
 }
 
 type stageOnly struct {
-	d       *mock.Device
-	probe   txn.Probe
-	configs []string
+	d         *mock.Device
+	probe     txn.Probe
+	configs   []string
+	pending   bool // another change waits for its answer
+	confirmed []string
+}
+
+func (f *stageOnly) ShowSettled(ctx context.Context, config string) (txn.Settled, error) {
+	sections, err := f.d.Show(ctx, config)
+	return txn.Settled{Sections: sections, NoTransactionSince: func() (bool, error) { return !f.pending, nil }}, err
+}
+
+func (f *stageOnly) Confirm(id string) (txn.Status, error) {
+	f.confirmed = append(f.confirmed, id)
+	return txn.Status{State: txn.Confirmed}, nil
 }
 
 func (f *stageOnly) BeginWireGuard(ctx context.Context, summary string, stage func(context.Context) error, probe txn.Probe) (txn.Status, error) {
@@ -205,6 +217,13 @@ func (s selected) SelectedConfig() (vpnprofiles.Config, error) { return s.cfg, n
 
 func (s selected) SelectedProfile() (string, vpnprofiles.Config, error) {
 	return strings.Repeat("a", 32), s.cfg, nil
+}
+
+func (s selected) Config(id string) (vpnprofiles.Config, error) {
+	if id != strings.Repeat("a", 32) {
+		return vpnprofiles.Config{}, vpnprofiles.ErrNotFound
+	}
+	return s.cfg, nil
 }
 
 // uciKeys stages keys as plain options, like the real writer's end state.

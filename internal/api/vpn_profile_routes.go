@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"net/http"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -31,8 +32,8 @@ func (s *server) registerVPNProfiles(a huma.API) {
 	importOp.DefaultStatus = http.StatusCreated
 	importOp.MaxBodyBytes = 512 << 10
 	register(s, false, importOp, a, s.importVPNProfile)
-	register(s, false, op("selectVPNProfile", http.MethodPost, path+"/{id}/select", "Select a WireGuard profile", "vpn", 400, 404, 503), a, s.changeVPNProfile(false))
-	register(s, false, op("deleteVPNProfile", http.MethodDelete, path+"/{id}", "Delete a WireGuard profile", "vpn", 400, 404, 503), a, s.changeVPNProfile(true))
+	register(s, false, op("selectVPNProfile", http.MethodPost, path+"/{id}/select", "Select a WireGuard profile", "vpn", 400, 404, 503), a, s.selectVPNProfile)
+	register(s, false, op("deleteVPNProfile", http.MethodDelete, path+"/{id}", "Delete a WireGuard profile", "vpn", 400, 404, 409, 503), a, s.deleteVPNProfile)
 }
 func vpnError(err error) error {
 	switch {
@@ -66,19 +67,41 @@ func (s *server) importVPNProfile(_ context.Context, in *vpnImportInput) (*vpnIm
 	}
 	return &vpnImportOutput{Body: summary}, nil
 }
-func (s *server) changeVPNProfile(del bool) func(context.Context, *vpnProfileID) (*vpnListOutput, error) {
-	return func(_ context.Context, in *vpnProfileID) (*vpnListOutput, error) {
-		if s.VPNProfiles == nil {
-			return nil, vpnError(vpnprofiles.ErrUnavailable)
-		}
-		change := s.VPNProfiles.Select
-		if del {
-			change = s.VPNProfiles.Delete
-		}
-		list, err := change(in.ID)
-		if err != nil {
-			return nil, vpnError(err)
-		}
-		return &vpnListOutput{Body: list}, nil
+func (s *server) selectVPNProfile(_ context.Context, in *vpnProfileID) (*vpnListOutput, error) {
+	if s.VPNProfiles == nil {
+		return nil, vpnError(vpnprofiles.ErrUnavailable)
 	}
+	list, err := s.VPNProfiles.Select(in.ID)
+	if err != nil {
+		return nil, vpnError(err)
+	}
+	return &vpnListOutput{Body: list}, nil
+}
+
+// deleteVPNProfile clears the tunnel's copy of the keys first: when that is refused or fails,
+// the profile stays and the user can try again.
+func (s *server) deleteVPNProfile(ctx context.Context, in *vpnProfileID) (*vpnListOutput, error) {
+	if s.VPNProfiles == nil {
+		return nil, vpnError(vpnprofiles.ErrUnavailable)
+	}
+	if s.VPNTunnel != nil {
+		if err := s.VPNTunnel.Forget(ctx, in.ID); err != nil {
+			if ce := commonTxnError(err); ce != nil {
+				return nil, ce
+			}
+			slog.Warn("vpn profile keys not removed from wg0", "err", err)
+			return nil, fail(503, "vpn_tunnel_unavailable", "The profile's keys could not be removed from the tunnel, so the profile was kept")
+		}
+	}
+	list, err := s.VPNProfiles.Delete(in.ID)
+	if err != nil {
+		return nil, vpnError(err)
+	}
+	if s.VPNTunnel != nil {
+		// The tunnel may have been switched off since the first look, which left the keys in place.
+		if err := s.VPNTunnel.Forget(ctx, in.ID); err != nil {
+			slog.Warn("vpn profile deleted while the tunnel changed; its keys may still be on wg0", "err", err)
+		}
+	}
+	return &vpnListOutput{Body: list}, nil
 }

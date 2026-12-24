@@ -46,6 +46,8 @@ type ConnectivityReader interface {
 
 type VPNTunnelSetter interface {
 	Set(context.Context, bool) (txn.Status, error)
+	// Forget removes a deleted profile's keys from a tunnel that is off.
+	Forget(ctx context.Context, profileID string) error
 }
 
 type VPNStatusReader interface {

@@ -16,6 +16,8 @@ func (f setTunnelFunc) Set(ctx context.Context, enabled bool) (txn.Status, error
 	return f(ctx, enabled)
 }
 
+func (f setTunnelFunc) Forget(context.Context, string) error { return nil }
+
 func TestVPNTunnelMutation(t *testing.T) {
 	var change VPNTunnelSetter
 	e := newEnvWithDashboard(t, nil, nil, nil, func(d *Deps) {

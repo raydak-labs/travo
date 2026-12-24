@@ -162,7 +162,9 @@ async function change(
           ? m.vpn_invalid()
           : code === 'profile_limit'
             ? m.vpn_limit()
-            : m.vpn_save_failed(),
+            : code === 'transaction_pending'
+              ? m.vpn_tunnel_busy()
+              : m.vpn_save_failed(),
       );
       return false;
     }
@@ -175,7 +177,8 @@ async function change(
     if (action === 'import') notify.success(m.vpn_imported({ name: label }));
     else if (action === 'delete') notify.success(m.vpn_profile_deleted({ name: label }));
     else if (!enabled) notify.success(m.vpn_profile_selected({ name: label }));
-    await invalidate(getGetVpnProfilesQueryKey());
+    // The tunnel's state names the selection ("Profile ready"), so it moves with it.
+    await invalidate(getGetVpnProfilesQueryKey(), getGetVpnStatusQueryKey());
     return true;
   } catch {
     if (!request.signal.aborted) notify.error(m.vpn_save_failed());
