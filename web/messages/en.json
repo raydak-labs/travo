@@ -1254,7 +1254,7 @@
   "vpn_import_description": "Paste a WireGuard configuration from your VPN provider.",
   "tailscale_page_description": "Join this router to your tailnet: reach it from anywhere, use an exit node, share the LAN.",
   "clients_devices_title": "Devices",
-  "network_lan_description": "The router’s own address, IPv6, the addresses it hands out, and local DNS names.",
+  "network_lan_description": "The router's own address, IPv6, the addresses it hands out, and local DNS names.",
   "network_port_forwards_description": "Reach your network from outside: port forwards and a host name that follows the router.",
   "network_diagnostics_description": "Check reachability from the router and wake devices on the LAN.",
   "system_logs_description": "Recent router messages, for troubleshooting.",

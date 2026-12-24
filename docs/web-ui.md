@@ -147,7 +147,7 @@ has at most one filled button. Layout inside the page asks the container (`@4xl/
   page (`createGuardedTxn` stops with its owner). The dialog closes once the change starts, because
   Keep and Roll back are in the toast; a refusal opens it again with the edits (`WANDialog`).
 - **Buttons:** the page and section actions are `outline` (with a leading icon for add);
-  `default` (filled) is only the submit of a dialog or form; external pages (LuCI, AdGuard
+  `default` (filled) is only the submit of a dialog or form, and at most one main action in the page header; external pages (LuCI, AdGuard
   Home) are `ghost` with a trailing external-link icon; danger actions use `destructive`, sit
   last and still ask through `ConfirmDialog`. Text is never a bare link inside a row: use
   `LinkRow` or a button.

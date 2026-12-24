@@ -11,7 +11,7 @@ import InfoTip from './InfoTip.svelte';
 import { motion } from './motion';
 
 // One block of a page: its title (the h2; PageHeader owns the h1) stands on the page, its rows sit on
-// one quiet surface below. A section whose title line says it all (a switch) has no surface.
+// one quiet surface below. `bare` leaves the surface to the content.
 let {
   title,
   description,
