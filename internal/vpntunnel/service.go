@@ -30,11 +30,15 @@ type ProfileStore interface {
 type Profiles interface {
 	ProfileStore
 	SelectedProfile() (id string, config vpnprofiles.Config, err error)
+	// Config answers vpnprofiles.ErrNotFound for a profile that is not saved.
+	Config(id string) (vpnprofiles.Config, error)
 }
 
 type Transactions interface {
 	BeginWireGuard(context.Context, string, func(context.Context) error, txn.Probe) (txn.Status, error)
 	BeginWireGuardWith(context.Context, string, []string, func(context.Context) error, txn.Probe) (txn.Status, error)
+	ShowSettled(ctx context.Context, config string) (txn.Settled, error)
+	Confirm(id string) (txn.Status, error)
 }
 
 type Service struct {
@@ -178,6 +182,9 @@ func (s *Service) stageDisable(ctx context.Context) error {
 	}
 	if !enabled {
 		return txn.ErrNoChanges
+	}
+	if s.profileDeleted(current) {
+		return s.stageRemove(ctx, current)
 	}
 	if err := s.uci.Set(ctx, "network", iface, "disabled", "1"); err != nil {
 		return errUnavailable

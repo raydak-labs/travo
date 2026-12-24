@@ -166,6 +166,21 @@ func (s *Service) change(id string, del bool) (List, error) {
 	return d.list(), nil
 }
 
+// Config returns a private snapshot of one saved profile.
+func (s *Service) Config(id string) (Config, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	d, err := s.load()
+	if err != nil {
+		return Config{}, err
+	}
+	i := d.index(id)
+	if i < 0 {
+		return Config{}, ErrNotFound
+	}
+	return d.Profiles[i].Config, nil
+}
+
 // SelectedConfig returns a private snapshot for applying the selected profile.
 func (s *Service) SelectedConfig() (Config, error) {
 	_, config, err := s.SelectedProfile()

@@ -1503,7 +1503,7 @@
   "vpn_still_using": "The tunnel still uses {name}",
   "vpn_still_using_deleted": "The tunnel still uses a deleted profile",
   "vpn_still_using_body": "Switch to start using {name}. The connection pauses briefly.",
-  "vpn_delete_running_body": "The tunnel keeps running with this profile until you turn it off or switch. The profile and its keys are removed from your saved profiles.",
+  "vpn_delete_running_body": "The tunnel keeps running with this profile until you turn it off or switch. The profile is deleted now; its keys leave the router with it once the tunnel is off.",
   "clients_summary": "{online} online · {wifi} WiFi · {lan} LAN",
   "clients_traffic": "Traffic",
   "clients_total": "Total ↓ {down} · ↑ {up}",
