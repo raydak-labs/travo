@@ -136,6 +136,20 @@ async function keep(profile: { id: string; name: string }) {
   }
 }
 
+const failed = {
+  import: m.vpn_import_failed,
+  select: m.vpn_select_failed,
+  delete: m.vpn_delete_failed,
+};
+const reasons: Record<string, () => string> = {
+  invalid_profile: m.vpn_invalid,
+  profile_limit: m.vpn_limit,
+  profile_not_found: m.vpn_profile_gone,
+  transaction_pending: m.vpn_tunnel_busy,
+  uci_busy: m.vpn_tunnel_busy,
+  vpn_tunnel_unavailable: m.vpn_keys_not_removed,
+};
+
 /** Resolves to whether the change was saved. */
 async function change(
   action: 'import' | 'select' | 'delete',
@@ -154,18 +168,13 @@ async function change(
           : await deleteVpnProfile(id, options);
     if (request.signal.aborted) return false;
     if (!response.data) {
-      const code = errorCode(response.error);
+      const code = errorCode(response.error) ?? '';
       notify.error(
-        m.vpn_change_failed(),
+        failed[action]({ name: label }),
         undefined,
-        code === 'invalid_profile'
-          ? m.vpn_invalid()
-          : code === 'profile_limit'
-            ? m.vpn_limit()
-            : code === 'transaction_pending'
-              ? m.vpn_tunnel_busy()
-              : m.vpn_save_failed(),
+        (reasons[code] ?? m.vpn_save_failed)(),
       );
+      if (code === 'profile_not_found') void invalidate(getGetVpnProfilesQueryKey());
       return false;
     }
     if (action === 'import') {
@@ -181,7 +190,8 @@ async function change(
     await invalidate(getGetVpnProfilesQueryKey(), getGetVpnStatusQueryKey());
     return true;
   } catch {
-    if (!request.signal.aborted) notify.error(m.vpn_save_failed());
+    if (!request.signal.aborted)
+      notify.error(failed[action]({ name: label }), undefined, m.vpn_save_failed());
     return false;
   } finally {
     if (!request.signal.aborted) pending = false;
