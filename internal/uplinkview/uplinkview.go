@@ -1,5 +1,4 @@
-// Package uplinkview is the dashboard's uplink snapshot for the topology diagram and the
-// uplink cards. It runs on every dashboard stream tick, so it reads only cheap sources: one
+// Package uplinkview is the dashboard's uplink snapshot for the network map. It runs on every dashboard stream tick, so it reads only cheap sources: one
 // interface dump, one wireless status, sysfs, the failover state file, `uci export mwan3`, the
 // kernel default route, and one `iwinfo info` on the wwan STA while it is up (for its signal).
 // No package manager query and no fan-out the data does not need (docs/invariants.md §4).
@@ -36,7 +35,7 @@ type Uplink struct {
 	SSID       *string `json:"ssid" nullable:"true" doc:"wwan only: SSID of the uplink STA; null when unknown or not wwan"`
 	Kind       *string `json:"kind" nullable:"true" doc:"usbtether only: tether protocol of the bound link (rndis, ncm, ecm, ipheth); null when unknown or not usbtether"`
 	Proto      *string `json:"proto" nullable:"true" doc:"netifd protocol (dhcp, static, pppoe, ...); null when not configured"`
-	Gateway    *string `json:"gateway" nullable:"true" doc:"IPv4 gateway of the kernel default route when this uplink carries it; null otherwise"`
+	Gateway    *string `json:"gateway" nullable:"true" doc:"IPv4 gateway of the kernel default route when this uplink carries it (a VPN tunnel's own route left out); null otherwise"`
 	Band       *string `json:"band" nullable:"true" doc:"wwan only: band of the STA's radio (2g, 5g, 6g); null when unknown or not wwan"`
 	SignalDBm  *int    `json:"signal_dbm" nullable:"true" doc:"wwan only: STA signal in dBm while wwan is up; null otherwise"`
 }
@@ -155,7 +154,7 @@ type Service struct {
 	UCI      device.UCI
 	Links    device.NetLinkReader
 	Failover FailoverSettings
-	Routes   device.DefaultRouteReader // optional: nil leaves gateway null
+	Routes   device.UplinkRouteReader // optional: nil leaves gateway null
 }
 
 // Uplinks never mutates; only the interface dump is required.
@@ -179,7 +178,7 @@ func (s *Service) Uplinks(ctx context.Context) (Uplinks, error) {
 	}
 	in.Failover = s.failover(ctx)
 	if s.Routes != nil {
-		if route, found, err := s.Routes.DefaultIPv4Route(ctx); err == nil && found {
+		if route, found, err := s.Routes.UplinkIPv4Route(ctx); err == nil && found {
 			in.Route = &route
 		}
 	}

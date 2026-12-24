@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/raydak-labs/travo/internal/device"
@@ -58,6 +59,67 @@ func TestDefaultRouteVia(t *testing.T) {
 				t.Fatalf("got %+v, %v, %v", got, found, err)
 			}
 		})
+	}
+}
+
+// Without a metric the uplink's default route is gone while the tunnel holds one.
+func TestUplinkBelowACapturedTunnel(t *testing.T) {
+	for _, state := range []string{"connected", "no-handshake", "disabled"} {
+		t.Run(state, func(t *testing.T) {
+			raw, err := os.ReadFile("../../../testdata/device/axt1800-25.12.6/wireguard/" + state + "/ip-route-main.txt")
+			if err != nil {
+				t.Fatal(err)
+			}
+			d := Device{Run: func(_ context.Context, _ string, args ...string) (string, int, error) {
+				if args[len(args)-1] != "default" {
+					return string(raw), 0, nil
+				}
+				for line := range strings.Lines(string(raw)) {
+					if strings.HasPrefix(line, "default ") {
+						return line, 0, nil
+					}
+				}
+				return "", 0, nil
+			}}
+			got, found, err := d.UplinkIPv4Route(t.Context())
+			if err != nil || !found || got.Device != "phy0-sta0" || got.Gateway != "10.0.1.1" {
+				t.Fatalf("got %+v, %v, %v", got, found, err)
+			}
+		})
+	}
+}
+
+// The first line is the captured full tunnel's (wireguard/connected/ip-route-main.txt), the
+// others are made up to cover the ranking.
+func TestUplinkRouteBelowATunnel(t *testing.T) {
+	const wg = "default dev wg0 proto static scope link \n"
+	for _, tc := range []struct{ label, routes, winner string }{
+		{"tunnel over WiFi", wg + "default via 10.0.1.1 dev phy0-sta0 proto static src 10.0.1.157 metric 10", "phy0-sta0"},
+		{"best of two uplinks", wg + "default dev sta metric 20\ndefault dev wan metric 10", "wan"},
+		{"no tunnel", "default dev sta metric 20", "sta"},
+		{"uplink route gone", wg, ""},
+	} {
+		t.Run(tc.label, func(t *testing.T) {
+			d := Device{Run: func(context.Context, string, ...string) (string, int, error) { return tc.routes, 0, nil }}
+			got, found, err := d.UplinkIPv4Route(t.Context())
+			if err != nil || found != (tc.winner != "") || got.Device != tc.winner {
+				t.Fatalf("got %+v, %v, %v", got, found, err)
+			}
+		})
+	}
+}
+
+func TestEndpointRoutesMustAgree(t *testing.T) {
+	const sta = "192.0.2.1 via 10.0.1.1 dev sta proto static \n"
+	for routes, want := range map[string]bool{
+		sta: true,
+		sta + "192.0.2.2 via 10.0.1.1 dev sta proto static": true,
+		sta + "192.0.2.2 via 10.0.2.1 dev wan proto static": false,
+		"198.51.100.0/24 via 10.0.1.1 dev sta":              false,
+	} {
+		if got, found := endpointUplink(routes); found != want || found && got.Device != "sta" {
+			t.Errorf("%q: %+v, %v", routes, got, found)
+		}
 	}
 }
 

@@ -158,7 +158,7 @@ func buildAPIDeps(w apiWiring) api.Deps {
 	if links, ok := w.deps.Device.(device.NetLinkReader); ok {
 		uplinks.Links = links
 	}
-	if routes, ok := w.deps.Device.(device.DefaultRouteReader); ok {
+	if routes, ok := w.deps.Device.(device.UplinkRouteReader); ok {
 		uplinks.Routes = routes
 	}
 	if w.fo != nil {

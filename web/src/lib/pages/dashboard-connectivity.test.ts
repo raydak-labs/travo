@@ -52,6 +52,7 @@ describe('Dashboard connectivity', () => {
       { state: 'ready' },
       {
         active_interface: 'phy0-sta0',
+        uplink_interface: 'phy0-sta0',
         medium: 'wifi',
         carrier: true,
         internet: 'offline',
@@ -69,6 +70,7 @@ describe('Dashboard connectivity', () => {
       { state: 'error', message: 'Connectivity unavailable' },
       {
         active_interface: 'phy0-sta0',
+        uplink_interface: 'phy0-sta0',
         medium: 'wifi',
         carrier: true,
         internet: 'captive',
@@ -87,7 +89,13 @@ describe('Dashboard connectivity', () => {
   it('has no refresh button for the pushed connectivity source', () => {
     const body = dashboard(
       { state: 'ready' },
-      { active_interface: 'phy0-sta0', carrier: true, internet: 'online', portal_url: null },
+      {
+        active_interface: 'phy0-sta0',
+        uplink_interface: 'phy0-sta0',
+        carrier: true,
+        internet: 'online',
+        portal_url: null,
+      },
     );
     expect(body).not.toContain('>Refresh<');
   });
@@ -106,6 +114,7 @@ describe('Dashboard connectivity', () => {
       { state: 'ready' },
       {
         active_interface: 'phy0-sta0',
+        uplink_interface: 'phy0-sta0',
         medium: 'wifi',
         carrier: true,
         internet: 'online',
@@ -121,6 +130,7 @@ describe('Dashboard connectivity', () => {
       { state: 'ready' },
       {
         active_interface: 'phy0-sta0',
+        uplink_interface: 'phy0-sta0',
         carrier: true,
         internet: 'captive',
         portal_url: 'http://portal.example/login?a=1&b=2',
@@ -136,6 +146,7 @@ describe('Dashboard connectivity', () => {
   it('offers the automatic login only while a portal is detected', () => {
     const snapshot = {
       active_interface: 'phy0-sta0',
+      uplink_interface: 'phy0-sta0',
       carrier: true,
       internet: 'captive',
       portal_url: 'http://portal.example/login',
@@ -155,6 +166,7 @@ describe('Dashboard connectivity', () => {
       { state: 'ready' },
       {
         active_interface: 'phy0-sta0',
+        uplink_interface: 'phy0-sta0',
         medium: 'wifi',
         carrier: true,
         internet: 'offline',
@@ -168,6 +180,7 @@ describe('Dashboard connectivity', () => {
       { state: 'ready' },
       {
         active_interface: 'phy0-sta0',
+        uplink_interface: 'phy0-sta0',
         medium: 'wifi',
         carrier: false,
         internet: 'offline',
@@ -182,6 +195,7 @@ describe('Dashboard connectivity', () => {
       { state: 'ready' },
       {
         active_interface: 'phy0-sta0',
+        uplink_interface: 'phy0-sta0',
         carrier: true,
         internet: 'online',
         portal_url: null,
@@ -199,6 +213,7 @@ describe('Dashboard connectivity', () => {
       { state: 'ready' },
       {
         active_interface: 'phy0-sta0',
+        uplink_interface: 'phy0-sta0',
         carrier: true,
         internet: 'online',
         portal_url: null,
@@ -214,6 +229,7 @@ describe('Dashboard connectivity', () => {
   it('offers the wwan renew only when the daemon says it applies', () => {
     const snapshot = {
       active_interface: 'phy0-sta0',
+      uplink_interface: 'phy0-sta0',
       carrier: true,
       internet: 'captive',
       portal_url: null,
@@ -233,6 +249,7 @@ describe('Dashboard connectivity', () => {
   describe('without a connected uplink', () => {
     const noRoute = {
       active_interface: null,
+      uplink_interface: null,
       carrier: null,
       internet: 'offline',
       portal_url: null,

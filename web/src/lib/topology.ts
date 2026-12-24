@@ -31,7 +31,7 @@ export type TopologyModel = {
   /** null = no clients data, never 0. */
   clients: { wifi: number; lan: number; partial: boolean } | null;
   internet: DashboardConnectivity['internet'];
-  /** What `internet` proves about the active uplink: nothing while failover may send the check elsewhere. */
+  /** What `internet` proves about the active uplink: nothing while failover or the tunnel may send the check elsewhere. */
   uplinkInternet: DashboardConnectivity['internet'];
   vpn: 'connected' | 'connecting' | 'off' | 'unknown';
   tailscale: 'connected' | 'off' | 'absent' | 'unknown';
@@ -120,9 +120,21 @@ function tailscaleState(status: TailscaleStatus | undefined): TopologyModel['tai
   return 'off';
 }
 
+/**
+ * What the internet check says about the uplink itself. Under a full tunnel it leaves through the
+ * tunnel, so a failure may be the tunnel's and blames no uplink.
+ */
+export function internetByUplink(
+  connectivity: DashboardConnectivity | undefined,
+): DashboardConnectivity['internet'] {
+  if (connectivity === undefined) return 'unknown';
+  const direct = connectivity.uplink_interface === connectivity.active_interface;
+  return direct || connectivity.internet === 'online' ? connectivity.internet : 'unknown';
+}
+
 /** The model the dashboard topology diagram draws. A missing input only blanks its own part. */
 export function topologyModel(input: TopologyInput): TopologyModel {
-  const activeDevice = input.connectivity?.active_interface ?? null;
+  const activeDevice = input.connectivity?.uplink_interface ?? null;
   const clients = input.clients;
   return {
     sources: SOURCE_ORDER.map((name) => source(name, input, activeDevice)),
@@ -140,7 +152,7 @@ export function topologyModel(input: TopologyInput): TopologyModel {
     internet: input.connectivity?.internet ?? 'unknown',
     uplinkInternet: input.uplinks?.failover?.enabled
       ? 'unknown'
-      : (input.connectivity?.internet ?? 'unknown'),
+      : internetByUplink(input.connectivity),
     vpn: vpnState(input.vpn),
     tailscale: tailscaleState(input.tailscale),
   };

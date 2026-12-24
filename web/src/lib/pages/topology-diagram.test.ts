@@ -83,7 +83,7 @@ describe('TopologyDiagram', () => {
   it('draws standby dashed and unknown with text', () => {
     const standby = topologyModel({
       uplinks,
-      connectivity: { ...connectivity, active_interface: null },
+      connectivity: { ...connectivity, active_interface: null, uplink_interface: null },
     });
     expect(html(standby)).toContain('topology-link-standby');
     expect(sourceItem(html(standby), 'standby')).toContain('Standby');

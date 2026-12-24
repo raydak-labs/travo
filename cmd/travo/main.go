@@ -219,6 +219,7 @@ func run(addr, listenTLS, proxyListen string, useMock, firstRun bool, hostAllow 
 		}
 		shared := connectivity.New(ctx, routes, deps.Device, probe, clock.Now)
 		shared.Links, _ = deps.Device.(device.NetLinkReader)
+		shared.Uplinks, _ = deps.Device.(device.UplinkRouteReader)
 		connection, dnsLayers.AfterApply = shared, shared.Invalidate
 		bypass := captive.NewBypass(dnsLayers, deps.Device, routes, clock.Now)
 		captiveAssist = bypass

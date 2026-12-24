@@ -240,6 +240,7 @@ async function tailscaleUnfinished(driver, base, vp, shoot) {
 // The hotel DNS bypass is still on after the uplink went away (#443).
 const BYPASS_NO_UPLINK = {
   active_interface: null,
+  uplink_interface: null,
   carrier: null,
   medium: null,
   internet: 'offline',
