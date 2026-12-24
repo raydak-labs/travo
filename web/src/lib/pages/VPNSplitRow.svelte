@@ -19,8 +19,8 @@ let open = $state(false);
 let draft = $state<string>();
 const text = $derived(draft ?? split.data?.routes.join('\n') ?? '');
 const txn = createGuardedTxn(
-  () => {
-    draft = undefined;
+  (settled) => {
+    if (settled) draft = undefined;
     return invalidate(getGetVpnSplitQueryKey());
   },
   {
@@ -33,6 +33,14 @@ const txn = createGuardedTxn(
   },
 );
 attachGuardedTxn('vpn-split', txn, m.vpn_tunnel_applying);
+
+async function save(event: SubmitEvent) {
+  event.preventDefault();
+  open = false;
+  await txn.run();
+  // A refusal comes back to the edits.
+  if (txn.error && !txn.transaction) open = true;
+}
 </script>
 
 <!-- One row in the VPN page's traffic rules; the routes are edited in a dialog. -->
@@ -55,7 +63,7 @@ attachGuardedTxn('vpn-split', txn, m.vpn_tunnel_applying);
       <Dialog.Title level={2}>{m.vpn_split()}</Dialog.Title>
       <Dialog.Description>{m.vpn_split_help()}</Dialog.Description>
     </Dialog.Header>
-    <form id={formId} class="grid gap-2" onsubmit={(event) => { event.preventDefault(); open = false; void txn.run(); }}>
+    <form id={formId} class="grid gap-2" onsubmit={save}>
       <Label for="{formId}-routes">{m.vpn_split_routes()}</Label>
       <Textarea id="{formId}-routes" class="w-full font-mono" rows={6} value={text} oninput={(event) => { draft = event.currentTarget.value; }} spellcheck="false" placeholder="10.0.0.0/8"></Textarea>
     </form>
