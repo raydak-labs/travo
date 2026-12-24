@@ -138,7 +138,7 @@ describe('WiFi join', () => {
       props: { ...props, save: async () => undefined },
     }).body;
     expect(body).toContain('Save');
-    expect(body).toContain('A join that you keep also saves the network.');
+    expect(body).toContain('Join connects now, then asks if you want to keep the network.');
     expect(body).toContain('type="submit"');
   });
 

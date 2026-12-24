@@ -1,6 +1,6 @@
 import { m } from '../paraglide/messages.js';
 import { client } from './client';
-import { getVpndns, getVpnKillSwitch, getVpnSplit, getVpnStatus } from './gen';
+import { getVpndns, getVpnKillSwitch, getVpnProfiles, getVpnSplit, getVpnStatus } from './gen';
 import { APIRequestError } from './request';
 import type { Client } from './transport';
 
@@ -16,6 +16,14 @@ export async function fetchKillSwitch(signal?: AbortSignal, requestClient: Clien
   const { data, response } = await getVpnKillSwitch({ signal, client: requestClient });
   if (!data) {
     throw new APIRequestError(m.vpn_kill_unavailable(), response?.status);
+  }
+  return data;
+}
+
+export async function fetchVpnProfiles(signal?: AbortSignal, requestClient: Client = client) {
+  const { data, response } = await getVpnProfiles({ signal, client: requestClient });
+  if (!data) {
+    throw new APIRequestError(m.vpn_unavailable(), response?.status);
   }
   return data;
 }

@@ -13,7 +13,10 @@ import SettingsRow from '../ui/SettingsRow.svelte';
 import Status from '../ui/Status.svelte';
 import { killSwitchRefusal } from '../vpn-tunnel.svelte';
 
-let { tunnel }: { tunnel?: TunnelStatus } = $props();
+let {
+  tunnel,
+  stale = false,
+}: { tunnel?: TunnelStatus /** The tunnel's last read failed. */; stale?: boolean } = $props();
 
 const state = apiQuery(() => getGetVpnKillSwitchQueryKey(), fetchKillSwitch, 10000);
 const txn = createGuardedTxn<boolean>(() => invalidate(getGetVpnKillSwitchQueryKey()), {
@@ -56,7 +59,10 @@ async function change(enable: boolean) {
       {#if state.data}
         {@const on = state.data.enabled}
         <!-- The one leak risk on the page: LAN traffic is unprotected the moment the tunnel drops. -->
-        {#if connected && !on}<Status kind="warn">{m.vpn_kill_leak_risk()}</Status>{/if}
+        {#if connected && !on}
+          <span class={stale ? 'opacity-60' : ''}><Status kind="warn">{m.vpn_kill_leak_risk()}</Status></span>
+          {#if stale}<Status kind="stale">{m.load_stale()}</Status>{/if}
+        {/if}
         <Switch
           id="vpn-kill-switch"
           bind:checked={() => on, (value) => void change(value)}

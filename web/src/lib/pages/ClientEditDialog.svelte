@@ -60,7 +60,7 @@ const formId = $props.id();
   <Dialog.Content portalProps={{ disabled: typeof window === "undefined" }}
  onCloseAutoFocus={(event) => { event.preventDefault(); close(); }}>
     <Dialog.Header>
-      <Dialog.Title level={2} class="leading-snug break-words">{m.clients_edit_name({ name: clientName(initial.client) })}</Dialog.Title>
+      <Dialog.Title level={2}>{m.clients_edit_name({ name: clientName(initial.client) })}</Dialog.Title>
       <Dialog.Description class="font-mono">{initial.client.mac}</Dialog.Description>
     </Dialog.Header>
     <form id="{formId}-form" class="grid gap-4" onsubmit={onSubmit}>

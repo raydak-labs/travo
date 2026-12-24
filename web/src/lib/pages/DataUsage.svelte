@@ -50,6 +50,9 @@ const clearBudget = apiMutation<void, { view: DataUsageView }>({
   ...saved,
   fn: () => clearDataBudget(),
   success: () => m.usage_reset_done(),
+  onSuccess: ({ view }) => {
+    queryClient.setQueryData<DataUsageView>([...getGetDataUsageQueryKey()], view);
+  },
 });
 const busy = $derived(saveBudget.isPending || clearBudget.isPending);
 
@@ -130,18 +133,18 @@ async function reset() {
           {/if}
         </LoadState>
       </Section>
-    {/snippet}
-    {#snippet second()}
       {#if loader.data}
         <Section title={m.usage_uptime_title({ days: Math.round(loader.data.retention_hours / 24) })} info={m.usage_uptime_note()}>
           <DataUsageLog view={loader.data} />
         </Section>
       {/if}
     {/snippet}
+    {#snippet second()}
+      {#if loader.data && loader.data.days.length > 0}
+        <Section title={m.usage_per_day()}><DataUsageCharts view={loader.data} /></Section>
+      {/if}
+    {/snippet}
   </Columns>
-  {#if loader.data && loader.data.days.length > 0}
-    <Section title={m.usage_per_day()}><DataUsageCharts view={loader.data} /></Section>
-  {/if}
 </div>
 
 {#if editing && loader.data}

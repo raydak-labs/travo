@@ -29,7 +29,7 @@ describe('OpenWrt updates card', () => {
     );
     expect(body).toContain('dnsmasq');
     expect(body).toContain('Upgrade in LuCI');
-    expect(body).toContain('Check releases and packages');
+    expect(body).toContain('Check version and packages');
   });
 
   it('says when no check ran yet', () => {

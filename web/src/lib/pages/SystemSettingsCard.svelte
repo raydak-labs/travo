@@ -60,6 +60,7 @@ function save(event: SubmitEvent) {
     return;
   }
   failure = undefined;
+  formSync.keep();
   saveMutation.mutate([current, { hostname, zonename, ntpEnabled, servers }]);
 }
 const formId = $props.id();

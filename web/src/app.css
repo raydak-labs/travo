@@ -204,6 +204,10 @@ body {
   stroke: var(--ok);
   opacity: 0.8;
 }
+.topology-link-warn {
+  stroke: var(--warn);
+  opacity: 0.8;
+}
 .topology-link-standby {
   stroke: var(--info);
   stroke-dasharray: 4 3;
@@ -224,14 +228,15 @@ body {
 .topology-dot-warn {
   background: var(--warn);
 }
-.topology-dot-danger {
-  background: var(--danger);
-}
 .topology-dot-down,
 .topology-dot-unknown,
 .topology-dot-not_configured {
   background: var(--neutral);
   opacity: 0.5;
+}
+.topology-node-warn {
+  color: var(--warn);
+  border-color: color-mix(in oklab, var(--warn) 60%, transparent);
 }
 .topology-node-active {
   color: var(--ok);
@@ -253,11 +258,12 @@ body {
   border-color: color-mix(in oklab, var(--text-muted) 65%, transparent);
 }
 
-/* An off switch and an empty checkbox are controls, not hairlines: they need more contrast than --border. */
+/* An off switch, an empty checkbox and an empty radio button are controls, not hairlines: they need more contrast than --border. */
 [data-slot="switch"][data-state="unchecked"] {
   background-color: color-mix(in srgb, var(--text) 26%, var(--surface));
 }
-[data-slot="checkbox"][data-state="unchecked"] {
+[data-slot="checkbox"][data-state="unchecked"],
+[data-slot="radio-group-item"][data-state="unchecked"] {
   border-color: color-mix(in srgb, var(--text) 36%, var(--surface));
 }
 

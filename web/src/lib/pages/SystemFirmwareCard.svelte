@@ -87,7 +87,7 @@ async function flash(event: SubmitEvent) {
 }
 </script>
 
-<Section title={m.firmware_title()} description={m.firmware_intro()} info={m.firmware_info()}>
+<Section title={m.firmware_title()} info={`${m.firmware_intro()} ${m.firmware_info()}`}>
   {#if started || status.data?.pending}
     <Notice tone="danger" role="status" aria-live="polite">{m.firmware_started()}</Notice>
   {:else}
@@ -99,13 +99,11 @@ async function flash(event: SubmitEvent) {
             <input id="firmware-file" type="file" accept=".bin,.img,.itb" class="sr-only" bind:this={fileInput} bind:files disabled={busy} />
             <span class="text-sm break-all text-muted-foreground">{files?.[0] ? `${files[0].name} · ${formatBytes(files[0].size)}` : m.firmware_no_file()}</span>
             <Button variant="outline" size="sm" type="button" disabled={busy} onclick={() => fileInput?.click()}><FileUp aria-hidden="true" />{m.firmware_choose()}</Button>
+            {#if files?.length}
+              <Button size="sm" type="submit" disabled={busy}>{busy && !image ? m.firmware_uploading() : m.firmware_upload()}</Button>
+            {/if}
           {/snippet}
         </SettingsRow>
-        <div class="flex justify-end">
-          <Button variant={files?.length ? 'default' : 'outline'} type="submit" disabled={busy || !files?.length}>
-            {busy && !image ? m.firmware_uploading() : m.firmware_upload()}
-          </Button>
-        </div>
       </form>
       {#if image}
         <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2">

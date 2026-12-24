@@ -2,7 +2,8 @@ import { render } from 'svelte/server';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { APConfig, WiFiSummary } from '../api/gen';
 import { getGetWiFiAccessPointsQueryKey, getGetWiFiGuestQueryKey } from '../api/gen';
-import { resetQueries, seedQuery } from '../query.test-helper';
+import type { QueryView } from '../query';
+import { resetQueries, seedQuery, seedQueryError } from '../query.test-helper';
 import WiFiAccessPoints from './WiFiAccessPoints.svelte';
 
 const ap: APConfig = {
@@ -23,10 +24,19 @@ const liveAP = (section: string, up: boolean | null) => ({
 });
 const radio = (up: boolean) => [{ band: '5g' as const, disabled: false, name: 'radio0', up }];
 
+const loaded = (data: WiFiSummary): QueryView<WiFiSummary> => ({
+  data,
+  error: null,
+  isPending: false,
+  isError: false,
+  isFetching: false,
+  refetch: () => {},
+});
+
 function page(live: Partial<WiFiSummary>, enabled = true) {
   seedQuery(getGetWiFiAccessPointsQueryKey(), [{ ...ap, enabled }]);
   return render(WiFiAccessPoints, {
-    props: { live: { aps: [], radios: radio(true), stas: [], ...live }, apply: () => {} },
+    props: { live: loaded({ aps: [], radios: radio(true), stas: [], ...live }), apply: () => {} },
   }).body;
 }
 
@@ -46,6 +56,15 @@ describe('WiFi access points', () => {
     const body = page({ aps: [liveAP('default_radio0', null)] });
     expect(body).toContain('Unknown');
     expect(body).not.toContain('status-danger');
+  });
+
+  it('reports one failure with one Retry when every WiFi read fails', () => {
+    seedQueryError(getGetWiFiAccessPointsQueryKey(), 'WiFi is unavailable');
+    seedQueryError(getGetWiFiGuestQueryKey(), 'WiFi is unavailable');
+    const live = { ...loaded({ aps: [], radios: [], stas: [] }), data: undefined, isError: true };
+    const body = render(WiFiAccessPoints, { props: { live, apply: () => {} } }).body;
+    expect(body.match(/role="alert"/g)).toHaveLength(1);
+    expect(body).not.toContain('Guest network');
   });
 
   it('marks an enabled guest network that is down', () => {

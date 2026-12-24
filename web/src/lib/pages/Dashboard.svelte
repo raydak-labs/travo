@@ -75,7 +75,7 @@ let trafficOpen = $state(false);
     <CaptivePortalCard info={connectivity.data} refresh={connectivity.retry} />
   {/if}
 
-  <div class="grid gap-8 @4xl/page:grid-cols-[minmax(0,1fr)_22rem] @7xl/page:grid-cols-[minmax(0,1fr)_26rem]">
+  <div class="grid gap-8 @min-[60rem]/page:grid-cols-[minmax(0,1fr)_22rem] @5xl/page:grid-cols-[minmax(0,1fr)_24rem] @7xl/page:grid-cols-[minmax(0,1fr)_26rem]">
   <!-- The map needs width; phones and narrow windows get the same facts from the cards below. -->
   <!-- The map fills the height of the column beside it. -->
   <div class="hidden lg:block [&>section]:h-full [&_[data-slot=card]]:flex-1 [&_[data-slot=card]]:justify-center">
@@ -112,6 +112,7 @@ let trafficOpen = $state(false);
     <div class="lg:hidden">
       <UplinkCards
         sources={topology.sources}
+        internet={topology.uplinkInternet}
         uplinks={events.uplinks}
         status={{ connectivity: connectivity.status, throughput: throughput.status }}
       />

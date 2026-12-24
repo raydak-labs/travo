@@ -137,7 +137,7 @@ async function run(it: CatalogItem, action: CatalogAction) {
 
   <Columns>
     {#snippet first()}
-      <Section title={m.services_installed()} description={m.services_installed_description()}>
+      <Section title={m.services_installed()}>
         <ul class="divide-y divide-border">
           <ServiceRow title={m.adguard_title()} description={m.adguard_about()}>
             {#snippet status()}
@@ -193,7 +193,7 @@ async function run(it: CatalogItem, action: CatalogAction) {
       </Section>
     {/snippet}
     {#snippet second()}
-      <Section title={m.services_available()} description={m.catalog_intro()}>
+      <Section title={m.services_available()} info={m.catalog_intro()}>
         <LoadState {...loadView(catalog)}>
           {#if catalog.data?.busy}<Status kind="warn">{m.catalog_err_busy()}</Status>{/if}
           {#if catalog.data && available.length === 0}

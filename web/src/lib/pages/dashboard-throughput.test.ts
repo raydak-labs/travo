@@ -104,12 +104,12 @@ describe('Dashboard Tailscale', () => {
   });
 });
 
-describe('Dashboard Quick status Tailscale row', () => {
+describe('Dashboard VPN section, Tailscale row', () => {
   const installed = { ...tailscale, installed: true, version: '1.104.1' };
   const connected = { ...installed, running: true, backend_state: 'Running' };
-  const quick = (body: string) => {
+  const vpn = (body: string) => {
     const plain = body.replace(/<!--[^>]*-->/g, '');
-    const start = plain.indexOf('Quick status');
+    const start = plain.indexOf('>VPN</h2>');
     return plain.slice(start, plain.indexOf('aria-labelledby', start + 1));
   };
   beforeEach(() => {
@@ -124,7 +124,7 @@ describe('Dashboard Quick status Tailscale row', () => {
 
   it('links the Tailscale page with its state and an on switch when connected', () => {
     dashboardEvents.tailscale.data = connected;
-    const part = quick(dashboard({ state: 'ready' }, []));
+    const part = vpn(dashboard({ state: 'ready' }, []));
     expect(part).toMatch(/<a href="#\/vpn\/tailscale"[^>]*>Tailscale<\/a>/);
     expect(part).toContain('Connected');
     expect(switchState(part, 'dashboard-tailscale-switch')).toEqual({
@@ -135,7 +135,7 @@ describe('Dashboard Quick status Tailscale row', () => {
 
   it('shows an off switch when installed but stopped', () => {
     dashboardEvents.tailscale.data = installed;
-    const part = quick(dashboard({ state: 'ready' }, []));
+    const part = vpn(dashboard({ state: 'ready' }, []));
     expect(part).toContain('Off');
     expect(switchState(part, 'dashboard-tailscale-switch')).toEqual({
       checked: false,
@@ -146,11 +146,11 @@ describe('Dashboard Quick status Tailscale row', () => {
   it('disables the switch while busy or stale', () => {
     dashboardEvents.tailscale.data = { ...connected, busy: true };
     expect(
-      switchState(quick(dashboard({ state: 'ready' }, [])), 'dashboard-tailscale-switch'),
+      switchState(vpn(dashboard({ state: 'ready' }, [])), 'dashboard-tailscale-switch'),
     ).toEqual({ checked: true, disabled: true });
     dashboardEvents.tailscale.data = connected;
     dashboardEvents.tailscale.status = { state: 'error', message: 'Tailscale unavailable' };
-    const part = quick(dashboard({ state: 'ready' }, []));
+    const part = vpn(dashboard({ state: 'ready' }, []));
     expect(part).toContain('Last known value');
     expect(switchState(part, 'dashboard-tailscale-switch')).toEqual({
       checked: true,
@@ -160,7 +160,7 @@ describe('Dashboard Quick status Tailscale row', () => {
 
   it('names an interrupted change and leaves the switch usable for the retry', () => {
     dashboardEvents.tailscale.data = { ...connected, busy: true, blocked: true };
-    const part = quick(dashboard({ state: 'ready' }, []));
+    const part = vpn(dashboard({ state: 'ready' }, []));
     expect(part).toContain('Connected · Last change unfinished');
     expect(switchState(part, 'dashboard-tailscale-switch')).toEqual({
       checked: true,
@@ -170,14 +170,14 @@ describe('Dashboard Quick status Tailscale row', () => {
 
   it('hides the row when the package is absent', () => {
     dashboardEvents.tailscale.data = tailscale;
-    const part = quick(dashboard({ state: 'ready' }, []));
+    const part = vpn(dashboard({ state: 'ready' }, []));
     expect(part).not.toContain('#/vpn/tailscale');
     expect(part).not.toContain('dashboard-tailscale-switch');
   });
 
   it('keeps the row with the error and Retry when the first read fails', () => {
     dashboardEvents.tailscale.status = { state: 'error', message: 'Tailscale unavailable' };
-    const part = quick(dashboard({ state: 'ready' }, []));
+    const part = vpn(dashboard({ state: 'ready' }, []));
     expect(part).toContain('#/vpn/tailscale');
     expect(part).toContain('Tailscale unavailable');
     expect(part).toContain('Retry');

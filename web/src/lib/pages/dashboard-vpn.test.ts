@@ -1,7 +1,7 @@
 import { render } from 'svelte/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TunnelStatus } from '../api/gen';
-import { getGetVpnStatusQueryKey } from '../api/gen';
+import { getGetVpnKillSwitchQueryKey, getGetVpnStatusQueryKey } from '../api/gen';
 import { resetQueries, seedQuery, seedQueryError } from '../query.test-helper';
 import type { LoadStatus } from '../ui/load-status';
 import { switchState } from '../ui/switch-html.test-helper';
@@ -72,6 +72,18 @@ describe('Dashboard VPN quick action', () => {
       });
     },
   );
+
+  it.each([
+    ['configured', true, 'Kill switch blocks LAN devices'],
+    ['no_handshake', true, 'Kill switch blocks LAN devices'],
+    ['connected', false, 'Kill switch off'],
+    ['connected', true, undefined],
+    ['configured', false, undefined],
+  ] as const)('tunnel %s with the kill switch on: %s says %s', (state, enabled, hint) => {
+    seedQuery(getGetVpnKillSwitchQueryKey(), { enabled });
+    const shown = dashboard(state).match(/Kill switch (blocks LAN devices|off)/)?.[0];
+    expect(shown).toBe(hint);
+  });
 
   it('shows unavailable status without a toggle', () => {
     const body = dashboard(undefined, { state: 'error', message: 'Tunnel status unavailable' });

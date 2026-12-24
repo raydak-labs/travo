@@ -49,7 +49,8 @@ describe('VPN overview', () => {
       'connected',
       { installed: true, running: true, backend_state: 'Running' },
     );
-    expect(body).toContain('Mullvad DE');
+    // The selected profile may not be the one the running tunnel uses.
+    expect(body).not.toContain('Mullvad DE');
     expect(switchState(body, 'vpn-tunnel-switch')).toEqual({ checked: true, disabled: false });
     expect(body).toContain('Connected');
   });

@@ -24,7 +24,7 @@ function describe(title: string, values: readonly (number | null)[]): string {
 </script>
 
   {#if frame}
-    <dl class="grid gap-x-10 gap-y-6 @4xl/page:grid-cols-2">
+    <dl class="grid gap-6">
       {#each dayUplinks(v.days) as name (name)}
         {@const daily = dailyTraffic(v.days, name)}
         <div>

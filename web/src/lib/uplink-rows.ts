@@ -144,7 +144,7 @@ export function wifiRow(
   } else if (sta.associated === null) {
     row.status = { kind: 'neutral', text: m.wifi_unknown() };
   } else if (live && input.state === 'down') {
-    row.status = { kind: 'warn', text: m.uplink_row_no_address() };
+    row.status = { kind: input.stale ? 'neutral' : 'warn', text: m.uplink_row_no_address() };
   } else {
     row.status = { kind: 'ok', text: m.wifi_connected() };
   }
@@ -159,7 +159,8 @@ function usedPhone(input: RowInput, up: boolean): RowStatus {
     return status('usbtether', { ...input, state: 'standby' });
   }
   const problem = noInternet('usbtether', input);
-  return problem ? { kind: 'warn', text: problem } : { kind: 'ok', text: m.failover_up() };
+  if (problem) return { kind: input.stale ? 'neutral' : 'warn', text: problem };
+  return { kind: input.stale ? 'neutral' : 'ok', text: m.failover_up() };
 }
 
 export function usbRow(input: RowInput & { usb?: USBTetherStatus; busy?: boolean }): UplinkRow {

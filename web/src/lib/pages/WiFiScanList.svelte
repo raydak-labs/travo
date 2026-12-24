@@ -80,7 +80,7 @@ const levels = {
           </span>
         </Collapsible.Trigger>
         {#if join}
-          <Button variant={connected ? 'ghost' : 'outline'} size="sm"
+          <Button variant="outline" size="sm"
             type="button"
             class="shrink-0"
             disabled={busy || network.security === 'other'}

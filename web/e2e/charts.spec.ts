@@ -105,6 +105,20 @@ async function checkCanvases(page: Page, count: number) {
   }
 }
 
+/** Phones show one history chart at a time: every one in the list draws; ends on the first. */
+async function checkHistoryCharts(page: Page, width: number) {
+  if (width >= 768) return checkCanvases(page, 4);
+  const picker = page.getByRole('combobox', { name: 'Chart', exact: true });
+  const names = ['Traffic · USB tethering', 'Clients', 'Uptime', 'Traffic · WiFi uplink (wwan)'];
+  for (const name of names) {
+    await picker.click();
+    await expect(page.getByRole('option')).toHaveCount(names.length);
+    await page.getByRole('option', { name }).click();
+    await expect(page.locator(CHART)).toHaveAttribute('aria-label', name);
+    await checkCanvases(page, 1);
+  }
+}
+
 async function hoverChart(page: Page, n: number, fraction: number, expected: string) {
   const over = page.locator(CHART).nth(n).locator('.u-over');
   await over.scrollIntoViewIfNeeded();
@@ -225,7 +239,7 @@ for (const vp of VIEWPORTS) {
       const end = lastPoint.at;
       const place = (i: number) => ((points[i]?.at ?? 0) - (end - 86400)) / 86400;
 
-      await checkCanvases(page, 4);
+      await checkHistoryCharts(page, vp.width);
       await hoverChart(page, 0, place(10), `${day[10]} ${WWAN_TENTH}`);
       await keyboardChart(page, 0, day, place, {
         home: `${day[0]} ${WWAN_FIRST}`,
@@ -243,7 +257,7 @@ for (const vp of VIEWPORTS) {
       const weekPoints = historyBody(168).points;
       const week = weekPoints.map((p) => bucketTime.format(p.at * 1000));
       const weekPlace = (i: number) => ((weekPoints[i]?.at ?? 0) - (end - 7 * 86400)) / (7 * 86400);
-      await checkCanvases(page, 4);
+      await checkHistoryCharts(page, vp.width);
       await keyboardChart(page, 0, week, weekPlace, {
         home: `${week[0]} ${WWAN_FIRST}`,
         end: `${week.at(-1)} ${NO_VALUES}`,

@@ -68,7 +68,7 @@ describe('TopologyDiagram', () => {
   it('renders each source state with its text and connector class', () => {
     const body = html(full);
     expect(sourceItem(body, 'active')).toContain('Active');
-    expect(sourceItem(body, 'active')).toContain('href="#/wifi"');
+    expect(sourceItem(body, 'active')).toContain('href="#/internet"');
     expect(sourceItem(body, 'down')).toContain('Down');
     expect(sourceItem(body, 'down')).toContain('href="#/internet"');
     expect(sourceItem(body, 'not_configured')).toContain('Not set up');
@@ -195,5 +195,24 @@ describe('TopologyDiagram', () => {
   it('uses no arbitrary pixel text sizes', async () => {
     const source = (await import('./TopologyDiagram.svelte?raw')).default as string;
     expect(source).not.toMatch(/text-\[/);
+  });
+});
+
+describe('an active uplink without internet', () => {
+  it('is a warning in words and colour, not a green Active', () => {
+    for (const [status, text] of [
+      ['offline', 'No internet'],
+      ['captive', 'Login needed'],
+    ] as const) {
+      const model = topologyModel({
+        uplinks,
+        connectivity: { ...connectivity, internet: status },
+      });
+      const body = html(model);
+      expect(body).toContain('topology-link-warn');
+      expect(body).not.toContain('topology-link-active');
+      expect(sourceItem(body, 'active')).toContain(text);
+      expect(sourceItem(body, 'active')).not.toContain('Active');
+    }
   });
 });

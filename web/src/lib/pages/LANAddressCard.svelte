@@ -108,7 +108,7 @@ async function save(event: SubmitEvent) {
 const formId = $props.id();
 </script>
 
-<Section title={m.lan_title()} description={m.lan_intro()} info={m.lan_info()} footerOpen={!moving && loader.data !== undefined && (sending || txn.busy || address.trim() !== loader.data.address)}>
+<Section title={m.lan_title()} info={m.lan_info()} footerOpen={!moving && loader.data !== undefined && (sending || txn.busy || address.trim() !== loader.data.address)}>
   {#if moving}
     <Notice tone="warn" role="status">
       {#if left > 0}

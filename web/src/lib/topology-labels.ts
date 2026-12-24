@@ -30,12 +30,22 @@ export const sourceKind: Record<SourceState, StatusKind> = {
   unknown: 'neutral',
 };
 
+/** An uplink's state in words. `internet` is the model's `uplinkInternet`: only the active uplink can be "up, but useless". */
+export function sourceChip(state: SourceState, internet: TopologyModel['internet']): Chip {
+  if (state === 'active' && internet === 'offline') {
+    return { kind: 'warn', label: m.uplink_row_no_internet };
+  }
+  if (state === 'active' && internet === 'captive')
+    return { kind: 'warn', label: m.uplink_row_login };
+  return { kind: sourceKind[state], label: stateLabel[state] };
+}
+
 type Chip = { kind: StatusKind; label: () => string };
 
 export const internetChip: Record<TopologyModel['internet'], Chip> = {
   online: { kind: 'ok', label: m.dashboard_internet_online },
   captive: { kind: 'warn', label: m.dashboard_internet_captive },
-  offline: { kind: 'danger', label: m.dashboard_internet_offline },
+  offline: { kind: 'warn', label: m.dashboard_internet_offline },
   unknown: { kind: 'neutral', label: m.topology_state_unknown },
 };
 
@@ -54,8 +64,11 @@ export const tailscaleChip: Record<Exclude<TopologyModel['tailscale'], 'absent'>
 };
 
 /** "WAN: active, 12 Mbit/s down, 1 Mbit/s up" for the figure's text alternative. */
-export function sourceSummary(source: TopologySource): string {
-  const parts = [stateLabel[source.state]()];
+export function sourceSummary(
+  source: TopologySource,
+  internet: TopologyModel['internet'] = 'unknown',
+): string {
+  const parts = [sourceChip(source.state, internet).label()];
   if (source.detail) parts.push(source.detail);
   if (source.rate) {
     parts.push(m.topology_rate_down({ rate: formatBitRate(source.rate.rxBitsPerSecond) }));

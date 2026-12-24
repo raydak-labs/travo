@@ -75,7 +75,7 @@ function onClose() {
  onInteractOutside={(event) => event.preventDefault()}
  onCloseAutoFocus={(event) => { event.preventDefault(); if (returnFocus instanceof HTMLElement) returnFocus.focus(); onClose(); }}>
     <Dialog.Header>
-      <Dialog.Title level={2} class="leading-snug break-words">{m.wifi_join_network({ ssid: network.ssid })}</Dialog.Title>
+      <Dialog.Title level={2}>{m.wifi_join_network({ ssid: network.ssid })}</Dialog.Title>
     </Dialog.Header>
     <form id="{formId}-form" class="grid gap-4" onsubmit={onSubmit} bind:this={form}>
     {#if connected}

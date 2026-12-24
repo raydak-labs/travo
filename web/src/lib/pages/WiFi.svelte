@@ -327,9 +327,8 @@ async function changeProfiles(
   <Columns>
     {#snippet first()}
   <Section title={m.wifi_aps_title()} description={m.wifi_aps_description()}>
-    {#if summary.isError}<LoadState {...loadView(summary)}><span></span></LoadState>{/if}
     {#key apVersion}
-      <WiFiAccessPoints {...{ busy, apply: submitAP }} live={summary.data} />
+      <WiFiAccessPoints {...{ busy, apply: submitAP }} live={summary} />
     {/key}
   </Section>
     {/snippet}

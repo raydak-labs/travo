@@ -48,7 +48,7 @@ async function read(section: string, signal: AbortSignal) {
 <Dialog.Root open={ap !== undefined} onOpenChange={(open) => { if (!open) close(); }}>
   <Dialog.Content portalProps={{ disabled: typeof window === 'undefined' }}>
     <Dialog.Header>
-      <Dialog.Title level={2} class="leading-snug break-words">{m.wifi_share_name({ ssid: ssid })}</Dialog.Title>
+      <Dialog.Title level={2}>{m.wifi_share_name({ ssid: ssid })}</Dialog.Title>
       <Dialog.Description>{share && !share.key ? m.wifi_share_open() : m.wifi_share_help()}</Dialog.Description>
     </Dialog.Header>
     {#if failure}

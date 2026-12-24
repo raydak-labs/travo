@@ -6,24 +6,26 @@ import Button from '#lib/components/ui/button/button.svelte';
 import type { DashboardUplinks } from '../api/gen';
 import { formatBitRate } from '../format';
 import { m } from '../paraglide/messages.js';
-import { href } from '../router';
-import type { SourceState, TopologySource, UplinkName } from '../topology';
-import { sourceLabel, stateLabel } from '../topology-labels';
+import { CONNECT_QUERY, href } from '../router';
+import type { TopologyModel, TopologySource, UplinkName } from '../topology';
+import { sourceChip, sourceLabel } from '../topology-labels';
 import LoadState from '../ui/LoadState.svelte';
 import type { LoadStatus } from '../ui/load-status';
 import Section from '../ui/Section.svelte';
 import Status from '../ui/Status.svelte';
-import type { StatusKind } from '../ui/status';
+
 import { bandLabel } from '../wifi';
 
 // One card, a row per uplink: its state, and for one that is up what it is connected to, its address
 // and live traffic. On phones this carries what the network map shows on desktop.
 let {
   sources,
+  internet,
   uplinks,
   status,
 }: {
   sources: TopologySource[];
+  internet: TopologyModel['internet'];
   uplinks: { status: LoadStatus; data?: DashboardUplinks; retry: () => void };
   /** The state also comes from connectivity, the rate from throughput: each marks its own part stale. */
   status: { connectivity: LoadStatus; throughput: LoadStatus };
@@ -33,18 +35,9 @@ const stateStale = $derived(status.connectivity.state !== 'ready');
 const rateStale = $derived(status.throughput.state !== 'ready');
 
 const icons: Record<UplinkName, typeof Wifi> = { wan: Cable, wwan: Wifi, usbtether: Smartphone };
-const configure: Record<UplinkName, string> = {
-  wan: href('/internet'),
-  wwan: href('/wifi'),
-  usbtether: href('/internet'),
-};
-const kind: Record<SourceState, StatusKind> = {
-  active: 'ok',
-  standby: 'info',
-  down: 'neutral',
-  not_configured: 'neutral',
-  unknown: 'neutral',
-};
+// Setting up WiFi means joining a network, so its dialog opens at once.
+const setup = (name: UplinkName) =>
+  name === 'wwan' ? `${href('/internet')}?${CONNECT_QUERY}` : href('/internet');
 const detailLabel: Record<UplinkName, () => string> = {
   wan: m.uplink_card_address,
   wwan: m.uplink_card_network,
@@ -65,16 +58,18 @@ const protoLabel = (proto: string) => protoLabels[proto]?.() ?? proto;
       {#each sources as source (source.name)}
         {@const Icon = icons[source.name]}
         {@const u = raw(source.name)}
+        <!-- A down uplink stays calm here: another one may be carrying the traffic. -->
+        {@const chip = sourceChip(source.state, internet)}
         {@const connected = Boolean(u?.ipv4) || source.state === 'active' || source.state === 'standby'}
         <li class="flex flex-col gap-3 py-3 first:pt-0 last:pb-0">
           <div class="flex min-h-8 items-center gap-3">
             <Icon aria-hidden="true" size={18} class="shrink-0 text-muted-foreground" />
             <h3 class="min-w-0 flex-1 font-medium">{sourceLabel[source.name]()}</h3>
             {#if source.state === 'not_configured'}
-              <Button variant="outline" size="sm" href={configure[source.name]} aria-label={m.uplink_card_setup_name({ uplink: sourceLabel[source.name]() })}>{m.uplink_card_setup()}</Button>
+              <Button variant="outline" size="sm" href={setup(source.name)} aria-label={m.uplink_card_setup_name({ uplink: sourceLabel[source.name]() })}>{m.uplink_card_setup()}</Button>
             {:else}
               <span class={stateStale && source.state !== 'unknown' ? 'opacity-60' : ''}>
-                <Status kind={kind[source.state]}>{stateLabel[source.state]()}</Status>
+                <Status kind={source.state === 'down' ? 'neutral' : chip.kind}>{chip.label()}</Status>
               </span>
               {#if stateStale && source.state !== 'unknown'}<Status kind="stale">{m.load_stale()}</Status>{/if}
             {/if}
