@@ -98,3 +98,21 @@ test('using another profile restarts the tunnel with it, or leaves the old one i
   await expect(row('Office')).toContainText('In use');
   await expect(row('Home')).not.toContainText('In use');
 });
+
+test('refused split tunnel routes come back as typed', async ({ page }) => {
+  await page.route('**/api/v1/vpn/split', (route) =>
+    route.request().method() === 'GET'
+      ? route.fulfill({ json: { routes: ['10.0.0.0/8'] } })
+      : route.fulfill({ status: 400, json: { code: 'validation' } }),
+  );
+  await openRoute(page, '/vpn', { width: 390, height: 844, scheme: 'dark' });
+  await page
+    .locator('[data-slot=settings-row]', { hasText: 'Split: 1 routes use the VPN' })
+    .getByRole('button', { name: 'Edit', exact: true })
+    .click();
+  const routes = page.getByRole('dialog').getByRole('textbox');
+  await routes.fill('10.0.0.0/8\n10.1.0/16');
+  await page.getByRole('button', { name: 'Save routes' }).click();
+  await expect(page.getByText(/Enter up to 32 distinct IPv4 prefixes/)).toBeVisible();
+  await expect(routes).toHaveValue('10.0.0.0/8\n10.1.0/16');
+});
