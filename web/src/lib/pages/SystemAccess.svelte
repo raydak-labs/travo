@@ -191,6 +191,6 @@ async function revoke(token: Token) {
   </Dialog.Content>
 </Dialog.Root>
 
-<TokenSecretDialog {created} close={() => { created = undefined; }} />
+<TokenSecretDialog {created} close={() => { created = undefined; createMutation.reset(); }} />
 
 <ConfirmDialog {confirm} />

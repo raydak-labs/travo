@@ -20,6 +20,9 @@ export const queryClient = new QueryClient({
       refetchOnReconnect: false,
     },
     mutations: {
+      // Nothing reads a finished one again, and it holds what was sent and answered (passwords, tokens).
+      // Not 0: a mutation still pending when its page closes would rearm that timer without a pause.
+      gcTime: 1_000,
       retry: false,
       networkMode: 'always',
     },
