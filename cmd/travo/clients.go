@@ -19,7 +19,8 @@ func newClients(deps app.Deps) api.Clients {
 	if !hasLeases || !hasNeigh || !hasKicker || deps.Txn == nil {
 		return nil
 	}
+	bridge, _ := deps.Device.(device.BridgePortReader)
 	return &clients.Service{UCI: deps.Device, Ubus: deps.Device, Neigh: neigh, Leases: leases, Kicker: kicker, Reload: deps.Device,
-		Txns: deps.Txn, Guards: deps.Guards, Now: time.Now,
+		Txns: deps.Txn, Guards: deps.Guards, Now: time.Now, Bridge: bridge,
 		Aliases: &clients.AliasStore{Path: filepath.Join(deps.Paths.State, "clients.json")}}
 }

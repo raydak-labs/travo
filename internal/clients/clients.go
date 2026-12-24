@@ -22,10 +22,10 @@ type Connection string
 const (
 	// WiFi: an associated, authorized station of an enabled AP (hostapd get_clients).
 	WiFi Connection = "wifi"
-	// LAN: in the LAN-side neighbour table but on no AP's station list. br-lan carries wired
-	// and WiFi clients alike (device-facts §5), so this is Ethernet or WiFi that just left.
+	// LAN: in the LAN-side neighbour table, on no AP's station list and not known to be gone.
 	LAN Connection = "lan"
-	// Offline: known only from a lease, reservation, alias or block.
+	// Offline: known only from a lease, reservation, alias or block, or from a neighbour entry
+	// that outlived the device's link (Inputs.Gone).
 	Offline Connection = "offline"
 )
 
@@ -48,7 +48,7 @@ type Client struct {
 	LeaseExpiresIn *int64 `json:"lease_expires_in,omitempty" doc:"Seconds until the DHCP lease expires; absent for no or an infinite lease"`
 	Reserved       bool   `json:"reserved" doc:"A DHCP reservation holds this MAC"`
 	Blocked        bool   `json:"blocked" doc:"A Travo block rule rejects this MAC's forwarded traffic"`
-	Caller         bool   `json:"caller" doc:"The device this request came from"`
+	Caller         bool   `json:"caller" doc:"The device this request came from; always false in the dashboard stream, which all pages share"`
 }
 
 // AP is one enabled access point interface and its stations.
@@ -62,6 +62,7 @@ type AP struct {
 type Inputs struct {
 	Leases       []facts.Lease
 	Neighbours   []facts.Neighbour
+	Gone         map[string]bool // MACs of neighbours that are on no link any more
 	APs          []AP
 	Reservations []Reservation
 	Blocked      []string
@@ -105,7 +106,10 @@ func Merge(in Inputs) []Client {
 	}
 	for _, n := range in.Neighbours {
 		c := row(n.MAC)
-		c.IP, c.Connection = n.IP.String(), LAN
+		c.IP = n.IP.String()
+		if !in.Gone[n.MAC] {
+			c.Connection = LAN
+		}
 	}
 	for _, ap := range in.APs {
 		for _, st := range ap.Stations {
