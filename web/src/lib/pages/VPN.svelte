@@ -17,7 +17,12 @@ import Columns from '../ui/Columns.svelte';
 import LinkRow from '../ui/LinkRow.svelte';
 import PageHeader from '../ui/PageHeader.svelte';
 import Section from '../ui/Section.svelte';
-import { createTunnelControl, tunnelProfile, tunnelStates } from '../vpn-tunnel.svelte';
+import {
+  createTunnelControl,
+  missingProfile,
+  tunnelProfile,
+  tunnelStates,
+} from '../vpn-tunnel.svelte';
 import TailscaleSwitch from './TailscaleSwitch.svelte';
 import { tailscaleChip, tailscaleHint } from './tailscale-states';
 import VPNDNSRow from './VPNDNSRow.svelte';
@@ -40,7 +45,7 @@ const wireguardHint = $derived.by(() => {
   const snapshot = status.data;
   if (!snapshot) return undefined;
   const state = tunnelStates[snapshot.state].label();
-  if (snapshot.state === 'disabled') return `${state} · ${m.vpn_no_profile()}`;
+  if (snapshot.state === 'disabled') return `${state} · ${missingProfile(profiles.data)}`;
   const name = tunnelProfile(snapshot, profiles.data)?.name;
   const age =
     snapshot.handshake_age_seconds !== null &&

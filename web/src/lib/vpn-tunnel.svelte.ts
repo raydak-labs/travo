@@ -20,6 +20,11 @@ export function tunnelProfile(
   return list?.profiles.find((p) => p.id === id);
 }
 
+/** Why a tunnel in state `disabled` cannot start: nothing saved, or nothing selected. */
+export function missingProfile(list: VpnProfiles | undefined): string {
+  return list?.profiles.length ? m.vpn_no_profile_selected() : m.vpn_no_profile();
+}
+
 /**
  * The two kill switch states that surprise people: off while the tunnel runs (traffic can leak)
  * and on while it does not (LAN devices have no internet).

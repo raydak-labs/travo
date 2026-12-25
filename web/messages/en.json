@@ -1351,6 +1351,7 @@
   "netview_col_policy": "Input · output · forward",
   "netview_col_networks": "Networks",
   "vpn_no_profile": "No profile yet",
+  "vpn_no_profile_selected": "No profile selected",
   "tailscale_install_hint": "Open to install",
   "logs_search": "Search the log",
   "clients_unknown": "Unknown device",
