@@ -4,10 +4,11 @@ import (
 	"bytes"
 	"context"
 	"errors"
-	"fmt"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
+	"syscall"
 	"testing"
 
 	"github.com/raydak-labs/travo/internal/device"
@@ -346,18 +347,21 @@ func TestStoppingAGHDropsThePendingRestart(t *testing.T) {
 	}
 }
 
-// The file is readable below /proc/self/fd, but no file can be created there, also as root.
+// The name leaves no room for atomicfile's temp suffix, so the file is readable but cannot
+// be replaced, also as root.
 func TestAFailedCapsWriteIsTriedAgain(t *testing.T) {
 	r := capsRig(t, false)
 	config := r.svc.Config
-	f, err := os.Open(config)
+	old, err := os.ReadFile(config)
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _ = f.Close() })
-	r.svc.Config = fmt.Sprintf("/proc/self/fd/%d", f.Fd())
-	if err := r.svc.Reconcile(t.Context()); err == nil {
-		t.Fatal("the failed write is not reported")
+	r.svc.Config = filepath.Join(t.TempDir(), strings.Repeat("a", 250))
+	if err := os.WriteFile(r.svc.Config, old, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.svc.Reconcile(t.Context()); !errors.Is(err, syscall.ENAMETOOLONG) {
+		t.Fatalf("the failed write is not reported: %v", err)
 	}
 	r.svc.Config = config
 	if err := r.svc.Reconcile(t.Context()); err != nil {
