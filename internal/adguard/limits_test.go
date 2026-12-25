@@ -354,7 +354,7 @@ func TestAFailedCapsWriteIsTriedAgain(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer f.Close()
+	t.Cleanup(func() { _ = f.Close() })
 	r.svc.Config = fmt.Sprintf("/proc/self/fd/%d", f.Fd())
 	if err := r.svc.Reconcile(t.Context()); err == nil {
 		t.Fatal("the failed write is not reported")
