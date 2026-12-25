@@ -141,18 +141,45 @@ func (s *Service) applyMemLimit(ctx context.Context) (changed bool, err error) {
 	err = s.Txns.Apply(ctx, []string{UCIConfig}, func(ctx context.Context) error {
 		return s.UCI.Set(ctx, UCIConfig, UCISection, MemLimitOption, v)
 	})
-	return err == nil, err
+	if err != nil {
+		// A failed reload comes after the commit, so the limit can be saved all the same.
+		saved, showErr := s.UCI.Show(ctx, UCIConfig)
+		_, uncapped := MemLimitTarget(saved)
+		return showErr != nil || !uncapped, err
+	}
+	return true, nil
 }
 
-// restart applies a changed init script option (GOMEMLIMIT is read at process start).
-func (s *Service) restart(ctx context.Context) error {
+// restartIfDue applies a changed init script option (GOMEMLIMIT is read at process start).
+func (s *Service) restartIfDue(ctx context.Context) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if !s.restartDue {
+		return nil
+	}
 	if err := s.idle(); err != nil {
 		return err
 	}
-	if err := s.Services.ServiceAction(ctx, Package, "restart"); err != nil {
+	running, err := s.Services.ServiceRunning(ctx, Package)
+	if err != nil {
+		return err
+	}
+	if !running {
+		s.restartDue = false // the next start reads the saved value
+		return nil
+	}
+	if err := s.restart(ctx); err != nil {
 		return fmt.Errorf("%s restart: %w", Package, err)
 	}
 	return s.waitReady(ctx)
+}
+
+// restart clears restartDue even if AGH is not ready afterwards: it read the saved
+// memlimit, and another restart would only add a DNS gap. Callers hold mu.
+func (s *Service) restart(ctx context.Context) error {
+	if err := s.Services.ServiceAction(ctx, Package, "restart"); err != nil {
+		return err
+	}
+	s.restartDue = false
+	return nil
 }

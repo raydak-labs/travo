@@ -94,7 +94,7 @@ func (s *Service) SeedMissing(ctx context.Context) error {
 	}
 	err := s.prepareConfig()
 	if err == nil {
-		err = s.Services.ServiceAction(ctx, Package, "restart")
+		err = s.restart(ctx)
 	}
 	if err == nil {
 		err = s.waitReady(ctx)
@@ -150,7 +150,7 @@ func (s *Service) Recover(ctx context.Context) error {
 		return err
 	}
 	if _, err := os.Stat(s.Backup); errors.Is(err, os.ErrNotExist) {
-		if err := s.Services.ServiceAction(ctx, Package, "restart"); err != nil {
+		if err := s.restart(ctx); err != nil {
 			return fmt.Errorf("adguard: restart after interrupted config write: %w (guard %s kept)", err, ConfigGuard)
 		}
 		if err := s.waitReady(ctx); err != nil {
@@ -168,7 +168,7 @@ func (s *Service) restore(ctx context.Context, cause error) error {
 		err = atomicfile.Write(s.Config, old, 0o600)
 	}
 	if err == nil {
-		err = s.Services.ServiceAction(ctx, Package, "restart")
+		err = s.restart(ctx)
 	}
 	if err != nil {
 		return errors.Join(cause, fmt.Errorf("adguard: restore old config: %w (guard %s kept)", err, ConfigGuard))

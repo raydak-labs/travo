@@ -171,7 +171,7 @@ func (s *Service) revertSteps(ctx context.Context, st topoState) error {
 		return err
 	}
 	// AGH may be the broken part: a failed restart must not keep dnsmasq off :53.
-	if err := s.Services.ServiceAction(ctx, Package, "restart"); err != nil {
+	if err := s.restart(ctx); err != nil {
 		slog.Warn("adguard: restart during revert", "err", err)
 	}
 	if err := s.Txns.Apply(ctx, TopologyConfigs, func(ctx context.Context) error {

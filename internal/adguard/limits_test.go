@@ -3,9 +3,12 @@ package adguard
 import (
 	"bytes"
 	"context"
+	"errors"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
+	"syscall"
 	"testing"
 
 	"github.com/raydak-labs/travo/internal/device"
@@ -209,5 +212,193 @@ func TestReconcileCapsOnceKeepsUserRaiseAndReappliesMemLimit(t *testing.T) {
 	}
 	if got, _ := os.ReadFile(r.svc.Config); !bytes.Equal(got, raised) || len(r.dev.ServiceActions) != 2 {
 		t.Fatalf("memlimit alone: yaml kept, one restart: %v", r.dev.ServiceActions)
+	}
+}
+
+func TestReconcileRetriesAFailedMemLimitRestart(t *testing.T) {
+	r := capsRig(t, true)
+	if err := os.WriteFile(r.svc.Config, Seed, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	r.dev.ServiceErr = errors.New("busy")
+	if err := r.svc.Reconcile(t.Context()); err == nil {
+		t.Fatal("the restart failure is not reported")
+	}
+	r.dev.ServiceErr = nil
+	for range 2 {
+		if err := r.svc.Reconcile(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(r.dev.ServiceActions) != 2 {
+		t.Fatalf("ServiceActions = %v, want one failed and one successful restart", r.dev.ServiceActions)
+	}
+}
+
+func TestAFailedMemLimitRestartDoesNotStartAStoppedAGH(t *testing.T) {
+	r := capsRig(t, true)
+	if err := os.WriteFile(r.svc.Config, Seed, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	r.dev.ServiceErr = errors.New("busy")
+	if err := r.svc.Reconcile(t.Context()); err == nil {
+		t.Fatal("the restart failure is not reported")
+	}
+	r.dev.ServiceErr = nil
+	for _, running := range []bool{false, true} { // the user's own start applies the limit
+		r.dev.SetService(Package, true, running)
+		if err := r.svc.Reconcile(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(r.dev.ServiceActions) != 1 {
+		t.Fatalf("ServiceActions = %v, want only the failed restart", r.dev.ServiceActions)
+	}
+}
+
+func TestAFailedMigrationDoesNotRestartAGHAgainForTheMemLimit(t *testing.T) {
+	r := capsRig(t, true)
+	r.svc.Ready = func(context.Context) error { return errors.New("connection refused") }
+	if err := r.svc.Reconcile(t.Context()); err == nil {
+		t.Fatal("the migration failure is not reported")
+	}
+	for range 2 { // inside MigrationBackoff
+		if err := r.svc.Reconcile(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(r.dev.ServiceActions) != 2 {
+		t.Fatalf("ServiceActions = %v, want only the swap and restore restarts", r.dev.ServiceActions)
+	}
+}
+
+// stoppedAfterStatus is a user who stops AGH right after Reconcile read its status.
+type stoppedAfterStatus struct {
+	device.Services
+	asked int
+}
+
+func (s *stoppedAfterStatus) ServiceRunning(context.Context, string) (bool, error) {
+	s.asked++
+	return s.asked == 1, nil
+}
+
+func TestReconcileDoesNotStartAnAGHStoppedDuringTheTick(t *testing.T) {
+	r := capsRig(t, true)
+	if err := os.WriteFile(r.svc.Config, Seed, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	r.svc.Services = &stoppedAfterStatus{Services: r.dev}
+	if err := r.svc.Reconcile(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if len(r.dev.ServiceActions) != 0 {
+		t.Fatalf("ServiceActions = %v, want none", r.dev.ServiceActions)
+	}
+}
+
+// reloadFails commits the change and then fails, like a failed reload_config.
+type reloadFails struct{ applyTxns }
+
+func (r reloadFails) Apply(ctx context.Context, configs []string, stage func(context.Context) error) error {
+	return errors.Join(r.applyTxns.Apply(ctx, configs, stage), errors.New("reload"))
+}
+
+func TestReconcileRestartsAfterAReloadFailureThatKeptTheMemLimit(t *testing.T) {
+	r := capsRig(t, true)
+	if err := os.WriteFile(r.svc.Config, Seed, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	r.svc.Txns = reloadFails{applyTxns{dev: r.dev}}
+	if err := r.svc.Reconcile(t.Context()); err == nil {
+		t.Fatal("the reload failure is not reported")
+	}
+	for range 2 {
+		if err := r.svc.Reconcile(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(r.dev.ServiceActions) != 1 {
+		t.Fatalf("ServiceActions = %v, want one restart", r.dev.ServiceActions)
+	}
+}
+
+func TestStoppingAGHDropsThePendingRestart(t *testing.T) {
+	r := capsRig(t, true)
+	if err := os.WriteFile(r.svc.Config, Seed, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	r.dev.ServiceErr = errors.New("busy")
+	if err := r.svc.Reconcile(t.Context()); err == nil {
+		t.Fatal("the restart failure is not reported")
+	}
+	r.dev.ServiceErr = nil
+	for _, on := range []bool{false, true} {
+		if err := r.svc.SetEnabled(t.Context(), on); err != nil {
+			t.Fatal(err)
+		}
+	}
+	actions := len(r.dev.ServiceActions)
+	if err := r.svc.Reconcile(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if len(r.dev.ServiceActions) != actions {
+		t.Fatalf("ServiceActions = %v, want no restart after the user's own start", r.dev.ServiceActions)
+	}
+}
+
+// The name leaves no room for atomicfile's temp suffix, so the file is readable but cannot
+// be replaced, also as root.
+func TestAFailedCapsWriteIsTriedAgain(t *testing.T) {
+	r := capsRig(t, false)
+	config := r.svc.Config
+	old, err := os.ReadFile(config)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.svc.Config = filepath.Join(t.TempDir(), strings.Repeat("a", 250))
+	if err := os.WriteFile(r.svc.Config, old, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.svc.Reconcile(t.Context()); !errors.Is(err, syscall.ENAMETOOLONG) {
+		t.Fatalf("the failed write is not reported: %v", err)
+	}
+	r.svc.Config = config
+	if err := r.svc.Reconcile(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := os.ReadFile(config); !bytes.Equal(got, Seed) {
+		t.Fatal("caps not written after the failed try")
+	}
+}
+
+// unreadableAfterApply fails the read that follows a failed reload.
+type unreadableAfterApply struct {
+	device.UCI
+	reads int
+}
+
+func (u *unreadableAfterApply) Show(ctx context.Context, config string) ([]device.Section, error) {
+	if u.reads++; u.reads == 2 {
+		return nil, errors.New("uci busy")
+	}
+	return u.UCI.Show(ctx, config)
+}
+
+func TestReconcileRestartsWhenItCannotTellIfTheMemLimitWasKept(t *testing.T) {
+	r := capsRig(t, true)
+	if err := os.WriteFile(r.svc.Config, Seed, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	r.svc.Txns = reloadFails{applyTxns{dev: r.dev}}
+	r.svc.UCI = &unreadableAfterApply{UCI: r.dev}
+	if err := r.svc.Reconcile(t.Context()); err == nil {
+		t.Fatal("the reload failure is not reported")
+	}
+	if err := r.svc.Reconcile(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if len(r.dev.ServiceActions) != 1 {
+		t.Fatalf("ServiceActions = %v, want one restart", r.dev.ServiceActions)
 	}
 }

@@ -197,7 +197,7 @@ func (s *Service) probeSwitch(ctx context.Context, st topoState, next []byte) er
 	if err := atomicfile.Write(s.Config, next, 0o600); err != nil {
 		return err
 	}
-	if err := s.Services.ServiceAction(ctx, Package, "restart"); err != nil {
+	if err := s.restart(ctx); err != nil {
 		return err
 	}
 	if err := s.waitReady(ctx); err != nil {
@@ -248,7 +248,7 @@ func (s *Service) rollBackTopology(ctx context.Context, st topoState) error {
 		err = atomicfile.Write(s.Config, old, 0o600)
 	}
 	if err == nil {
-		err = s.Services.ServiceAction(ctx, Package, "restart")
+		err = s.restart(ctx)
 	}
 	if err == nil {
 		err = s.waitReady(ctx)

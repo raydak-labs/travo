@@ -15,26 +15,24 @@ import (
 // guarded file swap: keep the old file, write the new one, restart, prove the admin API
 // answers, else restore and restart. (txn snapshots UCI only; this YAML is not UCI, see ADR 0006.)
 func (s *Service) Migrate(ctx context.Context) error {
-	_, err := s.migrate(ctx, true)
-	return err
+	return s.migrate(ctx, true)
 }
 
-// migrate reports whether it restarted AGH. A caps-only change to a stopped AGH is written
-// without a restart: restarting would start an AGH the user turned off, and the next start
-// reads the file anyway.
-func (s *Service) migrate(ctx context.Context, running bool) (restarted bool, _ error) {
+// migrate writes a caps-only change to a stopped AGH without a restart: restarting would
+// start an AGH the user turned off, and the next start reads the file anyway.
+func (s *Service) migrate(ctx context.Context, running bool) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if err := s.idle(); err != nil {
-		return false, err
+		return err
 	}
 	old, err := os.ReadFile(s.Config)
 	if err != nil {
-		return false, err
+		return err
 	}
 	out, loopback, err := Loopback(old)
 	if err != nil {
-		return false, err
+		return err
 	}
 	capped := false
 	if !s.capsApplied() {
@@ -42,20 +40,23 @@ func (s *Service) migrate(ctx context.Context, running bool) (restarted bool, _ 
 	}
 	if !loopback && !capped {
 		s.failed.Store(nil) // nothing left to do, e.g. fixed by hand after a failed try
-		return false, s.markCaps()
+		return s.markCaps()
 	}
 	if s.migrationHeldOff(old) {
-		return false, nil
+		return nil
 	}
 	if !loopback && !running {
-		return false, errors.Join(atomicfile.Write(s.Config, out, 0o600), s.markCaps())
+		if err := atomicfile.Write(s.Config, out, 0o600); err != nil {
+			return err
+		}
+		return s.markCaps()
 	}
 	rolledBack, err := s.swap(ctx, old, out)
 	s.recordMigration(old, rolledBack, err)
 	if err == nil {
 		err = s.markCaps()
 	}
-	return err == nil, err
+	return err
 }
 
 // CapsVersion is written to CapsMarker once the YAML caps (Limits) were applied. The caps
@@ -90,7 +91,7 @@ func (s *Service) swap(ctx context.Context, old, out []byte) (rolledBack bool, _
 	}
 	err := atomicfile.Write(s.Config, out, 0o600)
 	if err == nil {
-		err = s.Services.ServiceAction(ctx, Package, "restart")
+		err = s.restart(ctx)
 	}
 	if err == nil {
 		err = s.waitReady(ctx)

@@ -88,6 +88,8 @@ type Service struct {
 	mu             sync.Mutex
 	failed         atomic.Pointer[migrationFailure]
 	expertFailures int
+	// restartDue: AGH may still run without the saved memlimit. Guarded by mu.
+	restartDue bool
 }
 
 // Status never mutates.
@@ -178,20 +180,21 @@ func (s *Service) Reconcile(ctx context.Context) error {
 		return s.SeedMissing(ctx)
 	}
 	memChanged, err := s.applyMemLimit(ctx)
+	if memChanged {
+		s.mu.Lock()
+		s.restartDue = true
+		s.mu.Unlock()
+	}
 	if err != nil {
 		return err
 	}
-	restarted := false
 	// The expert config is not loopback on purpose; never migrate it back.
 	if st.Topology != TopologyExpert && st.ConfigError == "" {
-		if restarted, err = s.migrate(ctx, st.Running); err != nil {
+		if err := s.migrate(ctx, st.Running); err != nil {
 			return err
 		}
 	}
-	if memChanged && st.Running && !restarted {
-		return s.restart(ctx)
-	}
-	return nil
+	return s.restartIfDue(ctx)
 }
 
 // ErrNoDNS means the daemon runs without a DNS layer stack (no default-DNS toggle).
@@ -239,6 +242,9 @@ func (s *Service) SetEnabled(ctx context.Context, on bool) error {
 	for _, a := range actions {
 		if err := s.Services.ServiceAction(ctx, Package, a); err != nil {
 			return fmt.Errorf("%s %s: %w", Package, a, err)
+		}
+		if a == "stop" {
+			s.restartDue = false
 		}
 	}
 	if !on {
