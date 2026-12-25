@@ -12,7 +12,7 @@ type OPKG struct{ Run Runner }
 func (*OPKG) Name() string { return "opkg" }
 
 func (o *OPKG) Update(ctx context.Context) error {
-	_, _, err := run(ctx, o.Run, TierUpdate, "opkg", "update")
+	_, err := run(ctx, o.Run, TierUpdate, "opkg", "update")
 	return err
 }
 
@@ -20,7 +20,7 @@ func (o *OPKG) Install(ctx context.Context, pkg string) error {
 	if err := validPkg(pkg); err != nil {
 		return err
 	}
-	_, _, err := run(ctx, o.Run, TierInstall, "opkg", "install", pkg)
+	_, err := run(ctx, o.Run, TierInstall, "opkg", "install", pkg)
 	return err
 }
 
@@ -28,12 +28,12 @@ func (o *OPKG) Remove(ctx context.Context, pkg string) error {
 	if err := validPkg(pkg); err != nil {
 		return err
 	}
-	_, _, err := run(ctx, o.Run, TierInstall, "opkg", "remove", pkg)
+	_, err := run(ctx, o.Run, TierInstall, "opkg", "remove", pkg)
 	return err
 }
 
 func (o *OPKG) Installed(ctx context.Context) ([]Package, error) {
-	out, _, err := run(ctx, o.Run, TierQuery, "opkg", "list-installed")
+	out, err := run(ctx, o.Run, TierQuery, "opkg", "list-installed")
 	if err != nil {
 		return nil, err
 	}

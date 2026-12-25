@@ -84,8 +84,6 @@ func (s *Service) Status() StageStatus {
 	}
 }
 
-//go:fix inline
-
 func (s *Service) admit(version string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()

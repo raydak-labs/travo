@@ -5,6 +5,7 @@ package wansettings
 
 import (
 	"errors"
+	"net"
 	"net/netip"
 	"regexp"
 	"slices"
@@ -126,14 +127,8 @@ func configuredPrefix(addr, netmask string) (netip.Prefix, bool) {
 	if merr != nil || !mask.Is4() {
 		return netip.Prefix{}, false
 	}
-	b := mask.As4()
-	n := uint32(b[0])<<24 | uint32(b[1])<<16 | uint32(b[2])<<8 | uint32(b[3])
-	bits := 0
-	for n&0x80000000 != 0 {
-		bits++
-		n <<= 1
-	}
-	if n != 0 {
+	bits, size := net.IPMask(mask.AsSlice()).Size()
+	if size == 0 {
 		return netip.Prefix{}, false
 	}
 	return netip.PrefixFrom(ip, bits), true

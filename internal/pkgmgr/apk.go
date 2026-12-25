@@ -12,7 +12,7 @@ type APK struct{ Run Runner }
 func (*APK) Name() string { return "apk" }
 
 func (a *APK) Update(ctx context.Context) error {
-	_, _, err := run(ctx, a.Run, TierUpdate, "apk", "update")
+	_, err := run(ctx, a.Run, TierUpdate, "apk", "update")
 	return err
 }
 
@@ -20,7 +20,7 @@ func (a *APK) Install(ctx context.Context, pkg string) error {
 	if err := validPkg(pkg); err != nil {
 		return err
 	}
-	_, _, err := run(ctx, a.Run, TierInstall, "apk", "add", pkg)
+	_, err := run(ctx, a.Run, TierInstall, "apk", "add", pkg)
 	return err
 }
 
@@ -28,12 +28,12 @@ func (a *APK) Remove(ctx context.Context, pkg string) error {
 	if err := validPkg(pkg); err != nil {
 		return err
 	}
-	_, _, err := run(ctx, a.Run, TierInstall, "apk", "del", pkg)
+	_, err := run(ctx, a.Run, TierInstall, "apk", "del", pkg)
 	return err
 }
 
 func (a *APK) Installed(ctx context.Context) ([]Package, error) {
-	out, _, err := run(ctx, a.Run, TierQuery, "apk", "query", "--installed", "--fields", "name,version", "--format", "json", "*")
+	out, err := run(ctx, a.Run, TierQuery, "apk", "query", "--installed", "--fields", "name,version", "--format", "json", "*")
 	if err != nil {
 		return nil, err
 	}

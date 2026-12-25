@@ -4,6 +4,7 @@ package lanaddress
 
 import (
 	"errors"
+	"net"
 	"net/netip"
 	"slices"
 	"strings"
@@ -169,12 +170,8 @@ func configuredPrefix(addr, netmask string) (netip.Prefix, bool) {
 	if err != nil || !mask.Is4() {
 		return netip.Prefix{}, false
 	}
-	n, bits := u32(mask), 0
-	for n&0x80000000 != 0 {
-		bits++
-		n <<= 1
-	}
-	if n != 0 {
+	bits, size := net.IPMask(mask.AsSlice()).Size()
+	if size == 0 {
 		return netip.Prefix{}, false
 	}
 	return netip.PrefixFrom(ip, bits), true

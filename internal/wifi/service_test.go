@@ -82,8 +82,6 @@ func summaryUbus(t *testing.T, wireless string) *fakeUbus {
 	}}
 }
 
-//go:fix inline
-
 func TestSummaryConnected(t *testing.T) {
 	u := summaryUbus(t, "wifi-scan/connected/wireless-status.json")
 	d := mock.New()

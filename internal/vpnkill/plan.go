@@ -15,7 +15,6 @@ package vpnkill
 
 import (
 	"errors"
-	"maps"
 	"regexp"
 	"slices"
 	"strings"
@@ -184,29 +183,5 @@ func Matches(current, want []device.Section) bool {
 			owned = append(owned, s)
 		}
 	}
-	if len(owned) != len(want) {
-		return false
-	}
-	byName := make(map[string]device.Section, len(want))
-	for _, s := range want {
-		byName[s.Name] = s
-	}
-	for _, s := range owned {
-		w, ok := byName[s.Name]
-		if !ok || s.Type != w.Type || !maps.Equal(s.Options, w.Options) ||
-			!maps.EqualFunc(nonEmpty(s.Lists), nonEmpty(w.Lists), slices.Equal[[]string]) {
-			return false
-		}
-	}
-	return true
-}
-
-func nonEmpty(lists map[string][]string) map[string][]string {
-	out := make(map[string][]string, len(lists))
-	for k, v := range lists {
-		if len(v) > 0 {
-			out[k] = v
-		}
-	}
-	return out
+	return device.SameSections(owned, want)
 }

@@ -7,7 +7,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/raydak-labs/travo/internal/device"
 	"github.com/raydak-labs/travo/internal/device/facts"
@@ -245,22 +244,9 @@ func (s *Service) linkSnapshot(ctx context.Context) (map[int]struct{}, error) {
 }
 
 func (s *Service) probeMAC(section string, check func(string) bool, oldLinks map[int]struct{}) txn.Probe {
-	return func(ctx context.Context) error {
-		ctx, cancel := context.WithTimeout(ctx, s.join.ProbeBudget)
-		defer cancel()
-		ticker := time.NewTicker(s.join.ProbeEvery)
-		defer ticker.Stop()
-		for {
-			if ctx.Err() == nil && s.macProven(ctx, section, check, oldLinks) {
-				return nil
-			}
-			select {
-			case <-ctx.Done():
-				return errors.New("uplink MAC, carrier and route not proven")
-			case <-ticker.C:
-			}
-		}
-	}
+	return s.probeUntil("uplink MAC, carrier and route not proven", func(ctx context.Context) bool {
+		return s.macProven(ctx, section, check, oldLinks)
+	})
 }
 
 func (s *Service) macProven(ctx context.Context, section string, check func(string) bool, oldLinks map[int]struct{}) bool {

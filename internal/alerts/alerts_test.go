@@ -177,5 +177,3 @@ func TestListSkipsFailedSources(t *testing.T) {
 		t.Fatalf("%v %v", l, err)
 	}
 }
-
-//go:fix inline
