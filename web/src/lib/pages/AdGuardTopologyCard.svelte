@@ -6,7 +6,6 @@ import { attachGuardedTxn, createGuardedTxn } from '../guarded-txn.svelte';
 import { m } from '../paraglide/messages.js';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
-import Section from '../ui/Section.svelte';
 import SettingsRow from '../ui/SettingsRow.svelte';
 import Status from '../ui/Status.svelte';
 
@@ -41,8 +40,8 @@ async function toggle(on: boolean) {
 }
 </script>
 
-<Section title={m.adguard_topology_title()} info={m.adguard_topology_intro()}>
-  <SettingsRow label={expert ? m.adguard_topology_state_expert() : m.adguard_topology_state_default()}
+<SettingsRow label={expert ? m.adguard_topology_state_expert() : m.adguard_topology_state_default()}
+    info={m.adguard_topology_intro()}
     description={!expert ? m.adguard_topology_short() : hosts.length > 0 ? m.adguard_topology_hosts({ hosts: hosts.join(', ') }) : undefined}>
     {#snippet control()}
       {#if expert}<Status kind="warn">{m.adguard_topology_expert()}</Status>{/if}
@@ -50,7 +49,6 @@ async function toggle(on: boolean) {
         {txn.applying ? m.adguard_topology_applying() : expert ? m.adguard_topology_turn_off() : m.adguard_topology_turn_on()}
       </Button>
     {/snippet}
-  </SettingsRow>
-</Section>
+</SettingsRow>
 
 <ConfirmDialog {confirm} />

@@ -53,7 +53,7 @@ function save(event: SubmitEvent) {
         {#snippet control()}{#if loader.data?.encrypted}<Status kind="ok">{m.doh_state_encrypted()}</Status>{/if}{/snippet}
       </SettingsRow>
       <form class="flex flex-col gap-3 border-t border-border pt-4" onsubmit={save}>
-        <Label class="grid max-w-xl gap-1">
+        <Label class="grid max-w-xl gap-2">
           {m.doh_url()}
           <Input bind:value={url} required maxlength={512} placeholder="https://dns.example/dns-query"
             autocomplete="off" spellcheck={false} disabled={busy} />

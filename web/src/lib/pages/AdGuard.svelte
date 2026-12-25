@@ -77,7 +77,7 @@ const proxy = adguardUrl(window.location);
           {#if adguard.data}
             {@const st = adguard.data}
             {#if st.fail_open_since}
-              <Notice tone="danger" title={m.adguard_fail_open_title()}>
+              <Notice tone="danger" title={m.adguard_fail_open_title()} class="sm:flex-col sm:items-start sm:[&_[data-slot=alert-action]]:pl-6.5">
                 {m.adguard_fail_open_body()}
                 {#snippet actions()}
                   <Button variant="outline" size="sm" type="button" disabled={pending !== undefined} onclick={() => change('dns', true)}>{m.adguard_reenable()}</Button>
@@ -111,10 +111,15 @@ const proxy = adguardUrl(window.location);
             {/if}
           {/if}
         </LoadState>
+        <!-- Outside LoadState, which remounts its children when a poll fails: this row owns the guarded change. -->
+        {#if adguard.data && (adguard.data.running || adguard.data.topology === 'expert')}
+          {@const st = adguard.data}
+          <div class={st.topology === 'expert' ? '' : 'border-t border-border pt-4'}>
+            <AdGuardTopologyCard expert={st.topology === 'expert'} hosts={st.topology_hosts ?? []} busy={st.busy}
+              refresh={() => void invalidate(getGetAdGuardQueryKey())} />
+          </div>
+        {/if}
       </Section>
-      {#if adguard.data && (adguard.data.running || adguard.data.topology === 'expert')}
-        <AdGuardTopologyCard {...{ expert: adguard.data.topology === 'expert', hosts: adguard.data.topology_hosts ?? [], busy: adguard.data.busy, refresh: () => void invalidate(getGetAdGuardQueryKey()) }} />
-      {/if}
     {/snippet}
     {#snippet second()}
       {#if adguard.data?.running && adguard.data.topology !== 'expert'}

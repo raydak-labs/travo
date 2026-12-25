@@ -47,7 +47,7 @@ async function send(event: SubmitEvent) {
 
 <Section title={m.wol_title()} description={m.wol_intro()}>
   <form class="flex flex-wrap items-end gap-3" onsubmit={send}>
-    <Label class="grid min-w-40 flex-1 gap-1">
+    <Label class="grid min-w-40 flex-1 gap-2">
       {m.wol_mac()}
       <Input bind:value={mac} maxlength={17} autocomplete="off" autocapitalize="off" spellcheck={false}
         disabled={sending} placeholder="aa:bb:cc:dd:ee:ff" class="font-mono" />
