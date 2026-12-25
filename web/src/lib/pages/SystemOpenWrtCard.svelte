@@ -76,7 +76,7 @@ const busy = $derived(checkMutation.isPending);
     {/if}
   </LoadState>
   {#snippet footer()}
-    <Button variant="outline" type="button" disabled={busy} onclick={() => checkMutation.mutate(true)}>{m.osupdate_check_refresh()}</Button>
+    <Button variant="ghost" type="button" disabled={busy} onclick={() => checkMutation.mutate(true)}>{m.osupdate_check_refresh()}</Button>
     <Button variant="outline" type="button" disabled={busy} onclick={() => checkMutation.mutate(false)}>{m.osupdate_check()}</Button>
   {/snippet}
 </Section>

@@ -8,8 +8,8 @@ describe('AdGuard topology card', () => {
     const body = render(AdGuardTopologyCard, { props: { expert: false, refresh: () => {} } }).body;
     expect(body).toContain('The router answers DNS first');
     expect(body).toContain('Move AdGuard Home to port 53');
-    expect(body).toContain('With Default DNS on, it asks AdGuard Home.');
-    expect(body).toContain('aria-label="More about DNS setup"');
+    expect(body).toContain('On port 53 it can tell your devices apart.');
+    expect(body).toContain('aria-label="More about The router answers DNS first"');
     expect(body).not.toContain('sees each client');
   });
 

@@ -63,7 +63,8 @@ const Icon = $derived(style.icon);
   data-tone={tone}
   role={role ?? style.role}
   class={cn(
-    'flex flex-col gap-3 px-4 py-3 has-data-[slot=alert-action]:pr-4 sm:flex-row sm:items-center',
+    // An outline button keeps its solid ground: the translucent one of dark mode sinks into the tint.
+    'dark:[&_[data-slot=button].bg-background]:bg-background flex flex-col gap-3 px-4 py-3 has-data-[slot=alert-action]:pr-4 sm:flex-row sm:items-center',
     style.class,
     className,
   )}

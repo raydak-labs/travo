@@ -102,7 +102,7 @@ function levelClass(level: LogEntry['level']): string {
                     <span class="shrink-0 text-muted-foreground tabular-nums">{shortTime(entry.time)}</span>
                     <span class="w-12 shrink-0 {levelClass(entry.level)}">{entry.level}</span>
                     {#if entry.program}<span class="w-28 shrink-0 truncate font-semibold">{entry.program}</span>{/if}
-                    <span class="min-w-0 truncate group-data-[state=open]/entry:hidden max-sm:basis-full sm:flex-1">{entry.message}</span>
+                    <span class="min-w-0 group-data-[state=open]/entry:hidden max-sm:line-clamp-2 max-sm:basis-full max-sm:break-words sm:flex-1 sm:truncate">{entry.message}</span>
                   </Collapsible.Trigger>
                   <Collapsible.Content class="px-3 pb-2 break-all whitespace-pre-wrap">
                     {entry.message}

@@ -190,20 +190,20 @@ const formId = $props.id();
         options={(schedule.data?.aps ?? []).map((ap) => ({ value: ap.section, label: `${ap.ssid || ap.section}${ap.guest ? ` (${m.wifi_ap_guest()})` : ''}` }))} />
     </Label>
     <div class="flex gap-3">
-      <Label class="grid flex-1 gap-1">
+      <Label class="grid flex-1 gap-2">
         {m.wifi_schedule_off()}
         <Input type="time" bind:value={form.off} required disabled={saving} />
       </Label>
-      <Label class="grid flex-1 gap-1">
+      <Label class="grid flex-1 gap-2">
         {m.wifi_schedule_on()}
         <Input type="time" bind:value={form.on} required disabled={saving} />
       </Label>
     </div>
     <FieldSet class="gap-3">
       <FieldLegend variant="label">{m.wifi_schedule_days()}</FieldLegend>
-      <div class="flex flex-wrap gap-3">
+      <div class="grid grid-cols-7 gap-1">
         {#each weekOrder as day (day)}
-          <Label class="font-normal">
+          <Label class="flex-col gap-1.5 font-normal">
             <Checkbox checked={form.days.includes(day)} disabled={saving}
               onCheckedChange={(on) => toggleDay(day, on === true)} />
             {dayName(day)}
