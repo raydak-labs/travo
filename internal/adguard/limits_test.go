@@ -3,6 +3,7 @@ package adguard
 import (
 	"bytes"
 	"context"
+	"errors"
 	"os"
 	"slices"
 	"strings"
@@ -209,5 +210,46 @@ func TestReconcileCapsOnceKeepsUserRaiseAndReappliesMemLimit(t *testing.T) {
 	}
 	if got, _ := os.ReadFile(r.svc.Config); !bytes.Equal(got, raised) || len(r.dev.ServiceActions) != 2 {
 		t.Fatalf("memlimit alone: yaml kept, one restart: %v", r.dev.ServiceActions)
+	}
+}
+
+func TestReconcileRetriesAFailedMemLimitRestart(t *testing.T) {
+	r := capsRig(t, true)
+	if err := os.WriteFile(r.svc.Config, Seed, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	r.dev.ServiceErr = errors.New("busy")
+	if err := r.svc.Reconcile(t.Context()); err == nil {
+		t.Fatal("the restart failure is not reported")
+	}
+	r.dev.ServiceErr = nil
+	for range 2 {
+		if err := r.svc.Reconcile(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(r.dev.ServiceActions) != 2 {
+		t.Fatalf("ServiceActions = %v, want one failed and one successful restart", r.dev.ServiceActions)
+	}
+}
+
+func TestAFailedMemLimitRestartDoesNotStartAStoppedAGH(t *testing.T) {
+	r := capsRig(t, true)
+	if err := os.WriteFile(r.svc.Config, Seed, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	r.dev.ServiceErr = errors.New("busy")
+	if err := r.svc.Reconcile(t.Context()); err == nil {
+		t.Fatal("the restart failure is not reported")
+	}
+	r.dev.ServiceErr = nil
+	for _, running := range []bool{false, true} { // the user's own start applies the limit
+		r.dev.SetService(Package, true, running)
+		if err := r.svc.Reconcile(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(r.dev.ServiceActions) != 1 {
+		t.Fatalf("ServiceActions = %v, want only the failed restart", r.dev.ServiceActions)
 	}
 }
