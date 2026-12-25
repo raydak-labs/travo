@@ -2,6 +2,13 @@
 
 Versions 0.1.0 to 0.5.0 below are releases of travo-greenfield, the rewrite that became Travo 0.11.0. Travo 0.10.3 and earlier are described in their [GitHub releases](https://github.com/raydak-labs/travo/releases); their code is on the `legacy` branch.
 
+## [0.21.1](https://github.com/raydak-labs/travo/compare/v0.21.0...v0.21.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **update:** make the self-update fit on the AXT1800 ([#462](https://github.com/raydak-labs/travo/issues/462)) ([5958459](https://github.com/raydak-labs/travo/commit/5958459612931cc3f7b61aa0b2e8b65ea21fcab6))
+
 ## [0.21.0](https://github.com/raydak-labs/travo/compare/v0.20.0...v0.21.0) (2026-12-25)
 
 
