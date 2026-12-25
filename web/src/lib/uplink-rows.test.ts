@@ -86,6 +86,22 @@ describe('WAN row', () => {
     );
   });
 
+  it('asks for the login on a captive network, whatever the pings say', () => {
+    const text = (state: 'active' | 'standby', online: boolean) =>
+      wanRow({ state, live: wan, failover: failover(online), internet: 'captive' }).status?.text;
+    expect(text('active', false)).toBe('Login needed');
+    expect(text('active', true)).toBe('Login needed');
+    expect(text('standby', false)).toBe('No internet');
+    expect(text('standby', true)).toBe('Standby');
+    const moved = failover(false);
+    moved.states = [
+      { name: 'wan', up: true, online: false },
+      { name: 'wwan', up: true, online: true },
+    ];
+    const row = wanRow({ state: 'active', live: wan, failover: moved, internet: 'captive' });
+    expect(row.status?.text, 'the check left through WiFi').toBe('No internet');
+  });
+
   it("uses the daemon's own check for the active uplink while failover is off", () => {
     const off = { ...failover(true, null), running: false };
     const text = (input: Partial<Parameters<typeof wanRow>[0]>) =>

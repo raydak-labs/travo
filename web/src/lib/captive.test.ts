@@ -1,7 +1,48 @@
 import { describe, expect, it } from 'vitest';
-import { acceptError, acceptMessage, captiveError, formatCountdown } from './captive';
+import type { DashboardConnectivity, DashboardUplinks } from './api/gen';
+import {
+  acceptError,
+  acceptMessage,
+  activeNetwork,
+  captiveCardVisible,
+  captiveError,
+  formatCountdown,
+} from './captive';
 
 describe('captive helpers', () => {
+  it('never points to the login page while the kill switch blocks it', () => {
+    for (const outcome of ['needs_user', 'no_form', 'failed'] as const) {
+      expect(acceptMessage(outcome, true).text).toContain('Turn the kill switch off');
+    }
+    expect(acceptMessage('online', true).kind).toBe('success');
+    expect(acceptError(undefined, true)).toContain('Turn the kill switch off');
+  });
+
+  it('names the network that carries the traffic, never one that only is up', () => {
+    const uplinks = (wifiGateway: string | null) =>
+      ({
+        uplinks: [
+          { name: 'wan', ssid: null, gateway: wifiGateway ? null : '192.168.8.1' },
+          { name: 'wwan', ssid: 'Hotel Guest', gateway: wifiGateway },
+        ],
+      }) as DashboardUplinks;
+    expect(activeNetwork(uplinks('10.0.0.1'))).toBe('Hotel Guest');
+    expect(activeNetwork(uplinks(null))).toBeNull();
+    expect(activeNetwork(undefined)).toBeNull();
+  });
+
+  it('shows no card for a link that carries no traffic: its actions need an uplink', () => {
+    const info = (active_interface: string | null) =>
+      ({
+        internet: 'offline',
+        carrier: true,
+        active_interface,
+        captive: { dns_bypass: false, pending: false, dhcp_renew: 'not_applicable' },
+      }) as DashboardConnectivity;
+    expect(captiveCardVisible(info('phy0-sta0'))).toBe(true);
+    expect(captiveCardVisible(info(null))).toBe(false);
+  });
+
   it('formats the relative restore countdown', () => {
     expect(formatCountdown(300)).toBe('5:00');
     expect(formatCountdown(61)).toBe('1:01');

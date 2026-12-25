@@ -84,10 +84,10 @@ export function sourceSummary(
   return `${sourceLabel[source.name]()}: ${parts.join(', ')}`;
 }
 
-export function clientsSummary(clients: TopologyModel['clients']): string {
+export function clientsSummary(clients: TopologyModel['clients'], cutOff = false): string {
   if (clients === null) return `${m.nav_clients()}: ${m.topology_state_unknown()}`;
   const counts = `${m.topology_clients_wifi({ count: clients.wifi })}, ${m.topology_clients_lan({ count: clients.lan })}`;
-  return `${m.nav_clients()}: ${counts}${clients.partial ? `, ${m.topology_clients_incomplete()}` : ''}`;
+  return `${m.nav_clients()}: ${counts}${clients.partial ? `, ${m.topology_clients_incomplete()}` : ''}${cutOff ? `, ${m.uplink_row_no_internet()}` : ''}`;
 }
 
 export function routerSummary(model: TopologyModel): string {

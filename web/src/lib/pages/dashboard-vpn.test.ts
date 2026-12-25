@@ -56,7 +56,6 @@ describe('Dashboard VPN quick action', () => {
 
   it('can switch the tunnel on when a profile is ready', () => {
     const body = dashboard('configured');
-    expect(body).toContain('Profile ready');
     expect(switchState(body, 'dashboard-vpn-switch')).toEqual({ checked: false, disabled: false });
   });
 
@@ -78,15 +77,23 @@ describe('Dashboard VPN quick action', () => {
   );
 
   it.each([
-    ['configured', true, 'Kill switch blocks LAN devices'],
-    ['no_handshake', true, 'Kill switch blocks LAN devices'],
+    ['configured', true, 'LAN devices have no internet'],
+    ['no_handshake', true, 'LAN devices have no internet'],
     ['connected', false, 'Kill switch off'],
     ['connected', true, undefined],
     ['configured', false, undefined],
   ] as const)('tunnel %s with the kill switch on: %s says %s', (state, enabled, hint) => {
     seedQuery(getGetVpnKillSwitchQueryKey(), { enabled });
-    const shown = dashboard(state).match(/Kill switch (blocks LAN devices|off)/)?.[0];
+    const shown = dashboard(state).match(/LAN devices have no internet|Kill switch off/)?.[0];
     expect(shown).toBe(hint);
+  });
+
+  it('offers to turn the VPN on only when a profile is ready', () => {
+    seedQuery(getGetVpnKillSwitchQueryKey(), { enabled: true });
+    expect(dashboard('configured')).toContain('Turn on VPN');
+    const connecting = dashboard('no_handshake');
+    expect(connecting).not.toContain('Turn on VPN');
+    expect(connecting).toContain('Open VPN settings');
   });
 
   it('shows unavailable status without a toggle', () => {

@@ -36,7 +36,7 @@ describe('WireGuard tunnel status', () => {
 
   it.each([
     ['disabled', 'Off'],
-    ['configured', 'Profile ready'],
+    ['configured', 'Off'],
     ['enabled_not_up', 'Interface down'],
     ['no_handshake', 'No handshake'],
     ['connected', 'Connected'],

@@ -186,7 +186,7 @@ async function change(
     if (action === 'import') notify.success(m.vpn_imported({ name: label }));
     else if (action === 'delete') notify.success(m.vpn_profile_deleted({ name: label }));
     else if (!enabled) notify.success(m.vpn_profile_selected({ name: label }));
-    // The tunnel's state names the selection ("Profile ready"), so it moves with it.
+    // The tunnel's state tells whether a profile is selected, so it moves with it.
     await invalidate(getGetVpnProfilesQueryKey(), getGetVpnStatusQueryKey());
     return true;
   } catch {

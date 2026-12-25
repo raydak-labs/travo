@@ -85,7 +85,7 @@ reimplementation when the ADRs allow it
 | `PageHeader` | The top of every page: `title` (the page's one `h1`), optional `description` and `actions` (vertically centred in one row, right of the title from `sm`, below it on phones). |
 | `Section` | Each block of the page: an `h2` `title` on the page, optional `info` (an `InfoTip` beside it), `actions` (on the title's line) and `description` (below), then one surface with the rows. `footer` (bottom right: the Save of an edit form) shows while `footerOpen`. Every section has a surface, also for a single switch: the switch sits in a row; `bare` leaves the surface to the content. There is no other card wrapper. |
 | `SettingsRow` | (built from `Field`) One setting, fact or form field inside a `Section`: `label` (with an optional `info` tip) and `description` left, the `control` snippet right; one too wide for the row wraps below, and on phones a text field (`w-64`) then fills the card. Pass `for` when the control has an id. Consecutive rows get a divider by themselves. |
-| `LinkRow` | (built from `Item`) A `SettingsRow` that opens another page: the whole row is the link and ends in a chevron; an optional switch or value sits before the chevron and does not follow the link. |
+| `LinkRow` | (built from `Item`) A `SettingsRow` that opens another page: the whole row is the link and ends in a chevron; an optional switch or value sits before the chevron and does not follow the link. `load` is the read behind the row: its error takes the full width below. |
 | `HeaderToggle` | (hint as a `Tooltip` on the switch) The on/off switch of a page's subject in the `PageHeader` actions: label, state chip (and stale chip) and `Switch` in one bordered control, as high as a small button. `hideLabel` keeps a label that repeats the page title for screen readers only. |
 | `RangeToggle` | One choice out of two or three short ones, as neutral segments: a chart's range, the uplink MAC mode. |
 | `GroupHeading` | The only subheading: an `h3` that names a group inside a section. Heading levels never skip. |
@@ -162,7 +162,7 @@ are filled chips; every other tone is a coloured dot and plain text, so a filled
 | Tone | Means | Examples |
 |---|---|---|
 | `ok` | working as wanted | Active, Running, Connected, Online |
-| `info` | ready or in progress, no action needed | Profile ready, Connecting, 2 updates |
+| `info` | ready or in progress, no action needed | Standby, Connecting, 2 updates |
 | `warn` | needs attention | Login required, Incomplete, Bypasses the VPN |
 | `danger` | failed | Error, No handshake, Offline |
 | `neutral` | off, not in use or chosen by the user | Off, Down (an unused uplink), Not installed, Blocked |
@@ -280,7 +280,7 @@ never the only signal. Each badge links to its page. DOM and tab order: sources,
 
   | Map width | Text |
   |---|---|
-  | below 34rem (phones) | under the icons: Ethernet / WiFi / USB, state, client counts; router badges one per row |
+  | below 34rem (phones) | under the icons: Ethernet / WiFi / USB, state (the network name instead of "Active"), client counts; router badges one per row |
   | from 34rem | beside the icons, plus network or address, rates, router model |
   | from 42rem | plus band and signal of the uplink, WiFi clients per band (narrower: on the Clients page) |
 
@@ -308,7 +308,11 @@ never the only signal. Each badge links to its page. DOM and tab order: sources,
 
 Beside the map, below it on narrow windows: VPN (the WireGuard tunnel with its guarded toggle; below its state the
 profile it runs, or the selected one while it is off, and "Kill switch off"
-when that lets traffic leak, or "Kill switch blocks LAN devices" while it is on without a connected tunnel; Tailscale with its on/off switch when installed) and Resources (memory, storage, CPU load, uptime, the daemon's low-memory warning).
+when that lets traffic leak; Tailscale with its on/off switch when installed) and Resources (memory, storage, CPU load, uptime, the daemon's low-memory warning).
+While the kill switch is on without a connected tunnel, a notice above the map says that LAN devices have no internet and turns the VPN on;
+the client links and counts on the map are then `warn` with "No internet".
+The client links are `warn` whenever the router has no internet; the text stays with the cause (uplink or kill switch).
+The hotel login, a missing uplink and "No internet" go before that notice: the tunnel cannot come up without them, and their card names the kill switch too.
 History follows below; phones show one chart at a time, picked from a list. The page header holds Connect to WiFi as an outline action.
 
 ## Page rules

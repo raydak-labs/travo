@@ -15,7 +15,6 @@ import { apiQuery, invalidate, loadView } from '../query';
 import { createTailscaleControl } from '../tailscale-control.svelte';
 import Columns from '../ui/Columns.svelte';
 import LinkRow from '../ui/LinkRow.svelte';
-import LoadState from '../ui/LoadState.svelte';
 import PageHeader from '../ui/PageHeader.svelte';
 import Section from '../ui/Section.svelte';
 import { createTunnelControl, tunnelProfile, tunnelStates } from '../vpn-tunnel.svelte';
@@ -64,25 +63,21 @@ const tailscaleDescription = $derived.by(() => {
     {#snippet first()}
       <Section title={m.vpn_connections()}>
         <div>
-          <LinkRow href={href('/vpn/wireguard')} label={m.nav_vpn_wireguard()} description={wireguardHint} kind={status.data && tunnelStates[status.data.state].kind}>
+          <LinkRow href={href('/vpn/wireguard')} label={m.nav_vpn_wireguard()} description={wireguardHint} kind={status.data && tunnelStates[status.data.state].kind} load={loadView(status)}>
             {#snippet control()}
-              <LoadState {...loadView(status)}>
-                {#if status.data}
-                  <VPNTunnelSwitch id="vpn-tunnel-switch" snapshot={status.data} control={tunnel} canEnable={Boolean(profiles.data?.selected_id)} />
-                {/if}
-              </LoadState>
+              {#if status.data}
+                <VPNTunnelSwitch id="vpn-tunnel-switch" snapshot={status.data} control={tunnel} canEnable={Boolean(profiles.data?.selected_id)} />
+              {/if}
             {/snippet}
           </LinkRow>
-          <LinkRow href={href('/vpn/tailscale')} label={m.nav_vpn_tailscale()} description={tailscaleDescription} kind={tailscale.data && tailscaleChip(tailscale.data).kind}>
+          <LinkRow href={href('/vpn/tailscale')} label={m.nav_vpn_tailscale()} description={tailscaleDescription} kind={tailscale.data && tailscaleChip(tailscale.data).kind} load={loadView(tailscale)}>
             {#snippet control()}
-              <LoadState {...loadView(tailscale)}>
-                {#if tailscale.data}
-                  {@const st = tailscale.data}
-                  {#if st.installed}
-                    <TailscaleSwitch id="vpn-tailscale-switch" status={st} control={tailscaleControl} disabled={!tailscale.isSuccess} />
-                  {/if}
+              {#if tailscale.data}
+                {@const st = tailscale.data}
+                {#if st.installed}
+                  <TailscaleSwitch id="vpn-tailscale-switch" status={st} control={tailscaleControl} disabled={!tailscale.isSuccess} />
                 {/if}
-              </LoadState>
+              {/if}
             {/snippet}
           </LinkRow>
         </div>

@@ -20,6 +20,20 @@ export function tunnelProfile(
   return list?.profiles.find((p) => p.id === id);
 }
 
+/**
+ * The two kill switch states that surprise people: off while the tunnel runs (traffic can leak)
+ * and on while it does not (LAN devices have no internet).
+ */
+export function killSwitchEffect(
+  snapshot: TunnelStatus | undefined,
+  enabled: boolean | undefined,
+): 'leaks' | 'blocks' | undefined {
+  if (!snapshot || snapshot.stale || enabled === undefined) return undefined;
+  const connected = snapshot.state === 'connected';
+  if (connected === enabled) return undefined;
+  return connected ? 'leaks' : 'blocks';
+}
+
 /** Maps a refused POST /vpn/tunnel to the message the VPN page and dashboard share. */
 export function tunnelRefusal(code: string | undefined): { message?: string; error?: string } {
   switch (code) {
@@ -103,7 +117,7 @@ export type TunnelControl = GuardedTxn<boolean>;
 
 export const tunnelStates = {
   disabled: { kind: 'neutral', label: m.vpn_state_disabled },
-  configured: { kind: 'info', label: m.vpn_state_configured },
+  configured: { kind: 'neutral', label: m.vpn_state_disabled },
   enabled_not_up: { kind: 'warn', label: m.vpn_state_enabled_not_up },
   no_handshake: { kind: 'warn', label: m.vpn_state_no_handshake },
   connected: { kind: 'ok', label: m.vpn_state_connected },

@@ -109,7 +109,7 @@ async function checkCanvases(page: Page, count: number) {
 async function checkHistoryCharts(page: Page, width: number) {
   if (width >= 768) return checkCanvases(page, 4);
   const picker = page.getByRole('combobox', { name: 'Chart', exact: true });
-  const names = ['Traffic · USB tethering', 'Clients', 'Uptime', 'Traffic · WiFi uplink (wwan)'];
+  const names = ['Traffic · USB tethering', 'Clients', 'Uptime', 'Traffic · WiFi uplink'];
   for (const name of names) {
     await picker.click();
     await expect(page.getByRole('option')).toHaveCount(names.length);
