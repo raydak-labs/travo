@@ -37,6 +37,8 @@ test('the Connected mark follows the WiFi status read with each scan', async ({ 
   await scan.click();
   await expect(row).toHaveCount(0);
   await dialog.getByRole('button', { name: 'Join HomeUplink' }).click();
-  await expect(dialog.locator('input[type="password"]')).toBeVisible();
-  await expect(dialog).not.toContainText('already connected');
+  // The scan dialog stays in the page while it fades out.
+  const join = dialog.filter({ has: page.locator('input[type="password"]') });
+  await expect(join).toBeVisible();
+  await expect(join).not.toContainText('already connected');
 });
