@@ -18,8 +18,8 @@ func (s *Service) Migrate(ctx context.Context) error {
 	return s.migrate(ctx, true)
 }
 
-// migrate only writes the file of a stopped AGH: a restart would start an AGH the user
-// turned off, and the next start reads the file anyway.
+// migrate writes a caps-only change to a stopped AGH without a restart: restarting would
+// start an AGH the user turned off, and the next start reads the file anyway.
 func (s *Service) migrate(ctx context.Context, running bool) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -45,9 +45,11 @@ func (s *Service) migrate(ctx context.Context, running bool) error {
 	if s.migrationHeldOff(old) {
 		return nil
 	}
-	if !running {
-		s.restartDue = true // for an AGH that started since and still read the old file
-		return errors.Join(atomicfile.Write(s.Config, out, 0o600), s.markCaps())
+	if !loopback && !running {
+		if err := atomicfile.Write(s.Config, out, 0o600); err != nil {
+			return err
+		}
+		return s.markCaps()
 	}
 	rolledBack, err := s.swap(ctx, old, out)
 	s.recordMigration(old, rolledBack, err)

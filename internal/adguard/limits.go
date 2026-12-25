@@ -145,7 +145,7 @@ func (s *Service) applyMemLimit(ctx context.Context) (changed bool, err error) {
 		// A failed reload comes after the commit, so the limit can be saved all the same.
 		saved, showErr := s.UCI.Show(ctx, UCIConfig)
 		_, uncapped := MemLimitTarget(saved)
-		return showErr == nil && !uncapped, err
+		return showErr != nil || !uncapped, err
 	}
 	return true, nil
 }

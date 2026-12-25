@@ -88,7 +88,7 @@ type Service struct {
 	mu             sync.Mutex
 	failed         atomic.Pointer[migrationFailure]
 	expertFailures int
-	// restartDue: AGH may still run without the saved memlimit or config. Guarded by mu.
+	// restartDue: AGH may still run without the saved memlimit. Guarded by mu.
 	restartDue bool
 }
 

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"slices"
 	"strings"
@@ -342,5 +343,58 @@ func TestStoppingAGHDropsThePendingRestart(t *testing.T) {
 	}
 	if len(r.dev.ServiceActions) != actions {
 		t.Fatalf("ServiceActions = %v, want no restart after the user's own start", r.dev.ServiceActions)
+	}
+}
+
+// The file is readable below /proc/self/fd, but no file can be created there, also as root.
+func TestAFailedCapsWriteIsTriedAgain(t *testing.T) {
+	r := capsRig(t, false)
+	config := r.svc.Config
+	f, err := os.Open(config)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	r.svc.Config = fmt.Sprintf("/proc/self/fd/%d", f.Fd())
+	if err := r.svc.Reconcile(t.Context()); err == nil {
+		t.Fatal("the failed write is not reported")
+	}
+	r.svc.Config = config
+	if err := r.svc.Reconcile(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := os.ReadFile(config); !bytes.Equal(got, Seed) {
+		t.Fatal("caps not written after the failed try")
+	}
+}
+
+// unreadableAfterApply fails the read that follows a failed reload.
+type unreadableAfterApply struct {
+	device.UCI
+	reads int
+}
+
+func (u *unreadableAfterApply) Show(ctx context.Context, config string) ([]device.Section, error) {
+	if u.reads++; u.reads == 2 {
+		return nil, errors.New("uci busy")
+	}
+	return u.UCI.Show(ctx, config)
+}
+
+func TestReconcileRestartsWhenItCannotTellIfTheMemLimitWasKept(t *testing.T) {
+	r := capsRig(t, true)
+	if err := os.WriteFile(r.svc.Config, Seed, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	r.svc.Txns = reloadFails{applyTxns{dev: r.dev}}
+	r.svc.UCI = &unreadableAfterApply{UCI: r.dev}
+	if err := r.svc.Reconcile(t.Context()); err == nil {
+		t.Fatal("the reload failure is not reported")
+	}
+	if err := r.svc.Reconcile(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if len(r.dev.ServiceActions) != 1 {
+		t.Fatalf("ServiceActions = %v, want one restart", r.dev.ServiceActions)
 	}
 }
