@@ -67,10 +67,10 @@ func (s *Service) Set(ctx context.Context, owner string, lines []string) error {
 				return fmt.Errorf("cron log level: %w", err)
 			}
 		}
+		s.restartDue = true // before the write: it can fail with the new file in place
 		if err := s.File.WriteCrontab(ctx, next); err != nil {
 			return fmt.Errorf("crontab write: %w", err)
 		}
-		s.restartDue = true
 	}
 	if err := s.Services.ServiceAction(ctx, "cron", "restart"); err != nil {
 		return fmt.Errorf("cron restart: %w", err)

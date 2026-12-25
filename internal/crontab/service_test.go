@@ -96,3 +96,26 @@ func TestSetRetriesAFailedRestart(t *testing.T) {
 		t.Fatalf("ServiceActions = %v, want one failed and one successful restart", dev.ServiceActions)
 	}
 }
+
+// lateFailure stores the crontab and reports an error like a failed directory sync.
+type lateFailure struct{ File }
+
+func (f lateFailure) WriteCrontab(ctx context.Context, content string) error {
+	return errors.Join(f.File.WriteCrontab(ctx, content), errors.New("sync failed"))
+}
+
+func TestSetRestartsAfterAWriteThatFailedLate(t *testing.T) {
+	s, dev, _ := newService(t, "9")
+	lines := []string{"0 23 * * * a"}
+	s.File = lateFailure{dev}
+	if err := s.Set(t.Context(), "leds", lines); err == nil {
+		t.Fatal("the write failure is not reported")
+	}
+	s.File = dev
+	if err := s.Set(t.Context(), "leds", lines); err != nil {
+		t.Fatal(err)
+	}
+	if len(dev.ServiceActions) != 1 {
+		t.Fatalf("ServiceActions = %v, want one restart", dev.ServiceActions)
+	}
+}
