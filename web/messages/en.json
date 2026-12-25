@@ -439,6 +439,7 @@
   "update_aborted": "Update stopped before installation began.",
   "update_recovery_required": "The router update needs recovery.",
   "update_apply_failed": "Could not start the update operation.",
+  "update_no_space": "Not enough free storage on the router for this update.",
   "update_retry_recovery": "Retry recovery",
   "dashboard_vpn": "VPN",
   "vpn_kill": "Kill switch",

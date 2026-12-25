@@ -305,3 +305,81 @@ func TestCopyListedTreeRefusesSymlinkSwappedAfterListing(t *testing.T) {
 		})
 	}
 }
+
+// The AXT1800 has about 55 MB free of 82 MB: an update that keeps extra copies of the old
+// daemon there does not fit.
+func TestPrepareSharesTheOldBinary(t *testing.T) {
+	l := testLayout(t, oldUI)
+	dir, _ := payload(t, kitUI)
+	if err := l.prepare(dir, l.binary); err != nil {
+		t.Fatal(err)
+	}
+	for _, copy := range []string{l.path("recovery"), l.path("rollback", "binary")} {
+		if !sameFile(t, copy, l.binary) {
+			t.Errorf("%s is a second copy of the old binary", copy)
+		}
+	}
+}
+
+func TestSpaceDemandLeavesTheOldBinaryOut(t *testing.T) {
+	const size = 12 << 20
+	l := testLayout(t, oldUI)
+	dir, _ := payload(t, kitUI)
+	for _, p := range []string{l.binary, filepath.Join(dir, "root", "usr", "bin", "travo")} {
+		if err := os.Truncate(p, size); err != nil {
+			t.Fatal(err)
+		}
+	}
+	allocations, _, err := l.demand(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var total uint64
+	for _, a := range allocations {
+		total += a.bytes
+	}
+	if total < size || total >= 2*size {
+		t.Fatalf("demand %d, want room for the new binary only", total)
+	}
+}
+
+func TestBinarySwitchAndRollbackKeepBothVersions(t *testing.T) {
+	l := testLayout(t, oldUI)
+	dir, _ := payload(t, kitUI)
+	if err := l.prepare(dir, l.binary); err != nil {
+		t.Fatal(err)
+	}
+	// A rollback before the switch finds both names on one file, where rename does nothing.
+	for _, step := range []struct{ slot, want string }{
+		{"rollback", "old binary"}, {"next", "new binary"}, {"rollback", "old binary"},
+	} {
+		if err := l.installAssets(step.slot); err != nil {
+			t.Fatal(err)
+		}
+		if got, err := os.ReadFile(l.binary); err != nil || string(got) != step.want {
+			t.Fatalf("%s: binary %q %v", step.slot, got, err)
+		}
+		left, err := filepath.Glob(l.binary + "?*")
+		if err != nil || len(left) != 0 {
+			t.Fatalf("%s: left %v %v", step.slot, left, err)
+		}
+	}
+	for slot, want := range map[string]string{"next": "new binary", "rollback": "old binary"} {
+		if got, err := os.ReadFile(l.path(slot, "binary")); err != nil || string(got) != want {
+			t.Fatalf("saved %s: %q %v", slot, got, err)
+		}
+	}
+}
+
+func sameFile(t *testing.T, a, b string) bool {
+	t.Helper()
+	ai, err := os.Stat(a)
+	if err != nil {
+		t.Fatal(err)
+	}
+	bi, err := os.Stat(b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return os.SameFile(ai, bi)
+}

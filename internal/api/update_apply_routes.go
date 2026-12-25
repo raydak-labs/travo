@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"net/http"
 	"reflect"
 
@@ -41,11 +42,15 @@ func (s *server) registerUpdateApply(a huma.API) {
 
 func updateError(err error) error {
 	switch {
+	case errors.Is(err, updateapply.ErrNoSpace):
+		slog.Warn("update refused", "err", err)
+		return fail(http.StatusServiceUnavailable, "update_no_space", "Not enough free flash space for the update")
 	case errors.Is(err, updateapply.ErrBusy):
 		return fail(http.StatusConflict, "update_busy", "An update or recovery is already in progress")
 	case errors.Is(err, updateapply.ErrStage):
 		return fail(http.StatusConflict, "stage_required", "Verify this release before applying it")
 	default:
+		slog.Warn("update operation", "err", err)
 		return fail(http.StatusServiceUnavailable, "update_unavailable", "Could not start the update operation")
 	}
 }
