@@ -43,6 +43,7 @@ let {
   resources,
   retry,
   ipv6,
+  lanBlocked = false,
 }: {
   model: TopologyModel;
   status: Record<Part, LoadStatus> & { vpn?: LoadStatus };
@@ -52,6 +53,8 @@ let {
   retry: Record<'uplinks' | 'clients', () => void>;
   /** IPv6 on the LAN; undefined while unknown, which hides the badge. */
   ipv6?: boolean;
+  /** The kill switch cuts the clients off while the tunnel is down. */
+  lanBlocked?: boolean;
 } = $props();
 
 const captionId = $props.id();
@@ -118,8 +121,14 @@ const flows = (source: TopologySource) =>
   !ratesStale &&
   source.state === 'active' &&
   (source.rate?.rxBitsPerSecond ?? 0) + (source.rate?.txBitsPerSecond ?? 0) >= FLOW_BITS;
-const clientLink = (count: number | undefined): SourceState =>
-  count === undefined ? 'unknown' : count > 0 ? 'active' : 'down';
+// Without internet the clients have none either; their label says so only when the kill switch is
+// the cause, because the uplink or the notice above the map names any other.
+const cutOff = $derived(lanBlocked || model.internet === 'offline' || model.internet === 'captive');
+const clientLink = (count: number | undefined): SourceState | 'warn' => {
+  if (count === undefined) return 'unknown';
+  if (count === 0) return 'down';
+  return cutOff ? 'warn' : 'active';
+};
 const routerDot = $derived(
   { online: 'active', captive: 'warn', offline: 'warn', unknown: 'down' }[model.internet],
 );
@@ -153,10 +162,10 @@ const dim = (stale: boolean) => (stale ? 'opacity-60' : '');
     <ul class="sr-only" data-testid="topology-summary">
       {#each model.sources as source (source.name)}<li>{sourceSummary(source, model.uplinkInternet)}</li>{/each}
       <li>{routerSummary(model)}</li>
-      <li>{clientsSummary(model.clients)}</li>
+      <li>{clientsSummary(model.clients, cutOff)}</li>
     </ul>
 
-    <div class="relative mb-4 h-96 [--x:14cqw] @min-[34rem]/map:mb-0 @min-[34rem]/map:h-78 @min-[34rem]/map:[--x:26cqw] @min-[42rem]/map:[--x:30cqw]">
+    <div class="relative mb-4 h-96 [--x:14cqw] @min-[34rem]/map:mb-0 @min-[34rem]/map:h-78 @min-[34rem]/map:[--x:26cqw]">
       <svg aria-hidden="true" class="absolute inset-y-0 left-(--x) h-full w-[calc(100%-var(--x)*2)]" viewBox="0 0 100 100" preserveAspectRatio="none">
         {#each model.sources as source, i (source.name)}
           {#if source.state !== 'not_configured'}
@@ -187,6 +196,8 @@ const dim = (stale: boolean) => (stale ? 'opacity-60' : '');
           {@const live = source.state === 'active'}
           {@const raw = rawUplink(source.name)}
           {@const chip = sourceChip(source.state, model.uplinkInternet)}
+          <!-- A phone names the network instead of "Active", which the colour and the line say already. -->
+          {@const network = look(source) === 'active' ? raw?.ssid : undefined}
           <li
             class="absolute left-(--x) -translate-1/2"
             style="top: {rowY(i, model.sources.length)}%"
@@ -196,14 +207,17 @@ const dim = (stale: boolean) => (stale ? 'opacity-60' : '');
               <Icon aria-hidden="true" size={22} class={dim(sourcesStale)} />
               <span class="absolute -top-1 -right-1 size-2.5 rounded-full ring-2 ring-card topology-dot-{look(source)}" aria-hidden="true"></span>
               <span class="{textLeft} text-muted-foreground {dim(sourcesStale)}">
-                <span class="block truncate {live ? 'text-sm leading-snug font-semibold @min-[34rem]/map:text-base' : 'font-medium'} {muted ? '' : 'text-foreground'}">{shortSourceLabel[source.name]()}</span>
-                <span class="block @min-[34rem]/map:truncate {look(source) === 'warn' ? 'text-warn' : ''}">{chip.label()}</span>
+                <span class="flex flex-col items-center @min-[34rem]/map:flex-row @min-[34rem]/map:flex-wrap @min-[34rem]/map:items-baseline @min-[34rem]/map:justify-end @min-[34rem]/map:gap-x-1.5">
+                  <span class="max-w-full truncate {live ? 'text-sm leading-snug font-semibold @min-[34rem]/map:text-lg' : 'font-medium'} {muted ? '' : 'text-foreground'}">{shortSourceLabel[source.name]()}</span>
+                  <span class="{network ? 'hidden @min-[34rem]/map:inline' : ''} {look(source) === 'warn' ? 'text-warn' : ''}">{chip.label()}</span>
+                </span>
+                {#if network}<span class="block truncate @min-[34rem]/map:hidden">{network}</span>{/if}
                 {#if source.detail}<span class="hidden truncate @min-[34rem]/map:block">{source.detail}</span>{/if}
                 {#if live && raw?.signal_dbm != null}
                   <span class="hidden truncate @min-[42rem]/map:block">{[raw.band && bandLabel(raw.band), m.clients_signal({ signal: raw.signal_dbm })].filter(Boolean).join(' · ')}</span>
                 {/if}
                 {#if source.rate}
-                  <span class="hidden tabular-nums @min-[34rem]/map:block {live ? 'font-semibold text-foreground' : ''} {dim(ratesStale && !sourcesStale)}" data-rate>
+                  <span class="hidden tabular-nums @min-[34rem]/map:block {live ? 'font-semibold text-foreground @min-[42rem]/map:text-base' : ''} {dim(ratesStale && !sourcesStale)}" data-rate>
                     <span class="inline-block whitespace-nowrap">↓ {formatBitRate(source.rate.rxBitsPerSecond)}</span> <span class="inline-block whitespace-nowrap">↑ {formatBitRate(source.rate.txBitsPerSecond)}</span>
                   </span>
                 {/if}
@@ -264,13 +278,14 @@ const dim = (stale: boolean) => (stale ? 'opacity-60' : '');
           {@const Icon = row.icon}
           <a
             href={href('/clients')}
-            class="absolute right-(--x) translate-x-1/2 -translate-y-1/2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none {node} {row.count ? 'topology-node-active' : 'border-border text-muted-foreground'}"
+            class="absolute right-(--x) translate-x-1/2 -translate-y-1/2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none {node} {row.count ? `topology-node-${clientLink(row.count)}` : 'border-border text-muted-foreground'}"
             style="top: {rowY(i, clientRows.length)}%"
           >
             <Icon aria-hidden="true" size={22} class={dim(clientsStale)} />
             <span class="{textRight} text-muted-foreground {dim(clientsStale)}">
               <span class="block font-medium whitespace-nowrap text-foreground tabular-nums">{row.count === undefined ? '–' : row.text(row.count)}</span>
               {#if row.count === undefined}<span class="block">{m.topology_state_unknown()}</span>{/if}
+              {#if row.count && lanBlocked}<span class="block text-warn">{m.uplink_row_no_internet()}</span>{/if}
               {#if row.key === 'wifi' && model.clients?.bands.length}{#each model.clients.bands as { band, count } (band)}<span class="hidden @min-[42rem]/map:block">{bandLabel(band)}: {count}</span>{/each}{/if}
             </span>
           </a>

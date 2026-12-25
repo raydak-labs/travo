@@ -195,3 +195,66 @@ test('a dialog higher than the window scrolls to its last button', async ({ page
   await last.scrollIntoViewIfNeeded();
   await expect(last).toBeInViewport({ ratio: 1 });
 });
+
+test('a hotel login is offered on the Internet page too', async ({ page }) => {
+  await page.route('**/api/v1/dashboard/events', (route) => route.abort());
+  await page.route('**/api/v1/dashboard/connectivity', async (route) => {
+    const response = await route.fetch();
+    const json = await response.json();
+    Object.assign(json, { internet: 'captive', portal_url: 'http://portal.example/login' });
+    return route.fulfill({ response, json });
+  });
+  await openRoute(page, '/internet', VIEW);
+  await expect(page.locator('main').getByText('Login needed')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Open hotel login' })).toHaveAttribute(
+    'href',
+    'http://portal.example/login',
+  );
+  await expect(page.getByRole('button', { name: 'Try automatic login' })).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+  expect((await new AxeBuilder({ page }).include('main').analyze()).violations).toEqual([]);
+});
+
+test('with the kill switch on, the hotel login does not send the user to a blocked page', async ({
+  page,
+}) => {
+  await page.route('**/api/v1/dashboard/events', (route) => route.abort());
+  const patch = (url: string, values: object) =>
+    page.route(url, async (route) => {
+      const response = await route.fetch();
+      return route.fulfill({ response, json: { ...(await response.json()), ...values } });
+    });
+  await patch('**/api/v1/dashboard/connectivity', {
+    internet: 'captive',
+    portal_url: 'http://portal.example/login',
+  });
+  await patch('**/api/v1/vpn/killswitch', { enabled: true });
+  await patch('**/api/v1/vpn/status', { state: 'configured', stale: false });
+  for (const path of ['/internet', '/']) {
+    await openRoute(page, path, VIEW);
+    await expect(page.getByText('The kill switch blocks the login page')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Try automatic login' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Open hotel login' })).toHaveCount(0);
+    // The tunnel cannot come up before the login.
+    await expect(page.getByRole('button', { name: 'Turn on VPN' })).toHaveCount(0);
+  }
+});
+
+test('a failed read of a tunnel stays inside its row on a phone', async ({ page }) => {
+  await page.route('**/api/v1/vpn/status', (route) => route.fulfill({ status: 500, json: {} }));
+  await openRoute(page, '/', VIEW);
+  const row = page.locator('[data-slot=settings-row]', {
+    has: page.getByRole('link', { name: 'WireGuard' }),
+  });
+  const problem = row.getByRole('alert');
+  await expect(problem).toBeVisible();
+  const [box, label, alert] = await Promise.all([
+    row.boundingBox(),
+    row.getByRole('link', { name: 'WireGuard' }).boundingBox(),
+    problem.boundingBox(),
+  ]);
+  if (!box || !label || !alert) throw new Error('row not laid out');
+  expect(alert.y).toBeGreaterThanOrEqual(label.y + label.height);
+  expect(alert.x).toBeGreaterThanOrEqual(box.x);
+  expect(alert.x + alert.width).toBeLessThanOrEqual(box.x + box.width + 1);
+});

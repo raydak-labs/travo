@@ -1,9 +1,14 @@
-import type { AcceptResult, DashboardConnectivity } from './api/gen';
+import type { AcceptResult, DashboardConnectivity, DashboardUplinks } from './api/gen';
 import { m } from './paraglide/messages.js';
 
 /** Offline because no uplink carries the traffic: no default route, or its link is down. */
 export function noUplink(info: DashboardConnectivity): boolean {
   return info.internet === 'offline' && (info.active_interface === null || info.carrier === false);
+}
+
+/** Name of the WiFi network that carries the default route; null for a cable or phone. */
+export function activeNetwork(uplinks: DashboardUplinks | undefined): string | null {
+  return uplinks?.uplinks.find((it) => it.gateway !== null)?.ssid ?? null;
 }
 
 /** The captive card shows only when it offers an action (invariants §12). */
@@ -13,7 +18,7 @@ export function captiveCardVisible(info: DashboardConnectivity): boolean {
     info.captive.dns_bypass ||
     info.captive.pending ||
     (info.captive.dhcp_renew === 'blocked' && !noUplink(info)) ||
-    (info.carrier === true && info.internet === 'offline')
+    (info.internet === 'offline' && info.carrier === true && !noUplink(info))
   );
 }
 
@@ -51,11 +56,20 @@ export function renewError(code: string | undefined): string {
   }
 }
 
-/** How the card reports a finished automatic login: every outcome is an expected answer. */
-export function acceptMessage(outcome: AcceptResult['outcome']): {
+/**
+ * How the card reports a finished automatic login: every outcome is an expected answer.
+ * lanBlocked: the kill switch is on, so "open the login page" is no way out for a LAN device.
+ */
+export function acceptMessage(
+  outcome: AcceptResult['outcome'],
+  lanBlocked = false,
+): {
   kind: 'success' | 'info' | 'error';
   text: string;
 } {
+  if (lanBlocked && outcome !== 'online') {
+    return { kind: 'info', text: m.captive_accept_failed_kill_switch() };
+  }
   switch (outcome) {
     case 'online':
       return { kind: 'success', text: m.captive_accept_online() };
@@ -68,13 +82,13 @@ export function acceptMessage(outcome: AcceptResult['outcome']): {
   }
 }
 
-export function acceptError(code: string | undefined): string {
+export function acceptError(code: string | undefined, lanBlocked = false): string {
   switch (code) {
     case 'captive_accept_not_captive':
       return m.captive_error_accept_not_captive();
     case 'captive_accept_busy':
       return m.captive_error_accept_busy();
     default:
-      return m.captive_accept_failed();
+      return lanBlocked ? m.captive_accept_failed_kill_switch() : m.captive_accept_failed();
   }
 }

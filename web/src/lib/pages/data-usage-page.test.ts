@@ -68,12 +68,12 @@ describe('data usage page', () => {
     const body =
       render(DataUsageCharts, { props: { view: base } }).body +
       render(DataUsageLog, { props: { view: base } }).body;
-    expect(body).toContain('WiFi uplink (wwan) up in 90% of samples');
-    expect(body).toContain('WiFi uplink (wwan) down');
+    expect(body).toContain('WiFi uplink up in 90% of samples');
+    expect(body).toContain('WiFi uplink down');
     expect(body).toContain('Router started');
-    expect(body).toContain('Daily traffic · WiFi uplink (wwan)');
+    expect(body).toContain('Daily traffic · WiFi uplink');
     expect(body).toContain('role="group" aria-roledescription="chart"');
-    expect(body).toContain('aria-label="Daily traffic · WiFi uplink (wwan)"');
+    expect(body).toContain('aria-label="Daily traffic · WiFi uplink"');
     expect(body).toContain('aria-live="polite"');
     expect(body).toContain('>Down</span>');
     expect(body).toContain(

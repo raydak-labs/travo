@@ -115,6 +115,28 @@ describe('TopologyDiagram', () => {
     expect(body.match(/Last known value/g)).toHaveLength(1);
   });
 
+  it('shows clients cut off by the kill switch as a problem', () => {
+    const part = (lanBlocked: boolean) => {
+      const body = render(TopologyDiagram, {
+        props: { model: full, status: allReady, retry, lanBlocked },
+      }).body;
+      return body.slice(body.indexOf('data-part="clients"'));
+    };
+    expect(part(true)).toContain('topology-node-warn');
+    expect(part(true)).toContain('No internet');
+    expect(part(false)).not.toContain('No internet');
+  });
+
+  it('shows no working client links while the router has no internet', () => {
+    const body = render(TopologyDiagram, {
+      props: { model: { ...full, internet: 'captive' as const }, status: allReady, retry },
+    }).body;
+    const clients = body.slice(body.indexOf('data-part="clients"'));
+    expect(clients).toContain('topology-node-warn');
+    expect(clients, 'the uplink names the problem').not.toContain('No internet');
+    expect(body.slice(0, body.indexOf('data-part="sources"'))).toContain('No internet');
+  });
+
   it('keeps an unplugged uplink calm', () => {
     expect(sourceChip('down', 'online').kind).toBe('neutral');
   });
@@ -186,8 +208,8 @@ describe('TopologyDiagram', () => {
   it('lists every part in the hidden summary', () => {
     const body = html(full);
     const summary = body.match(/<ul class="sr-only"[^>]*>([\s\S]*?)<\/ul>/)?.[1] ?? '';
-    expect(summary).toContain('Ethernet (wan): Down');
-    expect(summary).toContain('WiFi uplink (wwan): Active, HomeUplink, 10 kbit/s down, Unknown up');
+    expect(summary).toContain('Ethernet: Down');
+    expect(summary).toContain('WiFi uplink: Active, HomeUplink, 10 kbit/s down, Unknown up');
     expect(summary).toContain('USB tethering: Not set up');
     expect(summary).toContain('OpenWrt (GL.iNet GL-AXT1800): Internet: Online, VPN: Connected');
     expect(summary).toContain('Clients: 1 on WiFi, 1 wired');

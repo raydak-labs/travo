@@ -227,8 +227,9 @@ const actionLabel: Record<NonNullable<UplinkRow['action']>, () => string> = {
       <ol bind:this={listElement} aria-label={m.uplinks_title()}>
         {#each order as uplink, i (uplink)}
           {@const row = rows[uplink]}
+          {@const inUse = row.status?.kind === 'ok' || (row.status?.kind === 'warn' && sources.find((s) => s.name === uplink)?.state === 'active')}
           {@const locked = uplink === 'wwan' ? wifiBusy : usb.busy}
-          <li animate:flip={motion()} data-uplink={uplink} class="-mx-2 flex items-center gap-2 rounded-md px-2 {row.status?.kind === 'ok' ? 'bg-muted' : ''}">
+          <li animate:flip={motion()} data-uplink={uplink} class="-mx-2 flex items-center gap-2 rounded-md px-2 {inUse ? 'bg-muted' : ''}">
             {#if prio.data}
               <!-- Touch: 28 px arrows, each enlarged by 8 px a side to 44 px; the gap keeps the two apart. -->
               <div class="-ml-1 flex shrink-0 flex-col pointer-coarse:gap-4">
@@ -245,7 +246,7 @@ const actionLabel: Record<NonNullable<UplinkRow['action']>, () => string> = {
                 {#if row.action}
                   {@const action = row.action}
                   <!-- Its own ground: the tint of the active row would swallow the outline. -->
-                  <Button variant="outline" size="sm" class={row.status?.kind === 'ok' ? 'bg-background dark:bg-background' : ''} type="button" disabled={locked} onclick={() => act(action)}>{actionLabel[action]()}</Button>
+                  <Button variant="outline" size="sm" class={inUse ? 'bg-background dark:bg-background' : ''} type="button" disabled={locked} onclick={() => act(action)}>{actionLabel[action]()}</Button>
                 {/if}
                 <Tooltip.Provider>
                   <Tooltip.Root>

@@ -60,10 +60,13 @@ const outsideFailover = (uplink: Uplink, failover: FailoverStatus | undefined) =
 /** Why an uplink with an address still brings no internet, when something tested it. */
 function noInternet(uplink: Uplink, { state, failover, internet }: RowInput): string | undefined {
   const online = failover?.states.find((it) => it.name === uplink)?.online;
+  // Login pages often let pings through. When the pings here fail, failover sends the check through
+  // another uplink that answers, so the login page belongs to this one only if none does.
+  const elsewhere = online === false && failover?.states.some((it) => it.online);
+  if (state === 'active' && internet === 'captive' && !elsewhere) return m.uplink_row_login();
   if (online === false) return m.uplink_row_no_internet();
   // While failover runs the check can leave through another uplink than the default route's.
   if (online === true || failover?.running || state !== 'active') return undefined;
-  if (internet === 'captive') return m.uplink_row_login();
   return internet === 'offline' ? m.uplink_row_no_internet() : undefined;
 }
 

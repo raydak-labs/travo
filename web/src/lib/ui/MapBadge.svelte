@@ -21,7 +21,7 @@ const tone: Record<StatusKind, string> = {
   stale: 'border-border text-muted-foreground opacity-60',
 };
 const cls = $derived(
-  `inline-flex items-center rounded-[2px] border px-[5px] py-[3px] text-[11px] leading-none font-medium whitespace-nowrap ${tone[kind]}`,
+  `inline-flex min-h-6 items-center rounded-[2px] @min-[34rem]/map:min-h-0 border px-[5px] py-[3px] text-[11px] leading-none font-medium whitespace-nowrap ${tone[kind]}`,
 );
 </script>
 
