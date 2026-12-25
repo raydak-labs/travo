@@ -126,3 +126,20 @@ func TestEditedConfigIsMigratedAgainAtOnce(t *testing.T) {
 		t.Fatalf("status = %+v", st)
 	}
 }
+
+func TestReconcileMigratesAStoppedAGHWithoutStartingIt(t *testing.T) {
+	r := newRig(t)
+	r.installed(t, readFixture(t))
+	r.dev.SetService(Package, true, false)
+	for range 2 {
+		if err := r.svc.Reconcile(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(r.dev.ServiceActions) != 0 {
+		t.Fatalf("ServiceActions = %v, want none", r.dev.ServiceActions)
+	}
+	if st, err := r.svc.Status(t.Context()); err != nil || !st.Loopback {
+		t.Fatalf("the config still binds the LAN: %+v %v", st, err)
+	}
+}

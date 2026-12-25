@@ -88,7 +88,7 @@ type Service struct {
 	mu             sync.Mutex
 	failed         atomic.Pointer[migrationFailure]
 	expertFailures int
-	// restartDue: AGH still runs without the saved memlimit. Guarded by mu.
+	// restartDue: AGH may still run without the saved memlimit or config. Guarded by mu.
 	restartDue bool
 }
 
@@ -180,13 +180,13 @@ func (s *Service) Reconcile(ctx context.Context) error {
 		return s.SeedMissing(ctx)
 	}
 	memChanged, err := s.applyMemLimit(ctx)
-	if err != nil {
-		return err
-	}
 	if memChanged {
 		s.mu.Lock()
 		s.restartDue = true
 		s.mu.Unlock()
+	}
+	if err != nil {
+		return err
 	}
 	// The expert config is not loopback on purpose; never migrate it back.
 	if st.Topology != TopologyExpert && st.ConfigError == "" {
@@ -242,6 +242,9 @@ func (s *Service) SetEnabled(ctx context.Context, on bool) error {
 	for _, a := range actions {
 		if err := s.Services.ServiceAction(ctx, Package, a); err != nil {
 			return fmt.Errorf("%s %s: %w", Package, a, err)
+		}
+		if a == "stop" {
+			s.restartDue = false
 		}
 	}
 	if !on {

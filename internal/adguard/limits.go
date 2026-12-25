@@ -141,7 +141,13 @@ func (s *Service) applyMemLimit(ctx context.Context) (changed bool, err error) {
 	err = s.Txns.Apply(ctx, []string{UCIConfig}, func(ctx context.Context) error {
 		return s.UCI.Set(ctx, UCIConfig, UCISection, MemLimitOption, v)
 	})
-	return err == nil, err
+	if err != nil {
+		// A failed reload comes after the commit, so the limit can be saved all the same.
+		saved, showErr := s.UCI.Show(ctx, UCIConfig)
+		_, uncapped := MemLimitTarget(saved)
+		return showErr == nil && !uncapped, err
+	}
+	return true, nil
 }
 
 // restartIfDue applies a changed init script option (GOMEMLIMIT is read at process start).

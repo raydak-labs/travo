@@ -294,3 +294,53 @@ func TestReconcileDoesNotStartAnAGHStoppedDuringTheTick(t *testing.T) {
 		t.Fatalf("ServiceActions = %v, want none", r.dev.ServiceActions)
 	}
 }
+
+// reloadFails commits the change and then fails, like a failed reload_config.
+type reloadFails struct{ applyTxns }
+
+func (r reloadFails) Apply(ctx context.Context, configs []string, stage func(context.Context) error) error {
+	return errors.Join(r.applyTxns.Apply(ctx, configs, stage), errors.New("reload"))
+}
+
+func TestReconcileRestartsAfterAReloadFailureThatKeptTheMemLimit(t *testing.T) {
+	r := capsRig(t, true)
+	if err := os.WriteFile(r.svc.Config, Seed, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	r.svc.Txns = reloadFails{applyTxns{dev: r.dev}}
+	if err := r.svc.Reconcile(t.Context()); err == nil {
+		t.Fatal("the reload failure is not reported")
+	}
+	for range 2 {
+		if err := r.svc.Reconcile(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(r.dev.ServiceActions) != 1 {
+		t.Fatalf("ServiceActions = %v, want one restart", r.dev.ServiceActions)
+	}
+}
+
+func TestStoppingAGHDropsThePendingRestart(t *testing.T) {
+	r := capsRig(t, true)
+	if err := os.WriteFile(r.svc.Config, Seed, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	r.dev.ServiceErr = errors.New("busy")
+	if err := r.svc.Reconcile(t.Context()); err == nil {
+		t.Fatal("the restart failure is not reported")
+	}
+	r.dev.ServiceErr = nil
+	for _, on := range []bool{false, true} {
+		if err := r.svc.SetEnabled(t.Context(), on); err != nil {
+			t.Fatal(err)
+		}
+	}
+	actions := len(r.dev.ServiceActions)
+	if err := r.svc.Reconcile(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if len(r.dev.ServiceActions) != actions {
+		t.Fatalf("ServiceActions = %v, want no restart after the user's own start", r.dev.ServiceActions)
+	}
+}
