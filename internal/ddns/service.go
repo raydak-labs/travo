@@ -15,6 +15,7 @@ import (
 	"github.com/raydak-labs/travo/internal/device"
 	"github.com/raydak-labs/travo/internal/guard"
 	"github.com/raydak-labs/travo/internal/pkgmgr"
+	"github.com/raydak-labs/travo/internal/txn"
 )
 
 const (
@@ -57,7 +58,8 @@ type Service struct {
 	// Root prefixes ServicesDir and IPFile; empty on the router, a temp dir in tests.
 	Root string
 
-	mu sync.Mutex
+	mu         sync.Mutex
+	restartDue bool // saved settings the service has not been restarted for
 }
 
 // Settings never mutates and never returns the token.
@@ -124,20 +126,36 @@ func (s *Service) Set(ctx context.Context, in Request) error {
 	if _, err := s.Packages.Version(ctx, Package); err != nil {
 		return err
 	}
-	if _, _, err := s.plan(ctx, in); err != nil {
+	_, _, err := s.plan(ctx, in)
+	retry := errors.Is(err, ErrNoChange) && s.restartDue
+	if err != nil && !retry {
 		return err
 	}
-	err := s.Txns.Apply(ctx, []string{Config}, func(ctx context.Context) error {
+	err = s.Txns.Apply(ctx, []string{Config}, func(ctx context.Context) error {
 		writes, token, err := s.plan(ctx, in)
+		if retry && errors.Is(err, ErrNoChange) {
+			return nil
+		}
 		if err != nil {
 			return err
 		}
 		return s.stage(ctx, writes, token, in.Password)
 	})
+	if err == nil || errors.Is(err, txn.ErrReload) {
+		s.restartDue = true
+	}
 	if err != nil {
 		return err
 	}
-	return s.Services.ServiceAction(ctx, InitScript, "restart")
+	return s.restart(ctx)
+}
+
+func (s *Service) restart(ctx context.Context) error {
+	if err := s.Services.ServiceAction(ctx, InitScript, "restart"); err != nil {
+		return err
+	}
+	s.restartDue = false
+	return nil
 }
 
 func (s *Service) plan(ctx context.Context, in Request) ([]Write, bool, error) {

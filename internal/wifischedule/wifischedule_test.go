@@ -9,6 +9,8 @@ import (
 	"testing"
 
 	"github.com/raydak-labs/travo/internal/crontab"
+	"github.com/raydak-labs/travo/internal/device"
+	"github.com/raydak-labs/travo/internal/device/mock"
 	"github.com/raydak-labs/travo/internal/guard"
 	"github.com/raydak-labs/travo/internal/hook"
 	"github.com/raydak-labs/travo/internal/lockout"
@@ -190,6 +192,53 @@ func TestPutRestoresCrontabWhenRuleFileFails(t *testing.T) {
 	}
 	if !slices.Equal(cron.lines, []string{"0 1 * * * old"}) {
 		t.Fatalf("crontab not restored: %q", cron.lines)
+	}
+}
+
+// The crontab writer is shared: a restart for another feature loads the whole file.
+func TestAFailedPutLeavesNoJobsForALaterCronRestart(t *testing.T) {
+	busy := errors.New("busy")
+	tests := map[string]func(*Service, *mock.Device){
+		"cron restart fails": func(_ *Service, dev *mock.Device) { dev.ServiceErr = busy },
+		"rule write and the restart after it fail": func(s *Service, dev *mock.Device) {
+			s.writeJSON = func(string, any, os.FileMode) error {
+				dev.ServiceErr = busy
+				return errors.New("no space")
+			}
+		},
+	}
+	for name, fail := range tests {
+		t.Run(name, func(t *testing.T) {
+			s, _, _, _, _ := newService(t)
+			dev := mock.New()
+			if err := dev.Load(t.Context(), "system", []device.Section{{Name: "cfg01e48a", Type: "system", Options: map[string]string{"cronloglevel": crontab.LogLevel}}}); err != nil {
+				t.Fatal(err)
+			}
+			dev.SetService("cron", true, false)
+			cron := &crontab.Service{File: dev, UCI: dev, Services: dev}
+			s.Cron = cron
+			r := rule("")
+			r.AcknowledgeLockout = true
+			saved, err := s.Put(t.Context(), Rules{Rules: []Rule{r}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			want, _ := cron.Get(t.Context(), Owner)
+			changed := Rules{Rules: slices.Clone(saved.Rules)}
+			changed.Rules[0].Off = "03:33"
+			fail(s, dev)
+			if _, err := s.Put(t.Context(), changed); !errors.Is(err, ErrUnavailable) {
+				t.Fatalf("err = %v", err)
+			}
+			if got, _ := cron.Get(t.Context(), Owner); !slices.Equal(got, want) {
+				t.Fatalf("crontab holds %q, want %q", got, want)
+			}
+			restarts := len(dev.ServiceActions)
+			dev.ServiceErr = nil
+			if err := cron.Set(t.Context(), "leds", nil); err != nil || len(dev.ServiceActions) != restarts+1 {
+				t.Fatalf("the due restart is not tried again: %v, %v", err, dev.ServiceActions)
+			}
+		})
 	}
 }
 

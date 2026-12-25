@@ -3,12 +3,14 @@ package sqm
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"testing"
 
 	"github.com/raydak-labs/travo/internal/device/cli"
 	"github.com/raydak-labs/travo/internal/device/mock"
 	"github.com/raydak-labs/travo/internal/pkgmgr"
+	"github.com/raydak-labs/travo/internal/txn"
 )
 
 type directApply struct {
@@ -211,4 +213,53 @@ func TestValidateRejectsBadValues(t *testing.T) {
 			t.Errorf("field %s: err = %v", c.field, err)
 		}
 	}
+}
+
+func TestSetRetriesAFailedRestart(t *testing.T) {
+	svc, dev, _ := newTestService(t, true)
+	want := Settings{Enabled: true, Interface: "eth1", Download: 50000, Upload: 10000, Qdisc: "cake", Script: "piece_of_cake.qos", Linklayer: "ethernet", Overhead: 44}
+	dev.ServiceErr = errors.New("busy")
+	if _, err := svc.Set(t.Context(), want); err == nil {
+		t.Fatal("the restart failure is not reported")
+	}
+	dev.ServiceErr = nil
+	for range 2 {
+		if got, err := svc.Set(t.Context(), want); err != nil || got != want {
+			t.Fatalf("retry: %+v %v", got, err)
+		}
+	}
+	if len(dev.ServiceActions) != 2 {
+		t.Fatalf("ServiceActions = %v, want one failed and one successful restart", dev.ServiceActions)
+	}
+}
+
+func TestSetRestartsAfterAFailedReload(t *testing.T) {
+	svc, dev, ap := newTestService(t, true)
+	svc.Apply = &reloadFails{Applier: ap}
+	want := Settings{Enabled: true, Interface: "eth1", Download: 50000, Upload: 10000, Qdisc: "cake", Script: "piece_of_cake.qos", Linklayer: "ethernet", Overhead: 44}
+	if _, err := svc.Set(t.Context(), want); !errors.Is(err, txn.ErrReload) {
+		t.Fatalf("the reload failure is not reported: %v", err)
+	}
+	if got, err := svc.Set(t.Context(), want); err != nil || got != want {
+		t.Fatalf("retry: %+v %v", got, err)
+	}
+	if len(dev.ServiceActions) != 1 {
+		t.Fatalf("ServiceActions = %v, want one restart", dev.ServiceActions)
+	}
+}
+
+// reloadFails commits, then fails the first reload like txn.Apply can.
+type reloadFails struct {
+	Applier
+	calls int
+}
+
+func (a *reloadFails) Apply(ctx context.Context, configs []string, stage func(context.Context) error) error {
+	if err := a.Applier.Apply(ctx, configs, stage); err != nil {
+		return err
+	}
+	if a.calls++; a.calls == 1 {
+		return fmt.Errorf("txn: %w: busy", txn.ErrReload)
+	}
+	return nil
 }

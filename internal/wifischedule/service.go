@@ -94,7 +94,8 @@ func (s *Service) Get(context.Context) (Rules, error) {
 }
 
 // Put validates, checks lockout, rewrites the crontab block and then the rule file. A failed
-// rule write restores the previous crontab, so cron never runs rules the file does not hold.
+// cron restart or rule write restores the previous block, so no later cron restart, also one
+// for another feature, runs rules the file does not hold.
 func (s *Service) Put(ctx context.Context, next Rules) (Rules, error) {
 	if err := next.Validate(); err != nil {
 		return Rules{}, err
@@ -122,6 +123,7 @@ func (s *Service) Put(ctx context.Context, next Rules) (Rules, error) {
 	s.registerActions(next)
 	if err := s.Cron.Set(ctx, Owner, Lines(next)); err != nil {
 		slog.Warn("wifi schedule: crontab", "err", err)
+		s.restoreCrontab(ctx, old)
 		return Rules{}, ErrUnavailable
 	}
 	write := s.writeJSON
@@ -129,12 +131,16 @@ func (s *Service) Put(ctx context.Context, next Rules) (Rules, error) {
 		write = atomicfile.WriteJSON
 	}
 	if err := write(s.Path, next, 0o600); err != nil {
-		if rerr := s.Cron.Set(ctx, Owner, old); rerr != nil {
-			slog.Error("wifi schedule: crontab restore failed", "err", rerr)
-		}
+		s.restoreCrontab(ctx, old)
 		return Rules{}, ErrUnavailable
 	}
 	return next, nil
+}
+
+func (s *Service) restoreCrontab(ctx context.Context, old []string) {
+	if err := s.Cron.Set(context.WithoutCancel(ctx), Owner, old); err != nil {
+		slog.Error("wifi schedule: crontab restore failed", "err", err)
+	}
 }
 
 // Sync registers the stored rules' hook actions and re-renders their crontab block (a

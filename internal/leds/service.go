@@ -7,6 +7,7 @@ import (
 	"sync"
 
 	"github.com/raydak-labs/travo/internal/device"
+	"github.com/raydak-labs/travo/internal/txn"
 )
 
 // Applier is txn.Manager.Apply: lock, refuse foreign staged changes, stage, commit, reload.
@@ -22,12 +23,13 @@ type Cron interface {
 
 // Service reads the LEDs and owns their led sections and schedule block.
 type Service struct {
-	UCI      device.UCI
-	Sysfs    device.LEDReader
-	Apply    Applier
-	Services device.Services // runs /etc/init.d/led restart (not a procd service)
-	Cron     Cron
-	mu       sync.Mutex
+	UCI        device.UCI
+	Sysfs      device.LEDReader
+	Apply      Applier
+	Services   device.Services // runs /etc/init.d/led restart (not a procd service)
+	Cron       Cron
+	mu         sync.Mutex
+	restartDue bool // saved settings the service has not been restarted for
 }
 
 // Get reads sysfs, the Travo led sections and the schedule block.
@@ -101,8 +103,12 @@ func (s *Service) change(ctx context.Context, plan func([]device.Section, []devi
 	if err != nil {
 		return Status{}, err
 	}
-	if !p.Empty() {
-		if err := s.Apply.Apply(ctx, []string{config}, func(lctx context.Context) error { return stage(lctx, s.UCI, p) }); err != nil {
+	if !p.Empty() || s.restartDue {
+		err := s.Apply.Apply(ctx, []string{config}, func(lctx context.Context) error { return stage(lctx, s.UCI, p) })
+		if err == nil || errors.Is(err, txn.ErrReload) {
+			s.restartDue = true
+		}
+		if err != nil {
 			return Status{}, err
 		}
 		// The led script replays /var/run/led.state (each LED's state before its section
@@ -110,6 +116,7 @@ func (s *Service) change(ctx context.Context, plan func([]device.Section, []devi
 		if err := s.Services.ServiceAction(ctx, "led", "restart"); err != nil {
 			return Status{}, fmt.Errorf("leds: led restart: %w", err)
 		}
+		s.restartDue = false
 	}
 	return s.Get(ctx)
 }

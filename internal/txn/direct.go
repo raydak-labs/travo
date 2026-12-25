@@ -64,7 +64,7 @@ func (m *Manager) ApplyWithLocks(ctx context.Context, configs, lockOnly []string
 		}
 	}
 	if err := m.Device.Reload(lctx); err != nil {
-		return fmt.Errorf("txn: reload: %w", err)
+		return fmt.Errorf("txn: %w: %w", ErrReload, err)
 	}
 	return nil
 }

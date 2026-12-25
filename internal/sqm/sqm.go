@@ -13,6 +13,7 @@ import (
 
 	"github.com/raydak-labs/travo/internal/device"
 	"github.com/raydak-labs/travo/internal/pkgmgr"
+	"github.com/raydak-labs/travo/internal/txn"
 )
 
 const (
@@ -61,7 +62,8 @@ type Service struct {
 	Services device.Services
 	Apply    Applier
 
-	mu sync.Mutex
+	mu         sync.Mutex
+	restartDue bool // saved settings the service has not been restarted for
 }
 
 func (s *Service) Get(ctx context.Context) (Settings, error) {
@@ -93,7 +95,7 @@ func (s *Service) Set(ctx context.Context, want Settings) (Settings, error) {
 		return Settings{}, err
 	}
 	_, cur := Parse(secs)
-	if cur == want {
+	if cur == want && !s.restartDue {
 		return cur, nil
 	}
 	err = s.Apply.Apply(ctx, []string{Config}, func(lctx context.Context) error {
@@ -103,6 +105,9 @@ func (s *Service) Set(ctx context.Context, want Settings) (Settings, error) {
 		}
 		return Stage(lctx, s.UCI, lsecs, want)
 	})
+	if err == nil || errors.Is(err, txn.ErrReload) {
+		s.restartDue = true
+	}
 	if err != nil {
 		return Settings{}, err
 	}
@@ -112,6 +117,7 @@ func (s *Service) Set(ctx context.Context, want Settings) (Settings, error) {
 			return Settings{}, err
 		}
 	}
+	s.restartDue = false
 	return s.Get(ctx)
 }
 
