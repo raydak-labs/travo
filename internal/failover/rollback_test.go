@@ -244,6 +244,9 @@ func TestAStagedApplyIDIsNotAnAppliedChoice(t *testing.T) {
 }
 
 func TestAnUnwritableChoiceDoesNotKeepMwan3Running(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("root ignores the permission bits")
+	}
 	r := newRig(t, true)
 	r.txns.hold = true
 	if _, err := r.s.Enable(t.Context(), twoUplinks); err != nil {
