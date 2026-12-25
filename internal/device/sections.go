@@ -5,7 +5,7 @@ import (
 	"slices"
 )
 
-// SameSections reports whether a and b hold the same uniquely named sections in any order.
+// SameSections reports whether a and b hold the same named sections in any order.
 // An empty list equals an absent one.
 func SameSections(a, b []Section) bool {
 	if len(a) != len(b) {
@@ -21,6 +21,7 @@ func SameSections(a, b []Section) bool {
 			!maps.EqualFunc(nonEmpty(s.Lists), nonEmpty(w.Lists), slices.Equal[[]string]) {
 			return false
 		}
+		delete(byName, s.Name)
 	}
 	return true
 }

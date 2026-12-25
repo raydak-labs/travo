@@ -17,6 +17,7 @@ func TestSameSections(t *testing.T) {
 		"other order":      {[]Section{rule, zone}, true},
 		"empty list":       {edited(func(s *Section) { s.Lists["device"] = nil }), true},
 		"missing section":  {[]Section{zone}, false},
+		"repeated name":    {[]Section{zone, zone}, false},
 		"other name":       {edited(func(s *Section) { s.Name = "zone2" }), false},
 		"other type":       {edited(func(s *Section) { s.Type = "rule" }), false},
 		"other option":     {edited(func(s *Section) { s.Options["input"] = "ACCEPT" }), false},
@@ -24,6 +25,9 @@ func TestSameSections(t *testing.T) {
 	} {
 		if got := SameSections([]Section{zone, rule}, tc.b); got != tc.want {
 			t.Errorf("%s: got %v", name, got)
+		}
+		if got := SameSections(tc.b, []Section{zone, rule}); got != tc.want {
+			t.Errorf("%s, swapped: got %v", name, got)
 		}
 	}
 }
