@@ -253,3 +253,44 @@ func TestAFailedMemLimitRestartDoesNotStartAStoppedAGH(t *testing.T) {
 		t.Fatalf("ServiceActions = %v, want only the failed restart", r.dev.ServiceActions)
 	}
 }
+
+func TestAFailedMigrationDoesNotRestartAGHAgainForTheMemLimit(t *testing.T) {
+	r := capsRig(t, true)
+	r.svc.Ready = func(context.Context) error { return errors.New("connection refused") }
+	if err := r.svc.Reconcile(t.Context()); err == nil {
+		t.Fatal("the migration failure is not reported")
+	}
+	for range 2 { // inside MigrationBackoff
+		if err := r.svc.Reconcile(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(r.dev.ServiceActions) != 2 {
+		t.Fatalf("ServiceActions = %v, want only the swap and restore restarts", r.dev.ServiceActions)
+	}
+}
+
+// stoppedAfterStatus is a user who stops AGH right after Reconcile read its status.
+type stoppedAfterStatus struct {
+	device.Services
+	asked int
+}
+
+func (s *stoppedAfterStatus) ServiceRunning(context.Context, string) (bool, error) {
+	s.asked++
+	return s.asked == 1, nil
+}
+
+func TestReconcileDoesNotStartAnAGHStoppedDuringTheTick(t *testing.T) {
+	r := capsRig(t, true)
+	if err := os.WriteFile(r.svc.Config, Seed, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	r.svc.Services = &stoppedAfterStatus{Services: r.dev}
+	if err := r.svc.Reconcile(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if len(r.dev.ServiceActions) != 0 {
+		t.Fatalf("ServiceActions = %v, want none", r.dev.ServiceActions)
+	}
+}

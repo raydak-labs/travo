@@ -144,15 +144,36 @@ func (s *Service) applyMemLimit(ctx context.Context) (changed bool, err error) {
 	return err == nil, err
 }
 
-// restart applies a changed init script option (GOMEMLIMIT is read at process start).
-func (s *Service) restart(ctx context.Context) error {
+// restartIfDue applies a changed init script option (GOMEMLIMIT is read at process start).
+func (s *Service) restartIfDue(ctx context.Context) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if !s.restartDue {
+		return nil
+	}
 	if err := s.idle(); err != nil {
 		return err
 	}
-	if err := s.Services.ServiceAction(ctx, Package, "restart"); err != nil {
+	running, err := s.Services.ServiceRunning(ctx, Package)
+	if err != nil {
+		return err
+	}
+	if !running {
+		s.restartDue = false // the next start reads the saved value
+		return nil
+	}
+	if err := s.restart(ctx); err != nil {
 		return fmt.Errorf("%s restart: %w", Package, err)
 	}
 	return s.waitReady(ctx)
+}
+
+// restart clears restartDue even if AGH is not ready afterwards: it read the saved
+// memlimit, and another restart would only add a DNS gap. Callers hold mu.
+func (s *Service) restart(ctx context.Context) error {
+	if err := s.Services.ServiceAction(ctx, Package, "restart"); err != nil {
+		return err
+	}
+	s.restartDue = false
+	return nil
 }

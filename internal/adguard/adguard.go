@@ -88,7 +88,7 @@ type Service struct {
 	mu             sync.Mutex
 	failed         atomic.Pointer[migrationFailure]
 	expertFailures int
-	// restartDue: AGH still runs without the saved memlimit. Only Reconcile uses it.
+	// restartDue: AGH still runs without the saved memlimit. Guarded by mu.
 	restartDue bool
 }
 
@@ -183,23 +183,18 @@ func (s *Service) Reconcile(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	s.restartDue = s.restartDue || memChanged
-	restarted := false
+	if memChanged {
+		s.mu.Lock()
+		s.restartDue = true
+		s.mu.Unlock()
+	}
 	// The expert config is not loopback on purpose; never migrate it back.
 	if st.Topology != TopologyExpert && st.ConfigError == "" {
-		if restarted, err = s.migrate(ctx, st.Running); err != nil {
+		if err := s.migrate(ctx, st.Running); err != nil {
 			return err
 		}
 	}
-	s.restartDue = s.restartDue && st.Running && !restarted
-	if !s.restartDue {
-		return nil
-	}
-	if err := s.restart(ctx); err != nil {
-		return err
-	}
-	s.restartDue = false
-	return nil
+	return s.restartIfDue(ctx)
 }
 
 // ErrNoDNS means the daemon runs without a DNS layer stack (no default-DNS toggle).
