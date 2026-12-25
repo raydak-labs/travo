@@ -27,11 +27,12 @@ const LogLevel = "9"
 // Service is the one writer of root's crontab in the daemon. Every feature that schedules
 // a job goes through Set, so two features never overwrite each other's block.
 type Service struct {
-	File     File
-	UCI      device.UCI
-	Apply    Applier
-	Services device.Services
-	mu       sync.Mutex
+	File       File
+	UCI        device.UCI
+	Apply      Applier
+	Services   device.Services
+	mu         sync.Mutex
+	restartDue bool // saved settings the service has not been restarted for
 }
 
 // Get returns the owner's job lines.
@@ -57,22 +58,24 @@ func (s *Service) Set(ctx context.Context, owner string, lines []string) error {
 	if err != nil {
 		return err
 	}
-	if next == old {
+	if next == old && !s.restartDue {
 		return nil
 	}
-	if len(lines) > 0 {
-		if err := s.ensureLogLevel(ctx); err != nil {
-			return fmt.Errorf("cron log level: %w", err)
+	if next != old {
+		if len(lines) > 0 {
+			if err := s.ensureLogLevel(ctx); err != nil {
+				return fmt.Errorf("cron log level: %w", err)
+			}
 		}
-	}
-	if err := s.File.WriteCrontab(ctx, next); err != nil {
-		return fmt.Errorf("crontab write: %w", err)
+		if err := s.File.WriteCrontab(ctx, next); err != nil {
+			return fmt.Errorf("crontab write: %w", err)
+		}
+		s.restartDue = true
 	}
 	if err := s.Services.ServiceAction(ctx, "cron", "restart"); err != nil {
-		// Put back: the caller reports a failed save, so a later restart for another owner
-		// must not load these jobs, and the same save must count as a change again.
-		return errors.Join(fmt.Errorf("cron restart: %w", err), s.File.WriteCrontab(context.WithoutCancel(ctx), old))
+		return fmt.Errorf("cron restart: %w", err)
 	}
+	s.restartDue = false
 	return nil
 }
 
