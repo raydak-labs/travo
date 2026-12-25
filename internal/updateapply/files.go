@@ -15,6 +15,9 @@ import (
 
 const freeFloor = 20 << 20
 
+// ErrNoSpace: the update does not fit beside the free-space floor.
+var ErrNoSpace = errors.New("insufficient update space")
+
 // Owned by install.sh (docs/adr/0007): listed in the manifest, never replaced by an update.
 var installerFiles = []string{
 	"/etc/hotplug.d/button/50-travo", "/etc/init.d/travo",
@@ -202,53 +205,55 @@ func space(allocations []allocation) error {
 	}
 	for _, v := range volumes {
 		if v.free < freeFloor || v.free-freeFloor < v.needed {
-			return errors.New("insufficient update space")
+			return fmt.Errorf("%w: need %d KiB beside %d KiB reserve, %d KiB free", ErrNoSpace, v.needed>>10, uint64(freeFloor)>>10, v.free>>10)
 		}
 	}
 	return nil
 }
 
-func (l layout) prepare(payload, recovery string) error {
-	incomingBin := filepath.Join(payload, "root", "usr", "bin", "travo")
+// demand is the flash an update writes, per directory, and the manifest it installs. The old
+// binary costs nothing: rollback and recovery link to it, and the new one is renamed over it.
+func (l layout) demand(payload string) ([]allocation, []byte, error) {
 	incomingUI := filepath.Join(payload, "root", "www", "travo")
 	next, err := tree(incomingUI)
 	if err != nil {
-		return err
+		return nil, nil, err
 	}
 	manifest, err := l.replacementManifest(next)
 	if err != nil {
-		return err
-	}
-	oldBin, err := fileBytes(l.binary)
-	if err != nil {
-		return err
+		return nil, nil, err
 	}
 	oldUI, err := treeBytes(l.ui)
 	if err != nil {
-		return err
+		return nil, nil, err
 	}
-	newBin, err := fileBytes(incomingBin)
+	newBin, err := fileBytes(filepath.Join(payload, "root", "usr", "bin", "travo"))
 	if err != nil {
-		return err
+		return nil, nil, err
 	}
 	newUI, err := treeBytes(incomingUI)
 	if err != nil {
-		return err
-	}
-	rec, err := fileBytes(recovery)
-	if err != nil {
-		return err
+		return nil, nil, err
 	}
 	oldManifest, err := fileBytes(l.manifest)
 	if err != nil {
-		return err
+		return nil, nil, err
 	}
-	if err := space([]allocation{
-		{l.root, oldBin + oldUI + oldManifest + newBin + newUI + rec + uint64(len(manifest)) + 65536},
-		{filepath.Dir(l.binary), max(oldBin, newBin)},
+	return []allocation{
+		{l.root, oldUI + oldManifest + newBin + newUI + uint64(len(manifest)) + 65536},
 		{filepath.Dir(l.ui), max(oldUI, newUI)},
 		{filepath.Dir(l.manifest), max(oldManifest, uint64(len(manifest))+4096)},
-	}); err != nil {
+	}, manifest, nil
+}
+
+func (l layout) prepare(payload, recovery string) error {
+	incomingBin := filepath.Join(payload, "root", "usr", "bin", "travo")
+	incomingUI := filepath.Join(payload, "root", "www", "travo")
+	allocations, manifest, err := l.demand(payload)
+	if err != nil {
+		return err
+	}
+	if err := space(allocations); err != nil {
 		return err
 	}
 	if err := os.MkdirAll(l.root, 0700); err != nil {
@@ -266,7 +271,7 @@ func (l layout) prepare(payload, recovery string) error {
 	if err := os.Mkdir(l.path("rollback"), 0700); err != nil {
 		return err
 	}
-	if err := copyFile(recovery, l.path("recovery"), 0700); err != nil {
+	if err := linkFile(recovery, l.path("recovery")); err != nil {
 		return err
 	}
 	if err := copyFile(incomingBin, l.path("next", "binary"), 0755); err != nil {
@@ -282,7 +287,7 @@ func (l layout) prepare(payload, recovery string) error {
 }
 
 func (l layout) saveRollback() error {
-	if err := copyFile(l.binary, l.path("rollback", "binary"), 0755); err != nil {
+	if err := linkFile(l.binary, l.path("rollback", "binary")); err != nil {
 		return err
 	}
 	if err := copyTree(l.ui, l.path("rollback", "ui")); err != nil {
@@ -314,8 +319,32 @@ func installFile(src, dst string, mode os.FileMode) error {
 	return atomicfile.Write(dst, data, mode)
 }
 
+// linkFile atomically makes dst the same file as src, without a second copy of its data.
+// Nothing may write either name in place; install.sh waits for the guard to be released.
+func linkFile(src, dst string) error {
+	from, err := regular(src)
+	if err != nil {
+		return err
+	}
+	// rename does nothing when both names are one file, and would leave the temp name.
+	if to, err := os.Lstat(dst); err == nil && os.SameFile(from, to) {
+		return nil
+	}
+	tmp := dst + ".update-next"
+	if err := os.Remove(tmp); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	if err := os.Link(src, tmp); err != nil {
+		return err
+	}
+	if err := os.Rename(tmp, dst); err != nil {
+		return errors.Join(err, os.Remove(tmp))
+	}
+	return syncDir(filepath.Dir(dst))
+}
+
 func (l layout) installAssets(slot string) error {
-	if err := installFile(l.path(slot, "binary"), l.binary, 0755); err != nil {
+	if err := linkFile(l.path(slot, "binary"), l.binary); err != nil {
 		return err
 	}
 	// The service is stopped. The durable journal covers the interval without a UI tree.

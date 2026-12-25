@@ -11,6 +11,7 @@ import {
   postSystemUpdateStage,
 } from '../api/gen';
 import '../api/client';
+import { errorCode } from '../api/request';
 import { m } from '../paraglide/messages.js';
 import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 import { createConfirm } from '../ui/confirm.svelte';
@@ -29,7 +30,7 @@ type Operation = NonNullable<Awaited<ReturnType<typeof getSystemUpdateApply>>['d
 let operation = $state<Operation>();
 const confirm = createConfirm();
 let updating = $state(false);
-let applyFailed = $state(false);
+let applyError = $state<string>();
 let operationRequest = 0;
 let readingOperation = false;
 // The daemon keeps the last operation's journal: an old "0.1.0 installed" stays there after a
@@ -55,9 +56,13 @@ async function readOperation(request: AbortController) {
   }
 }
 
+function applyMessage(code: string | undefined): string {
+  return code === 'update_no_space' ? m.update_no_space() : m.update_apply_failed();
+}
+
 async function changeOperation(request: AbortController, version?: string) {
   updating = true;
-  applyFailed = false;
+  applyError = undefined;
   startedHere = true;
   operationRequest++;
   try {
@@ -67,10 +72,10 @@ async function changeOperation(request: AbortController, version?: string) {
       : await postSystemUpdateRecover(options);
     if (!request.signal.aborted) {
       if (response.data) operation = response.data;
-      else applyFailed = true;
+      else applyError = applyMessage(errorCode(response.error));
     }
   } catch {
-    if (!request.signal.aborted) applyFailed = true;
+    if (!request.signal.aborted) applyError = applyMessage(undefined);
   } finally {
     if (!request.signal.aborted) {
       updating = false;
@@ -155,7 +160,7 @@ onMount(() => {
     // A recovery worker can be active while the durable journal still reports recovery_required.
     if (
       !updating &&
-      (operation?.state === 'applying' || operation?.state === 'recovery_required' || applyFailed)
+      (operation?.state === 'applying' || operation?.state === 'recovery_required' || applyError)
     ) {
       void readOperation(request);
     }
@@ -201,7 +206,7 @@ onMount(() => {
     {/if}
   </div>
   {/if}
-  {#if shownOperation || applyFailed}
+  {#if shownOperation || applyError}
   <div aria-live="polite">
     {#if shownOperation?.state === 'applying'}
       <p class="mt-2">{m.update_applying()}</p>
@@ -214,8 +219,8 @@ onMount(() => {
     {:else if shownOperation?.state === 'recovery_required'}
       <p class="text-danger">{m.update_recovery_required()}</p>
     {/if}
-    {#if applyFailed}
-      <p class="text-danger">{m.update_apply_failed()}</p>
+    {#if applyError}
+      <p class="text-danger">{applyError}</p>
     {/if}
   </div>
   {/if}

@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"testing"
 
@@ -61,6 +62,7 @@ func TestUpdateApplyAPI(t *testing.T) {
 		{updateapply.ErrBusy, 409, "update_busy"},
 		{updateapply.ErrStage, 409, "stage_required"},
 		{updateapply.ErrUnavailable, 503, "update_unavailable"},
+		{fmt.Errorf("%w: need 2 KiB", updateapply.ErrNoSpace), 503, "update_no_space"},
 	} {
 		apply.err = tc.err
 		if got := e.do(post); got.Code != tc.status || bodyField(t, got, "code") != tc.code {
