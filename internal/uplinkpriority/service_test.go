@@ -123,11 +123,9 @@ func TestGetAndSetWithoutFailover(t *testing.T) {
 	if err != nil || !slices.Equal(got.Order, []string{"wan", "wwan", "usbtether"}) {
 		t.Fatalf("default Get = %+v, %v", got, err)
 	}
-	// No-op order returns txn.ErrNoChanges.
 	if _, err := svc.Set(t.Context(), []string{"wan", "wwan", "usbtether"}); !errors.Is(err, txn.ErrNoChanges) {
 		t.Fatalf("no-op Set = %v, want ErrNoChanges", err)
 	}
-	// Invalid order returns ErrInvalid.
 	if _, err := svc.Set(t.Context(), []string{"wan", "wwan"}); !errors.Is(err, ErrInvalid) {
 		t.Fatalf("invalid Set = %v, want ErrInvalid", err)
 	}
