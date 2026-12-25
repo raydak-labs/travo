@@ -3,6 +3,7 @@ package leds
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"slices"
 	"strings"
@@ -12,6 +13,7 @@ import (
 	"github.com/raydak-labs/travo/internal/device"
 	"github.com/raydak-labs/travo/internal/device/cli"
 	"github.com/raydak-labs/travo/internal/device/mock"
+	"github.com/raydak-labs/travo/internal/txn"
 )
 
 const capture = "../../testdata/device/axt1800-25.12.6/leds/"
@@ -293,4 +295,34 @@ func TestSetOffRetriesAFailedRestart(t *testing.T) {
 	if len(dev.ServiceActions) != 2 {
 		t.Fatalf("ServiceActions = %v, want one failed and one successful restart", dev.ServiceActions)
 	}
+}
+
+func TestSetOffRestartsAfterAFailedReload(t *testing.T) {
+	s, dev := newService(t)
+	s.Apply = &reloadFails{Applier: s.Apply}
+	if _, err := s.SetOff(t.Context(), true); !errors.Is(err, txn.ErrReload) {
+		t.Fatalf("the reload failure is not reported: %v", err)
+	}
+	if st, err := s.SetOff(t.Context(), true); err != nil || !st.Off {
+		t.Fatalf("retry: %+v %v", st, err)
+	}
+	if len(dev.ServiceActions) != 1 {
+		t.Fatalf("ServiceActions = %v, want one restart", dev.ServiceActions)
+	}
+}
+
+// reloadFails commits, then fails the first reload like txn.Apply can.
+type reloadFails struct {
+	Applier
+	calls int
+}
+
+func (a *reloadFails) Apply(ctx context.Context, configs []string, stage func(context.Context) error) error {
+	if err := a.Applier.Apply(ctx, configs, stage); err != nil {
+		return err
+	}
+	if a.calls++; a.calls == 1 {
+		return fmt.Errorf("txn: %w: busy", txn.ErrReload)
+	}
+	return nil
 }

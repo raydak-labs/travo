@@ -35,7 +35,9 @@ var (
 	ErrStopped       = errors.New("daemon is stopping; no commits")
 	ErrProbeFailed   = errors.New("post-apply probe failed")
 	ErrForeignStaged = errors.New("foreign staged changes")
-	ErrBadWindow     = errors.New("confirm window too short")
+	// ErrReload: Apply committed the change, but reload_config failed.
+	ErrReload    = errors.New("reload")
+	ErrBadWindow = errors.New("confirm window too short")
 )
 
 // State of a transaction as the UI sees it.

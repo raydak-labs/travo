@@ -3,6 +3,7 @@ package ddns
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -15,6 +16,7 @@ import (
 	"github.com/raydak-labs/travo/internal/device/mock"
 	"github.com/raydak-labs/travo/internal/guard"
 	"github.com/raydak-labs/travo/internal/pkgmgr"
+	"github.com/raydak-labs/travo/internal/txn"
 )
 
 const captures = "../../testdata/device/axt1800-25.12.6/ddns/"
@@ -209,4 +211,70 @@ func TestSetRetriesAFailedRestart(t *testing.T) {
 	if len(d.ServiceActions) != 2 {
 		t.Fatalf("ServiceActions = %v, want one failed and one successful restart", d.ServiceActions)
 	}
+}
+
+func TestSetRestartsAfterAFailedReload(t *testing.T) {
+	s, d, _ := setup(t)
+	if err := s.Install(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.Load(t.Context(), Config, fresh(t)); err != nil {
+		t.Fatal(err)
+	}
+	s.Txns = &reloadFails{Applier: s.Txns}
+	d.ServiceActions = nil
+	if err := s.Set(t.Context(), duck); !errors.Is(err, txn.ErrReload) {
+		t.Fatalf("the reload failure is not reported: %v", err)
+	}
+	same := duck
+	same.Password = ""
+	if err := s.Set(t.Context(), same); err != nil {
+		t.Fatalf("retry: %v", err)
+	}
+	if len(d.ServiceActions) != 1 {
+		t.Fatalf("ServiceActions = %v, want one restart", d.ServiceActions)
+	}
+}
+
+type refusingApplier struct{}
+
+func (refusingApplier) Apply(context.Context, []string, func(context.Context) error) error {
+	return txn.ErrForeignStaged
+}
+
+func TestARetryDoesNotRestartWithForeignStagedChanges(t *testing.T) {
+	s, d, _ := setup(t)
+	if err := s.Install(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.Load(t.Context(), Config, fresh(t)); err != nil {
+		t.Fatal(err)
+	}
+	d.ServiceErr = errors.New("busy")
+	if err := s.Set(t.Context(), duck); err == nil {
+		t.Fatal("the restart failure is not reported")
+	}
+	d.ServiceActions, d.ServiceErr = nil, nil
+	s.Txns = refusingApplier{}
+	same := duck
+	same.Password = ""
+	if err := s.Set(t.Context(), same); !errors.Is(err, txn.ErrForeignStaged) || len(d.ServiceActions) != 0 {
+		t.Fatalf("err %v, ServiceActions %v", err, d.ServiceActions)
+	}
+}
+
+// reloadFails commits, then fails the first reload like txn.Apply can.
+type reloadFails struct {
+	Applier
+	calls int
+}
+
+func (a *reloadFails) Apply(ctx context.Context, configs []string, stage func(context.Context) error) error {
+	if err := a.Applier.Apply(ctx, configs, stage); err != nil {
+		return err
+	}
+	if a.calls++; a.calls == 1 {
+		return fmt.Errorf("txn: %w: busy", txn.ErrReload)
+	}
+	return nil
 }

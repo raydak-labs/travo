@@ -86,6 +86,9 @@ func TestSetRetriesAFailedRestart(t *testing.T) {
 	if err := s.Set(t.Context(), "leds", lines); err == nil {
 		t.Fatal("the restart failure is not reported")
 	}
+	if got, _ := s.Get(t.Context(), "leds"); len(got) != 0 {
+		t.Fatalf("the failed save stays in the crontab: %q", got)
+	}
 	dev.ServiceErr = nil
 	for range 2 {
 		if err := s.Set(t.Context(), "leds", lines); err != nil {

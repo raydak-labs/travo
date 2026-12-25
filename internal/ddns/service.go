@@ -15,6 +15,7 @@ import (
 	"github.com/raydak-labs/travo/internal/device"
 	"github.com/raydak-labs/travo/internal/guard"
 	"github.com/raydak-labs/travo/internal/pkgmgr"
+	"github.com/raydak-labs/travo/internal/txn"
 )
 
 const (
@@ -126,23 +127,26 @@ func (s *Service) Set(ctx context.Context, in Request) error {
 		return err
 	}
 	_, _, err := s.plan(ctx, in)
-	if errors.Is(err, ErrNoChange) && s.restartDue {
-		return s.restart(ctx)
-	}
-	if err != nil {
+	retry := errors.Is(err, ErrNoChange) && s.restartDue
+	if err != nil && !retry {
 		return err
 	}
 	err = s.Txns.Apply(ctx, []string{Config}, func(ctx context.Context) error {
 		writes, token, err := s.plan(ctx, in)
+		if retry && errors.Is(err, ErrNoChange) {
+			return nil
+		}
 		if err != nil {
 			return err
 		}
 		return s.stage(ctx, writes, token, in.Password)
 	})
+	if err == nil || errors.Is(err, txn.ErrReload) {
+		s.restartDue = true
+	}
 	if err != nil {
 		return err
 	}
-	s.restartDue = true
 	return s.restart(ctx)
 }
 

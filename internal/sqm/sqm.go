@@ -13,6 +13,7 @@ import (
 
 	"github.com/raydak-labs/travo/internal/device"
 	"github.com/raydak-labs/travo/internal/pkgmgr"
+	"github.com/raydak-labs/travo/internal/txn"
 )
 
 const (
@@ -97,18 +98,18 @@ func (s *Service) Set(ctx context.Context, want Settings) (Settings, error) {
 	if cur == want && !s.restartDue {
 		return cur, nil
 	}
-	if cur != want {
-		err = s.Apply.Apply(ctx, []string{Config}, func(lctx context.Context) error {
-			lsecs, err := s.show(lctx)
-			if err != nil {
-				return err
-			}
-			return Stage(lctx, s.UCI, lsecs, want)
-		})
+	err = s.Apply.Apply(ctx, []string{Config}, func(lctx context.Context) error {
+		lsecs, err := s.show(lctx)
 		if err != nil {
-			return Settings{}, err
+			return err
 		}
+		return Stage(lctx, s.UCI, lsecs, want)
+	})
+	if err == nil || errors.Is(err, txn.ErrReload) {
 		s.restartDue = true
+	}
+	if err != nil {
+		return Settings{}, err
 	}
 	// reload_config never triggers sqm (no procd instance, device-facts §16).
 	if s.Services != nil {
