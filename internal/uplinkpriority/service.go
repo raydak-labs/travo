@@ -114,8 +114,8 @@ func (s *Service) Set(ctx context.Context, order []string) (txn.Status, error) {
 			return err
 		}
 		if s.Routes != nil {
-			if _, found, rerr := s.Routes.DefaultIPv4Route(c); rerr == nil {
-				hadRoute = found
+			if _, hadRoute, err = s.Routes.DefaultIPv4Route(c); err != nil {
+				return errors.Join(ErrUnavailable, err)
 			}
 		}
 		if err := Stage(c, s.UCI, writes); err != nil {

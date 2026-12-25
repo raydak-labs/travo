@@ -221,3 +221,14 @@ func TestSetRollsBackWhenRouteLost(t *testing.T) {
 		}
 	}
 }
+
+func TestSetRefusesWithoutAReadableRoute(t *testing.T) {
+	svc, _, _, routes, _ := newRig(t)
+	routes.err = errors.New("ip route failed")
+	if st, err := svc.Set(t.Context(), []string{"wwan", "usbtether", "wan"}); !errors.Is(err, ErrUnavailable) {
+		t.Fatalf("Set = %+v, %v; want ErrUnavailable", st, err)
+	}
+	if got, err := svc.Get(t.Context()); err != nil || !slices.Equal(got.Order, []string{"wan", "wwan", "usbtether"}) {
+		t.Fatalf("Get after a refused Set = %+v, %v", got, err)
+	}
+}
