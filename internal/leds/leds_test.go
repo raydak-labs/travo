@@ -277,3 +277,20 @@ func TestNightKeepsTheUsersChoice(t *testing.T) {
 		t.Fatalf("a choice made at night was lost: %+v", h)
 	}
 }
+
+func TestSetOffRetriesAFailedRestart(t *testing.T) {
+	s, dev := newService(t)
+	dev.ServiceErr = errors.New("busy")
+	if _, err := s.SetOff(t.Context(), true); err == nil {
+		t.Fatal("the restart failure is not reported")
+	}
+	dev.ServiceErr = nil
+	for range 2 {
+		if st, err := s.SetOff(t.Context(), true); err != nil || !st.Off {
+			t.Fatalf("retry: %+v %v", st, err)
+		}
+	}
+	if len(dev.ServiceActions) != 2 {
+		t.Fatalf("ServiceActions = %v, want one failed and one successful restart", dev.ServiceActions)
+	}
+}

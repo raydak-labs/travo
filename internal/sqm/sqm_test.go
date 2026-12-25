@@ -212,3 +212,21 @@ func TestValidateRejectsBadValues(t *testing.T) {
 		}
 	}
 }
+
+func TestSetRetriesAFailedRestart(t *testing.T) {
+	svc, dev, _ := newTestService(t, true)
+	want := Settings{Enabled: true, Interface: "eth1", Download: 50000, Upload: 10000, Qdisc: "cake", Script: "piece_of_cake.qos", Linklayer: "ethernet", Overhead: 44}
+	dev.ServiceErr = errors.New("busy")
+	if _, err := svc.Set(t.Context(), want); err == nil {
+		t.Fatal("the restart failure is not reported")
+	}
+	dev.ServiceErr = nil
+	for range 2 {
+		if got, err := svc.Set(t.Context(), want); err != nil || got != want {
+			t.Fatalf("retry: %+v %v", got, err)
+		}
+	}
+	if len(dev.ServiceActions) != 2 {
+		t.Fatalf("ServiceActions = %v, want one failed and one successful restart", dev.ServiceActions)
+	}
+}

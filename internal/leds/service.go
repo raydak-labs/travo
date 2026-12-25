@@ -22,12 +22,13 @@ type Cron interface {
 
 // Service reads the LEDs and owns their led sections and schedule block.
 type Service struct {
-	UCI      device.UCI
-	Sysfs    device.LEDReader
-	Apply    Applier
-	Services device.Services // runs /etc/init.d/led restart (not a procd service)
-	Cron     Cron
-	mu       sync.Mutex
+	UCI        device.UCI
+	Sysfs      device.LEDReader
+	Apply      Applier
+	Services   device.Services // runs /etc/init.d/led restart (not a procd service)
+	Cron       Cron
+	mu         sync.Mutex
+	restartDue bool // saved settings the service has not been restarted for
 }
 
 // Get reads sysfs, the Travo led sections and the schedule block.
@@ -105,11 +106,15 @@ func (s *Service) change(ctx context.Context, plan func([]device.Section, []devi
 		if err := s.Apply.Apply(ctx, []string{config}, func(lctx context.Context) error { return stage(lctx, s.UCI, p) }); err != nil {
 			return Status{}, err
 		}
+		s.restartDue = true
+	}
+	if s.restartDue {
 		// The led script replays /var/run/led.state (each LED's state before its section
 		// applied) and then applies the remaining sections: no radio or network effect.
 		if err := s.Services.ServiceAction(ctx, "led", "restart"); err != nil {
 			return Status{}, fmt.Errorf("leds: led restart: %w", err)
 		}
+		s.restartDue = false
 	}
 	return s.Get(ctx)
 }

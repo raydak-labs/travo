@@ -57,7 +57,8 @@ type Service struct {
 	// Root prefixes ServicesDir and IPFile; empty on the router, a temp dir in tests.
 	Root string
 
-	mu sync.Mutex
+	mu         sync.Mutex
+	restartDue bool // saved settings the service has not been restarted for
 }
 
 // Settings never mutates and never returns the token.
@@ -124,10 +125,14 @@ func (s *Service) Set(ctx context.Context, in Request) error {
 	if _, err := s.Packages.Version(ctx, Package); err != nil {
 		return err
 	}
-	if _, _, err := s.plan(ctx, in); err != nil {
+	_, _, err := s.plan(ctx, in)
+	if errors.Is(err, ErrNoChange) && s.restartDue {
+		return s.restart(ctx)
+	}
+	if err != nil {
 		return err
 	}
-	err := s.Txns.Apply(ctx, []string{Config}, func(ctx context.Context) error {
+	err = s.Txns.Apply(ctx, []string{Config}, func(ctx context.Context) error {
 		writes, token, err := s.plan(ctx, in)
 		if err != nil {
 			return err
@@ -137,7 +142,16 @@ func (s *Service) Set(ctx context.Context, in Request) error {
 	if err != nil {
 		return err
 	}
-	return s.Services.ServiceAction(ctx, InitScript, "restart")
+	s.restartDue = true
+	return s.restart(ctx)
+}
+
+func (s *Service) restart(ctx context.Context) error {
+	if err := s.Services.ServiceAction(ctx, InitScript, "restart"); err != nil {
+		return err
+	}
+	s.restartDue = false
+	return nil
 }
 
 func (s *Service) plan(ctx context.Context, in Request) ([]Write, bool, error) {

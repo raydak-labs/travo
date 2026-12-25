@@ -184,3 +184,29 @@ func TestViewNeverCarriesToken(t *testing.T) {
 		t.Error("token leaked into the view")
 	}
 }
+
+func TestSetRetriesAFailedRestart(t *testing.T) {
+	s, d, _ := setup(t)
+	if err := s.Install(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.Load(t.Context(), Config, fresh(t)); err != nil {
+		t.Fatal(err)
+	}
+	d.ServiceActions, d.ServiceErr = nil, errors.New("busy")
+	if err := s.Set(t.Context(), duck); err == nil {
+		t.Fatal("the restart failure is not reported")
+	}
+	d.ServiceErr = nil
+	same := duck
+	same.Password = ""
+	if err := s.Set(t.Context(), same); err != nil {
+		t.Fatalf("retry: %v", err)
+	}
+	if err := s.Set(t.Context(), same); !errors.Is(err, ErrNoChange) {
+		t.Fatalf("after the retry: %v", err)
+	}
+	if len(d.ServiceActions) != 2 {
+		t.Fatalf("ServiceActions = %v, want one failed and one successful restart", d.ServiceActions)
+	}
+}

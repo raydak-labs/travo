@@ -78,3 +78,21 @@ func TestSetFailsOnUnreadableCrontab(t *testing.T) {
 		t.Fatal("restarted cron")
 	}
 }
+
+func TestSetRetriesAFailedRestart(t *testing.T) {
+	s, dev, _ := newService(t, "9")
+	lines := []string{"0 23 * * * a"}
+	dev.ServiceErr = errors.New("busy")
+	if err := s.Set(t.Context(), "leds", lines); err == nil {
+		t.Fatal("the restart failure is not reported")
+	}
+	dev.ServiceErr = nil
+	for range 2 {
+		if err := s.Set(t.Context(), "leds", lines); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(dev.ServiceActions) != 2 {
+		t.Fatalf("ServiceActions = %v, want one failed and one successful restart", dev.ServiceActions)
+	}
+}

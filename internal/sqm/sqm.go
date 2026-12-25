@@ -61,7 +61,8 @@ type Service struct {
 	Services device.Services
 	Apply    Applier
 
-	mu sync.Mutex
+	mu         sync.Mutex
+	restartDue bool // saved settings the service has not been restarted for
 }
 
 func (s *Service) Get(ctx context.Context) (Settings, error) {
@@ -93,18 +94,21 @@ func (s *Service) Set(ctx context.Context, want Settings) (Settings, error) {
 		return Settings{}, err
 	}
 	_, cur := Parse(secs)
-	if cur == want {
+	if cur == want && !s.restartDue {
 		return cur, nil
 	}
-	err = s.Apply.Apply(ctx, []string{Config}, func(lctx context.Context) error {
-		lsecs, err := s.show(lctx)
+	if cur != want {
+		err = s.Apply.Apply(ctx, []string{Config}, func(lctx context.Context) error {
+			lsecs, err := s.show(lctx)
+			if err != nil {
+				return err
+			}
+			return Stage(lctx, s.UCI, lsecs, want)
+		})
 		if err != nil {
-			return err
+			return Settings{}, err
 		}
-		return Stage(lctx, s.UCI, lsecs, want)
-	})
-	if err != nil {
-		return Settings{}, err
+		s.restartDue = true
 	}
 	// reload_config never triggers sqm (no procd instance, device-facts §16).
 	if s.Services != nil {
@@ -112,6 +116,7 @@ func (s *Service) Set(ctx context.Context, want Settings) (Settings, error) {
 			return Settings{}, err
 		}
 	}
+	s.restartDue = false
 	return s.Get(ctx)
 }
 
