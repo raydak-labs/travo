@@ -2,6 +2,55 @@
 
 Versions 0.1.0 to 0.5.0 below are releases of travo-greenfield, the rewrite that became Travo 0.11.0. Travo 0.10.3 and earlier are described in their [GitHub releases](https://github.com/raydak-labs/travo/releases); their code is on the `legacy` branch.
 
+## [0.21.0](https://github.com/raydak-labs/travo/compare/v0.20.0...v0.21.0) (2026-12-25)
+
+
+### Features
+
+* edit port forwards and switch them on or off ([f0b623d](https://github.com/raydak-labs/travo/commit/f0b623df4c5445414bcb84355e623241a2d8b0ae))
+* **failover:** say when an uplink has no internet ([53458ba](https://github.com/raydak-labs/travo/commit/53458ba65c06bc5f6215dd02de05273d9ea7f3e0))
+* show the running VPN profile and traffic per WiFi client ([4e123a9](https://github.com/raydak-labs/travo/commit/4e123a908ebe6e255d58ae0f65bbc979bb3c0d85))
+* **web:** give the dashboard one offline state and a louder active uplink ([f3e2ef5](https://github.com/raydak-labs/travo/commit/f3e2ef5100b69fdca18b2245e479fcd962aa25a8))
+* **web:** hide every secret behind dots with a show button ([51e94a2](https://github.com/raydak-labs/travo/commit/51e94a25169cae2a102cd03ed44f19da217495d3))
+* **web:** one centred network map for every width ([9d1c095](https://github.com/raydak-labs/travo/commit/9d1c0956bcd4eff8d784026884c07a7feff3fa74))
+* **web:** say when the kill switch or a hotel login keeps devices offline ([10afb2c](https://github.com/raydak-labs/travo/commit/10afb2c227edcaa070751222d5c1e3f640989257))
+* **web:** show all uplinks in one list with their actions on the row ([587f40a](https://github.com/raydak-labs/travo/commit/587f40a06dd02de06f5c012f995e9cf80a80b9bb))
+* **web:** use the desktop width with two columns and calmer sections ([c5645e9](https://github.com/raydak-labs/travo/commit/c5645e94911bf1df4ca0c046f8ad27219ba7c31f))
+* **wifi:** share an access point with a QR code and its password ([120be39](https://github.com/raydak-labs/travo/commit/120be3902695a9532cc03134a3d5c86dea71fcbd))
+
+
+### Bug Fixes
+
+* **adguard:** try again when the restart for the memory limit failed ([#460](https://github.com/raydak-labs/travo/issues/460)) ([a845acc](https://github.com/raydak-labs/travo/commit/a845acc060631ad9a2d808d70866728a3aecdad6))
+* **clients:** list devices that left the WiFi as offline ([14f501d](https://github.com/raydak-labs/travo/commit/14f501d51719e52f2001a97d3124eeb4815e8452))
+* restart a service again when the first restart failed ([#458](https://github.com/raydak-labs/travo/issues/458)) ([f14cad4](https://github.com/raydak-labs/travo/commit/f14cad469c87aa64d7ba0df9dd38b3367ca2e4c1))
+* show the uplink below a full VPN tunnel as active ([0db9b45](https://github.com/raydak-labs/travo/commit/0db9b451f7c5227252527012958a5f5524adb229))
+* **uplink:** refuse a priority change when the route cannot be read ([16e9198](https://github.com/raydak-labs/travo/commit/16e9198b819d2973bd9f5c3fbf2d0853a825caec))
+* **vpn:** remove a deleted profile's keys from the router ([86ccdf3](https://github.com/raydak-labs/travo/commit/86ccdf33a34db39b3b4e47d5b72dca7bb9bd017b))
+* **web:** a refused access point edit keeps what was typed ([6153ceb](https://github.com/raydak-labs/travo/commit/6153ceb67ca395474a2283a54ac6585935921878))
+* **web:** bring refused split tunnel routes back as typed ([fdced82](https://github.com/raydak-labs/travo/commit/fdced821701827d717b39a993d01d27d2ddd919d))
+* **web:** drop a new API token from memory when its dialog closes ([6652d6c](https://github.com/raydak-labs/travo/commit/6652d6ced08b2ab21d6e21820809ba964a56fbfc))
+* **web:** keep long dialogs inside a low window ([058cca9](https://github.com/raydak-labs/travo/commit/058cca960fb94ac110ded3fe1b6c667567df7b4e))
+* **web:** move "In use" while a WiFi change waits for its answer ([ed1fd67](https://github.com/raydak-labs/travo/commit/ed1fd67f865f6e110bb395e3f7e7eea2652645fe))
+* **web:** one AdGuard card, readable log lines and plainer labels ([358bc3e](https://github.com/raydak-labs/travo/commit/358bc3ee70619d1c977ba2734ab512ef2aa1f5bc))
+* **web:** say truthfully why DNS bypasses AdGuard Home ([c73e859](https://github.com/raydak-labs/travo/commit/c73e8590eff3f512eae4ebc0ca2fefffdd280346))
+* **web:** say when a saved VPN profile is not selected ([daddc66](https://github.com/raydak-labs/travo/commit/daddc66bafd11682f1c167d84a3a0c5c6c85ec21))
+* **web:** say which WireGuard profile action failed ([1088649](https://github.com/raydak-labs/travo/commit/10886496ddbeb0e645494708810445d2f93a89d9))
+* **web:** show Save for dynamic DNS and night mode only after an edit ([ba28a49](https://github.com/raydak-labs/travo/commit/ba28a49d0df112a29526b68c5a8640069a9cc511))
+
+
+### Refactoring
+
+* share duplicated helpers and drop dead code ([#457](https://github.com/raydak-labs/travo/issues/457)) ([4d8cdb3](https://github.com/raydak-labs/travo/commit/4d8cdb352bb78b52df7b4678cc84f45e74aaa938))
+* **web:** keep filled chips for what needs attention ([ee4be42](https://github.com/raydak-labs/travo/commit/ee4be4224f9b01275ffe13c35c6f3f1e98ae6835))
+* **web:** use registry parts for form controls, errors and dialogs ([04a90ea](https://github.com/raydak-labs/travo/commit/04a90ea30c60649334eb5c78773c09780d1b6270))
+
+
+### Documentation
+
+* everyday tasks to try after a redesign ([49f8e71](https://github.com/raydak-labs/travo/commit/49f8e719b7f04fe192984e6b0e63aa722fa6acb6))
+* README images, playbook and test list for the new pages ([4277432](https://github.com/raydak-labs/travo/commit/4277432e10486a1c6583ed82d907b12434a3a7f4))
+
 ## [0.20.0](https://github.com/raydak-labs/travo/compare/v0.19.1...v0.20.0) (2026-12-23)
 
 
