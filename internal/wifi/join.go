@@ -281,19 +281,26 @@ func checkJoinLockout(caller lockout.Caller, before, after []lockout.AP, acknowl
 }
 
 func (s *Service) probe(plan joinPlan, oldLinks map[int]struct{}) txn.Probe {
+	return s.probeUntil("fresh STA carrier, default route and access points not proven", func(ctx context.Context) bool {
+		// Every enabled AP is proven individually too: a moved AP must come up.
+		return s.proven(ctx, plan.radio, plan.section, oldLinks) && s.apsProven(ctx, plan.expect)
+	})
+}
+
+// probeUntil checks every ProbeEvery until proven holds; after ProbeBudget it fails with failure.
+func (s *Service) probeUntil(failure string, proven func(context.Context) bool) txn.Probe {
 	return func(ctx context.Context) error {
 		ctx, cancel := context.WithTimeout(ctx, s.join.ProbeBudget)
 		defer cancel()
 		ticker := time.NewTicker(s.join.ProbeEvery)
 		defer ticker.Stop()
 		for {
-			// Every enabled AP is proven individually too: a moved AP must come up.
-			if ctx.Err() == nil && s.proven(ctx, plan.radio, plan.section, oldLinks) && s.apsProven(ctx, plan.expect) {
+			if ctx.Err() == nil && proven(ctx) {
 				return nil
 			}
 			select {
 			case <-ctx.Done():
-				return errors.New("fresh STA carrier, default route and access points not proven")
+				return errors.New(failure)
 			case <-ticker.C:
 			}
 		}

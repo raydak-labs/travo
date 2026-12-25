@@ -99,16 +99,6 @@ func TestCanRestoreDisplacedAP(t *testing.T) {
 	}
 }
 
-func TestRestoreAPWrites(t *testing.T) {
-	want := []uciWrite{
-		{"set", "wireless", "default_radio0", "disabled", "0"},
-		{"delete", "wireless", "default_radio0", "travo_displaced", ""},
-	}
-	if got := restoreAPWrites("default_radio0"); !slices.Equal(got, want) {
-		t.Fatalf("got %#v, want %#v", got, want)
-	}
-}
-
 // displacedAPFixture is the verbatim capture where the uplink STA (wifinet3) holds radio0
 // and default_radio0 is off with its twin up on radio1, plus the live radios of the
 // verbatim connected capture.

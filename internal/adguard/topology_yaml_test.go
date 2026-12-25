@@ -18,9 +18,6 @@ func TestToExpertAndBackIsExact(t *testing.T) {
 	if err != nil || l.HTTP != LoopbackHTTP || l.DNSPort != "53" || !slices.Equal(l.BindHosts, hosts) {
 		t.Fatalf("listen %+v %v", l, err)
 	}
-	if !IsExpert(out, hosts) || IsExpert(out, hosts[:2]) || IsExpert(Seed, hosts) {
-		t.Fatal("IsExpert must match only the expert config for these hosts")
-	}
 	for _, want := range []string{"  upstream_dns:\n    - 127.0.0.1:5354\n", "  fallback_dns: []\n", "  local_ptr_upstreams:\n    - 127.0.0.1:5354\n", "  use_private_ptr_resolvers: true\n"} {
 		if !strings.Contains(string(out), want) {
 			t.Errorf("expert config lacks %q", want)

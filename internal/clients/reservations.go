@@ -3,6 +3,7 @@ package clients
 import (
 	"context"
 	"errors"
+	"net"
 	"net/netip"
 	"regexp"
 	"slices"
@@ -109,22 +110,11 @@ func LANPrefix(network []device.Section) (netip.Prefix, error) {
 	if err != nil || merr != nil || !ip.Is4() || !mask.Is4() {
 		return netip.Prefix{}, ErrNoLAN
 	}
-	bits, ok := maskBits(mask)
-	if !ok {
+	bits, size := net.IPMask(mask.AsSlice()).Size()
+	if size == 0 {
 		return netip.Prefix{}, ErrNoLAN
 	}
 	return netip.PrefixFrom(ip, bits), nil
-}
-
-func maskBits(mask netip.Addr) (int, bool) {
-	b := mask.As4()
-	n := uint32(b[0])<<24 | uint32(b[1])<<16 | uint32(b[2])<<8 | uint32(b[3])
-	bits := 0
-	for n&0x80000000 != 0 {
-		bits++
-		n <<= 1
-	}
-	return bits, n == 0
 }
 
 var label = regexp.MustCompile(`^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$`)

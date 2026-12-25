@@ -55,13 +55,6 @@ func (d *Device) AddNetLink(l device.NetLink) {
 	d.netLinks = append(d.netLinks, l)
 }
 
-// RemoveNetLink drops one netdev (the phone was unplugged).
-func (d *Device) RemoveNetLink(name string) {
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	d.netLinks = slices.DeleteFunc(d.netLinks, func(x device.NetLink) bool { return x.Name == name })
-}
-
 func (d *Device) NetLinks(ctx context.Context) ([]device.NetLink, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err

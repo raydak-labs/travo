@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -173,7 +174,7 @@ func TestTopologyExpertConfirmed(t *testing.T) {
 		t.Fatalf("%+v %v", st, err)
 	}
 	hosts := []string{"127.0.0.1", "192.168.1.1"}
-	if !IsExpert(r.config(t), hosts) {
+	if !isExpert(r.config(t), hosts) {
 		t.Fatal("AGH must bind :53 once the probe passed")
 	}
 	if want := []string{"127.0.0.1:5354", "127.0.0.1:53", "192.168.1.1:53"}; !slices.Equal(r.asked, want) {
@@ -202,7 +203,7 @@ func TestTopologyExpertConfirmed(t *testing.T) {
 	if _, err := os.Stat(r.svc.TopologyBackup); !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("kept YAML must go once settled: %v", err)
 	}
-	if err := r.svc.Reconcile(ctx); err != nil || !IsExpert(r.config(t), hosts) {
+	if err := r.svc.Reconcile(ctx); err != nil || !isExpert(r.config(t), hosts) {
 		t.Fatalf("Reconcile must never migrate the expert config back: %v", err)
 	}
 	for name, err := range map[string]error{
@@ -341,4 +342,19 @@ func TestTopologyRefusals(t *testing.T) {
 		t.Fatalf("AGH not running: %v", err)
 	}
 	r.requireLayer(t, true)
+}
+
+// isExpert reports whether the config is the expert topology for hosts.
+func isExpert(yaml []byte, hosts []string) bool {
+	l, err := ParseListen(yaml)
+	if err != nil || l.HTTP != LoopbackHTTP || l.DNSPort != ExpertDNSPort || !slices.Equal(l.BindHosts, hosts) {
+		return false
+	}
+	lines := strings.Split(string(yaml), "\n")
+	spans, err := dnsSpans(lines)
+	if err != nil {
+		return false
+	}
+	s := spans["upstream_dns"]
+	return slices.Equal(lines[s.start:s.end], expertLines("upstream_dns", nil))
 }

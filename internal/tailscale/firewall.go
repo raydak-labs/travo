@@ -2,7 +2,7 @@ package tailscale
 
 import (
 	"errors"
-	"maps"
+	"net"
 	"net/netip"
 	"slices"
 	"strings"
@@ -78,27 +78,7 @@ func FirewallInSync(current, want []device.Section) bool {
 			have = append(have, s)
 		}
 	}
-	if len(have) != len(want) {
-		return false
-	}
-	for _, w := range want {
-		i := slices.IndexFunc(have, func(s device.Section) bool { return s.Name == w.Name })
-		if i < 0 || have[i].Type != w.Type || !maps.Equal(have[i].Options, w.Options) ||
-			!maps.EqualFunc(nonEmpty(have[i].Lists), nonEmpty(w.Lists), slices.Equal[[]string]) {
-			return false
-		}
-	}
-	return true
-}
-
-func nonEmpty(lists map[string][]string) map[string][]string {
-	out := map[string][]string{}
-	for k, v := range lists {
-		if len(v) > 0 {
-			out[k] = v
-		}
-	}
-	return out
+	return device.SameSections(have, want)
 }
 
 // LANPrefix is pure: `uci show network` sections in, the masked IPv4 prefix of the `lan`
@@ -135,19 +115,9 @@ func parseLAN(addr, netmask string) (netip.Prefix, error) {
 	if err != nil || merr != nil || !ip.Is4() || !mask.Is4() {
 		return netip.Prefix{}, ErrNoLAN
 	}
-	bits, ok := maskBits(mask.As4())
-	if !ok {
+	bits, size := net.IPMask(mask.AsSlice()).Size()
+	if size == 0 {
 		return netip.Prefix{}, ErrNoLAN
 	}
 	return netip.PrefixFrom(ip, bits).Masked(), nil
-}
-
-func maskBits(m [4]byte) (int, bool) {
-	v := uint32(m[0])<<24 | uint32(m[1])<<16 | uint32(m[2])<<8 | uint32(m[3])
-	bits := 0
-	for v&0x80000000 != 0 {
-		bits++
-		v <<= 1
-	}
-	return bits, v == 0
 }

@@ -5,7 +5,6 @@ import (
 	"errors"
 	"net/netip"
 	"slices"
-	"time"
 
 	"github.com/raydak-labs/travo/internal/device"
 	"github.com/raydak-labs/travo/internal/device/facts"
@@ -131,22 +130,9 @@ func (s *Service) checkDisconnectLockout(ctx context.Context, wireless []device.
 // from one network.wireless status reply per poll. No default route is required: the router
 // may have no other uplink.
 func (s *Service) probeDisconnect(disabledSTAs []string, expect []apExpectation) txn.Probe {
-	return func(ctx context.Context) error {
-		ctx, cancel := context.WithTimeout(ctx, s.join.ProbeBudget)
-		defer cancel()
-		ticker := time.NewTicker(s.join.ProbeEvery)
-		defer ticker.Stop()
-		for {
-			if ctx.Err() == nil && s.disconnectProven(ctx, disabledSTAs, expect) {
-				return nil
-			}
-			select {
-			case <-ctx.Done():
-				return errors.New("uplink STA absence and access points not proven")
-			case <-ticker.C:
-			}
-		}
-	}
+	return s.probeUntil("uplink STA absence and access points not proven", func(ctx context.Context) bool {
+		return s.disconnectProven(ctx, disabledSTAs, expect)
+	})
 }
 
 // disconnectProven: an unreadable status proves nothing (fail closed).

@@ -17,8 +17,9 @@ const (
 	TierInstall = 10 * time.Minute
 )
 
-func run(ctx context.Context, r Runner, tier time.Duration, name string, args ...string) (string, int, error) {
+func run(ctx context.Context, r Runner, tier time.Duration, name string, args ...string) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, tier)
 	defer cancel()
-	return r(ctx, name, args...)
+	out, _, err := r(ctx, name, args...)
+	return out, err
 }

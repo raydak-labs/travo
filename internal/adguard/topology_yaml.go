@@ -105,21 +105,6 @@ func ToDefault(yaml []byte, saved SavedDNS) ([]byte, error) {
 	return []byte(strings.Join(replaceSpans(lines, spans, repl), "\n")), nil
 }
 
-// IsExpert reports whether the config is the expert topology for hosts.
-func IsExpert(yaml []byte, hosts []string) bool {
-	l, err := ParseListen(yaml)
-	if err != nil || l.HTTP != LoopbackHTTP || l.DNSPort != ExpertDNSPort || !slices.Equal(l.BindHosts, hosts) {
-		return false
-	}
-	lines := strings.Split(string(yaml), "\n")
-	spans, err := dnsSpans(lines)
-	if err != nil {
-		return false
-	}
-	s := spans["upstream_dns"]
-	return slices.Equal(lines[s.start:s.end], expertLines("upstream_dns", nil))
-}
-
 // dnsSpans locates each expert key directly inside dns:, with its indented continuation.
 func dnsSpans(lines []string) (map[string]span, error) {
 	dns, err := block(lines, "dns:")

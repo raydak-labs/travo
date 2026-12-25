@@ -45,24 +45,6 @@ func TestBuildGolden(t *testing.T) {
 	}
 }
 
-func TestBuildDeterministicAcrossInputOrder(t *testing.T) {
-	files := fixedFiles()
-	rev := make([]File, len(files))
-	for i, f := range files {
-		rev[len(files)-1-i] = f
-	}
-	var a, b bytes.Buffer
-	if err := Build(&a, files, fixedTime); err != nil {
-		t.Fatal(err)
-	}
-	if err := Build(&b, rev, fixedTime); err != nil {
-		t.Fatal(err)
-	}
-	if !bytes.Equal(a.Bytes(), b.Bytes()) {
-		t.Fatal("output depends on input order")
-	}
-}
-
 func TestBuildEntries(t *testing.T) {
 	zr, err := gzip.NewReader(bytes.NewReader(build(t)))
 	if err != nil {

@@ -21,7 +21,7 @@ type UpgradeLister interface {
 
 // Upgradable runs `apk list --upgradable`.
 func (a *APK) Upgradable(ctx context.Context) ([]Upgrade, error) {
-	out, _, err := run(ctx, a.Run, TierQuery, "apk", "list", "--upgradable")
+	out, err := run(ctx, a.Run, TierQuery, "apk", "list", "--upgradable")
 	if err != nil {
 		return nil, err
 	}
@@ -30,7 +30,7 @@ func (a *APK) Upgradable(ctx context.Context) ([]Upgrade, error) {
 
 // Upgradable runs `opkg list-upgradable`.
 func (o *OPKG) Upgradable(ctx context.Context) ([]Upgrade, error) {
-	out, _, err := run(ctx, o.Run, TierQuery, "opkg", "list-upgradable")
+	out, err := run(ctx, o.Run, TierQuery, "opkg", "list-upgradable")
 	if err != nil {
 		return nil, err
 	}
