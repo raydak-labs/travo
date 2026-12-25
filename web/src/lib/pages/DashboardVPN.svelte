@@ -10,7 +10,12 @@ import LinkRow from '../ui/LinkRow.svelte';
 import type { LoadStatus } from '../ui/load-status';
 import Section from '../ui/Section.svelte';
 import Status from '../ui/Status.svelte';
-import { type TunnelControl, tunnelProfile, tunnelStates } from '../vpn-tunnel.svelte';
+import {
+  missingProfile,
+  type TunnelControl,
+  tunnelProfile,
+  tunnelStates,
+} from '../vpn-tunnel.svelte';
 import TailscaleSwitch from './TailscaleSwitch.svelte';
 import { tailscaleChip, tailscaleHint } from './tailscale-states';
 import VPNTunnelSwitch from './VPNTunnelSwitch.svelte';
@@ -40,7 +45,7 @@ const profiles = apiQuery(() => getGetVpnProfilesQueryKey(), fetchVpnProfiles, 1
 const wireguard = $derived(vpn.data && tunnelStates[vpn.data.state].label());
 const profile = $derived.by(() => {
   if (!vpn.data) return undefined;
-  if (vpn.data.state === 'disabled') return m.vpn_no_profile();
+  if (vpn.data.state === 'disabled') return missingProfile(profiles.data);
   return tunnelProfile(vpn.data, profiles.data)?.name;
 });
 </script>

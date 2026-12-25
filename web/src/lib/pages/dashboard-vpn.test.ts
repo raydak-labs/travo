@@ -1,7 +1,11 @@
 import { render } from 'svelte/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TunnelStatus } from '../api/gen';
-import { getGetVpnKillSwitchQueryKey, getGetVpnStatusQueryKey } from '../api/gen';
+import {
+  getGetVpnKillSwitchQueryKey,
+  getGetVpnProfilesQueryKey,
+  getGetVpnStatusQueryKey,
+} from '../api/gen';
 import { resetQueries, seedQuery, seedQueryError } from '../query.test-helper';
 import type { LoadStatus } from '../ui/load-status';
 import { switchState } from '../ui/switch-html.test-helper';
@@ -64,6 +68,14 @@ describe('Dashboard VPN quick action', () => {
     expect(switchState(body, 'dashboard-vpn-switch')).toEqual({ checked: false, disabled: true });
     expect(body).toContain('No profile yet');
     expect(body).toContain('href="#/vpn"');
+  });
+
+  it('says that a saved profile still has to be selected', () => {
+    seedQuery(getGetVpnProfilesQueryKey(), {
+      profiles: [{ id: 'p1', name: 'Home' }],
+      selected_id: null,
+    });
+    expect(dashboard('disabled')).toContain('No profile selected');
   });
 
   it.each(['enabled_not_up', 'no_handshake', 'connected'] as const)(
